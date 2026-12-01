@@ -13,8 +13,6 @@ const buildSW = () => {
       // Latin Roboto covers the UI languages; other subsets cache at runtime.
       globPatterns: ['**/*.{js,html,css,ico,png,svg}', '**/roboto-latin-wght-*.woff2', 'manifest.json'],
       globIgnores: [
-        // Served network-first (see sw-custom.js), so a deploy reaches returning users at once.
-        'index.html',
         '**/*service-worker*.js',
         '**/*precache-manifest*.js',
         // Heavy on-demand chunks; runtime-cached instead (see sw-custom.js).
