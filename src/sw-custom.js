@@ -51,6 +51,14 @@ if ('function' === typeof importScripts) {
       console.warn('Initial precaching setup failed:', error);
     }
 
+    // Network first: a cached index.html boots the previous build, whose chunks a deploy removed.
+    workbox.routing.registerRoute(
+      new workbox.routing.NavigationRoute(
+        new workbox.strategies.NetworkFirst({ cacheName: 'pages' }),
+        { denylist: [/\/admin\//] }
+      )
+    );
+
     // Roboto subsets beyond latin download only for the scripts a page shows.
     workbox.routing.registerRoute(
       ({ request, url }) => request.destination === 'font' && url.origin === self.location.origin,
