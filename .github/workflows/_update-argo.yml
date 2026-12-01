@@ -43,7 +43,12 @@ jobs:
           pip install yq
 
           VALUES_FILE="${APP_SUBDIR:+${APP_SUBDIR}/}${APP_NAME}/values-${ENVIRONMENT}.yaml"
-          yq -Yi ".image.tag = \"${TAG}\"" "$VALUES_FILE"
+          # Envs that list previousImageTags keep the outgoing release servable (newest 3).
+          yq -Yi --arg tag "$TAG" '
+            if (.previousImageTags != null) and ((.image.tag // "") | startswith("release-")) and (.image.tag != $tag)
+            then .previousImageTags = ([.image.tag] + [.previousImageTags[] | select(. != $tag)])[:3]
+            else . end
+            | .image.tag = $tag' "$VALUES_FILE"
 
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
