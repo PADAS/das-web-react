@@ -5,17 +5,24 @@ import Form from 'react-bootstrap/Form';
 import Modal from 'react-bootstrap/Modal';
 import { Navigate, useLocation } from 'react-router';
 import { useDispatch, useSelector } from 'react-redux';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 
 import { acceptEula, fetchEula } from '../../ducks/eula';
 import { APP_ROUTES } from '../../constants/routes';
 import { clearAuth } from '../../ducks/auth';
 import { deleteCookie } from '../../utils/auth';
 import { fetchCurrentUser } from '../../ducks/user';
+import { PRIVACY_NOTICE_URL } from '../../constants';
 import { selectSignedInUser } from '../../selectors/user';
 import useNavigate from '../../hooks/useNavigate';
 
 import * as styles from './styles.module.scss';
+
+// Users are notified before the notice takes effect, then for 60 days after.
+const PRIVACY_NOTICE_PERIODS = [
+  { endDate: new Date(2027, 0, 1), messageKey: 'upcomingMessage' },
+  { endDate: new Date(2027, 2, 2), messageKey: 'effectiveMessage' },
+];
 
 const EulaPage = ({ temporaryAccessToken }) => {
   const dispatch = useDispatch();
@@ -33,6 +40,7 @@ const EulaPage = ({ temporaryAccessToken }) => {
   const [rerouteOnSuccess, setRerouteOnSuccess] = useState(location.state?.from || APP_ROUTES.ROOT);
   const [submitted, setSubmitted] = useState(false);
 
+  const privacyNoticePeriod = PRIVACY_NOTICE_PERIODS.find((period) => new Date() < period.endDate);
   const hasRouteAfterEulaAcceptedCookie = document.cookie
     .split(' ')
     .find((item) => item.startsWith('routeAfterEulaAccepted='));
@@ -149,6 +157,16 @@ const EulaPage = ({ temporaryAccessToken }) => {
 
             <strong className={styles.agreementText}>{t('modalBody.acceptanceCheckboxLabel')}</strong>
           </label>
+
+          {!!privacyNoticePeriod && <p className={styles.privacyNotice}>
+            <Trans
+              components={{
+                privacyNoticeLink: <a href={PRIVACY_NOTICE_URL} rel="noopener noreferrer" target="_blank" />,
+              }}
+              i18nKey={`modalBody.privacyNotice.${privacyNoticePeriod.messageKey}`}
+              t={t}
+            />
+          </p>}
         </Modal.Body>
 
         <Modal.Footer>

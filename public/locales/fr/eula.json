@@ -5,6 +5,10 @@
       "0": "S'il vous plaît",
       "1": "Appuyez ici et consultez notre Contrat de License d'Utilisateur Final",
       "2": "Avant d'utiliser EarthRanger"
+    },
+    "privacyNotice": {
+      "effectiveMessage": "<strong>Nous mettons à jour notre Avis de Confidentialité.</strong> Notre Avis de Confidentialité mis à jour est entré en vigueur le 1er janvier 2027. Il remplace la politique de confidentialité distincte d'EarthRanger. Il explique comment nous faisons appel à des fournisseurs tiers de modèles d'IA pour alimenter les fonctionnalités d'IA, où vos informations peuvent être traitées et comment exercer vos droits en matière de confidentialité. À compter de cette date, il s'applique à votre utilisation de nos Sites et Services. Veuillez le consulter ici : <privacyNoticeLink>Avis de Confidentialité</privacyNoticeLink>",
+      "upcomingMessage": "<strong>Nous mettons à jour notre Avis de Confidentialité.</strong> Notre Avis de Confidentialité Ai2 mis à jour entre en vigueur le 1er janvier 2027. Il remplace la politique de confidentialité distincte d'EarthRanger. Il explique comment nous faisons appel à des fournisseurs tiers de modèles d'IA pour alimenter les fonctionnalités d'IA, où vos informations peuvent être traitées et comment exercer vos droits en matière de confidentialité. À compter de cette date, il s'applique à votre utilisation de nos Sites et Services. Veuillez le consulter ici : <privacyNoticeLink>Avis de Confidentialité</privacyNoticeLink>"
     }
   },
   "modalFooter": {

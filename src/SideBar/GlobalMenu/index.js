@@ -27,7 +27,7 @@ import {
   trackEventFactory,
 } from '../../utils/analytics';
 import { calcEventFilterForRequest } from '../../utils/event-filter';
-import { CLIENT_BUILD_VERSION, DAS_HOST, SYSTEM_CONFIG_FLAGS } from '../../constants';
+import { CLIENT_BUILD_VERSION, DAS_HOST, PRIVACY_NOTICE_URL, SYSTEM_CONFIG_FLAGS } from '../../constants';
 import { fetchTableauDashboard } from '../../ducks/external-reporting';
 import { getAlertsEnabled } from '../../selectors';
 import {
@@ -50,9 +50,9 @@ const tableauAnalysisTracker = trackEventFactory(TABLEAU_ANALYSIS_CATEGORY);
 
 export const COMMUNITY_SITE_URL = 'https://Community.EarthRanger.com';
 export const CONTACT_US_URL = 'https://support.earthranger.com/contact-us';
-export const DATA_PRIVACY_POLICY_URL = 'https://assets-global.website-files.com/61a93c4da07e4e6975c3f2b2/61eaeb2ccd0b65595bd4d387_EarthRanger_PP_ver2021-10-01.pdf';
+export const DATA_PRIVACY_POLICY_URL = 'https://earthranger.com/dp';
 export const ECOSCOPE_ANALYSIS_URL = 'https://app.ecoscope.io/login';
-export const EULA_URL = 'https://assets.website-files.com/61a93c4da07e4e6975c3f2b2/61d7274b9ba24a5d8bac44b2_EarthRanger_EULA_ver2021-10-01.pdf';
+export const EULA_URL = 'https://earthranger.com/eula';
 export const GUNDI_PORTAL_URL = 'https://gundiservice.org';
 export const HELP_CENTER_SITE_URL = 'https://support.earthranger.com/';
 export const MOBILE_APP_STORE_URL = 'https://apps.apple.com/us/app/earthranger/id1636950688';
@@ -61,7 +61,6 @@ export const RELEASE_NOTES_URL = 'https://support.earthranger.com/en_US/release-
 export const SYSTEM_STATUS_URL = 'https://status.serca-tools.org';
 export const TRAINING_URL = 'https://support.earthranger.com/training-registration';
 export const USERS_GUIDE_SITE_URL = 'https://support.earthranger.com/en_US/earthranger-web';
-export const WEBSITE_PRIVACY_POLICY_URL = 'https://www.earthranger.com/privacy-policy';
 
 const MOBILE_STORE_LINKS = [
   {
@@ -402,9 +401,7 @@ const GlobalMenu = ({ className = '', ...otherProps }) => {
         </li>
 
         <li>
-          <a href={WEBSITE_PRIVACY_POLICY_URL} rel="noreferrer" target="_blank">
-            {t('footer.websitePrivacyPolicyLink')}
-          </a>
+          <a href={PRIVACY_NOTICE_URL} rel="noreferrer" target="_blank">{t('footer.privacyNoticeLink')}</a>
         </li>
 
         <li>
