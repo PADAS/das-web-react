@@ -265,26 +265,29 @@ describe('utils - download', () => {
       expect(clickSpy).not.toHaveBeenCalled();
     });
 
-    test('fails when a part does not start where the last one ended', async () => {
+    test('downloads the whole file in one request when a part does not start where the last one ended', async () => {
       axios.get
         .mockResolvedValueOnce(partResponse(0, DOWNLOAD_PART_SIZE - 1))
-        .mockResolvedValueOnce(partResponse(0, DOWNLOAD_PART_SIZE - 1));
+        .mockResolvedValueOnce(partResponse(0, DOWNLOAD_PART_SIZE - 1))
+        .mockResolvedValueOnce({ data: new Blob(['whole']), headers: {}, status: 200 });
 
-      const error = await runWithTimers(downloadFileInRanges('/files/clip.mp4', { filename: 'clip.mp4' }));
+      await downloadFileInRanges('/files/clip.mp4', { filename: 'clip.mp4' });
 
-      expect(error).toBeInstanceOf(Error);
-      expect(showToast).toHaveBeenCalledTimes(1);
-      expect(clickSpy).not.toHaveBeenCalled();
+      expect(axios.get.mock.calls[2][1].headers).toEqual({});
+      await expect(downloadedBlob().text()).resolves.toBe('whole');
     });
 
-    test('fails when a part holds a different number of bytes than its range', async () => {
+    test('downloads the whole file in one request when a part holds more bytes than its range', async () => {
       axios.get
-        .mockResolvedValueOnce({ ...partResponse(0, DOWNLOAD_PART_SIZE - 1), data: new Blob(['decoded']) });
+        .mockResolvedValueOnce({ ...partResponse(0, DOWNLOAD_PART_SIZE - 1), data: new Blob(['decoded']) })
+        .mockResolvedValueOnce({ data: new Blob(['whole']), headers: {}, status: 200 });
 
-      const error = await runWithTimers(downloadFileInRanges('/files/clip.mp4', { filename: 'clip.mp4' }));
+      await downloadFileInRanges('/files/clip.mp4', { filename: 'clip.mp4' });
 
-      expect(error).toBeInstanceOf(Error);
-      expect(clickSpy).not.toHaveBeenCalled();
+      expect(axios.get).toHaveBeenCalledTimes(2);
+      expect(axios.get.mock.calls[1][1].headers).toEqual({});
+      await expect(downloadedBlob().text()).resolves.toBe('whole');
+      expect(showToast).not.toHaveBeenCalled();
     });
 
     test('fails at once without an error message when the file is refused or missing', async () => {

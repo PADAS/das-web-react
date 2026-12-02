@@ -65,12 +65,10 @@ const partHeaders = (start, validator) => ({
   Range: `bytes=${start}-${start + DOWNLOAD_PART_SIZE - 1}`,
 });
 
-// An encoded or misplaced part would splice a corrupt file without any error.
-const assertPartFits = (response, range, received, total) => {
-  if (range?.start !== received || range.total !== total || response.data.size !== range.end - range.start + 1) {
-    throw new Error(`Unexpected part ${getHeader(response.headers, 'Content-Range')} at byte ${received} of ${total}`);
-  }
-};
+// An encoded or misplaced part would splice a corrupt file.
+const doesPartFit = (response, range, received, total) => range?.start === received
+  && range.total === total
+  && response.data.size === range.end - range.start + 1;
 
 const fetchFileInRanges = async (url, { cancelToken, onProgress, params }) => {
   const request = (headers) => getWithRetries(url, {
@@ -105,7 +103,11 @@ const fetchFileInRanges = async (url, { cancelToken, onProgress, params }) => {
   }
 
   const total = firstRange.total;
-  assertPartFits(first, firstRange, 0, total);
+  const requestWholeFile = () => request({});
+
+  if (!doesPartFit(first, firstRange, 0, total)) {
+    return requestWholeFile();
+  }
 
   const validator = getHeader(first.headers, 'ETag') ?? getHeader(first.headers, 'Last-Modified');
   const parts = [first.data];
@@ -124,7 +126,9 @@ const fetchFileInRanges = async (url, { cancelToken, onProgress, params }) => {
     }
 
     const range = parseContentRange(getHeader(response.headers, 'Content-Range'));
-    assertPartFits(response, range, received, total);
+    if (!doesPartFit(response, range, received, total)) {
+      return requestWholeFile();
+    }
 
     parts.push(response.data);
     received = range.end + 1;
