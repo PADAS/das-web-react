@@ -116,8 +116,14 @@ const fetchFileInRanges = async (url, { cancelToken, onProgress, params }) => {
   }
 
   const validator = getHeader(first.headers, 'ETag') ?? getHeader(first.headers, 'Last-Modified');
-  const parts = [first.data];
   let received = firstRange.end + 1;
+
+  // Without a validator, a file replaced between parts would be spliced.
+  if (!validator && received < total) {
+    return requestWholeFile();
+  }
+
+  const parts = [first.data];
 
   onProgress?.(received, total);
 

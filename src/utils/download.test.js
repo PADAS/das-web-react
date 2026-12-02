@@ -167,6 +167,18 @@ describe('utils - download', () => {
       expect(axios.get.mock.calls[1][1].headers['If-Range']).toBe(lastModified);
     });
 
+    test('downloads the whole file in one request when the first part has no ETag or Last-Modified', async () => {
+      axios.get
+        .mockResolvedValueOnce(partResponse(0, DOWNLOAD_PART_SIZE - 1, {}))
+        .mockResolvedValueOnce({ data: new Blob(['whole']), headers: {}, status: 200 });
+
+      await downloadFileInRanges('/files/clip.mp4', { filename: 'clip.mp4' });
+
+      expect(axios.get).toHaveBeenCalledTimes(2);
+      expect(axios.get.mock.calls[1][1].headers).toEqual({});
+      await expect(downloadedBlob().text()).resolves.toBe('whole');
+    });
+
     test('saves a 200 answer to the first request as the whole file', async () => {
       axios.get.mockResolvedValueOnce({ data: new Blob(['whole']), headers: {}, status: 200 });
 
