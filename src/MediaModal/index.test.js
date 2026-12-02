@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { downloadFileFromUrl } from '../utils/download';
 import { fetchFileAsObjectUrlFromUrl } from '../utils/file';
 import { mockStore } from '../__test-helpers/MockStore';
-import { render, screen } from '../test-utils';
+import { render, screen, waitFor } from '../test-utils';
 
 import MediaModal from '.';
 
@@ -73,6 +73,32 @@ describe('MediaModal', () => {
 
     expect(await screen.findByText('Error loading file.')).toBeInTheDocument();
     expect(document.querySelector('video')).not.toBeInTheDocument();
+  });
+
+  describe('with a service worker controlling the page', () => {
+    beforeEach(() => {
+      Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: { controller: {} } });
+    });
+
+    afterEach(() => {
+      delete navigator.serviceWorker;
+    });
+
+    test('streams the video from its url without fetching it', () => {
+      renderModal({ mediaType: 'video', src: null, url: 'https://example.com/clip.mp4' });
+
+      expect(fetchFileAsObjectUrlFromUrl).not.toHaveBeenCalled();
+      expect(screen.getByLabelText('attachment.mp4')).toHaveAttribute('src', 'https://example.com/clip.mp4');
+    });
+
+    test('plays a fetched copy instead of an error when the stream fails to play', async () => {
+      renderModal({ mediaType: 'video', src: null, url: 'https://example.com/clip.mp4' });
+
+      fireEvent.error(screen.getByLabelText('attachment.mp4'));
+
+      await waitFor(() => expect(screen.getByLabelText('attachment.mp4')).toHaveAttribute('src', 'blob:fake-object-url'));
+      expect(screen.queryByText('Error loading file.')).not.toBeInTheDocument();
+    });
   });
 
   test('downloads the file using the provided url and title when clicking download', async () => {

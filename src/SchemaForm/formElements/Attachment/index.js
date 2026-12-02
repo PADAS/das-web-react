@@ -102,8 +102,10 @@ const isFileTypeAllowed = (file, allowableFileTypes) => {
   });
 };
 
-const MediaPlayer = ({ attachment, mediaError, mediaObjectUrl, t }) => {
+const MediaPlayer = ({ attachment, mediaError, mediaObjectUrl, onMediaError, t }) => {
   const [hasPlaybackFailed, setHasPlaybackFailed] = useState(false);
+
+  const onPlaybackError = () => setHasPlaybackFailed(!onMediaError());
 
   if (mediaError || hasPlaybackFailed) {
     return <span className={styles.error}>{t('playerErrorLabel')}</span>;
@@ -119,7 +121,7 @@ const MediaPlayer = ({ attachment, mediaError, mediaObjectUrl, t }) => {
     return <audio
       aria-label={t('audioPlayerLabel', { fileName: attachment.name })}
       controls
-      onError={() => setHasPlaybackFailed(true)}
+      onError={onPlaybackError}
       src={mediaObjectUrl}
     />;
   }
@@ -127,7 +129,7 @@ const MediaPlayer = ({ attachment, mediaError, mediaObjectUrl, t }) => {
   return <video
     aria-label={t('videoPlayerLabel', { fileName: attachment.name })}
     controls
-    onError={() => setHasPlaybackFailed(true)}
+    onError={onPlaybackError}
     src={mediaObjectUrl}
   />;
 };
@@ -145,6 +147,7 @@ const AttachmentListItem = ({ actionButtonRefs, attachment, onRemove, readOnly }
   const {
     error: mediaError,
     objectUrl: mediaObjectUrl,
+    onMediaError,
   } = useMediaObjectUrl(isMedia && isPlayerOpen ? attachment.originalUrl : null);
 
   const actionButtonRef = (node) => {
@@ -248,7 +251,13 @@ const AttachmentListItem = ({ actionButtonRefs, attachment, onRemove, readOnly }
     </div>
 
     {isMedia && isPlayerOpen && attachment.status === 'complete' && <div className={styles.player}>
-      <MediaPlayer attachment={attachment} mediaError={mediaError} mediaObjectUrl={mediaObjectUrl} t={t} />
+      <MediaPlayer
+        attachment={attachment}
+        mediaError={mediaError}
+        mediaObjectUrl={mediaObjectUrl}
+        onMediaError={onMediaError}
+        t={t}
+      />
     </div>}
   </li>;
 };

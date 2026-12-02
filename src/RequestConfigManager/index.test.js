@@ -3,7 +3,7 @@ import { Provider } from 'react-redux';
 import axios, { AxiosHeaders } from 'axios';
 import { useLocation } from 'react-router';
 
-import RequestConfigManager from './';
+import RequestConfigManager, { MEDIA_AUTH_HEADERS_REQUEST } from './';
 import useNavigate from '../hooks/useNavigate';
 import { CURRENT_USER_API_URL, USER_API_URL } from '../ducks/user';
 import { mockStore } from '../__test-helpers/MockStore';
@@ -34,23 +34,27 @@ jest.mock('../utils/auth-recovery', () => ({
   recoverAuth: jest.fn(),
 }));
 
-const renderManager = ({ selectedUserProfile = null, user = { id: 'u1' } } = {}) => {
+const renderManager = ({
+  selectedUserProfile = null,
+  token = { access_token: 'existing.jwt.token' },
+  user = { id: 'u1' },
+} = {}) => {
   const store = mockStore({
     data: {
       masterRequestCancelToken: { token: {} },
       selectedUserProfile,
-      token: { access_token: 'existing.jwt.token' },
+      token,
       user,
     },
     view: { userLocationAccessGranted: { granted: false } },
   });
 
-  render(<Provider store={store}><RequestConfigManager /></Provider>);
+  const { unmount } = render(<Provider store={store}><RequestConfigManager /></Provider>);
 
   const requestCalls = axios.interceptors.request.use.mock.calls;
   const responseCalls = axios.interceptors.response.use.mock.calls;
   const [, rejected] = responseCalls[responseCalls.length - 1];
-  return { rejected, requestHandler: requestCalls[requestCalls.length - 1][0], store };
+  return { rejected, requestHandler: requestCalls[requestCalls.length - 1][0], store, unmount };
 };
 
 const make401 = (configOverrides = {}) => ({
@@ -273,6 +277,63 @@ describe('RequestConfigManager', () => {
       const config = makeConfig(`${USER_API_URL}/p2`, { 'User-Profile': 'p2' });
 
       expect(requestHandler(config).headers.toJSON()).toEqual({ 'User-Profile': 'p2' });
+    });
+  });
+
+  describe('service worker media headers', () => {
+    let serviceWorkerContainer;
+
+    beforeEach(() => {
+      useLocation.mockReturnValue({ search: '' });
+      useNavigate.mockReturnValue(jest.fn());
+
+      serviceWorkerContainer = new EventTarget();
+      Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: serviceWorkerContainer });
+    });
+
+    afterEach(() => {
+      delete navigator.serviceWorker;
+    });
+
+    const askForMediaHeaders = (data = { type: MEDIA_AUTH_HEADERS_REQUEST }) => {
+      const port = { postMessage: jest.fn() };
+      serviceWorkerContainer.dispatchEvent(Object.assign(new Event('message'), { data, ports: [port] }));
+
+      return port;
+    };
+
+    test('answers the service worker with the access token', () => {
+      renderManager();
+
+      expect(askForMediaHeaders().postMessage)
+        .toHaveBeenCalledWith({ headers: { Authorization: 'Bearer existing.jwt.token' } });
+    });
+
+    test('adds the active profile to the service worker answer', () => {
+      renderManager({ selectedUserProfile: { id: 'p1' } });
+
+      expect(askForMediaHeaders().postMessage)
+        .toHaveBeenCalledWith({ headers: { Authorization: 'Bearer existing.jwt.token', 'USER-PROFILE': 'p1' } });
+    });
+
+    test('answers the service worker with no headers when there is no token', () => {
+      renderManager({ token: null });
+
+      expect(askForMediaHeaders().postMessage).toHaveBeenCalledWith({ headers: {} });
+    });
+
+    test('ignores other service worker messages', () => {
+      renderManager();
+
+      expect(askForMediaHeaders({ type: 'SET_SCOPE' }).postMessage).not.toHaveBeenCalled();
+    });
+
+    test('stops answering the service worker after unmount', () => {
+      const { unmount } = renderManager();
+
+      unmount();
+
+      expect(askForMediaHeaders().postMessage).not.toHaveBeenCalled();
     });
   });
 });

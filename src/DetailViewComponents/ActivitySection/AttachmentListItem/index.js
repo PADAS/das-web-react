@@ -67,7 +67,13 @@ const MediaAttachmentPreview = ({ attachment, fileName, isOpen, t }) => {
   const [hasRequestedPlayback, setHasRequestedPlayback] = useState(false);
 
   // Media is downloaded whole, so opening the card alone must not start it.
-  const { error, objectUrl } = useMediaObjectUrl(isOpen && hasRequestedPlayback ? attachment.url : null);
+  const { error, objectUrl, onMediaError } = useMediaObjectUrl(isOpen && hasRequestedPlayback ? attachment.url : null);
+
+  const onPlaybackError = () => {
+    if (!onMediaError()) {
+      setFailedObjectUrl(objectUrl);
+    }
+  };
 
   if (!hasRequestedPlayback) {
     return <button
@@ -102,7 +108,7 @@ const MediaAttachmentPreview = ({ attachment, fileName, isOpen, t }) => {
       className={activitySectionStyles.attachmentAudioPreview}
       controls
       data-testid={`activitySection-audio-${attachment.id}`}
-      onError={() => setFailedObjectUrl(objectUrl)}
+      onError={onPlaybackError}
       src={objectUrl}
     />;
   }
@@ -112,7 +118,7 @@ const MediaAttachmentPreview = ({ attachment, fileName, isOpen, t }) => {
     className={activitySectionStyles.attachmentVideoPreview}
     controls
     data-testid={`activitySection-video-${attachment.id}`}
-    onError={() => setFailedObjectUrl(objectUrl)}
+    onError={onPlaybackError}
     src={objectUrl}
   />;
 };

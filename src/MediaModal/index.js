@@ -27,18 +27,20 @@ const MediaModal = ({ id, mediaType = 'image', src = null, title, url, tracker }
   const [loaded, setLoadState] = useState(false);
 
   // Videos are opened without a `src` because their urls need an authenticated fetch.
-  const { error: fetchError, objectUrl } = useMediaObjectUrl(src ? null : url);
+  const { error: fetchError, objectUrl, onMediaError } = useMediaObjectUrl(src ? null : url);
 
   const mediaSource = src ?? objectUrl;
 
   const setMediaLoaded = useCallback(() => setLoadState(true), []);
 
   const setMediaError = useCallback(() => {
-    tracker?.track(`Error loading ${mediaType}`);
+    if (!onMediaError()) {
+      tracker?.track(`Error loading ${mediaType}`);
 
-    setErrorState(true);
-    setMediaLoaded();
-  }, [mediaType, setMediaLoaded, tracker]);
+      setErrorState(true);
+      setMediaLoaded();
+    }
+  }, [mediaType, onMediaError, setMediaLoaded, tracker]);
 
   const showError = error || fetchError;
 

@@ -1,8 +1,16 @@
+import { act } from 'react';
+
 import { renderHook, waitFor } from '../test-utils';
 
 import { fetchFileAsObjectUrlFromUrl } from '../utils/file';
 
 import useMediaObjectUrl from './useMediaObjectUrl';
+
+const mockTrack = jest.fn();
+jest.mock('../utils/analytics', () => ({
+  ...jest.requireActual('../utils/analytics'),
+  trackEventFactory: () => ({ track: (...args) => mockTrack(...args) }),
+}));
 
 jest.mock('../utils/file', () => ({
   ...jest.requireActual('../utils/file'),
@@ -21,7 +29,7 @@ describe('useMediaObjectUrl', () => {
     const { result } = renderHook(() => useMediaObjectUrl(null));
 
     expect(fetchFileAsObjectUrlFromUrl).not.toHaveBeenCalled();
-    expect(result.current).toEqual({ error: false, objectUrl: null });
+    expect(result.current).toEqual({ error: false, objectUrl: null, onMediaError: expect.any(Function) });
   });
 
   test('fetches the url and returns the resulting object url', async () => {
@@ -100,5 +108,90 @@ describe('useMediaObjectUrl', () => {
     unmount();
 
     expect(signal.aborted).toBe(true);
+  });
+
+  test('tracks playback from a downloaded file when no service worker controls the page', async () => {
+    const { result } = renderHook(() => useMediaObjectUrl('https://example.com/clip.mp4'));
+
+    await waitFor(() => expect(result.current.objectUrl).toBe('blob:clip'));
+
+    expect(mockTrack).toHaveBeenCalledWith('Play media from a downloaded file', 'No service worker');
+  });
+
+  test('reports that it did not handle a media error of a downloaded file', async () => {
+    const { result } = renderHook(() => useMediaObjectUrl('https://example.com/clip.mp4'));
+
+    await waitFor(() => expect(result.current.objectUrl).toBe('blob:clip'));
+
+    expect(result.current.onMediaError()).toBe(false);
+  });
+
+  describe('with a service worker controlling the page', () => {
+    beforeEach(() => {
+      Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: { controller: {} } });
+    });
+
+    afterEach(() => {
+      delete navigator.serviceWorker;
+    });
+
+    test('returns the attachment url without downloading it', () => {
+      const { result } = renderHook(() => useMediaObjectUrl('https://example.com/clip.mp4'));
+
+      expect(result.current).toEqual(
+        { error: false, objectUrl: 'https://example.com/clip.mp4', onMediaError: expect.any(Function) }
+      );
+      expect(fetchFileAsObjectUrlFromUrl).not.toHaveBeenCalled();
+      expect(mockTrack).not.toHaveBeenCalled();
+    });
+
+    test('downloads the file once the streamed media fails to play', async () => {
+      const { result } = renderHook(() => useMediaObjectUrl('https://example.com/clip.mp4'));
+
+      let isHandled;
+      act(() => {
+        isHandled = result.current.onMediaError();
+      });
+
+      await waitFor(() => expect(result.current.objectUrl).toBe('blob:clip'));
+
+      expect(isHandled).toBe(true);
+      expect(fetchFileAsObjectUrlFromUrl).toHaveBeenCalledTimes(1);
+      expect(mockTrack).toHaveBeenCalledTimes(1);
+      expect(mockTrack).toHaveBeenCalledWith('Play media from a downloaded file', 'Media error');
+    });
+
+    test('reports that it did not handle a media error after the switch to the downloaded file', async () => {
+      const { result } = renderHook(() => useMediaObjectUrl('https://example.com/clip.mp4'));
+
+      act(() => {
+        result.current.onMediaError();
+      });
+
+      await waitFor(() => expect(result.current.objectUrl).toBe('blob:clip'));
+
+      expect(result.current.onMediaError()).toBe(false);
+    });
+
+    test('streams a new url after the previous one failed', () => {
+      const { rerender, result } = renderHook(({ url }) => useMediaObjectUrl(url), {
+        initialProps: { url: 'https://example.com/clip.mp4' },
+      });
+
+      act(() => {
+        result.current.onMediaError();
+      });
+      rerender({ url: 'https://example.com/interview.m4a' });
+
+      expect(result.current.objectUrl).toBe('https://example.com/interview.m4a');
+    });
+
+    test('does not fetch anything without a url', () => {
+      const { result } = renderHook(() => useMediaObjectUrl(null));
+
+      expect(fetchFileAsObjectUrlFromUrl).not.toHaveBeenCalled();
+      expect(result.current.objectUrl).toBeNull();
+      expect(result.current.onMediaError()).toBe(false);
+    });
   });
 });

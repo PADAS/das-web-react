@@ -690,6 +690,32 @@ describe('SchemaForm - formElements - Attachment', () => {
     expect(document.querySelector('video')).not.toBeInTheDocument();
   });
 
+  describe('with a service worker controlling the page', () => {
+    beforeEach(() => {
+      Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: { controller: {} } });
+    });
+
+    afterEach(() => {
+      delete navigator.serviceWorker;
+    });
+
+    test('plays a fetched copy instead of an error when the streamed file fails to play', async () => {
+      renderAttachmentField({
+        attachmentsMetadata: {
+          'saved-1': { filename: 'video.mp4', file_type: 'video', files: { original: 'https://example.com/video.mp4' } },
+        },
+        value: [{ uploadId: 'saved-1' }],
+      });
+
+      await userEvent.click(screen.getByRole('button', { name: 'Play video.mp4' }));
+      await waitFor(() => expect(document.querySelector('video')).toHaveAttribute('src', 'https://example.com/video.mp4'));
+      fireEvent.error(document.querySelector('video'));
+
+      await waitFor(() => expect(document.querySelector('video')).toHaveAttribute('src', 'blob:fake-object-url'));
+      expect(screen.queryByText('Unable to load this file.')).not.toBeInTheDocument();
+    });
+  });
+
   test('retries the fetch when the player is reopened after a failure', async () => {
     fetchFileAsObjectUrlFromUrl.mockRejectedValueOnce(new Error('network error'));
 
