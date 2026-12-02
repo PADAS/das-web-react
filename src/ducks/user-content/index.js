@@ -207,7 +207,6 @@ export const startChunkedUpload = async (file, uploadId, dispatch, communityInpu
       }
     }, abortController.signal);
 
-    const { chunk_size: chunkSize, num_chunks: numChunks } = session;
     let chunkIndex = session.next_chunk_index;
 
     dispatch({ payload: { progress: 0, status: 'in_progress', uploadId }, type: SET_CHUNKED_UPLOAD_STATUS });
@@ -221,11 +220,11 @@ export const startChunkedUpload = async (file, uploadId, dispatch, communityInpu
 
       // A higher index means only the chunk's response was lost.
       if (chunkIndex <= attemptedChunkIndex) {
-        const chunkOffset = chunkIndex * chunkSize;
+        const chunkOffset = chunkIndex * session.chunk_size;
 
         await send((config) => axios.put(
           endpoints.getChunkUrl(chunkIndex),
-          file.slice(chunkOffset, chunkOffset + chunkSize),
+          file.slice(chunkOffset, chunkOffset + session.chunk_size),
           { headers: { 'Content-Type': 'application/octet-stream' }, ...requestConfig, ...config }
         ));
 
@@ -233,11 +232,11 @@ export const startChunkedUpload = async (file, uploadId, dispatch, communityInpu
       }
     };
 
-    while (chunkIndex < numChunks) {
+    while (chunkIndex < session.num_chunks) {
       await withRetry(uploadNextChunk, abortController.signal);
 
       dispatch({
-        payload: { progress: chunkIndex / numChunks, status: 'in_progress', uploadId },
+        payload: { progress: chunkIndex / session.num_chunks, status: 'in_progress', uploadId },
         type: SET_CHUNKED_UPLOAD_STATUS,
       });
     }
@@ -247,10 +246,10 @@ export const startChunkedUpload = async (file, uploadId, dispatch, communityInpu
         await send((config) => axios.post(endpoints.completeUrl, {}, { ...requestConfig, ...config }));
       } catch (error) {
         // A 409 on a re-send means the first complete stored the file.
-        if (sendIndex > 0 && getStatusCode(error) === 409) {
-          return;
+        const isAlreadyStored = sendIndex > 0 && getStatusCode(error) === 409;
+        if (!isAlreadyStored) {
+          throw error;
         }
-        throw error;
       }
     }, abortController.signal);
 
