@@ -2,7 +2,7 @@
 // Media elements cannot send auth headers, so the worker asks the tab for them.
 (function (root) {
   var MEDIA_AUTH_HEADERS_REQUEST = 'MEDIA_AUTH_HEADERS_REQUEST';
-  // A busy main thread delays the answer; a timeout mid-playback restarts the video.
+  // A request sent without headers fails mid-playback, so wait out a busy tab.
   var HEADERS_TIMEOUT_MS = 2000;
 
   var UUID = '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}';
@@ -61,7 +61,12 @@
 
   var handleMediaAttachmentRequest = function (event, request, clients) {
     return Promise.resolve(event.clientId ? clients.get(event.clientId) : null)
-      .then(function (client) { return requestHeadersFromClient(client); })
+      .then(function (client) {
+        // A tab that did not answer in time gets one more chance.
+        return requestHeadersFromClient(client).then(function (headers) {
+          return headers || requestHeadersFromClient(client);
+        });
+      })
       .then(function (headers) {
         if (!headers || !Object.keys(headers).length) {
           return fetch(request);

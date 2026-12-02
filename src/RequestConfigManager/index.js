@@ -68,6 +68,8 @@ const RequestConfigManager = ({
 
   useAuthRecovery();
 
+  const isActingAsProfile = !!activeProfileId && !!signedInUserId && activeProfileId !== signedInUserId;
+
   const handle401Errors = useCallback(async (error) => {
     const isAuthError = error?.response?.status === 401 && !error.config?.skipAuth;
     const request = error?.config;
@@ -101,8 +103,6 @@ const RequestConfigManager = ({
   const addMasterCancelTokenToRequests = useCallback((config) => {
     config.cancelToken = config.cancelToken || (masterRequestCancelToken && masterRequestCancelToken.token);
   }, [masterRequestCancelToken]);
-
-  const isActingAsProfile = !!activeProfileId && !!signedInUserId && activeProfileId !== signedInUserId;
 
   const addUserProfileHeaderToRequestsIfNecessary = useCallback((config) => {
     // A read of the profile being switched to names it, not the active one.
@@ -177,7 +177,7 @@ const RequestConfigManager = ({
   useEffect(() => {
     const serviceWorkerContainer = navigator.serviceWorker;
 
-    // The service worker adds these headers to video and audio attachment requests.
+    // The service worker adds these headers to media attachment requests.
     const onServiceWorkerMessage = (event) => {
       if (event.data?.type === MEDIA_AUTH_HEADERS_REQUEST && event.ports?.[0]) {
         const headers = {};

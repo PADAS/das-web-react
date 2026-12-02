@@ -124,6 +124,22 @@ describe('public/media-auth-route', () => {
       expect(fetchSpy).toHaveBeenCalledWith(request);
     });
 
+    test('asks the tab again when it does not answer in time', async () => {
+      jest.useFakeTimers();
+      const client = { postMessage: jest.fn() };
+      client.postMessage.mockImplementationOnce(() => {})
+        .mockImplementationOnce((message, ports) => ports[0].postMessage({ headers: { Authorization: 'Bearer token' } }));
+      const clients = { get: jest.fn(() => Promise.resolve(client)) };
+
+      const handled = handleMediaAttachmentRequest({ clientId: 'tab-1' }, request, clients);
+      await jest.advanceTimersByTimeAsync(2000);
+      await handled;
+      jest.useRealTimers();
+
+      expect(client.postMessage).toHaveBeenCalledTimes(2);
+      expect(fetchSpy.mock.calls[0][0].headers.get('Authorization')).toBe('Bearer token');
+    });
+
     test('fetches the request as it is without a requesting tab', async () => {
       const clients = { get: jest.fn() };
 

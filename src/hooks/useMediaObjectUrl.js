@@ -10,7 +10,7 @@ const mediaPlaybackTracker = trackEventFactory(MEDIA_PLAYBACK_CATEGORY);
 // The service worker adds the auth headers that a media element cannot send.
 const canStreamMedia = () => !!navigator.serviceWorker?.controller;
 
-// The worker adds headers only to video and audio requests, so images never stream.
+// The worker adds headers only to video and audio, so images never stream.
 const useMediaObjectUrl = (url, { isStreamable = true } = {}) => {
   // Read once: a worker that takes control later must not swap the source.
   const [canStream] = useState(canStreamMedia);

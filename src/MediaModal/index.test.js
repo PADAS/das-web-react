@@ -106,6 +106,16 @@ describe('MediaModal', () => {
       await waitFor(() => expect(screen.getByLabelText('attachment.mp4')).toHaveAttribute('src', 'blob:fake-object-url'));
       expect(screen.queryByText('Error loading file.')).not.toBeInTheDocument();
     });
+
+    test('shows the loading overlay again when the stream fails after it loaded', async () => {
+      fetchFileAsObjectUrlFromUrl.mockImplementation(() => new Promise(() => {}));
+      renderModal({ mediaType: 'video', src: null, url: 'https://example.com/clip.mp4' });
+
+      fireEvent.loadedData(screen.getByLabelText('attachment.mp4'));
+      fireEvent.error(screen.getByLabelText('attachment.mp4'));
+
+      expect(await screen.findByTestId('mediaModal-loadingOverlay')).toBeInTheDocument();
+    });
   });
 
   test('downloads the file using the provided url and title when clicking download', async () => {
