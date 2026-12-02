@@ -36,8 +36,7 @@ const COPY_LINK_TOAST_AUTOCLOSE = 2000;
 
 const EMPTY_STATUS_TRANSITIONS = [];
 
-// GA4 counts events by name, so every move a patrol can be put through is named
-// in its own right rather than labelling one event the moves share.
+// GA4 counts events by name, so each move gets a name of its own.
 export const TRACKED_ACTION_BY_TRANSITION = {
   cancel: 'Cancel a patrol from the patrols feed',
   end: 'End a patrol from the patrols feed',

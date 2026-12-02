@@ -34,8 +34,7 @@ const patrolOverviewTracker = trackEventFactory(PATROL_OVERVIEW_CATEGORY);
 const TAB_KEYS = { HISTORY: 'history', OVERVIEW: 'overview' };
 const TAB_LABELS = { [TAB_KEYS.HISTORY]: 'History', [TAB_KEYS.OVERVIEW]: 'Overview' };
 
-// GA4 counts events by name, so every move a patrol can be put through is named
-// in its own right rather than labelling one event the moves share.
+// GA4 counts events by name, so each move gets a name of its own.
 export const TRACKED_ACTION_BY_TRANSITION = {
   cancel: 'Cancel a patrol from patrol overview',
   end: 'End a patrol from patrol overview',

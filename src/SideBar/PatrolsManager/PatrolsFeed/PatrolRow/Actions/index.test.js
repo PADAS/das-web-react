@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { activePatrol } from '../../../../../__test-helpers/fixtures/patrols';
 import { createMapMock } from '../../../../../__test-helpers/mocks';
 import { downloadJsonAsFile } from '../../../../../utils/download';
-import { GA4_MAX_ACTION_LENGTH } from '../../../../../__test-helpers/analytics';
+import getPatrolStatusTransition from '../../../utils/getPatrolStatusTransition';
 import { MapContext } from '../../../../../MapContext';
 import { mockStore } from '../../../../../__test-helpers/MockStore';
 import { PATROL_UI_STATES, PERMISSION_KEYS, PERMISSIONS } from '../../../../../constants';
@@ -24,6 +24,12 @@ jest.mock('../../../../../ducks/patrols', () => ({
   ...jest.requireActual('../../../../../ducks/patrols'),
   updatePatrol: jest.fn(),
 }));
+
+const PATROL_STATES = Object.values(PATROL_UI_STATES);
+
+const EVERY_STATUS_TRANSITION = [...new Set(PATROL_STATES
+  .flatMap((patrolState) => PATROL_STATES.map((nextState) => getPatrolStatusTransition(patrolState, nextState)))
+  .filter(Boolean))].sort();
 
 const pausedPatrol = {
   ...activePatrol,
@@ -195,7 +201,7 @@ describe('SideBar - PatrolsManager - PatrolsFeed - PatrolRow - Actions', () => {
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Cancel' }));
 
     expect(updatePatrol).toHaveBeenCalledWith(expect.objectContaining({ id: activePatrol.id, state: 'cancelled' }));
-    await waitFor(() => expect(track).toHaveBeenCalledWith('Cancel a patrol from the patrols feed'));
+    await waitFor(() => expect(track).toHaveTrackedAction('Cancel a patrol from the patrols feed'));
   });
 
   test('tracks resuming a paused patrol apart from the moves that also land it active', async () => {
@@ -204,12 +210,11 @@ describe('SideBar - PatrolsManager - PatrolsFeed - PatrolRow - Actions', () => {
     await openKebabMenu();
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Resume' }));
 
-    await waitFor(() => expect(track).toHaveBeenCalledWith('Resume a patrol from the patrols feed'));
+    await waitFor(() => expect(track).toHaveTrackedAction('Resume a patrol from the patrols feed'));
   });
 
-  test('names every move it tracks within the length GA4 keeps an event name at', () => {
-    Object.values(TRACKED_ACTION_BY_TRANSITION)
-      .forEach((action) => expect(action.length).toBeLessThanOrEqual(GA4_MAX_ACTION_LENGTH));
+  test('names an event for every move a patrol can be put through', () => {
+    expect(Object.keys(TRACKED_ACTION_BY_TRANSITION).sort()).toEqual(EVERY_STATUS_TRANSITION);
   });
 
   test('holds the menu shut while the move it was given is still saving', async () => {

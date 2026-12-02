@@ -9,17 +9,24 @@ import { act, render, screen, waitFor } from '../../../test-utils';
 import AddItemButton from '../../../AddItemButton';
 import { addEventToPatrol } from '../../../ducks/events';
 import { fetchPatrol, updatePatrol, uploadPatrolFile } from '../../../ducks/patrols';
+import getPatrolStatusTransition from '../utils/getPatrolStatusTransition';
 import { GA4_MAX_ACTION_LENGTH } from '../../../__test-helpers/analytics';
 import { mockStore } from '../../../__test-helpers/MockStore';
 import { PATROL_OVERVIEW_CATEGORY } from '../../../utils/analytics';
+import { PATROL_UI_STATES, PERMISSION_KEYS, PERMISSIONS, SYSTEM_CONFIG_FLAGS } from '../../../constants';
 import patrolTypes from '../../../__test-helpers/fixtures/patrol-types';
 import patrols from '../../../__test-helpers/fixtures/patrols';
-import { PERMISSION_KEYS, PERMISSIONS, SYSTEM_CONFIG_FLAGS } from '../../../constants';
 import * as trackUtils from '../../../utils/tracks';
 import { TRACK_LENGTH_ORIGINS } from '../../../ducks/tracks';
 import useNavigate from '../../../hooks/useNavigate';
 
 import PatrolOverview, { TRACKED_ACTION_BY_TRANSITION } from './';
+
+const PATROL_STATES = Object.values(PATROL_UI_STATES);
+
+const EVERY_STATUS_TRANSITION = [...new Set(PATROL_STATES
+  .flatMap((patrolState) => PATROL_STATES.map((nextState) => getPatrolStatusTransition(patrolState, nextState)))
+  .filter(Boolean))].sort();
 
 const LocationDisplay = () => <div data-testid="test-location">{useLocation().pathname}</div>;
 
@@ -1404,7 +1411,8 @@ describe('SideBar - PatrolsManager - PatrolOverview', () => {
       expect(trackedActions()).not.toContain('End a patrol from patrol overview');
     });
 
-    test('names every move it tracks within the length GA4 keeps an event name at', () => {
+    test('names an event GA4 keeps for every move a patrol can be put through', () => {
+      expect(Object.keys(TRACKED_ACTION_BY_TRANSITION).sort()).toEqual(EVERY_STATUS_TRANSITION);
       Object.values(TRACKED_ACTION_BY_TRANSITION)
         .forEach((action) => expect(action.length).toBeLessThanOrEqual(GA4_MAX_ACTION_LENGTH));
     });
