@@ -2,7 +2,7 @@ import axios from 'axios';
 import { http, HttpResponse } from 'msw/http';
 import { setupServer } from 'msw/node';
 
-import { trackEvent } from '../../utils/analytics';
+import { trackEventFactory } from '../../utils/analytics';
 import userContentReducer, {
   ABORT_CONTROLLERS,
   CHUNKED_UPLOAD_STATUS_API_URL,
@@ -31,10 +31,11 @@ const MOCK_COMMUNITY_INPUT_VALUE = 'test-community-input';
 const MOCK_UPLOAD_ID = 'test-upload-id';
 
 jest.mock('uuid', () => ({ v4: () => MOCK_UPLOAD_ID }));
-jest.mock('../../utils/analytics', () => ({
-  ...jest.requireActual('../../utils/analytics'),
-  trackEvent: jest.fn(),
-}));
+jest.mock('../../utils/analytics', () => {
+  const track = jest.fn();
+
+  return { ...jest.requireActual('../../utils/analytics'), trackEventFactory: () => ({ track }) };
+});
 
 const server = setupServer(
   http.post(INITIATE_CHUNKED_UPLOAD_API_URL, () =>
@@ -456,7 +457,6 @@ describe('Ducks - User content', () => {
   });
 
   describe('retry and resume', () => {
-    // A 10-byte file in 4-byte chunks: chunks 0, 1 and 2.
     const CHUNK_SIZE = 4;
     const NUM_CHUNKS = 3;
 
@@ -508,7 +508,7 @@ describe('Ducks - User content', () => {
 
     afterEach(() => {
       jest.useRealTimers();
-      trackEvent.mockClear();
+      trackEventFactory().track.mockClear();
     });
 
     test('uploads a file of many chunks in order and completes', async () => {
@@ -551,7 +551,7 @@ describe('Ducks - User content', () => {
       expect(initiate).toHaveBeenCalledTimes(6);
       expect(RETRY_DELAYS_MS).toEqual([1000, 2000, 4000, 8000, 16000]);
       expect(lastStatus()).toEqual({ reason: UPLOAD_FAILURE_REASONS.UNKNOWN, status: 'failed', uploadId: MOCK_UPLOAD_ID });
-      expect(trackEvent).toHaveBeenCalledWith('File Upload', 'Chunked upload failed', 'unknown, sends: 6');
+      expect(trackEventFactory().track).toHaveBeenCalledWith('Chunked upload failed', 'unknown, sends: 6');
     });
 
     test.each([408, 500, 502, 504])('sends a request again after a %s response', async (status) => {
@@ -581,7 +581,7 @@ describe('Ducks - User content', () => {
       expect(putSpy).toHaveBeenCalledTimes(1);
       expect(getSpy).not.toHaveBeenCalled();
       expect(lastStatus()).toEqual({ reason, status: 'failed', uploadId: MOCK_UPLOAD_ID });
-      expect(trackEvent).toHaveBeenCalledWith('File Upload', 'Chunked upload failed', `${reason}, sends: 1`);
+      expect(trackEventFactory().track).toHaveBeenCalledWith('Chunked upload failed', `${reason}, sends: 1`);
     });
 
     test('stops without a failure when the upload is aborted during a wait', async () => {
@@ -597,11 +597,10 @@ describe('Ducks - User content', () => {
       expect(dispatch).not.toHaveBeenCalledWith(expect.objectContaining({
         payload: expect.objectContaining({ status: 'failed' }),
       }));
-      expect(trackEvent).not.toHaveBeenCalled();
+      expect(trackEventFactory().track).not.toHaveBeenCalled();
     });
 
     test('continues from the first chunk DAS has not received after a dropped connection', async () => {
-      // Chunk 1 reached DAS but its response was lost.
       putChunk.mockImplementation((url) => (url === UPLOAD_CHUNK_API_URL(MOCK_UPLOAD_ID, 1) && putChunk.mock.calls.length === 2
         ? Promise.reject(networkError())
         : respond({})));
@@ -614,6 +613,30 @@ describe('Ducks - User content', () => {
       expect(getSpy).toHaveBeenCalledTimes(1);
       expect(getSpy).toHaveBeenCalledWith(CHUNKED_UPLOAD_STATUS_API_URL(MOCK_UPLOAD_ID), expect.anything());
       expect(putIndexes()).toEqual([0, 1, 2].map((index) => UPLOAD_CHUNK_API_URL(MOCK_UPLOAD_ID, index)));
+      expect(lastStatus().status).toBe('complete');
+    });
+
+    test('gives the next chunk its own 5 retries after DAS reports it stored the chunk that failed', async () => {
+      let chunkTwoSends = 0;
+      putChunk.mockImplementation((url) => {
+        if (url === UPLOAD_CHUNK_API_URL(MOCK_UPLOAD_ID, 1)) {
+          return Promise.reject(networkError());
+        }
+        if (url === UPLOAD_CHUNK_API_URL(MOCK_UPLOAD_ID, 2)) {
+          chunkTwoSends++;
+
+          return chunkTwoSends <= 5 ? Promise.reject(httpError(503)) : respond({});
+        }
+
+        return respond({});
+      });
+      getStatus.mockImplementation(() => respond({ next_chunk_index: 2 }));
+
+      const upload = startChunkedUpload(file, MOCK_UPLOAD_ID, dispatch);
+      await jest.advanceTimersByTimeAsync(RETRY_DELAYS_MS[0] + RETRY_DELAYS_MS.reduce((sum, delay) => sum + delay, 0));
+      await upload;
+
+      expect(chunkTwoSends).toBe(6);
       expect(lastStatus().status).toBe('complete');
     });
 

@@ -2,7 +2,7 @@ import axios from 'axios';
 import { v4 as uuidv4 } from 'uuid';
 
 import { API_URL, API_V2_URL } from '../../constants';
-import { FILE_UPLOAD_CATEGORY, trackEvent } from '../../utils/analytics';
+import { FILE_UPLOAD_CATEGORY, trackEventFactory } from '../../utils/analytics';
 import globallyResettableReducer from '../../reducers/global-resettable';
 
 const COMMUNITY_API_URL = (communityValue) => `${API_V2_URL}community/${encodeURIComponent(communityValue)}/`;
@@ -21,9 +21,10 @@ export const INITIATE_CHUNKED_UPLOAD_API_URL = `${API_URL}usercontent/chunked-up
 export const UPLOAD_CHUNK_API_URL = (uploadId, chunkIndex) => `${API_URL}usercontent/chunked-uploads/${uploadId}/chunks/${chunkIndex}/`;
 
 export const ABORT_CONTROLLERS = new Map();
-// A request with no upload progress for this long is cancelled and sent again.
+const fileUploadTracker = trackEventFactory(FILE_UPLOAD_CATEGORY);
+// A request whose upload stalls this long is cancelled and sent again.
 export const INACTIVITY_TIMEOUT_MS = 120 * 1000;
-// Waits before each new send of a failed request: at most 6 sends in total.
+// Waits between sends of a failed request: at most 6 sends.
 export const RETRY_DELAYS_MS = [1000, 2000, 4000, 8000, 16000];
 export const SUGGESTED_CHUNK_SIZE = 1024 * 1024; // 1 MiB
 export const UPLOAD_FAILURE_REASONS = {
@@ -75,8 +76,7 @@ export const removeFile = (uploadId) => (dispatch, getState) => {
 // one. utils/request.js resolves the pair the same way.
 const getStatusCode = (error) => error?.response?.data?.status?.code ?? error?.response?.status;
 
-// Only a lost connection, a timeout, a 408 or a 5xx can succeed when sent again. A cancel
-// (the user removed the file, or signed out) and any other 4xx fail at once.
+// A user cancel or any other 4xx cannot succeed when sent again.
 const isRetryable = (error) => {
   if (error?.inactivityTimeout) {
     return true;
@@ -106,10 +106,7 @@ const wait = (milliseconds, signal) => new Promise((resolve) => {
   signal.addEventListener('abort', onAbort, { once: true });
 });
 
-// Sends one request that is cancelled when the upload is, or when no bytes move for
-// INACTIVITY_TIMEOUT_MS. Each progress event restarts the timer, so a slow request that
-// still moves data is never cancelled, and the last one (100%) gives the wait for the
-// response its own full period.
+// Progress restarts the timer, so only a request that moves no data times out.
 const sendWithInactivityTimeout = async (send, uploadSignal) => {
   const requestAbortController = new AbortController();
   const abortRequest = () => requestAbortController.abort();
@@ -133,7 +130,7 @@ const sendWithInactivityTimeout = async (send, uploadSignal) => {
   try {
     return await send({ onUploadProgress: restartTimer, signal: requestAbortController.signal });
   } catch (error) {
-    // axios reports the timer's abort as a cancel too, so it is marked to be retried.
+    // axios reports the timer's abort as a cancel too.
     if (inactivityTimeout && !uploadSignal.aborted) {
       error.inactivityTimeout = true;
     }
@@ -144,8 +141,6 @@ const sendWithInactivityTimeout = async (send, uploadSignal) => {
   }
 };
 
-// Calls attempt(sendIndex) until it resolves, waiting RETRY_DELAYS_MS between sends.
-// A failure that cannot succeed when sent again is thrown at once, with the send count.
 const withRetry = async (attempt, uploadSignal) => {
   for (let sendIndex = 0; ; sendIndex++) {
     try {
@@ -166,7 +161,6 @@ const withRetry = async (attempt, uploadSignal) => {
 
 export const startChunkedUpload = async (file, uploadId, dispatch, communityInputValue = null) => {
   const abortController = ABORT_CONTROLLERS.get(uploadId);
-  const { signal } = abortController;
 
   // A community visitor is anonymous and has no session to renew, so a 401 here
   // must skip the auth recovery that would otherwise sign them out mid-form.
@@ -186,9 +180,8 @@ export const startChunkedUpload = async (file, uploadId, dispatch, communityInpu
       statusUrl: CHUNKED_UPLOAD_STATUS_API_URL(uploadId),
     };
 
-  const send = (request) => sendWithInactivityTimeout(request, signal);
+  const send = (request) => sendWithInactivityTimeout(request, abortController.signal);
 
-  // DAS reports the first chunk it has not received yet, which is where a resumed upload continues.
   const getSessionStatus = async () => {
     const response = await send((config) => axios.get(endpoints.statusUrl, { ...requestConfig, ...config }));
 
@@ -206,13 +199,13 @@ export const startChunkedUpload = async (file, uploadId, dispatch, communityInpu
 
         return { ...response.data.data, next_chunk_index: 0 };
       } catch (error) {
-        // A 409 on a re-sent initiate means the first one reached DAS: continue that session.
+        // A 409 on a re-send means the first initiate reached DAS.
         if (sendIndex > 0 && getStatusCode(error) === 409) {
           return getSessionStatus();
         }
         throw error;
       }
-    }, signal);
+    }, abortController.signal);
 
     const { chunk_size: chunkSize, num_chunks: numChunks } = session;
     let chunkIndex = session.next_chunk_index;
@@ -220,28 +213,28 @@ export const startChunkedUpload = async (file, uploadId, dispatch, communityInpu
     dispatch({ payload: { progress: 0, status: 'in_progress', uploadId }, type: SET_CHUNKED_UPLOAD_STATUS });
 
     const uploadNextChunk = async (sendIndex) => {
-      // DAS rejects a chunk past the ones it has, so every new send starts from its index.
+      const attemptedChunkIndex = chunkIndex;
+      // DAS rejects a chunk past the ones it has.
       if (sendIndex > 0) {
         chunkIndex = (await getSessionStatus()).next_chunk_index;
-        if (chunkIndex >= numChunks) {
-          return;
-        }
       }
 
-      const chunkOffset = chunkIndex * chunkSize;
-      const chunk = file.slice(chunkOffset, chunkOffset + chunkSize);
+      // A higher index means only the chunk's response was lost.
+      if (chunkIndex <= attemptedChunkIndex) {
+        const chunkOffset = chunkIndex * chunkSize;
 
-      await send((config) => axios.put(
-        endpoints.getChunkUrl(chunkIndex),
-        chunk,
-        { headers: { 'Content-Type': 'application/octet-stream' }, ...requestConfig, ...config }
-      ));
+        await send((config) => axios.put(
+          endpoints.getChunkUrl(chunkIndex),
+          file.slice(chunkOffset, chunkOffset + chunkSize),
+          { headers: { 'Content-Type': 'application/octet-stream' }, ...requestConfig, ...config }
+        ));
 
-      chunkIndex++;
+        chunkIndex++;
+      }
     };
 
     while (chunkIndex < numChunks) {
-      await withRetry(uploadNextChunk, signal);
+      await withRetry(uploadNextChunk, abortController.signal);
 
       dispatch({
         payload: { progress: chunkIndex / numChunks, status: 'in_progress', uploadId },
@@ -253,21 +246,20 @@ export const startChunkedUpload = async (file, uploadId, dispatch, communityInpu
       try {
         await send((config) => axios.post(endpoints.completeUrl, {}, { ...requestConfig, ...config }));
       } catch (error) {
-        // A 409 on a re-sent complete means the first one stored the file. A 404 cannot tell a
-        // stored file from an expired session, so it fails and the user picks the file again.
+        // A 409 on a re-send means the first complete stored the file.
         if (sendIndex > 0 && getStatusCode(error) === 409) {
           return;
         }
         throw error;
       }
-    }, signal);
+    }, abortController.signal);
 
     dispatch({ payload: { progress: 1, status: 'complete', uploadId }, type: SET_CHUNKED_UPLOAD_STATUS });
   } catch (error) {
-    if (!signal.aborted) {
+    if (!abortController.signal.aborted) {
       const reason = UPLOAD_FAILURE_REASONS_BY_STATUS_CODE[getStatusCode(error)] ?? UPLOAD_FAILURE_REASONS.UNKNOWN;
 
-      trackEvent(FILE_UPLOAD_CATEGORY, 'Chunked upload failed', `${reason}, sends: ${error?.sends ?? 1}`);
+      fileUploadTracker.track('Chunked upload failed', `${reason}, sends: ${error?.sends ?? 1}`);
 
       dispatch({ payload: { reason, status: 'failed', uploadId }, type: SET_CHUNKED_UPLOAD_STATUS });
     }
