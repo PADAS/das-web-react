@@ -485,11 +485,13 @@ describe('Ducks - User content', () => {
 
     const lastStatus = () => dispatch.mock.calls.at(-1)[0].payload;
     const putIndexes = () => putSpy.mock.calls.map(([url]) => url);
+    const putContents = () => putSpy.mock.calls.map(([, chunk]) => chunk);
 
     beforeEach(() => {
       jest.useFakeTimers();
 
       file = new File(['abcdefghij'], 'test.pdf', { type: 'application/pdf' });
+      jest.spyOn(file, 'slice').mockImplementation((start, end) => 'abcdefghij'.slice(start, end));
       abortController = new AbortController();
       ABORT_CONTROLLERS.set(MOCK_UPLOAD_ID, abortController);
       dispatch = jest.fn();
@@ -516,6 +518,7 @@ describe('Ducks - User content', () => {
 
       expect(putIndexes()).toEqual([0, 1, 2].map((index) => UPLOAD_CHUNK_API_URL(MOCK_UPLOAD_ID, index)));
       expect(getSpy).not.toHaveBeenCalled();
+      expect(putContents()).toEqual(['abcd', 'efgh', 'ij']);
       expect(lastStatus()).toEqual({ progress: 1, status: 'complete', uploadId: MOCK_UPLOAD_ID });
     });
 
@@ -551,7 +554,7 @@ describe('Ducks - User content', () => {
       expect(initiate).toHaveBeenCalledTimes(6);
       expect(RETRY_DELAYS_MS).toEqual([1000, 2000, 4000, 8000, 16000]);
       expect(lastStatus()).toEqual({ reason: UPLOAD_FAILURE_REASONS.UNKNOWN, status: 'failed', uploadId: MOCK_UPLOAD_ID });
-      expect(trackEventFactory().track).toHaveBeenCalledWith('Chunked upload failed', 'unknown, sends: 6');
+      expect(trackEventFactory().track).toHaveBeenCalledWith('Chunked upload failed', 'unknown, tries: 6');
     });
 
     test.each([408, 500, 502, 504])('sends a request again after a %s response', async (status) => {
@@ -581,7 +584,7 @@ describe('Ducks - User content', () => {
       expect(putSpy).toHaveBeenCalledTimes(1);
       expect(getSpy).not.toHaveBeenCalled();
       expect(lastStatus()).toEqual({ reason, status: 'failed', uploadId: MOCK_UPLOAD_ID });
-      expect(trackEventFactory().track).toHaveBeenCalledWith('Chunked upload failed', `${reason}, sends: 1`);
+      expect(trackEventFactory().track).toHaveBeenCalledWith('Chunked upload failed', `${reason}, tries: 1`);
     });
 
     test('stops without a failure when the upload is aborted during a wait', async () => {
@@ -613,6 +616,7 @@ describe('Ducks - User content', () => {
       expect(getSpy).toHaveBeenCalledTimes(1);
       expect(getSpy).toHaveBeenCalledWith(CHUNKED_UPLOAD_STATUS_API_URL(MOCK_UPLOAD_ID), expect.anything());
       expect(putIndexes()).toEqual([0, 1, 2].map((index) => UPLOAD_CHUNK_API_URL(MOCK_UPLOAD_ID, index)));
+      expect(putContents()).toEqual(['abcd', 'efgh', 'ij']);
       expect(lastStatus().status).toBe('complete');
     });
 
@@ -654,6 +658,39 @@ describe('Ducks - User content', () => {
       expect(lastStatus()).toEqual({ progress: 1, status: 'complete', uploadId: MOCK_UPLOAD_ID });
     });
 
+    test('resumes from the status read after it recovers from a 503', async () => {
+      putChunk.mockImplementationOnce(() => Promise.reject(networkError()));
+      getStatus
+        .mockImplementationOnce(() => Promise.reject(httpError(503)))
+        .mockImplementation(() => respond({ next_chunk_index: 1 }));
+
+      const upload = startChunkedUpload(file, MOCK_UPLOAD_ID, dispatch);
+      await jest.advanceTimersByTimeAsync(RETRY_DELAYS_MS[0]);
+      expect(putSpy).toHaveBeenCalledTimes(1);
+      await jest.advanceTimersByTimeAsync(RETRY_DELAYS_MS[1]);
+      await upload;
+
+      expect(getSpy).toHaveBeenCalledTimes(2);
+      expect(putIndexes()).toEqual([0, 1, 2].map((index) => UPLOAD_CHUNK_API_URL(MOCK_UPLOAD_ID, index)));
+      expect(putContents()).toEqual(['abcd', 'efgh', 'ij']);
+      expect(lastStatus().status).toBe('complete');
+    });
+
+    test('fails once without completing when every status read fails', async () => {
+      putChunk.mockImplementationOnce(() => Promise.reject(networkError()));
+      getStatus.mockImplementation(() => Promise.reject(httpError(503)));
+
+      const upload = startChunkedUpload(file, MOCK_UPLOAD_ID, dispatch);
+      await jest.advanceTimersByTimeAsync(RETRY_DELAYS_MS.reduce((sum, delay) => sum + delay, 0));
+      await upload;
+
+      expect(putSpy).toHaveBeenCalledTimes(1);
+      expect(getSpy).toHaveBeenCalledTimes(5);
+      expect(complete).not.toHaveBeenCalled();
+      expect(lastStatus()).toEqual({ reason: UPLOAD_FAILURE_REASONS.UNKNOWN, status: 'failed', uploadId: MOCK_UPLOAD_ID });
+      expect(trackEventFactory().track).toHaveBeenCalledTimes(1);
+    });
+
     test('reads the community status route for a community upload', async () => {
       putChunk.mockImplementationOnce(() => Promise.reject(networkError()));
 
@@ -691,6 +728,7 @@ describe('Ducks - User content', () => {
       await upload;
 
       expect(putIndexes()).toEqual([1, 2].map((index) => UPLOAD_CHUNK_API_URL(MOCK_UPLOAD_ID, index)));
+      expect(putContents()).toEqual(['efgh', 'ij']);
       expect(lastStatus().status).toBe('complete');
     });
 

@@ -146,7 +146,7 @@ const withRetry = async (attempt, uploadSignal) => {
     try {
       return await attempt(sendIndex);
     } catch (error) {
-      error.sends = sendIndex + 1;
+      error.tries = sendIndex + 1;
       if (uploadSignal.aborted || sendIndex >= RETRY_DELAYS_MS.length || !isRetryable(error)) {
         throw error;
       }
@@ -259,7 +259,7 @@ export const startChunkedUpload = async (file, uploadId, dispatch, communityInpu
     if (!abortController.signal.aborted) {
       const reason = UPLOAD_FAILURE_REASONS_BY_STATUS_CODE[getStatusCode(error)] ?? UPLOAD_FAILURE_REASONS.UNKNOWN;
 
-      fileUploadTracker.track('Chunked upload failed', `${reason}, sends: ${error?.sends ?? 1}`);
+      fileUploadTracker.track('Chunked upload failed', `${reason}, tries: ${error?.tries ?? 1}`);
 
       dispatch({ payload: { reason, status: 'failed', uploadId }, type: SET_CHUNKED_UPLOAD_STATUS });
     }
