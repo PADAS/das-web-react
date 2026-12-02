@@ -587,6 +587,30 @@ describe('Ducks - User content', () => {
       expect(trackEventFactory().track).toHaveBeenCalledWith('Chunked upload failed', `${reason}, tries: 1`);
     });
 
+    test('sends a request again when its DAS envelope code is 503 under an HTTP 400', async () => {
+      const error = httpError(400);
+      error.response.data = { status: { code: 503 } };
+      complete.mockImplementationOnce(() => Promise.reject(error));
+
+      const upload = startChunkedUpload(file, MOCK_UPLOAD_ID, dispatch);
+      await jest.advanceTimersByTimeAsync(RETRY_DELAYS_MS[0]);
+      await upload;
+
+      expect(complete).toHaveBeenCalledTimes(2);
+      expect(lastStatus().status).toBe('complete');
+    });
+
+    test('fails at once when its DAS envelope code is 413 under an HTTP 500', async () => {
+      const error = httpError(500);
+      error.response.data = { status: { code: 413 } };
+      putChunk.mockImplementationOnce(() => Promise.reject(error));
+
+      await startChunkedUpload(file, MOCK_UPLOAD_ID, dispatch);
+
+      expect(putSpy).toHaveBeenCalledTimes(1);
+      expect(lastStatus()).toEqual({ reason: UPLOAD_FAILURE_REASONS.TOO_LARGE, status: 'failed', uploadId: MOCK_UPLOAD_ID });
+    });
+
     test('stops without a failure when the upload is aborted during a wait', async () => {
       initiate.mockImplementation(() => Promise.reject(networkError()));
 

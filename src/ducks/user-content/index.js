@@ -257,6 +257,8 @@ export const startChunkedUpload = async (file, uploadId, dispatch, communityInpu
     dispatch({ payload: { progress: 1, status: 'complete', uploadId }, type: SET_CHUNKED_UPLOAD_STATUS });
   } catch (error) {
     if (!abortController.signal.aborted) {
+      console.warn('error uploading the file', error);
+
       const reason = UPLOAD_FAILURE_REASONS_BY_STATUS_CODE[getStatusCode(error)] ?? UPLOAD_FAILURE_REASONS.UNKNOWN;
 
       fileUploadTracker.track('Chunked upload failed', `${reason}, tries: ${error?.tries ?? 1}`);
