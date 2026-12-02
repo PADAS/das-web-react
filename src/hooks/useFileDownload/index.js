@@ -19,7 +19,7 @@ const useFileDownload = () => {
     try {
       await downloadFileInRanges(url, {
         ...options,
-        onProgress: (received, total) => setDownloadRatio(total ? Math.floor((received / total) * 100) / 100 : 0),
+        onProgress: (received, total) => setDownloadRatio(total ? Math.floor((received * 100) / total) / 100 : 0),
       });
     } catch (error) {
       console.warn('Error downloading the file: ', error);

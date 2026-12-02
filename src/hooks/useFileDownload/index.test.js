@@ -54,6 +54,17 @@ describe('hooks - useFileDownload', () => {
     expect(result.current.downloadPercent).toBe('33%');
   });
 
+  test('shows an exact share of the file as that whole percent', () => {
+    const { result } = renderHook(() => useFileDownload());
+
+    act(() => {
+      result.current.downloadFile('/files/clip.mp4', {});
+    });
+    act(() => reportProgress(29, 100));
+
+    expect(result.current.downloadPercent).toBe('29%');
+  });
+
   test('ends the download state when the download fails', async () => {
     jest.spyOn(console, 'warn').mockImplementation(() => {});
     const { result } = renderHook(() => useFileDownload());
