@@ -75,7 +75,8 @@ const fetchFileInRanges = async (url, { cancelToken, onProgress, params }) => {
     cancelToken,
     headers,
     // A part never exceeds the part size, so a larger total is the whole file.
-    onDownloadProgress: (event) => event.total > DOWNLOAD_PART_SIZE && onProgress?.(event.loaded, event.total),
+    onDownloadProgress: (event) => (!headers.Range || event.total > DOWNLOAD_PART_SIZE)
+      && onProgress?.(event.loaded, event.total),
     params,
     responseType: 'blob',
   });
@@ -93,10 +94,15 @@ const fetchFileInRanges = async (url, { cancelToken, onProgress, params }) => {
   };
 
   const first = await requestFirstPart();
-  const firstRange = first.status === 206 ? parseContentRange(getHeader(first.headers, 'Content-Range')) : null;
+  const firstRange = parseContentRange(getHeader(first.headers, 'Content-Range'));
+
+  // A part without a readable range cannot be joined to the next one.
+  if (first.status === 206 && !firstRange) {
+    return request({});
+  }
 
   // A 200 holds the whole file: das without ranges, or another origin.
-  if (!firstRange) {
+  if (first.status !== 206) {
     onProgress?.(first.data?.size, first.data?.size);
 
     return first;

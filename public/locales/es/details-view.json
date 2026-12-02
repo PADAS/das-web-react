@@ -63,6 +63,7 @@
     "timeLabel": "Tiempo"
   },
   "mediaModal": {
+    "downloadButtonLabel": "Descargar {{fileName}}",
     "downloadProgressLabel": "Descargando {{fileName}}: {{percent}}",
     "errorMessage": "Si subió este archivo recientemente, espere un minuto y vuelva a intentarlo, por favor.",
     "errorTitle": "Error al cargar el archivo."

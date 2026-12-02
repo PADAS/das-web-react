@@ -12,8 +12,13 @@
     font-size: 1.125rem;
   }
 
-  .downloadProgress {
+  .downloadButton {
+    background: none;
+    border: none;
+    color: inherit;
+    cursor: pointer;
     margin-right: 1.5rem;
+    padding: 0;
   }
 
   label {
@@ -22,10 +27,6 @@
 
   svg {
     cursor: pointer;
-
-    &:first-child {
-      margin-right: 1.5rem;
-    }
   }
 }
 

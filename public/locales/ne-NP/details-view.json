@@ -59,6 +59,7 @@
     "timeLabel": "समय"
   },
   "mediaModal": {
+    "downloadButtonLabel": "{{fileName}} डाउनलोड गर्नुहोस्",
     "downloadProgressLabel": "{{fileName}} डाउनलोड हुँदैछ: {{percent}}",
     "errorMessage": "यो फाईल भर्खरै अपलोड गर्नुभएको हो भने कृपया केही समय पर्खेर फेरी प्रयास गर्नुहोस् ।",
     "errorTitle": "फाईल लोड गर्न समस्या भइरहेको छ ।"

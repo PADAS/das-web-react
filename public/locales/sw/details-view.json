@@ -60,6 +60,7 @@
     "timeLabel": "Wakati"
   },
   "mediaModal": {
+    "downloadButtonLabel": "Pakua {{fileName}}",
     "downloadProgressLabel": "Inapakua {{fileName}}: {{percent}}",
     "errorMessage": "Ikiwa uliweka faili hii hivi karibuni, tafadhali subiri dakika na ujaribu tena.",
     "errorTitle": "Kosa kwenye kupakia faili."

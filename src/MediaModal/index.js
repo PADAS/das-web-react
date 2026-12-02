@@ -45,10 +45,12 @@ const MediaModal = ({ id, mediaType = 'image', src = null, title, url, tracker }
   const showError = error || fetchError;
 
   const onClickDownload = useCallback(() => {
-    tracker?.track('Click media download button');
+    if (!isDownloading) {
+      tracker?.track('Click media download button');
 
-    downloadFile(url, { filename: title });
-  }, [downloadFile, title, tracker, url]);
+      downloadFile(url, { filename: title });
+    }
+  }, [downloadFile, isDownloading, title, tracker, url]);
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -75,16 +77,25 @@ const MediaModal = ({ id, mediaType = 'image', src = null, title, url, tracker }
       </Title>
 
       <div>
-        {isDownloading
-          ? <span
-            aria-label={t('downloadProgressLabel', { fileName: title, percent: downloadPercent })}
-            className={styles.downloadProgress}
-            ref={downloadIconRef}
-            role="status"
-          >
-            {downloadPercent}
-          </span>
-          : <DownloadArrowIcon onClick={onClickDownload} ref={downloadIconRef} />}
+        <button
+          aria-disabled={isDownloading}
+          aria-label={t(
+            isDownloading ? 'downloadProgressLabel' : 'downloadButtonLabel',
+            { fileName: title, percent: downloadPercent }
+          )}
+          className={styles.downloadButton}
+          onClick={onClickDownload}
+          ref={downloadIconRef}
+          title={t(
+            isDownloading ? 'downloadProgressLabel' : 'downloadButtonLabel',
+            { fileName: title, percent: downloadPercent }
+          )}
+          type="button"
+        >
+          {isDownloading
+            ? <span aria-live="polite">{downloadPercent}</span>
+            : <DownloadArrowIcon aria-hidden="true" />}
+        </button>
 
         <label>X</label>
       </div>

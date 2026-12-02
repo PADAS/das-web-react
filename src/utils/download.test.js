@@ -188,6 +188,29 @@ describe('utils - download', () => {
       expect(onProgress).toHaveBeenCalledWith(DOWNLOAD_PART_SIZE * 2, SIZE);
     });
 
+    test('reports the arrival progress of a small file from another origin', async () => {
+      const onProgress = jest.fn();
+      axios.get.mockImplementationOnce((url, config) => {
+        config.onDownloadProgress({ loaded: 10, total: 20 });
+        return Promise.resolve({ data: new Blob(['whole']), headers: {}, status: 200 });
+      });
+
+      await downloadFileInRanges('https://api.example.com/files/note.txt', { filename: 'note.txt', onProgress });
+
+      expect(onProgress).toHaveBeenCalledWith(10, 20);
+    });
+
+    test('downloads the whole file in one request when the first part has no readable range', async () => {
+      axios.get
+        .mockResolvedValueOnce({ ...partResponse(0, DOWNLOAD_PART_SIZE - 1), headers: {} })
+        .mockResolvedValueOnce({ data: new Blob(['whole']), headers: {}, status: 200 });
+
+      await downloadFileInRanges('/files/clip.mp4', { filename: 'clip.mp4' });
+
+      expect(axios.get.mock.calls[1][1].headers).toEqual({});
+      await expect(downloadedBlob().text()).resolves.toBe('whole');
+    });
+
     test('ignores the arrival progress of a single part', async () => {
       const onProgress = jest.fn();
       axios.get.mockImplementationOnce((url, config) => {

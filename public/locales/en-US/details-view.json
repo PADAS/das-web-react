@@ -63,6 +63,7 @@
     "timeLabel": "Time"
   },
   "mediaModal": {
+    "downloadButtonLabel": "Download {{fileName}}",
     "downloadProgressLabel": "Downloading {{fileName}}: {{percent}}",
     "errorMessage": "If you uploaded this file recently, please wait a minute and try again.",
     "errorTitle": "Error loading file."

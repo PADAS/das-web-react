@@ -76,9 +76,9 @@ describe('MediaModal', () => {
   });
 
   test('downloads the file using the provided url and title when clicking download', async () => {
-    const { container } = renderModal({ mediaType: 'video', src: 'blob:already-fetched', url: 'https://example.com/original/clip.mp4' });
+    renderModal({ mediaType: 'video', src: 'blob:already-fetched', url: 'https://example.com/original/clip.mp4' });
 
-    await userEvent.click(container.querySelector('svg'));
+    await userEvent.click(screen.getByRole('button', { name: 'Download attachment.mp4' }));
 
     expect(downloadFileInRanges).toHaveBeenCalledWith(
       'https://example.com/original/clip.mp4',
@@ -86,7 +86,16 @@ describe('MediaModal', () => {
     );
   });
 
-  test('shows the download progress in place of the download icon until the download ends', async () => {
+  test('starts the download from the keyboard', async () => {
+    renderModal({ mediaType: 'video', src: 'blob:already-fetched', url: 'https://example.com/clip.mp4' });
+
+    screen.getByRole('button', { name: 'Download attachment.mp4' }).focus();
+    await userEvent.keyboard('{Enter}');
+
+    expect(downloadFileInRanges).toHaveBeenCalledTimes(1);
+  });
+
+  test('shows the download progress on the download button until the download ends', async () => {
     let finishDownload;
     downloadFileInRanges.mockImplementation((url, options) => {
       options.onProgress(25, 100);
@@ -94,18 +103,20 @@ describe('MediaModal', () => {
         finishDownload = resolve;
       });
     });
-    const { container } = renderModal({
-      mediaType: 'video',
-      src: 'blob:already-fetched',
-      url: 'https://example.com/clip.mp4',
-    });
+    renderModal({ mediaType: 'video', src: 'blob:already-fetched', url: 'https://example.com/clip.mp4' });
 
-    await userEvent.click(container.querySelector('svg'));
+    await userEvent.click(screen.getByRole('button', { name: 'Download attachment.mp4' }));
 
-    expect(await screen.findByRole('status', { name: 'Downloading attachment.mp4: 25%' })).toHaveTextContent('25%');
+    const progressButton = await screen.findByRole('button', { name: 'Downloading attachment.mp4: 25%' });
+    expect(progressButton).toHaveTextContent('25%');
+    expect(progressButton).toHaveAttribute('aria-disabled', 'true');
+
+    await userEvent.click(progressButton);
+
+    expect(downloadFileInRanges).toHaveBeenCalledTimes(1);
 
     await act(async () => finishDownload());
 
-    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Download attachment.mp4' })).toHaveAttribute('aria-disabled', 'false');
   });
 });
