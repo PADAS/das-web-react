@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 
 import { addModal } from '../ducks/modals';
 import { createQuerySelectorMockImplementationWithHelpButtonReference } from '../__test-helpers/jiraSupportWidget';
-import { DAS_HOST, PERMISSION_KEYS, PERMISSIONS, SYSTEM_CONFIG_FLAGS } from '../constants';
+import { DAS_HOST, PERMISSION_KEYS, PERMISSIONS, PRIVACY_NOTICE_URL, SYSTEM_CONFIG_FLAGS } from '../constants';
 import { eventTypes } from '../__test-helpers/fixtures/event-types';
 import { fetchTableauDashboard } from '../ducks/external-reporting';
 import { hideDrawer } from '../ducks/drawer';
@@ -16,7 +16,9 @@ import useNavigate from '../hooks/useNavigate';
 import GlobalMenuDrawer, {
   COMMUNITY_SITE_URL,
   CONTACT_US_URL,
+  DATA_PRIVACY_POLICY_URL,
   ECOSCOPE_ANALYSIS_URL,
+  EULA_URL,
   GUNDI_PORTAL_URL,
   HELP_CENTER_SITE_URL,
   MOBILE_APP_STORE_URL,
@@ -581,6 +583,14 @@ describe('GlobalMenuDrawer', () => {
     expect(screen.getByRole('link', { name: 'System Status' })).toHaveAttribute('href', SYSTEM_STATUS_URL);
   });
 
+  test('shows the End User License Agreement, Privacy Notice and Data Privacy Policy links', async () => {
+    renderGlobalMenuDrawer();
+
+    expect(screen.getByRole('link', { name: 'End User License Agreement' })).toHaveAttribute('href', EULA_URL);
+    expect(screen.getByRole('link', { name: 'Privacy Notice' })).toHaveAttribute('href', PRIVACY_NOTICE_URL);
+    expect(screen.getByRole('link', { name: 'Data Privacy Policy' })).toHaveAttribute('href', DATA_PRIVACY_POLICY_URL);
+  });
+
   test('lists the footer links above the versions and copyright', async () => {
     renderGlobalMenuDrawer();
 
@@ -618,7 +628,7 @@ describe('GlobalMenuDrawer', () => {
 
     await userEvent.keyboard('{Shift>}[Tab]{/Shift}');
 
-    expect(screen.getByRole('link', { name: 'Website Privacy Policy' })).toBe(document.activeElement);
+    expect(screen.getByRole('link', { name: 'Privacy Notice' })).toBe(document.activeElement);
 
     await userEvent.keyboard('[Tab]');
 

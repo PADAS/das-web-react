@@ -7,6 +7,7 @@ import { APP_ROUTES } from '../../constants/routes';
 import { clearAuth } from '../../ducks/auth';
 import { fetchCurrentUser } from '../../ducks/user';
 import { mockStore } from '../../__test-helpers/MockStore';
+import { PRIVACY_NOTICE_URL } from '../../constants';
 import { render, screen, waitFor } from '../../test-utils';
 import useNavigate from '../../hooks/useNavigate';
 
@@ -57,6 +58,7 @@ describe('EulaPage', () => {
 
   afterEach(() => {
     jest.restoreAllMocks();
+    jest.useRealTimers();
   });
 
   const renderEulaPage = (initialEntries) => render(
@@ -96,5 +98,57 @@ describe('EulaPage', () => {
       expect(screen.getByTestId('location')).toHaveTextContent('/patrols');
     });
     expect(navigate).not.toHaveBeenCalled();
+  });
+
+  test('shows the upcoming privacy notice before January 1, 2027', () => {
+    jest.useFakeTimers().setSystemTime(new Date(2026, 11, 31, 23, 59));
+
+    renderEulaPage();
+
+    expect(screen.getByText(/Privacy Notice takes effect on January 1, 2027/)).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Privacy Notice' })).toHaveAttribute('href', PRIVACY_NOTICE_URL);
+  });
+
+  test('shows the privacy notice heading sentence in bold', () => {
+    jest.useFakeTimers().setSystemTime(new Date(2026, 11, 2));
+
+    renderEulaPage();
+
+    expect(screen.getByText('We’re updating our Privacy Notice.', { selector: 'strong' })).toBeVisible();
+  });
+
+  test('shows the privacy notice below the EULA acceptance checkbox', () => {
+    jest.useFakeTimers().setSystemTime(new Date(2026, 11, 2));
+
+    renderEulaPage();
+
+    expect(screen.getByRole('checkbox').compareDocumentPosition(screen.getByText(/Privacy Notice takes effect/)))
+      .toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  test('shows the effective privacy notice from January 1, 2027', () => {
+    jest.useFakeTimers().setSystemTime(new Date(2027, 0, 1));
+
+    renderEulaPage();
+
+    expect(screen.getByText(/Privacy Notice took effect on January 1, 2027/)).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Privacy Notice' })).toHaveAttribute('href', PRIVACY_NOTICE_URL);
+  });
+
+  test('shows the effective privacy notice through March 1, 2027', () => {
+    jest.useFakeTimers().setSystemTime(new Date(2027, 2, 1, 23, 59));
+
+    renderEulaPage();
+
+    expect(screen.getByText(/Privacy Notice took effect on January 1, 2027/)).toBeVisible();
+  });
+
+  test('does not show the privacy notice from March 2, 2027', () => {
+    jest.useFakeTimers().setSystemTime(new Date(2027, 2, 2));
+
+    renderEulaPage();
+
+    expect(screen.getByRole('link', { name: 'click here and read our EULA' })).toBeVisible();
+    expect(screen.queryByRole('link', { name: 'Privacy Notice' })).not.toBeInTheDocument();
   });
 });
