@@ -14,7 +14,7 @@
     "unknown": "Type de patrouille inconnue"
   },
   "distanceInKilometers": "{{distance}}km",
-  "downloadFileFromUrl": {
+  "downloadFileInRanges": {
     "errorMessage": "Impossible de télécharger {{fileName}}. Vérifiez votre connexion et réessayez."
   },
   "filterDuplicateUploadFilenames": {

@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { downloadFileFromUrl } from '../../utils/download';
+import { downloadFileInRanges } from '../../utils/download';
 
 const useFileDownload = () => {
   const { i18n } = useTranslation();
@@ -17,7 +17,7 @@ const useFileDownload = () => {
     setDownloadRatio(0);
 
     try {
-      await downloadFileFromUrl(url, {
+      await downloadFileInRanges(url, {
         ...options,
         onProgress: (received, total) => setDownloadRatio(total ? Math.floor((received / total) * 100) / 100 : 0),
       });

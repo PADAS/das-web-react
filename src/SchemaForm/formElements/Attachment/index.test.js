@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 
 import { act, fireEvent, render, screen, waitFor } from '../../../test-utils';
 import { TrackerContext } from '../../../utils/analytics';
-import { downloadFileFromUrl } from '../../../utils/download';
+import { downloadFileInRanges } from '../../../utils/download';
 import { fetchFileAsObjectUrlFromUrl, fetchImageAsBase64FromUrl } from '../../../utils/file';
 import { mockStore } from '../../../__test-helpers/MockStore';
 import { removeFile, UPLOAD_FAILURE_REASONS, uploadFile } from '../../../ducks/user-content';
@@ -19,7 +19,7 @@ jest.mock('../../../ducks/user-content', () => ({
 
 jest.mock('../../../utils/download', () => ({
   ...jest.requireActual('../../../utils/download'),
-  downloadFileFromUrl: jest.fn(),
+  downloadFileInRanges: jest.fn(),
 }));
 
 jest.mock('../../../utils/file', () => ({
@@ -52,7 +52,7 @@ describe('SchemaForm - formElements - Attachment', () => {
     removeFile.mockImplementation(() => () => {});
     fetchImageAsBase64FromUrl.mockResolvedValue('data:image/png;base64,test');
     fetchFileAsObjectUrlFromUrl.mockResolvedValue('blob:fake-object-url');
-    downloadFileFromUrl.mockImplementation(() => {});
+    downloadFileInRanges.mockImplementation(() => {});
   });
 
   const renderAttachmentField = (props, overrideStore) => render(
@@ -772,7 +772,7 @@ describe('SchemaForm - formElements - Attachment', () => {
     expect(screen.getByRole('button', { name: 'Download file1.pdf' })).toBeVisible();
   });
 
-  test('calls downloadFileFromUrl when the download button is clicked', async () => {
+  test('downloads the file in ranges when the download button is clicked', async () => {
     renderAttachmentField({
       attachmentsMetadata: {
         'saved-1': { filename: 'file1.pdf', file_type: 'document', files: { original: 'https://example.com/file1.pdf' } },
@@ -782,8 +782,8 @@ describe('SchemaForm - formElements - Attachment', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Download file1.pdf' }));
 
-    expect(downloadFileFromUrl).toHaveBeenCalledTimes(1);
-    expect(downloadFileFromUrl).toHaveBeenCalledWith(
+    expect(downloadFileInRanges).toHaveBeenCalledTimes(1);
+    expect(downloadFileInRanges).toHaveBeenCalledWith(
       'https://example.com/file1.pdf',
       { filename: 'file1.pdf', onProgress: expect.any(Function) }
     );
@@ -791,7 +791,7 @@ describe('SchemaForm - formElements - Attachment', () => {
 
   test('shows the download progress on the download button until the download ends', async () => {
     let finishDownload;
-    downloadFileFromUrl.mockImplementation((url, options) => {
+    downloadFileInRanges.mockImplementation((url, options) => {
       options.onProgress(75, 100);
       return new Promise((resolve) => {
         finishDownload = resolve;
@@ -799,7 +799,11 @@ describe('SchemaForm - formElements - Attachment', () => {
     });
     renderAttachmentField({
       attachmentsMetadata: {
-        'saved-1': { filename: 'file1.pdf', file_type: 'document', files: { original: 'https://example.com/file1.pdf' } },
+        'saved-1': {
+          file_type: 'document',
+          filename: 'file1.pdf',
+          files: { original: 'https://example.com/file1.pdf' },
+        },
       },
       value: [{ uploadId: 'saved-1' }],
     });
@@ -808,11 +812,16 @@ describe('SchemaForm - formElements - Attachment', () => {
 
     const progressButton = await screen.findByRole('button', { name: 'Downloading file1.pdf: 75%' });
     expect(progressButton).toHaveTextContent('75%');
-    expect(progressButton).toBeDisabled();
+    expect(progressButton).toHaveAttribute('aria-disabled', 'true');
+    expect(progressButton).toHaveFocus();
+
+    await userEvent.click(progressButton);
+
+    expect(downloadFileInRanges).toHaveBeenCalledTimes(1);
 
     await act(async () => finishDownload());
 
-    expect(await screen.findByRole('button', { name: 'Download file1.pdf' })).toBeEnabled();
+    expect(await screen.findByRole('button', { name: 'Download file1.pdf' })).toHaveAttribute('aria-disabled', 'false');
   });
 
   test('dispatches removeFile when the remove button is clicked', async () => {

@@ -14,7 +14,7 @@
     "unknown": "Aina isiyojulikana ya doria"
   },
   "distanceInKilometers": "{{distance}}km",
-  "downloadFileFromUrl": {
+  "downloadFileInRanges": {
     "errorMessage": "Imeshindwa kupakua {{fileName}}. Angalia muunganisho wako na ujaribu tena."
   },
   "filterDuplicateUploadFilenames": {

@@ -1,12 +1,12 @@
 import { act, renderHook } from '../../test-utils';
 
-import { downloadFileFromUrl } from '../../utils/download';
+import { downloadFileInRanges } from '../../utils/download';
 
 import useFileDownload from './';
 
 jest.mock('../../utils/download', () => ({
   ...jest.requireActual('../../utils/download'),
-  downloadFileFromUrl: jest.fn(),
+  downloadFileInRanges: jest.fn(),
 }));
 
 describe('hooks - useFileDownload', () => {
@@ -14,7 +14,7 @@ describe('hooks - useFileDownload', () => {
   let reportProgress;
 
   beforeEach(() => {
-    downloadFileFromUrl.mockImplementation((url, options) => {
+    downloadFileInRanges.mockImplementation((url, options) => {
       reportProgress = options.onProgress;
       return new Promise((resolve, reject) => {
         finishDownload = { reject, resolve };
@@ -36,7 +36,7 @@ describe('hooks - useFileDownload', () => {
       result.current.downloadFile('/files/clip.mp4', { filename: 'clip.mp4' });
     });
 
-    expect(downloadFileFromUrl).toHaveBeenCalledWith(
+    expect(downloadFileInRanges).toHaveBeenCalledWith(
       '/files/clip.mp4',
       { filename: 'clip.mp4', onProgress: expect.any(Function) }
     );

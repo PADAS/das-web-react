@@ -29,13 +29,12 @@ const triggerBlobDownload = (blob, filename) => {
   document.body.removeChild(document.getElementById(link.id));
 };
 
-const getHeader = (headers = {}, name) => headers[name] ?? headers[name.toLowerCase()];
+const getHeader = (headers, name) => headers?.[name] ?? headers?.[name.toLowerCase()];
 
 // das hides Content-Range from other origins, so those get one plain GET.
 const isSameOrigin = (url) => new URL(url, window.location.href).origin === window.location.origin;
 
-// Only a dropped connection or a server error can succeed on a second try.
-const isRetryable = (error) => !error.response || error.response.status >= 500;
+const isClientError = (error) => error.response?.status >= 400 && error.response.status < 500;
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -44,7 +43,7 @@ const getWithRetries = async (url, config) => {
     try {
       return await get(url, config);
     } catch (error) {
-      if (isCancel(error) || !isRetryable(error) || retry >= DOWNLOAD_RETRY_DELAYS.length) {
+      if (isCancel(error) || isClientError(error) || retry >= DOWNLOAD_RETRY_DELAYS.length) {
         throw error;
       }
 
@@ -55,54 +54,80 @@ const getWithRetries = async (url, config) => {
   }
 };
 
-const parseTotalSize = (contentRange) => {
-  const total = parseInt(contentRange?.split('/')[1], 10);
+const parseContentRange = (contentRange) => {
+  const match = /^bytes (\d+)-(\d+)\/(\d+)$/.exec(contentRange ?? '');
 
-  return Number.isNaN(total) ? null : total;
+  return match ? { end: Number(match[2]), start: Number(match[1]), total: Number(match[3]) } : null;
 };
 
-const fetchFileInRanges = async (url, { params, onProgress, cancelToken }) => {
-  const request = (range, etag) => getWithRetries(url, {
+const partHeaders = (start, validator) => ({
+  ...(validator ? { 'If-Range': validator } : {}),
+  Range: `bytes=${start}-${start + DOWNLOAD_PART_SIZE - 1}`,
+});
+
+// An encoded or misplaced part would splice a corrupt file without any error.
+const assertPartFits = (response, range, received, total) => {
+  if (range?.start !== received || range.total !== total || response.data.size !== range.end - range.start + 1) {
+    throw new Error(`Unexpected part ${getHeader(response.headers, 'Content-Range')} at byte ${received} of ${total}`);
+  }
+};
+
+const fetchFileInRanges = async (url, { cancelToken, onProgress, params }) => {
+  const request = (headers) => getWithRetries(url, {
     cancelToken,
-    headers: range ? { ...(etag ? { 'If-Range': etag } : {}), Range: range } : {},
+    headers,
+    // A part never exceeds the part size, so a larger total is the whole file.
+    onDownloadProgress: (event) => event.total > DOWNLOAD_PART_SIZE && onProgress?.(event.loaded, event.total),
     params,
     responseType: 'blob',
   });
 
-  const partRange = (start) => `bytes=${start}-${start + DOWNLOAD_PART_SIZE - 1}`;
+  const requestFirstPart = async () => {
+    try {
+      return await request(isSameOrigin(url) ? partHeaders(0) : {});
+    } catch (error) {
+      // An empty file has no first byte to request.
+      if (error.response?.status === 416) {
+        return request({});
+      }
+      throw error;
+    }
+  };
 
-  const first = await request(isSameOrigin(url) ? partRange(0) : null);
-  const total = first.status === 206 ? parseTotalSize(getHeader(first.headers, 'Content-Range')) : null;
+  const first = await requestFirstPart();
+  const firstRange = first.status === 206 ? parseContentRange(getHeader(first.headers, 'Content-Range')) : null;
 
   // A 200 holds the whole file: das without ranges, or another origin.
-  if (total === null) {
+  if (!firstRange) {
     onProgress?.(first.data?.size, first.data?.size);
 
-    return { data: first.data, headers: first.headers };
+    return first;
   }
 
-  const etag = getHeader(first.headers, 'ETag');
+  const total = firstRange.total;
+  assertPartFits(first, firstRange, 0, total);
+
+  const validator = getHeader(first.headers, 'ETag') ?? getHeader(first.headers, 'Last-Modified');
   const parts = [first.data];
-  let received = first.data.size;
+  let received = firstRange.end + 1;
 
   onProgress?.(received, total);
 
   while (received < total) {
-    const response = await request(partRange(received), etag);
+    const response = await request(partHeaders(received, validator));
 
     // The file changed since the first part, so this is the whole new file.
     if (response.status !== 206) {
       onProgress?.(response.data?.size, response.data?.size);
 
-      return { data: response.data, headers: response.headers };
+      return response;
     }
 
-    if (!response.data.size) {
-      throw new Error(`Empty part at byte ${received} of ${total}`);
-    }
+    const range = parseContentRange(getHeader(response.headers, 'Content-Range'));
+    assertPartFits(response, range, received, total);
 
     parts.push(response.data);
-    received += response.data.size;
+    received = range.end + 1;
 
     onProgress?.(received, total);
   }
@@ -110,18 +135,26 @@ const fetchFileInRanges = async (url, { params, onProgress, cancelToken }) => {
   return { data: new Blob(parts), headers: first.headers };
 };
 
-export const downloadFileInRanges = async (url, { params = {}, filename = null, onProgress, cancelToken } = {}) => {
+const saveResponse = (response, filename) => triggerBlobDownload(
+  new Blob([response.data], { type: getHeader(response.headers, 'Content-Type') }),
+  filename || getHeader(response.headers, 'x-das-download-filename')
+);
+
+export const downloadFileInRanges = async (url, { cancelToken, filename = null, onProgress, params = {} } = {}) => {
   let response;
   try {
-    response = await fetchFileInRanges(url, { params, onProgress, cancelToken });
+    response = await fetchFileInRanges(url, { cancelToken, onProgress, params });
   } catch (error) {
     if (!isCancel(error)) {
-      const t = i18next.getFixedT(null, 'utils', 'downloadFileFromUrl');
-
       downloadTracker.track(
         'Download failed',
         error.response?.status ? `Status ${error.response.status}` : 'Network error'
       );
+    }
+
+    // A refused or missing file keeps today's silent failure.
+    if (!isCancel(error) && !isClientError(error)) {
+      const t = i18next.getFixedT(null, 'utils', 'downloadFileInRanges');
 
       showToast({ message: t('errorMessage', { fileName: filename ?? '' }), toastConfig: { type: 'error' } });
     }
@@ -129,17 +162,14 @@ export const downloadFileInRanges = async (url, { params = {}, filename = null, 
     throw error;
   }
 
-  triggerBlobDownload(
-    new Blob([response.data], { type: getHeader(response.headers, 'Content-Type') }),
-    filename || getHeader(response.headers, 'x-das-download-filename')
-  );
+  saveResponse(response, filename);
 };
 
 export const downloadFileFromUrl = async (
   url,
-  { params = {}, filename = null, onProgress } = {},
+  { params = {}, filename = null } = {},
   { token: cancelToken } = CancelToken.source()
-) => downloadFileInRanges(url, { params, filename, onProgress, cancelToken });
+) => saveResponse(await get(url, { cancelToken, params, responseType: 'blob' }), filename);
 
 export const downloadJsonAsFile = (data, filename) => {
   triggerBlobDownload(new Blob([JSON.stringify(data)], { type: 'application/json' }), filename);

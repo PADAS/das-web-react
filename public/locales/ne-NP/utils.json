@@ -14,7 +14,7 @@
     "unknown": "अज्ञात गस्ती"
   },
   "distanceInKilometers": "{{distance}}km",
-  "downloadFileFromUrl": {
+  "downloadFileInRanges": {
     "errorMessage": "{{fileName}} डाउनलोड गर्न सकिएन। आफ्नो इन्टरनेट जडान जाँच गरी फेरि प्रयास गर्नुहोस्।"
   },
   "filterDuplicateUploadFilenames": {

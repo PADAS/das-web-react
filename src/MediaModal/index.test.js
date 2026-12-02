@@ -2,7 +2,7 @@ import { Provider } from 'react-redux';
 import { fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import { downloadFileFromUrl } from '../utils/download';
+import { downloadFileInRanges } from '../utils/download';
 import { fetchFileAsObjectUrlFromUrl } from '../utils/file';
 import { mockStore } from '../__test-helpers/MockStore';
 import { act, render, screen } from '../test-utils';
@@ -11,7 +11,7 @@ import MediaModal from '.';
 
 jest.mock('../utils/download', () => ({
   ...jest.requireActual('../utils/download'),
-  downloadFileFromUrl: jest.fn(),
+  downloadFileInRanges: jest.fn(),
 }));
 
 jest.mock('../utils/file', () => ({
@@ -22,7 +22,7 @@ jest.mock('../utils/file', () => ({
 describe('MediaModal', () => {
   let store;
   beforeEach(() => {
-    downloadFileFromUrl.mockImplementation(() => {});
+    downloadFileInRanges.mockImplementation(() => {});
     fetchFileAsObjectUrlFromUrl.mockResolvedValue('blob:fake-object-url');
 
     store = mockStore({});
@@ -80,7 +80,7 @@ describe('MediaModal', () => {
 
     await userEvent.click(container.querySelector('svg'));
 
-    expect(downloadFileFromUrl).toHaveBeenCalledWith(
+    expect(downloadFileInRanges).toHaveBeenCalledWith(
       'https://example.com/original/clip.mp4',
       { filename: 'attachment.mp4', onProgress: expect.any(Function) }
     );
@@ -88,13 +88,17 @@ describe('MediaModal', () => {
 
   test('shows the download progress in place of the download icon until the download ends', async () => {
     let finishDownload;
-    downloadFileFromUrl.mockImplementation((url, options) => {
+    downloadFileInRanges.mockImplementation((url, options) => {
       options.onProgress(25, 100);
       return new Promise((resolve) => {
         finishDownload = resolve;
       });
     });
-    const { container } = renderModal({ mediaType: 'video', src: 'blob:already-fetched', url: 'https://example.com/clip.mp4' });
+    const { container } = renderModal({
+      mediaType: 'video',
+      src: 'blob:already-fetched',
+      url: 'https://example.com/clip.mp4',
+    });
 
     await userEvent.click(container.querySelector('svg'));
 

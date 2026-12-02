@@ -219,28 +219,26 @@ const AttachmentListItem = ({ actionButtonRefs, attachment, onRemove, readOnly }
         >
         {isPlayerOpen ? <ArrowUpSimpleIcon aria-hidden="true" /> : <ArrowDownSimpleIcon aria-hidden="true" />}
       </button>;
-    } else if (isDownloading) {
-      actionButton = <button
-        aria-label={t('downloadProgressLabel', { fileName: attachment.name, percent: downloadPercent })}
-        className={`${styles.actionButton} ${styles.downloadProgress}`}
-        disabled
-        ref={actionButtonRef}
-        title={t('downloadProgressLabel', { fileName: attachment.name, percent: downloadPercent })}
-        type="button"
-        >
-        {downloadPercent}
-      </button>;
     } else {
       actionButton = <button
-        aria-label={t('downloadButtonLabel', { fileName: attachment.name })}
-        className={styles.actionButton}
+        aria-disabled={isDownloading}
+        aria-label={t(
+          isDownloading ? 'downloadProgressLabel' : 'downloadButtonLabel',
+          { fileName: attachment.name, percent: downloadPercent }
+        )}
+        className={`${styles.actionButton} ${isDownloading ? styles.downloadProgress : ''}`}
         disabled={!attachment.originalUrl}
-        onClick={() => downloadFile(attachment.originalUrl, { filename: attachment.name })}
+        onClick={() => !isDownloading && downloadFile(attachment.originalUrl, { filename: attachment.name })}
         ref={actionButtonRef}
-        title={t('downloadButtonLabel', { fileName: attachment.name })}
+        title={t(
+          isDownloading ? 'downloadProgressLabel' : 'downloadButtonLabel',
+          { fileName: attachment.name, percent: downloadPercent }
+        )}
         type="button"
         >
-        <DownloadArrowIcon aria-hidden="true" />
+        {isDownloading
+          ? <span aria-live="polite">{downloadPercent}</span>
+          : <DownloadArrowIcon aria-hidden="true" />}
       </button>;
     }
   }
