@@ -1,7 +1,7 @@
 import { Provider } from 'react-redux';
 import userEvent from '@testing-library/user-event';
 
-import { fireEvent, render, screen, waitFor } from '../../../test-utils';
+import { act, fireEvent, render, screen, waitFor } from '../../../test-utils';
 import { TrackerContext } from '../../../utils/analytics';
 import { downloadFileFromUrl } from '../../../utils/download';
 import { fetchFileAsObjectUrlFromUrl, fetchImageAsBase64FromUrl } from '../../../utils/file';
@@ -783,7 +783,36 @@ describe('SchemaForm - formElements - Attachment', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Download file1.pdf' }));
 
     expect(downloadFileFromUrl).toHaveBeenCalledTimes(1);
-    expect(downloadFileFromUrl).toHaveBeenCalledWith('https://example.com/file1.pdf', { filename: 'file1.pdf' });
+    expect(downloadFileFromUrl).toHaveBeenCalledWith(
+      'https://example.com/file1.pdf',
+      { filename: 'file1.pdf', onProgress: expect.any(Function) }
+    );
+  });
+
+  test('shows the download progress on the download button until the download ends', async () => {
+    let finishDownload;
+    downloadFileFromUrl.mockImplementation((url, options) => {
+      options.onProgress(75, 100);
+      return new Promise((resolve) => {
+        finishDownload = resolve;
+      });
+    });
+    renderAttachmentField({
+      attachmentsMetadata: {
+        'saved-1': { filename: 'file1.pdf', file_type: 'document', files: { original: 'https://example.com/file1.pdf' } },
+      },
+      value: [{ uploadId: 'saved-1' }],
+    });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Download file1.pdf' }));
+
+    const progressButton = await screen.findByRole('button', { name: 'Downloading file1.pdf: 75%' });
+    expect(progressButton).toHaveTextContent('75%');
+    expect(progressButton).toBeDisabled();
+
+    await act(async () => finishDownload());
+
+    expect(await screen.findByRole('button', { name: 'Download file1.pdf' })).toBeEnabled();
   });
 
   test('dispatches removeFile when the remove button is clicked', async () => {

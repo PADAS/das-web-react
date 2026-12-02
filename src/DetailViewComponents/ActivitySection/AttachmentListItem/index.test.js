@@ -6,7 +6,7 @@ import { TrackerContext } from '../../../utils/analytics';
 import { downloadFileFromUrl } from '../../../utils/download';
 import { fetchFileAsObjectUrlFromUrl, fetchImageAsBase64FromUrl } from '../../../utils/file';
 import { mockStore } from '../../../__test-helpers/MockStore';
-import { fireEvent, render, screen, waitFor } from '../../../test-utils';
+import { act, fireEvent, render, screen, waitFor } from '../../../test-utils';
 
 import AttachmentListItem from '.';
 
@@ -142,7 +142,37 @@ describe('ActivitySection - AttachmentListItem', () => {
     await userEvent.click(downloadButton);
 
     expect(downloadFileFromUrl).toHaveBeenCalledTimes(1);
-    expect(downloadFileFromUrl).toHaveBeenCalledWith('/file.txt', { filename: 'file.txt' });
+    expect(downloadFileFromUrl).toHaveBeenCalledWith('/file.txt', { filename: 'file.txt', onProgress: expect.any(Function) });
+  });
+
+  test('shows the download progress on the download button until the download ends', async () => {
+    let finishDownload;
+    downloadFileFromUrl.mockImplementation((url, options) => {
+      options.onProgress(50, 100);
+      return new Promise((resolve) => {
+        finishDownload = resolve;
+      });
+    });
+    renderWithWrapper(
+      <AttachmentListItem
+          attachment={{
+            filename: 'file.txt',
+            id: '1234',
+            url: '/file.txt',
+            updates: [{ time: '2021-11-10T07:26:19.869873-08:00' }],
+          }}
+        />
+    );
+
+    await userEvent.click(await screen.findByTestId('activitySection-downloadArrow-1234'));
+
+    const progressButton = await screen.findByRole('button', { name: 'Downloading file.txt: 50%' });
+    expect(progressButton).toHaveTextContent('50%');
+    expect(progressButton).toBeDisabled();
+
+    await act(async () => finishDownload());
+
+    expect(await screen.findByRole('button', { name: 'Download file.txt' })).toBeEnabled();
   });
 
   test('user can not delete existing attachments', async () => {

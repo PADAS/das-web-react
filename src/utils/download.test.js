@@ -1,6 +1,11 @@
-import axios from 'axios';
+import '../i18nForTests';
+import axios, { CancelToken } from 'axios';
 
-import { downloadFileFromUrl, downloadJsonAsFile } from './download';
+import { showToast } from './toast';
+
+import { DOWNLOAD_PART_SIZE, downloadFileFromUrl, downloadJsonAsFile } from './download';
+
+const mockTrack = jest.fn();
 
 jest.mock('axios', () => {
   const actual = jest.requireActual('axios');
@@ -8,6 +13,11 @@ jest.mock('axios', () => {
   mocked.default = mocked;
   return mocked;
 });
+jest.mock('./analytics', () => ({
+  ...jest.requireActual('./analytics'),
+  trackEventFactory: () => ({ track: (...args) => mockTrack(...args) }),
+}));
+jest.mock('./toast', () => ({ showToast: jest.fn() }));
 
 describe('utils - download', () => {
   let clickSpy;
@@ -68,6 +78,169 @@ describe('utils - download', () => {
       expect(createObjectURLSpy).toHaveBeenCalledTimes(1);
       expect(downloadedBlob().type).toBe('text/plain');
       await expect(downloadedBlob().text()).resolves.toBe('file contents');
+    });
+
+    describe('ranged downloads', () => {
+      const SIZE = DOWNLOAD_PART_SIZE * 2 + 10;
+
+      const partResponse = (start, end, etag = '"v1"') => ({
+        data: new Blob(['x'.repeat(end - start + 1)]),
+        headers: { 'content-range': `bytes ${start}-${end}/${SIZE}`, 'content-type': 'video/mp4', etag },
+        status: 206,
+      });
+
+      const networkError = () => Object.assign(new Error('Network Error'), { code: 'ERR_NETWORK' });
+
+      const rangeHeaderOfCall = (index) => axios.get.mock.calls[index][1].headers.Range;
+
+      const runWithTimers = async (promise) => {
+        const settled = promise.then(() => null, (error) => error);
+        await jest.runAllTimersAsync();
+        return settled;
+      };
+
+      beforeEach(() => {
+        jest.useFakeTimers();
+        mockTrack.mockClear();
+        showToast.mockClear();
+        axios.get.mockReset();
+      });
+
+      afterEach(() => {
+        jest.useRealTimers();
+      });
+
+      test('downloads the file in parts and joins them into one blob', async () => {
+        axios.get
+          .mockResolvedValueOnce(partResponse(0, DOWNLOAD_PART_SIZE - 1))
+          .mockResolvedValueOnce(partResponse(DOWNLOAD_PART_SIZE, DOWNLOAD_PART_SIZE * 2 - 1))
+          .mockResolvedValueOnce(partResponse(DOWNLOAD_PART_SIZE * 2, SIZE - 1));
+
+        await downloadFileFromUrl('/files/clip.mp4', { filename: 'clip.mp4' });
+
+        expect(axios.get).toHaveBeenCalledTimes(3);
+        expect(rangeHeaderOfCall(0)).toBe(`bytes=0-${DOWNLOAD_PART_SIZE - 1}`);
+        expect(rangeHeaderOfCall(2)).toBe(`bytes=${DOWNLOAD_PART_SIZE * 2}-${DOWNLOAD_PART_SIZE * 3 - 1}`);
+        expect(axios.get.mock.calls[1][1].headers['If-Range']).toBe('"v1"');
+        expect(downloadedBlob().size).toBe(SIZE);
+        expect(downloadedBlob().type).toBe('video/mp4');
+        expect(clickedLink()).toHaveAttribute('download', 'clip.mp4');
+      });
+
+      test('reports the progress after each part', async () => {
+        const onProgress = jest.fn();
+        axios.get
+          .mockResolvedValueOnce(partResponse(0, DOWNLOAD_PART_SIZE - 1))
+          .mockResolvedValueOnce(partResponse(DOWNLOAD_PART_SIZE, DOWNLOAD_PART_SIZE * 2 - 1))
+          .mockResolvedValueOnce(partResponse(DOWNLOAD_PART_SIZE * 2, SIZE - 1));
+
+        await downloadFileFromUrl('/files/clip.mp4', { filename: 'clip.mp4', onProgress });
+
+        expect(onProgress.mock.calls).toEqual([
+          [DOWNLOAD_PART_SIZE, SIZE],
+          [DOWNLOAD_PART_SIZE * 2, SIZE],
+          [SIZE, SIZE],
+        ]);
+      });
+
+      test('saves a 200 answer to the first request as the whole file', async () => {
+        axios.get.mockResolvedValueOnce({ data: new Blob(['whole']), headers: {}, status: 200 });
+
+        await downloadFileFromUrl('/files/clip.mp4', { filename: 'clip.mp4' });
+
+        expect(axios.get).toHaveBeenCalledTimes(1);
+        await expect(downloadedBlob().text()).resolves.toBe('whole');
+      });
+
+      test('saves the whole new file when the file changed after the first part', async () => {
+        axios.get
+          .mockResolvedValueOnce(partResponse(0, DOWNLOAD_PART_SIZE - 1))
+          .mockResolvedValueOnce({ data: new Blob(['new version']), headers: {}, status: 200 });
+
+        await downloadFileFromUrl('/files/clip.mp4', { filename: 'clip.mp4' });
+
+        expect(axios.get).toHaveBeenCalledTimes(2);
+        await expect(downloadedBlob().text()).resolves.toBe('new version');
+      });
+
+      test('sends one request without a range to another origin', async () => {
+        axios.get.mockResolvedValueOnce({ data: new Blob(['whole']), headers: {}, status: 200 });
+
+        await downloadFileFromUrl('https://api.example.com/files/clip.mp4', { filename: 'clip.mp4' });
+
+        expect(axios.get).toHaveBeenCalledTimes(1);
+        expect(axios.get.mock.calls[0][1].headers).toEqual({});
+      });
+
+      test('requests a failed part again and continues from that part', async () => {
+        axios.get
+          .mockResolvedValueOnce(partResponse(0, DOWNLOAD_PART_SIZE - 1))
+          .mockRejectedValueOnce(networkError())
+          .mockResolvedValueOnce(partResponse(DOWNLOAD_PART_SIZE, DOWNLOAD_PART_SIZE * 2 - 1))
+          .mockResolvedValueOnce(partResponse(DOWNLOAD_PART_SIZE * 2, SIZE - 1));
+
+        const error = await runWithTimers(downloadFileFromUrl('/files/clip.mp4', { filename: 'clip.mp4' }));
+
+        expect(error).toBeNull();
+        expect(rangeHeaderOfCall(2)).toBe(`bytes=${DOWNLOAD_PART_SIZE}-${DOWNLOAD_PART_SIZE * 2 - 1}`);
+        expect(mockTrack).toHaveBeenCalledWith('Retry download part', 'Retry 1');
+        expect(downloadedBlob().size).toBe(SIZE);
+        expect(showToast).not.toHaveBeenCalled();
+      });
+
+      test('shows an error and saves no file after three failed retries', async () => {
+        axios.get
+          .mockResolvedValueOnce(partResponse(0, DOWNLOAD_PART_SIZE - 1))
+          .mockRejectedValue(networkError());
+
+        const error = await runWithTimers(downloadFileFromUrl('/files/clip.mp4', { filename: 'clip.mp4' }));
+
+        expect(error).toBeInstanceOf(Error);
+        expect(axios.get).toHaveBeenCalledTimes(5);
+        expect(showToast).toHaveBeenCalledWith({
+          message: 'Could not download clip.mp4. Check your connection and try again.',
+          toastConfig: { type: 'error' },
+        });
+        expect(mockTrack).toHaveBeenCalledWith('Download failed', 'Network error');
+        expect(clickSpy).not.toHaveBeenCalled();
+      });
+
+      test('fails instead of asking for the same part forever when a part is empty', async () => {
+        axios.get
+          .mockResolvedValueOnce(partResponse(0, DOWNLOAD_PART_SIZE - 1))
+          .mockResolvedValueOnce({ ...partResponse(DOWNLOAD_PART_SIZE, DOWNLOAD_PART_SIZE * 2 - 1), data: new Blob([]) });
+
+        const error = await runWithTimers(downloadFileFromUrl('/files/clip.mp4', { filename: 'clip.mp4' }));
+
+        expect(error).toBeInstanceOf(Error);
+        expect(axios.get).toHaveBeenCalledTimes(2);
+        expect(showToast).toHaveBeenCalledTimes(1);
+        expect(clickSpy).not.toHaveBeenCalled();
+      });
+
+      test('does not retry an answer that refuses the file', async () => {
+        axios.get.mockRejectedValue(Object.assign(new Error('Not Found'), { response: { status: 404 } }));
+
+        const error = await runWithTimers(downloadFileFromUrl('/files/clip.mp4', { filename: 'clip.mp4' }));
+
+        expect(error).toBeInstanceOf(Error);
+        expect(axios.get).toHaveBeenCalledTimes(1);
+        expect(mockTrack).toHaveBeenCalledWith('Download failed', 'Status 404');
+        expect(clickSpy).not.toHaveBeenCalled();
+      });
+
+      test('stops without an error or a file when the download is cancelled', async () => {
+        const cancelTokenSource = CancelToken.source();
+        axios.get.mockImplementation((url, config) => Promise.reject(new axios.Cancel('cancelled', config)));
+        cancelTokenSource.cancel();
+
+        const error = await runWithTimers(downloadFileFromUrl('/files/clip.mp4', {}, cancelTokenSource));
+
+        expect(axios.isCancel(error)).toBe(true);
+        expect(axios.get).toHaveBeenCalledTimes(1);
+        expect(showToast).not.toHaveBeenCalled();
+        expect(clickSpy).not.toHaveBeenCalled();
+      });
     });
   });
 

@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { downloadFileFromUrl } from '../utils/download';
 import { fetchFileAsObjectUrlFromUrl } from '../utils/file';
 import { mockStore } from '../__test-helpers/MockStore';
-import { render, screen } from '../test-utils';
+import { act, render, screen } from '../test-utils';
 
 import MediaModal from '.';
 
@@ -80,6 +80,28 @@ describe('MediaModal', () => {
 
     await userEvent.click(container.querySelector('svg'));
 
-    expect(downloadFileFromUrl).toHaveBeenCalledWith('https://example.com/original/clip.mp4', { filename: 'attachment.mp4' });
+    expect(downloadFileFromUrl).toHaveBeenCalledWith(
+      'https://example.com/original/clip.mp4',
+      { filename: 'attachment.mp4', onProgress: expect.any(Function) }
+    );
+  });
+
+  test('shows the download progress in place of the download icon until the download ends', async () => {
+    let finishDownload;
+    downloadFileFromUrl.mockImplementation((url, options) => {
+      options.onProgress(25, 100);
+      return new Promise((resolve) => {
+        finishDownload = resolve;
+      });
+    });
+    const { container } = renderModal({ mediaType: 'video', src: 'blob:already-fetched', url: 'https://example.com/clip.mp4' });
+
+    await userEvent.click(container.querySelector('svg'));
+
+    expect(await screen.findByRole('status', { name: 'Downloading attachment.mp4: 25%' })).toHaveTextContent('25%');
+
+    await act(async () => finishDownload());
+
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 });
