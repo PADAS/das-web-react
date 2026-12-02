@@ -34,7 +34,11 @@ const getHeader = (headers, name) => headers?.[name] ?? headers?.[name.toLowerCa
 // das hides Content-Range from other origins, so those get one plain GET.
 const isSameOrigin = (url) => new URL(url, window.location.href).origin === window.location.origin;
 
-const isClientError = (error) => error.response?.status >= 400 && error.response.status < 500;
+const RETRYABLE_CLIENT_STATUSES = new Set([408, 429]);
+
+const isClientError = (error) => error.response?.status >= 400
+  && error.response.status < 500
+  && !RETRYABLE_CLIENT_STATUSES.has(error.response.status);
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -67,6 +71,7 @@ const partHeaders = (start, validator) => ({
 
 // An encoded or misplaced part would splice a corrupt file.
 const doesPartFit = (response, range, received, total) => range?.start === received
+  && range.end >= range.start
   && range.total === total
   && response.data.size === range.end - range.start + 1;
 
@@ -168,7 +173,7 @@ export const downloadFileInRanges = async (url, { cancelToken, filename = null, 
       );
     }
 
-    // A refused or missing file keeps today's silent failure.
+    // No retry fixes a refused or missing file, so skip the connection advice.
     if (!isCancel(error) && !isClientError(error)) {
       const t = i18next.getFixedT(null, 'utils', 'downloadFileInRanges');
 

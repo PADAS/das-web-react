@@ -19,6 +19,11 @@
     cursor: pointer;
     margin-right: 1.5rem;
     padding: 0;
+
+    &:focus-visible {
+      outline: 2px solid var(--er-ui-cta-primary);
+      outline-offset: 2px;
+    }
   }
 
   label {

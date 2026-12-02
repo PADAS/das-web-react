@@ -325,6 +325,35 @@ describe('utils - download', () => {
       expect(showToast).not.toHaveBeenCalled();
     });
 
+    test('fails instead of asking for the same part forever when a part has an empty range', async () => {
+      axios.get
+        .mockResolvedValueOnce(partResponse(0, DOWNLOAD_PART_SIZE - 1))
+        .mockResolvedValueOnce({
+          data: new Blob([]),
+          headers: { 'content-range': `bytes ${DOWNLOAD_PART_SIZE}-${DOWNLOAD_PART_SIZE - 1}/${SIZE}` },
+          status: 206,
+        })
+        .mockResolvedValueOnce({ data: new Blob(['whole']), headers: {}, status: 200 });
+
+      await downloadFileInRanges('/files/clip.mp4', { filename: 'clip.mp4' });
+
+      expect(axios.get).toHaveBeenCalledTimes(3);
+      await expect(downloadedBlob().text()).resolves.toBe('whole');
+    });
+
+    test('retries a part after a timeout or a too-many-requests answer', async () => {
+      axios.get
+        .mockRejectedValueOnce(statusError(408))
+        .mockRejectedValueOnce(statusError(429))
+        .mockResolvedValueOnce({ data: new Blob(['whole']), headers: {}, status: 200 });
+
+      const error = await runWithTimers(downloadFileInRanges('/files/clip.mp4', { filename: 'clip.mp4' }));
+
+      expect(error).toBeNull();
+      expect(axios.get).toHaveBeenCalledTimes(3);
+      expect(showToast).not.toHaveBeenCalled();
+    });
+
     test('fails at once without an error message when the file is refused or missing', async () => {
       axios.get.mockRejectedValue(statusError(404));
 
