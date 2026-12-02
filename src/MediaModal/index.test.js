@@ -91,6 +91,13 @@ describe('MediaModal', () => {
       expect(screen.getByLabelText('attachment.mp4')).toHaveAttribute('src', 'https://example.com/clip.mp4');
     });
 
+    test('fetches an image opened without a src instead of streaming it', async () => {
+      renderModal({ mediaType: 'image', src: null, url: 'https://example.com/photo.jpg' });
+
+      await waitFor(() => expect(screen.getByAltText('attachment.mp4')).toHaveAttribute('src', 'blob:fake-object-url'));
+      expect(fetchFileAsObjectUrlFromUrl).toHaveBeenCalledWith('https://example.com/photo.jpg', { signal: expect.any(AbortSignal) });
+    });
+
     test('plays a fetched copy instead of an error when the stream fails to play', async () => {
       renderModal({ mediaType: 'video', src: null, url: 'https://example.com/clip.mp4' });
 

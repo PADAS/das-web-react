@@ -66,7 +66,7 @@ const MediaAttachmentPreview = ({ attachment, fileName, isOpen, t }) => {
   const [failedObjectUrl, setFailedObjectUrl] = useState(null);
   const [hasRequestedPlayback, setHasRequestedPlayback] = useState(false);
 
-  // Media is downloaded whole, so opening the card alone must not start it.
+  // Without a service worker media downloads whole, so opening the card must not start it.
   const { error, objectUrl, onMediaError } = useMediaObjectUrl(isOpen && hasRequestedPlayback ? attachment.url : null);
 
   const onPlaybackError = () => {
@@ -151,7 +151,7 @@ const AttachmentListItem = ({
 
   const defaultImageSource = imageOriginalSource || imageThumbnailSource;
 
-  // Videos get no `src`: MediaModal fetches its own object url so playback does not break when
+  // Videos get no `src`: MediaModal loads its own source so playback does not break when
   // this row collapses and revokes the one behind the inline player.
   const onShowFullScreen = (event) => {
     event.stopPropagation();

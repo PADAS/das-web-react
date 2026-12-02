@@ -2,7 +2,8 @@
 // Media elements cannot send auth headers, so the worker asks the tab for them.
 (function (root) {
   var MEDIA_AUTH_HEADERS_REQUEST = 'MEDIA_AUTH_HEADERS_REQUEST';
-  var HEADERS_TIMEOUT_MS = 500;
+  // A busy main thread delays the answer; a timeout mid-playback restarts the video.
+  var HEADERS_TIMEOUT_MS = 2000;
 
   var UUID = '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}';
   // From das urls.py; the worker cannot read REACT_APP_DAS_API_URL.

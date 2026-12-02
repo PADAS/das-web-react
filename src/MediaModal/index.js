@@ -26,8 +26,11 @@ const MediaModal = ({ id, mediaType = 'image', src = null, title, url, tracker }
   const [error, setErrorState] = useState(false);
   const [loaded, setLoadState] = useState(false);
 
-  // Videos are opened without a `src` because their urls need an authenticated fetch.
-  const { error: fetchError, objectUrl, onMediaError } = useMediaObjectUrl(src ? null : url);
+  // Videos are opened without a `src` because their urls need an authenticated request.
+  const { error: fetchError, objectUrl, onMediaError } = useMediaObjectUrl(
+    src ? null : url,
+    { isStreamable: mediaType === 'video' }
+  );
 
   const mediaSource = src ?? objectUrl;
 

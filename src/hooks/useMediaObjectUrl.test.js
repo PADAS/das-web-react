@@ -173,6 +173,15 @@ describe('useMediaObjectUrl', () => {
       expect(result.current.onMediaError()).toBe(false);
     });
 
+    test('downloads a url that is not streamable', async () => {
+      const { result } = renderHook(() => useMediaObjectUrl('https://example.com/photo.jpg', { isStreamable: false }));
+
+      await waitFor(() => expect(result.current.objectUrl).toBe('blob:clip'));
+
+      expect(result.current.onMediaError()).toBe(false);
+      expect(mockTrack).not.toHaveBeenCalled();
+    });
+
     test('streams a new url after the previous one failed', () => {
       const { rerender, result } = renderHook(({ url }) => useMediaObjectUrl(url), {
         initialProps: { url: 'https://example.com/clip.mp4' },

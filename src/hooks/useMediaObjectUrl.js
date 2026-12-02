@@ -10,13 +10,14 @@ const mediaPlaybackTracker = trackEventFactory(MEDIA_PLAYBACK_CATEGORY);
 // The service worker adds the auth headers that a media element cannot send.
 const canStreamMedia = () => !!navigator.serviceWorker?.controller;
 
-const useMediaObjectUrl = (url) => {
+// The worker adds headers only to video and audio requests, so images never stream.
+const useMediaObjectUrl = (url, { isStreamable = true } = {}) => {
   // Read once: a worker that takes control later must not swap the source.
   const [canStream] = useState(canStreamMedia);
   const [failedStreamUrl, setFailedStreamUrl] = useState(null);
   const [fetchedMedia, setFetchedMedia] = useState(null);
 
-  const shouldStream = canStream && !!url && url !== failedStreamUrl;
+  const shouldStream = canStream && isStreamable && !!url && url !== failedStreamUrl;
 
   const onMediaError = useCallback(() => {
     if (shouldStream) {
@@ -33,7 +34,7 @@ const useMediaObjectUrl = (url) => {
       return undefined;
     }
 
-    if (url !== failedStreamUrl) {
+    if (isStreamable && url !== failedStreamUrl) {
       mediaPlaybackTracker.track('Play media from a downloaded file', 'No service worker');
     }
 
@@ -69,7 +70,7 @@ const useMediaObjectUrl = (url) => {
         URL.revokeObjectURL(fetchedObjectUrl);
       }
     };
-  }, [failedStreamUrl, shouldStream, url]);
+  }, [failedStreamUrl, isStreamable, shouldStream, url]);
 
   if (shouldStream) {
     return { error: false, objectUrl: url, onMediaError };
