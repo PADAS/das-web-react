@@ -14,6 +14,9 @@
     "unknown": "Tipo de patrulla desconocido"
   },
   "distanceInKilometers": "{{distance}}km",
+  "downloadFileFromUrl": {
+    "errorMessage": "No se pudo descargar {{fileName}}. Compruebe su conexión y vuelva a intentarlo."
+  },
   "filterDuplicateUploadFilenames": {
     "duplicationAlert": "No se puede agregar {{fileName}}: el archivo ya existe"
   },

@@ -5,8 +5,8 @@ import { useTranslation } from 'react-i18next';
 
 import { ReactComponent as DownloadArrowIcon } from '../common/images/icons/download-arrow.svg';
 
-import { downloadFileFromUrl } from '../utils/download';
 import { removeModal } from '../ducks/modals';
+import useFileDownload from '../hooks/useFileDownload';
 import useMediaObjectUrl from '../hooks/useMediaObjectUrl';
 
 import LoadingOverlay from '../LoadingOverlay';
@@ -22,6 +22,8 @@ const MediaModal = ({ id, mediaType = 'image', src = null, title, url, tracker }
   const downloadIconRef = useRef();
   const titleRef = useRef();
   const { t } = useTranslation('details-view', { keyPrefix: 'mediaModal' });
+
+  const { downloadFile, downloadPercent, isDownloading } = useFileDownload();
 
   const [error, setErrorState] = useState(false);
   const [loaded, setLoadState] = useState(false);
@@ -45,8 +47,8 @@ const MediaModal = ({ id, mediaType = 'image', src = null, title, url, tracker }
   const onClickDownload = useCallback(() => {
     tracker?.track('Click media download button');
 
-    downloadFileFromUrl(url, { filename: title });
-  }, [title, tracker, url]);
+    downloadFile(url, { filename: title });
+  }, [downloadFile, title, tracker, url]);
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -73,7 +75,16 @@ const MediaModal = ({ id, mediaType = 'image', src = null, title, url, tracker }
       </Title>
 
       <div>
-        <DownloadArrowIcon onClick={onClickDownload} ref={downloadIconRef} />
+        {isDownloading
+          ? <span
+            aria-label={t('downloadProgressLabel', { fileName: title, percent: downloadPercent })}
+            className={styles.downloadProgress}
+            ref={downloadIconRef}
+            role="status"
+          >
+            {downloadPercent}
+          </span>
+          : <DownloadArrowIcon onClick={onClickDownload} ref={downloadIconRef} />}
 
         <label>X</label>
       </div>

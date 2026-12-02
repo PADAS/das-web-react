@@ -15,10 +15,10 @@ import { ReactComponent as VideoIcon } from '../../../common/images/icons/video.
 import { ReactComponent as VolumeIcon } from '../../../common/images/icons/volume.svg';
 
 import { addModal } from '../../../ducks/modals';
-import { downloadFileFromUrl } from '../../../utils/download';
 import { fetchImageAsBase64FromUrl } from '../../../utils/file';
 import { format, STANDARD_DATE_FORMAT } from '../../../utils/datetime';
 import { TrackerContext } from '../../../utils/analytics';
+import useFileDownload from '../../../hooks/useFileDownload';
 import useMediaObjectUrl from '../../../hooks/useMediaObjectUrl';
 
 import LoadingOverlay from '../../../LoadingOverlay';
@@ -128,6 +128,8 @@ const AttachmentListItem = ({
   const dispatch = useDispatch();
   const { t } = useTranslation('details-view', { keyPrefix: 'attachmentListItem' });
 
+  const { downloadFile, downloadPercent, isDownloading } = useFileDownload();
+
   const tracker = useContext(TrackerContext);
 
   const isImageAttachment = attachment.file_type === 'image';
@@ -163,7 +165,7 @@ const AttachmentListItem = ({
   };
 
   const onClickDownloadIcon = () => {
-    downloadFileFromUrl(attachment.url, { filename: fileName });
+    downloadFile(attachment.url, { filename: fileName });
 
     tracker.track('Download attachment');
   };
@@ -290,17 +292,27 @@ const AttachmentListItem = ({
     </div>
 
     <div className={activitySectionStyles.itemActionButtonContainer}>
-      <button
-        aria-label={t(isNew ? 'deleteButtonTooltip' : 'downloadButtonTooltip', { fileName })}
-        className={`${activitySectionStyles.actionButton} ${styles.largeActionIcon}`}
-        onClick={isNew ? onClickDeleteIcon : onClickDownloadIcon}
-        title={t(isNew ? 'deleteButtonTooltip' : 'downloadButtonTooltip', { fileName })}
-        type="button"
-      >
-        {isNew
-          ? <TrashCanIcon aria-hidden="true" data-testid={`activitySection-trashCan-${fileName}`} />
-          : <DownloadArrowIcon aria-hidden="true" data-testid={`activitySection-downloadArrow-${attachment.id}`} />}
-      </button>
+      {isDownloading
+        ? <button
+          aria-label={t('downloadProgressLabel', { fileName, percent: downloadPercent })}
+          className={`${activitySectionStyles.actionButton} ${styles.downloadProgress}`}
+          disabled
+          title={t('downloadProgressLabel', { fileName, percent: downloadPercent })}
+          type="button"
+        >
+          {downloadPercent}
+        </button>
+        : <button
+          aria-label={t(isNew ? 'deleteButtonTooltip' : 'downloadButtonTooltip', { fileName })}
+          className={`${activitySectionStyles.actionButton} ${styles.largeActionIcon}`}
+          onClick={isNew ? onClickDeleteIcon : onClickDownloadIcon}
+          title={t(isNew ? 'deleteButtonTooltip' : 'downloadButtonTooltip', { fileName })}
+          type="button"
+        >
+          {isNew
+            ? <TrashCanIcon aria-hidden="true" data-testid={`activitySection-trashCan-${fileName}`} />
+            : <DownloadArrowIcon aria-hidden="true" data-testid={`activitySection-downloadArrow-${attachment.id}`} />}
+        </button>}
     </div>
 
     <div className={activitySectionStyles.itemActionButtonContainer} />

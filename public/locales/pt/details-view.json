@@ -23,6 +23,7 @@
     "collapseOpenButtonLabel": "Minimizar {{fileName}}",
     "deleteButtonTooltip": "Apagar {{fileName}}",
     "downloadButtonTooltip": "Baixar {{fileName}}",
+    "downloadProgressLabel": "Baixando {{fileName}}: {{percent}}",
     "fullViewButtonTooltip": "Mostrar {{fileName}} em tela cheia",
     "imagePreviewAlt": "{{fileName}} pré-visualização",
     "mediaLoadErrorMessage": "Não foi possível carregar este arquivo.",
@@ -62,6 +63,7 @@
     "timeLabel": "Hora"
   },
   "mediaModal": {
+    "downloadProgressLabel": "Baixando {{fileName}}: {{percent}}",
     "errorMessage": "Se você carregou este arquivo recentemente, espere um minuto e tente novamente.",
     "errorTitle": "Erro ao carregar o arquivo."
   },
