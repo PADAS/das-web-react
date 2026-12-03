@@ -64,6 +64,14 @@ if ('function' === typeof importScripts) {
       })
     );
 
+    // Before the image route, so no media attachment reaches a cache.
+    importScripts('media-auth-route.js');
+
+    workbox.routing.registerRoute(
+      ({ request, url }) => self.mediaAuthRoute.isMediaAttachmentRequest(request, url, self.location.origin),
+      ({ event, request }) => self.mediaAuthRoute.handleMediaAttachmentRequest(event, request, self.clients)
+    );
+
     // Image caching
     workbox.routing.registerRoute(
       /\.(?:png|gif|jpg|jpeg|svg)$/,
