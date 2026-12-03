@@ -125,13 +125,13 @@ const Actions = ({ className = '', contextMenuRef, patrol, patrolState }) => {
     tracker.track('Click "jump to location" from the patrols feed');
   };
 
-  const onSelectStatus = async (pickedState) => {
+  const onSelectStatus = async (statusTransition) => {
     setIsUpdatingStatus(true);
 
     try {
-      await dispatch(updatePatrol({ ...buildPatrolStatusUpdate(patrol, pickedState), id: patrol.id }));
+      await dispatch(updatePatrol({ ...buildPatrolStatusUpdate(patrol, statusTransition.state), id: patrol.id }));
 
-      tracker.track('Select a status from the patrols feed', pickedState.key);
+      tracker.track('Select a status from the patrols feed', statusTransition.transition);
     } catch (error) {
       toast.error(t('statusUpdateErrorMessage'));
 
@@ -153,7 +153,7 @@ const Actions = ({ className = '', contextMenuRef, patrol, patrolState }) => {
   const renderMenuOptions = () => <>
     {statusTransitions.map((statusTransition) => <Menu.Option
       key={statusTransition.state.key}
-      onClick={() => onSelectStatus(statusTransition.state)}
+      onClick={() => onSelectStatus(statusTransition)}
     >
       {tStatusTransitions(statusTransition.transition)}
     </Menu.Option>)}
