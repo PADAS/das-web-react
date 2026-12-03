@@ -33,7 +33,7 @@ import patrolTypes from '../../../../__test-helpers/fixtures/patrol-types';
 import ReportDetailView from './';
 import { setLocallyEditedEvent, unsetLocallyEditedEvent } from '../../../../ducks/locally-edited-event';
 import { PERMISSION_KEYS, PERMISSIONS, SYSTEM_CONFIG_FLAGS, TAB_KEYS } from '../../../../constants';
-import { ABORT_CONTROLLERS, clearUserContent, uploadFile } from '../../../../ducks/user-content';
+import { ABORT_CONTROLLERS, clearUserContent, REMOVE_UPLOAD, uploadFile } from '../../../../ducks/user-content';
 import useNavigate from '../../../../hooks/useNavigate';
 import { notes } from '../../../../__test-helpers/fixtures/reports';
 import { SidebarScrollProvider } from '../../../../SidebarScrollContext';
@@ -1583,6 +1583,36 @@ describe('SideBar - EventsManager - EventOverview - ReportDetailView', () => {
       expect(attachEventFile).toHaveBeenCalledWith('456', 'upload-other.txt');
     });
 
+    test('drops an upload that failed once the event saves, and removes it', async () => {
+      const otherFile = new File(['other'], 'other.txt', { type: 'text/plain' });
+
+      renderNewReport();
+
+      await pickAttachment();
+      await pickAttachment(otherFile);
+      setUploadStatus('upload-fake.txt', { status: 'failed' });
+      setUploadStatus('upload-other.txt', { status: 'complete' });
+      await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith(`/${TAB_KEYS.EVENTS}`));
+      expect(store.getActions().filter((action) => action.type === REMOVE_UPLOAD)).toEqual([
+        { payload: { uploadId: 'upload-other.txt' }, type: REMOVE_UPLOAD },
+        { payload: { uploadId: 'upload-fake.txt' }, type: REMOVE_UPLOAD },
+      ]);
+    });
+
+    test('lets the user pick a file again after its upload failed, in place of the failed one', async () => {
+      renderWithWrapper(<ReportDetailView isNewReport={false} reportId="456" />);
+
+      await pickAttachment();
+      setUploadStatus('upload-fake.txt', { status: 'failed' });
+      await pickAttachment();
+
+      expect(uploadFile).toHaveBeenCalledTimes(2);
+      expect(screen.getAllByText('fake.txt')).toHaveLength(1);
+      expect(store.getActions()).toContainEqual({ payload: { uploadId: 'upload-fake.txt' }, type: REMOVE_UPLOAD });
+    });
+
     test('does not count an upload that failed as a change to save', async () => {
       renderWithWrapper(<ReportDetailView isNewReport={false} reportId="456" />);
 
@@ -1602,7 +1632,7 @@ describe('SideBar - EventsManager - EventOverview - ReportDetailView', () => {
       await userEvent.click(screen.getByRole('button', { name: 'Save' }));
 
       await waitFor(() => expect(toast.error).toHaveBeenCalledWith(
-        'Some files were not added to the event. Add them again.'
+        'Some files were not added to the event. Save again to add them.'
       ));
       await waitFor(() => expect(navigate).toHaveBeenCalledWith(`/${TAB_KEYS.EVENTS}`));
       expect(executeSaveActions).toHaveBeenCalledTimes(1);

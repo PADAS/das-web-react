@@ -2,7 +2,7 @@ import { memo, useCallback, useContext, useEffect, useMemo, useRef, useState } f
 import debounce from 'lodash/debounce';
 import pick from 'lodash/pick';
 import { toast } from 'react-toastify';
-import { useDispatch, useSelector } from 'react-redux';
+import { shallowEqual, useDispatch, useSelector } from 'react-redux';
 import { useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 
@@ -204,7 +204,12 @@ const ReportDetailView = ({
     [attachmentsToAdd]
   );
 
-  const attachmentToAddUploads = useSelector((state) => selectUploadStatesByIds(state, attachmentToAddUploadIds));
+  // Progress changes on every chunk, and this view needs only the statuses.
+  const attachmentToAddUploadStatuses = useSelector(
+    (state) => Object.fromEntries(Object.entries(selectUploadStatesByIds(state, attachmentToAddUploadIds))
+      .map(([uploadId, upload]) => [uploadId, upload.status])),
+    shallowEqual
+  );
 
   const { displayTitle, eventTypeTitle } = useReport(reportForm);
 
@@ -326,11 +331,11 @@ const ReportDetailView = ({
   );
 
   const hasUploadsInProgress = attachmentsToAdd.some(
-    (attachmentToAdd) => attachmentToAddUploads[attachmentToAdd.uploadId]?.status === 'in_progress'
+    (attachmentToAdd) => attachmentToAddUploadStatuses[attachmentToAdd.uploadId] === 'in_progress'
   );
 
   const hasSavableAttachmentsToAdd = attachmentsToAdd.some(
-    (attachmentToAdd) => attachmentToAddUploads[attachmentToAdd.uploadId]?.status !== 'failed'
+    (attachmentToAdd) => attachmentToAddUploadStatuses[attachmentToAdd.uploadId] !== 'failed'
   );
 
   const hasUnsavedChanges = hasSavableAttachmentsToAdd || newNotesAdded || Object.keys(reportChanges).length > 0;
@@ -448,7 +453,11 @@ const ReportDetailView = ({
     const newAttachments = isCommunity ? attachmentsToAdd.map((attachmentToAdd) => attachmentToAdd.file) : [];
     const saveActions = generateSaveActionsForReportLikeObject(reportToSubmit, 'report', newNotes, newAttachments, communityInputValue);
     const uploadedAttachmentsToAdd = attachmentsToAdd.filter(
-      (attachmentToAdd) => attachmentToAddUploads[attachmentToAdd.uploadId]?.status === 'complete'
+      (attachmentToAdd) => attachmentToAddUploadStatuses[attachmentToAdd.uploadId] === 'complete'
+    );
+    // A failed upload can never be attached, so a save drops it with the rest.
+    const failedAttachmentsToAdd = attachmentsToAdd.filter(
+      (attachmentToAdd) => attachmentToAddUploadStatuses[attachmentToAdd.uploadId] === 'failed'
     );
     return executeSaveActions(saveActions)
       // The event is saved by now, so a failed attachment only warns: failing
@@ -459,12 +468,13 @@ const ReportDetailView = ({
         ));
 
         // A later step may fail, and a retry must not attach these twice.
-        const attachedAttachments = uploadedAttachmentsToAdd.filter(
-          (_, index) => attachResults[index].status === 'fulfilled'
-        );
-        attachedAttachments.forEach((attachedAttachment) => dispatch(removeFile(attachedAttachment.uploadId)));
+        const droppedAttachments = [
+          ...uploadedAttachmentsToAdd.filter((_, index) => attachResults[index].status === 'fulfilled'),
+          ...failedAttachmentsToAdd,
+        ];
+        droppedAttachments.forEach((droppedAttachment) => dispatch(removeFile(droppedAttachment.uploadId)));
         setAttachmentsToAdd((prevAttachmentsToAdd) => prevAttachmentsToAdd.filter(
-          (attachmentToAdd) => !attachedAttachments.includes(attachmentToAdd)
+          (attachmentToAdd) => !droppedAttachments.includes(attachmentToAdd)
         ));
 
         if (attachResults.some((attachResult) => attachResult.status === 'rejected')) {
@@ -494,7 +504,7 @@ const ReportDetailView = ({
       .catch(onSaveError)
       .finally(() => setIsSaving(false));
   }, [
-    attachmentToAddUploads,
+    attachmentToAddUploadStatuses,
     attachmentsToAdd,
     communityInputValue,
     dispatch,
@@ -702,18 +712,28 @@ const ReportDetailView = ({
 
   const onAddAttachments = useCallback((files) => {
     const filesArray = convertFileListToArray(files);
+    // A failed upload is not a duplicate, so the same file can be picked again.
+    const isFailedUpload = (attachmentToAdd) => attachmentToAddUploadStatuses[attachmentToAdd.uploadId] === 'failed';
     const uploadableFiles = filterDuplicateUploadFilenames(
-      [...reportAttachments, ...attachmentsToAdd.map((attachmentToAdd) => attachmentToAdd.file)],
+      [
+        ...reportAttachments,
+        ...attachmentsToAdd.filter((attachmentToAdd) => !isFailedUpload(attachmentToAdd))
+          .map((attachmentToAdd) => attachmentToAdd.file),
+      ],
       filesArray
     );
 
     if (uploadableFiles.length) {
+      const replacedAttachments = attachmentsToAdd.filter((attachmentToAdd) => isFailedUpload(attachmentToAdd)
+        && uploadableFiles.some((uploadableFile) => uploadableFile.name === attachmentToAdd.file.name));
+      replacedAttachments.forEach((replacedAttachment) => dispatch(removeFile(replacedAttachment.uploadId)));
+
       setTimeout(() => {
         newAttachmentRef?.current?.scrollIntoView?.({ behavior: 'smooth' });
       }, parseFloat(activitySectionStyles.cardToggleTransitionTime));
 
       setAttachmentsToAdd([
-        ...attachmentsToAdd,
+        ...attachmentsToAdd.filter((attachmentToAdd) => !replacedAttachments.includes(attachmentToAdd)),
         ...uploadableFiles.map((uploadableFile) => ({
           creationDate: new Date().toISOString(),
           file: uploadableFile,
@@ -725,7 +745,7 @@ const ReportDetailView = ({
       reportTracker.track('Added Attachment');
     }
 
-  }, [attachmentsToAdd, dispatch, isCommunity, reportAttachments, reportTracker]);
+  }, [attachmentToAddUploadStatuses, attachmentsToAdd, dispatch, isCommunity, reportAttachments, reportTracker]);
 
   // The hook's result is new each render, but its removals keep their identity.
   const removeFromIncident = eventLinking.removeFromIncident;

@@ -114,7 +114,6 @@ const PatrolOverviewContent = ({ patrol }) => {
     const patrolUpdatesWithStatusUpdate = { ...patrolUpdates, ...statusUpdate };
     const hasUpdates = Object.keys(patrolUpdatesWithStatusUpdate).length > 0;
 
-    // Update the patrol and attach the uploaded attachments in parallel.
     const [patrolUpdateResult, ...attachmentResults] = await Promise.allSettled([
       hasUpdates ? dispatch(updatePatrol({ ...patrolUpdatesWithStatusUpdate, id: patrol.id })) : Promise.resolve(),
       ...activityEditing.completedNewAttachments.map(

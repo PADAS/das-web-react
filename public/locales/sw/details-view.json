@@ -80,7 +80,7 @@
     "noteTitle": "Maelezo mapya: {{noteText}}"
   },
   "reportDetailView": {
-    "attachmentsSaveErrorMessage": "Baadhi ya faili hazikuongezwa kwenye tukio. Ziongeze tena.",
+    "attachmentsSaveErrorMessage": "Baadhi ya faili hazikuongezwa kwenye tukio. Hifadhi tena ili uziongeze.",
     "uploadsInProgressMessage": "Subiri viambatisho vimalize kupakiwa, kisha hifadhi."
   },
   "reportFormSummary": {

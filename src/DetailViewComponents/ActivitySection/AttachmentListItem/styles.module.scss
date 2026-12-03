@@ -1,7 +1,7 @@
 @property --upload-progress {
-  syntax: '<percentage>';
   inherits: false;
   initial-value: 0%;
+  syntax: '<percentage>';
 }
 
 @keyframes upload-progress-spin {

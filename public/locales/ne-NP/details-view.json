@@ -79,7 +79,7 @@
     "noteTitle": "नयाँ नोट: {{noteText}}"
   },
   "reportDetailView": {
-    "attachmentsSaveErrorMessage": "केही फाइलहरू घटनामा थपिएनन् । तिनीहरूलाई फेरी थप्नुहोस् ।",
+    "attachmentsSaveErrorMessage": "केही फाइलहरू घटनामा थपिएनन् । तिनीहरूलाई थप्न फेरी सेभ गर्नुहोस् ।",
     "uploadsInProgressMessage": "संलग्न फाइलहरू अपलोड भइसकेपछि सुरक्षित गर्नुहोस् ।"
   },
   "reportFormSummary": {

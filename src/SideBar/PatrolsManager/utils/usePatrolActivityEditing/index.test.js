@@ -213,6 +213,18 @@ describe('SideBar - PatrolsManager - utils - usePatrolActivityEditing', () => {
     expect(result.current.hasStagedChanges).toBe(false);
   });
 
+  test('lets the user stage a file again after its upload failed, in place of the failed one', () => {
+    const { result } = renderActivityEditing();
+
+    act(() => result.current.onAddAttachments([new File([''], 'photo.png')]));
+    setUploadStates({ 'upload-photo.png': { status: 'failed', uploadId: 'upload-photo.png' } });
+    act(() => result.current.onAddAttachments([new File([''], 'photo.png')]));
+
+    expect(uploadFile).toHaveBeenCalledTimes(2);
+    expect(result.current.newAttachments).toHaveLength(1);
+    expect(store.getActions()).toContainEqual({ payload: { uploadId: 'upload-photo.png' }, type: REMOVE_UPLOAD });
+  });
+
   test('clears the notes a save persisted', () => {
     const { result } = renderActivityEditing();
 

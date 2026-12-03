@@ -532,6 +532,7 @@ export const attachEventFile = (eventId, usercontentId) => async (dispatch, getS
     return response;
   } catch (error) {
     dispatch({ payload: error, type: UPLOAD_EVENT_FILES_ERROR });
+    console.warn('Error attaching an uploaded file to an event', error);
 
     throw error;
   }

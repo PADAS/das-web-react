@@ -155,12 +155,22 @@ const usePatrolActivityEditing = (patrol, tracker) => {
   }, [tracker]);
 
   const onAddAttachments = useCallback((files) => {
+    // A failed upload is not a duplicate, so the same file can be picked again.
+    const isFailedUpload = (newAttachment) => newAttachmentUploads[newAttachment.uploadId]?.status === 'failed';
     const filesToAdd = filterDuplicateUploadFilenames(
-      [...patrolAttachments, ...newAttachments.map((attachmentToAdd) => attachmentToAdd.file)],
+      [
+        ...patrolAttachments,
+        ...newAttachments.filter((newAttachment) => !isFailedUpload(newAttachment))
+          .map((newAttachment) => newAttachment.file),
+      ],
       convertFileListToArray(files)
     );
 
     if (filesToAdd.length > 0) {
+      const replacedAttachments = newAttachments.filter((newAttachment) => isFailedUpload(newAttachment)
+        && filesToAdd.some((file) => file.name === newAttachment.file.name));
+      replacedAttachments.forEach((replacedAttachment) => dispatch(removeFile(replacedAttachment.uploadId)));
+
       const attachmentsToStage = filesToAdd.map((file) => ({
         creationDate: new Date().toISOString(),
         file,
@@ -168,7 +178,10 @@ const usePatrolActivityEditing = (patrol, tracker) => {
         uploadId: dispatch(uploadFile(file, null, uploadOwnerIdRef.current)),
       }));
 
-      setNewAttachments((prevNewAttachments) => [...prevNewAttachments, ...attachmentsToStage]);
+      setNewAttachments((prevNewAttachments) => [
+        ...prevNewAttachments.filter((newAttachment) => !replacedAttachments.includes(newAttachment)),
+        ...attachmentsToStage,
+      ]);
 
       setTimeout(
         () => newAttachmentRef.current?.scrollIntoView?.({ behavior: 'smooth' }),
@@ -177,7 +190,7 @@ const usePatrolActivityEditing = (patrol, tracker) => {
 
       tracker.track('Added Attachment');
     }
-  }, [dispatch, newAttachments, patrolAttachments, tracker]);
+  }, [dispatch, newAttachmentUploads, newAttachments, patrolAttachments, tracker]);
 
   const onDeleteAttachment = useCallback((fileToDelete) => {
     const deletedAttachment = newAttachments.find((newAttachment) => newAttachment.file === fileToDelete);
