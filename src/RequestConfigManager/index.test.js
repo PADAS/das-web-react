@@ -8,6 +8,7 @@ import useNavigate from '../hooks/useNavigate';
 import { CURRENT_USER_API_URL, USER_API_URL } from '../ducks/user';
 import { mockStore } from '../__test-helpers/MockStore';
 import { STATUS_API_URL } from '../ducks/system-status';
+import { ABORT_CONTROLLERS } from '../ducks/user-content';
 import { recoverAuth } from '../utils/auth-recovery';
 
 jest.mock('axios', () => {
@@ -196,6 +197,18 @@ describe('RequestConfigManager', () => {
       ));
 
       warnSpy.mockRestore();
+    });
+
+    test('aborts the uploads in progress when a 401 signs the user out', async () => {
+      const abortController = new AbortController();
+      ABORT_CONTROLLERS.set('upload-1', abortController);
+
+      const { rejected } = renderManager();
+      const error = { response: { status: 401 } };
+
+      await expect(rejected(error)).rejects.toBe(error);
+      expect(abortController.signal.aborted).toBe(true);
+      expect(ABORT_CONTROLLERS.size).toBe(0);
     });
 
     test('a 401 with no config signs out without attempting recovery', async () => {

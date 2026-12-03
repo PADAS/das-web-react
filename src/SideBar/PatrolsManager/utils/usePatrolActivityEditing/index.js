@@ -1,6 +1,9 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 
+import { clearUserContent, removeFile, uploadFile } from '../../../../ducks/user-content';
 import { convertFileListToArray, filterDuplicateUploadFilenames } from '../../../../utils/file';
+import { selectUploadStatesByIds } from '../../../../selectors/user-content';
 import { uuid } from '../../../../utils/string';
 
 import * as activitySectionStyles from '../../../../DetailViewComponents/ActivitySection/styles.module.scss';
@@ -8,12 +11,35 @@ import * as activitySectionStyles from '../../../../DetailViewComponents/Activit
 const NEW_ACTIVITY_SECTION_ITEM_SCROLL_DELAY = parseFloat(activitySectionStyles.cardToggleTransitionTime);
 
 const usePatrolActivityEditing = (patrol, tracker) => {
+  const dispatch = useDispatch();
+
   const newAttachmentRef = useRef(null);
   const newNoteRef = useRef(null);
+  const uploadOwnerIdRef = useRef(uuid());
 
   const [editedExistingNotes, setEditedExistingNotes] = useState({});
   const [newAttachments, setNewAttachments] = useState([]);
   const [newNotes, setNewNotes] = useState([]);
+
+  const newAttachmentUploadIds = useMemo(
+    () => newAttachments.map((newAttachment) => newAttachment.uploadId),
+    [newAttachments]
+  );
+
+  const newAttachmentUploads = useSelector((state) => selectUploadStatesByIds(state, newAttachmentUploadIds));
+
+  const completedNewAttachments = useMemo(
+    () => newAttachments.filter((newAttachment) => newAttachmentUploads[newAttachment.uploadId]?.status === 'complete'),
+    [newAttachmentUploads, newAttachments]
+  );
+
+  const hasUploadsInProgress = newAttachments.some(
+    (newAttachment) => newAttachmentUploads[newAttachment.uploadId]?.status === 'in_progress'
+  );
+
+  const hasSavableNewAttachments = newAttachments.some(
+    (newAttachment) => newAttachmentUploads[newAttachment.uploadId]?.status !== 'failed'
+  );
 
   const patrolAttachments = useMemo(() => Array.isArray(patrol.files) ? patrol.files : [], [patrol]);
 
@@ -135,10 +161,14 @@ const usePatrolActivityEditing = (patrol, tracker) => {
     );
 
     if (filesToAdd.length > 0) {
-      setNewAttachments((prevNewAttachments) => [
-        ...prevNewAttachments,
-        ...filesToAdd.map((file) => ({ creationDate: new Date().toISOString(), file, ref: newAttachmentRef })),
-      ]);
+      const attachmentsToStage = filesToAdd.map((file) => ({
+        creationDate: new Date().toISOString(),
+        file,
+        ref: newAttachmentRef,
+        uploadId: dispatch(uploadFile(file, null, uploadOwnerIdRef.current)),
+      }));
+
+      setNewAttachments((prevNewAttachments) => [...prevNewAttachments, ...attachmentsToStage]);
 
       setTimeout(
         () => newAttachmentRef.current?.scrollIntoView?.({ behavior: 'smooth' }),
@@ -147,34 +177,48 @@ const usePatrolActivityEditing = (patrol, tracker) => {
 
       tracker.track('Added Attachment');
     }
-  }, [newAttachments, patrolAttachments, tracker]);
+  }, [dispatch, newAttachments, patrolAttachments, tracker]);
 
   const onDeleteAttachment = useCallback((fileToDelete) => {
-    setNewAttachments(
-      (prevNewAttachments) => prevNewAttachments.filter(
-        (attachment) => attachment.file.name !== fileToDelete.name
-      )
-    );
+    const deletedAttachment = newAttachments.find((newAttachment) => newAttachment.file === fileToDelete);
+
+    dispatch(removeFile(deletedAttachment.uploadId));
+    setNewAttachments((prevNewAttachments) => prevNewAttachments.filter(
+      (newAttachment) => newAttachment.uploadId !== deletedAttachment.uploadId
+    ));
 
     tracker.track('Delete new attachment');
-  }, [tracker]);
+  }, [dispatch, newAttachments, tracker]);
 
   const onNotesSaved = useCallback(() => {
     setEditedExistingNotes({});
     setNewNotes((prevNewNotes) => prevNewNotes.filter((note) => !newNotesWithText.includes(note)));
   }, [newNotesWithText]);
 
+  // A failed upload can never be attached, so a save drops it with the rest.
   const onAttachmentsUploaded = useCallback((uploadedAttachments) => {
+    const droppedAttachments = newAttachments.filter((newAttachment) => uploadedAttachments.includes(newAttachment)
+      || newAttachmentUploads[newAttachment.uploadId]?.status === 'failed');
+
+    droppedAttachments.forEach((droppedAttachment) => dispatch(removeFile(droppedAttachment.uploadId)));
     setNewAttachments((prevNewAttachments) => prevNewAttachments.filter(
-      (attachment) => !uploadedAttachments.includes(attachment)
+      (newAttachment) => !droppedAttachments.includes(newAttachment)
     ));
-  }, []);
+  }, [dispatch, newAttachmentUploads, newAttachments]);
+
+  useEffect(() => {
+    const uploadOwnerId = uploadOwnerIdRef.current;
+
+    return () => dispatch(clearUserContent(uploadOwnerId));
+  }, [dispatch]);
 
   // Held stable so that a caller can hand these straight to a memoized footer
   // or activity section, and so its own save handlers can depend on the lot.
   return useMemo(() => ({
+    completedNewAttachments,
     editedNotes,
-    hasStagedChanges: !!notesUpdate || newAttachments.length > 0,
+    hasStagedChanges: !!notesUpdate || hasSavableNewAttachments,
+    hasUploadsInProgress,
     isAddNoteDisabled: newNotes.some((noteToAdd) => !noteToAdd.originalText),
     newAttachments,
     newNotes,
@@ -190,7 +234,10 @@ const usePatrolActivityEditing = (patrol, tracker) => {
     onNotesSaved,
     patrolAttachments,
   }), [
+    completedNewAttachments,
     editedNotes,
+    hasSavableNewAttachments,
+    hasUploadsInProgress,
     newAttachments,
     newNotes,
     notesUpdate,

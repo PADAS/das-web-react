@@ -24,7 +24,7 @@ import {
   isPatrolStateUnderWay,
 } from '../../../../utils/patrols';
 import { addEventToPatrol } from '../../../../ducks/events';
-import { fetchPatrol, updatePatrol, uploadPatrolFile } from '../../../../ducks/patrols';
+import { attachPatrolFile, fetchPatrol, updatePatrol } from '../../../../ducks/patrols';
 import { fetchTracksIfNecessary } from '../../../../utils/tracks';
 import { getEventIdsForCollection } from '../../../../utils/events';
 import { LEG_OVERVIEW_CATEGORY, TrackerContext, trackEventFactory } from '../../../../utils/analytics';
@@ -136,11 +136,19 @@ const LegOverviewContent = ({ legNumber, onStagedChangesChange, patrol, patrolSe
   }), [legKind, legNumber, onAddEvent, patrol, patrolSegment.id, patrolTypes, t]);
 
   const savePatrol = useCallback(async () => {
+    if (activityEditing.hasUploadsInProgress) {
+      legOverviewTracker.track('Attachment upload blocked save', 'patrol');
+
+      return false;
+    }
+
     const [patrolUpdateResult, ...attachmentResults] = await Promise.allSettled([
       activityEditing.notesUpdate
         ? dispatch(updatePatrol({ id: patrol.id, notes: activityEditing.notesUpdate }))
         : Promise.resolve(),
-      ...activityEditing.newAttachments.map((newAttachment) => uploadPatrolFile(patrol.id, newAttachment.file)),
+      ...activityEditing.completedNewAttachments.map(
+        (newAttachment) => attachPatrolFile(patrol.id, newAttachment.uploadId)
+      ),
     ]);
 
     const refetchPatrol = dispatch(fetchPatrol(patrol.id)).catch(() => {});
@@ -152,8 +160,12 @@ const LegOverviewContent = ({ legNumber, onStagedChangesChange, patrol, patrolSe
     // Whatever was uploaded stops being staged, whether the rest of the save
     // went through or not: the refetched patrol carries it from here on.
     activityEditing.onAttachmentsUploaded(
-      activityEditing.newAttachments.filter((_, index) => attachmentResults[index].status === 'fulfilled')
+      activityEditing.completedNewAttachments.filter((_, index) => attachmentResults[index].status === 'fulfilled')
     );
+
+    if (attachmentResults.some((attachmentResult) => attachmentResult.status === 'rejected')) {
+      legOverviewTracker.track('Attachment attach failed', 'patrol');
+    }
 
     const failedRequest = [patrolUpdateResult, ...attachmentResults].find((request) => request.status === 'rejected');
     if (!failedRequest) {
@@ -188,6 +200,14 @@ const LegOverviewContent = ({ legNumber, onStagedChangesChange, patrol, patrolSe
   // The prompt keeps the user on the page when this answers falsy, so a save
   // that failed leaves them with their edits rather than losing them.
   const onContinueNavigation = useCallback((shouldSave) => {
+    if (shouldSave && activityEditing.hasUploadsInProgress) {
+      toast.warn(t('uploadsInProgressMessage'));
+
+      legOverviewTracker.track('Attachment upload blocked save', 'patrol');
+
+      return false;
+    }
+
     if (shouldSave) {
       legOverviewTracker.track('Save unsaved changes and navigate away from leg overview');
 
@@ -197,7 +217,7 @@ const LegOverviewContent = ({ legNumber, onStagedChangesChange, patrol, patrolSe
     legOverviewTracker.track('Discard unsaved changes and navigate away from leg overview');
 
     return true;
-  }, [savePatrol]);
+  }, [activityEditing.hasUploadsInProgress, savePatrol, t]);
 
   // Lifted so that the route keeps this leg on screen while an edit is staged
   // on it, rather than sending the user away with the edit.
@@ -270,7 +290,7 @@ const LegOverviewContent = ({ legNumber, onStagedChangesChange, patrol, patrolSe
         addEventFormProps={addEventFormProps}
         canEditLeg={canEditPatrolSegment(patrol, legState)}
         disableAddNoteButton={activityEditing.isAddNoteDisabled}
-        disableSaveButton={!activityEditing.hasStagedChanges}
+        disableSaveButton={!activityEditing.hasStagedChanges || activityEditing.hasUploadsInProgress}
         isLegUnderWay={isPatrolStateUnderWay(legState)}
         isSaving={isSaving}
         legId={patrolSegment.id}

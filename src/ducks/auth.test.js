@@ -1,4 +1,6 @@
-import { applyAccessToken, POST_AUTH_SUCCESS } from './auth';
+import { ABORT_CONTROLLERS } from './user-content';
+
+import { applyAccessToken, clearAuth, POST_AUTH_SUCCESS } from './auth';
 
 describe('applyAccessToken', () => {
   let cookieWrites;
@@ -35,5 +37,22 @@ describe('applyAccessToken', () => {
       type: POST_AUTH_SUCCESS,
       payload: { data: { access_token: 'new.jwt.token' } },
     });
+  });
+});
+
+describe('clearAuth', () => {
+  afterEach(() => {
+    ABORT_CONTROLLERS.clear();
+  });
+
+  test('aborts every upload in progress, so none keeps sending chunks after signing out', () => {
+    const abortController = new AbortController();
+    ABORT_CONTROLLERS.set('upload-1', abortController);
+    const dispatch = jest.fn((action) => typeof action === 'function' ? action(dispatch) : action);
+
+    clearAuth()(dispatch);
+
+    expect(abortController.signal.aborted).toBe(true);
+    expect(ABORT_CONTROLLERS.size).toBe(0);
   });
 });

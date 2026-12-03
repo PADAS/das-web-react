@@ -6,9 +6,10 @@ import { useLocation, useParams } from 'react-router';
 import userEvent from '@testing-library/user-event';
 
 import { act, render, screen, waitFor } from '../../../test-utils';
+import { ABORT_CONTROLLERS, uploadFile } from '../../../ducks/user-content';
 import AddItemButton from '../../../AddItemButton';
 import { addEventToPatrol } from '../../../ducks/events';
-import { fetchPatrol, updatePatrol, uploadPatrolFile } from '../../../ducks/patrols';
+import { attachPatrolFile, fetchPatrol, updatePatrol } from '../../../ducks/patrols';
 import { GA4_MAX_ACTION_LENGTH } from '../../../__test-helpers/analytics';
 import { mockStore } from '../../../__test-helpers/MockStore';
 import { PATROL_OVERVIEW_CATEGORY } from '../../../utils/analytics';
@@ -37,9 +38,14 @@ jest.mock('react-ga4', () => ({ __esModule: true, default: { event: jest.fn() } 
 
 jest.mock('../../../ducks/patrols', () => ({
   ...jest.requireActual('../../../ducks/patrols'),
+  attachPatrolFile: jest.fn(),
   fetchPatrol: jest.fn(),
   updatePatrol: jest.fn(),
-  uploadPatrolFile: jest.fn(),
+}));
+
+jest.mock('../../../ducks/user-content', () => ({
+  ...jest.requireActual('../../../ducks/user-content'),
+  uploadFile: jest.fn(),
 }));
 
 jest.mock('../../../ducks/events', () => ({
@@ -64,6 +70,7 @@ describe('SideBar - PatrolsManager - PatrolOverview', () => {
   };
 
   let addItemButtonMock;
+  let reduxStore;
   let store;
   beforeEach(() => {
     jest.clearAllMocks();
@@ -74,8 +81,15 @@ describe('SideBar - PatrolsManager - PatrolOverview', () => {
     addEventToPatrol.mockImplementation(() => () => Promise.resolve());
     fetchPatrol.mockImplementation(() => () => Promise.resolve());
     updatePatrol.mockImplementation(() => () => Promise.resolve());
-    uploadPatrolFile.mockResolvedValue({});
+    attachPatrolFile.mockResolvedValue({});
+    uploadFile.mockImplementation((file) => () => {
+      const uploadId = `upload-${file.name}`;
+      store.data.userContent = { ...store.data.userContent, [uploadId]: { status: 'complete', uploadId } };
+
+      return uploadId;
+    });
     jest.spyOn(toast, 'error').mockImplementation(() => {});
+    jest.spyOn(toast, 'warn').mockImplementation(() => {});
     jest.spyOn(trackUtils, 'fetchTracksIfNecessary').mockImplementation(() => Promise.resolve({}));
 
     store = {
@@ -86,6 +100,7 @@ describe('SideBar - PatrolsManager - PatrolOverview', () => {
         subjectStore: {},
         tracks: {},
         user: { permissions: { [PERMISSION_KEYS.PATROLS]: [PERMISSIONS.UPDATE] } },
+        userContent: {},
       },
       view: {
         patrolTrackState: {
@@ -105,14 +120,16 @@ describe('SideBar - PatrolsManager - PatrolOverview', () => {
   });
 
   afterEach(() => {
+    ABORT_CONTROLLERS.clear();
     jest.restoreAllMocks();
   });
 
   const renderPatrolOverview = async (patrolId, { withLocationDisplay = false, withNavigateAwayButton = false } = {}) => {
     useParams.mockReturnValue({ patrolId });
+    reduxStore = mockStore(() => store);
 
     const renderResult = render(
-      <Provider store={mockStore(store)}>
+      <Provider store={reduxStore}>
         <PatrolOverview />
 
         {withLocationDisplay && <LocationDisplay />}
@@ -542,6 +559,33 @@ describe('SideBar - PatrolsManager - PatrolOverview', () => {
     expect(await screen.findByText('file.pdf')).toBeInTheDocument();
   });
 
+  test('starts uploading an attachment as soon as the user picks it', async () => {
+    store.data.patrolStore[patrolWithoutLeader.id] = patrolWithoutLeader;
+
+    await renderPatrolOverview(patrolWithoutLeader.id);
+
+    const fakeFile = new File(['file contents'], 'file.pdf', { type: 'application/pdf' });
+    await userEvent.upload(await screen.findByTestId('addAttachmentButton'), fakeFile);
+
+    expect(uploadFile).toHaveBeenCalledWith(fakeFile, null, expect.any(String));
+  });
+
+  test('stops the upload of a pending attachment when the user deletes it', async () => {
+    const abortController = new AbortController();
+    store.data.patrolStore[patrolWithoutLeader.id] = patrolWithoutLeader;
+
+    await renderPatrolOverview(patrolWithoutLeader.id);
+
+    await userEvent.upload(
+      await screen.findByTestId('addAttachmentButton'),
+      new File(['file contents'], 'file.pdf', { type: 'application/pdf' })
+    );
+    ABORT_CONTROLLERS.set('upload-file.pdf', abortController);
+    await userEvent.click(screen.getByTestId('activitySection-trashCan-file.pdf'));
+
+    expect(abortController.signal.aborted).toBe(true);
+  });
+
   test('does not add a duplicate attachment with the same filename', async () => {
     store.data.patrolStore[patrolWithoutLeader.id] = patrolWithoutLeader;
 
@@ -774,6 +818,14 @@ describe('SideBar - PatrolsManager - PatrolOverview', () => {
       await userEvent.upload(await screen.findByTestId('addAttachmentButton'), file);
     };
 
+    const setUploadStatus = (uploadId, status) => act(() => {
+      store = {
+        ...store,
+        data: { ...store.data, userContent: { ...store.data.userContent, [uploadId]: { status, uploadId } } },
+      };
+      reduxStore.dispatch({ type: 'TEST_UPLOAD_STATUS_CHANGED' });
+    });
+
     test('disables the save button while there is nothing to save', async () => {
       store.data.patrolStore[patrolWithoutLeader.id] = patrolWithoutLeader;
 
@@ -922,19 +974,96 @@ describe('SideBar - PatrolsManager - PatrolOverview', () => {
       });
     });
 
-    test('uploads the new attachments without patching the patrol', async () => {
+    test('attaches the uploaded attachments by their upload id without patching the patrol', async () => {
       store.data.patrolStore[patrolWithoutLeader.id] = patrolWithoutLeader;
 
       await renderPatrolOverview(patrolWithoutLeader.id);
 
-      const fakeFile = new File(['file contents'], 'file.pdf', { type: 'application/pdf' });
-      await uploadAttachment(fakeFile);
+      await uploadAttachment(new File(['file contents'], 'file.pdf', { type: 'application/pdf' }));
       await clickSave();
 
       await waitFor(() => {
-        expect(uploadPatrolFile).toHaveBeenCalledWith(patrolWithoutLeader.id, fakeFile);
+        expect(attachPatrolFile).toHaveBeenCalledWith(patrolWithoutLeader.id, 'upload-file.pdf');
       });
       expect(updatePatrol).not.toHaveBeenCalled();
+    });
+
+    test('disables the save button while an attachment is uploading', async () => {
+      store.data.patrolStore[patrolWithoutLeader.id] = patrolWithoutLeader;
+
+      await renderPatrolOverview(patrolWithoutLeader.id);
+
+      await userEvent.type(screen.getByTestId('patrolOverview-title'), ' edited');
+      await uploadAttachment(new File(['file contents'], 'file.pdf', { type: 'application/pdf' }));
+      setUploadStatus('upload-file.pdf', 'in_progress');
+
+      expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+
+      setUploadStatus('upload-file.pdf', 'complete');
+
+      expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
+    });
+
+    test('saves without the attachments whose upload failed and drops them', async () => {
+      store.data.patrolStore[patrolWithoutLeader.id] = patrolWithoutLeader;
+
+      await renderPatrolOverview(patrolWithoutLeader.id, { withLocationDisplay: true });
+
+      await userEvent.type(screen.getByTestId('patrolOverview-title'), ' edited');
+      await uploadAttachment(new File(['file contents'], 'file.pdf', { type: 'application/pdf' }));
+      setUploadStatus('upload-file.pdf', 'failed');
+      await clickSave();
+
+      await waitFor(() => {
+        expect(screen.getByTestId('test-location')).not.toHaveTextContent(patrolWithoutLeader.id);
+      });
+      expect(updatePatrol).toHaveBeenCalledWith({
+        id: patrolWithoutLeader.id,
+        title: `${patrolWithoutLeader.title} edited`,
+      });
+      expect(attachPatrolFile).not.toHaveBeenCalled();
+    });
+
+    test('does not count an attachment whose upload failed as a change to save', async () => {
+      store.data.patrolStore[patrolWithoutLeader.id] = patrolWithoutLeader;
+
+      await renderPatrolOverview(patrolWithoutLeader.id);
+
+      await uploadAttachment(new File(['file contents'], 'file.pdf', { type: 'application/pdf' }));
+      setUploadStatus('upload-file.pdf', 'failed');
+
+      expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+    });
+
+    test('keeps the user on the patrol until the uploads finish when they save on the way out', async () => {
+      store.data.patrolStore[patrolWithoutLeader.id] = patrolWithoutLeader;
+
+      await renderPatrolOverview(patrolWithoutLeader.id, { withLocationDisplay: true });
+
+      await userEvent.type(screen.getByTestId('patrolOverview-title'), ' edited');
+      await uploadAttachment(new File(['file contents'], 'file.pdf', { type: 'application/pdf' }));
+      setUploadStatus('upload-file.pdf', 'in_progress');
+      await userEvent.click(screen.getByRole('link', { name: 'Patrols' }));
+      await userEvent.click(await screen.findByTestId('navigation-prompt-positive-continue-btn'));
+
+      expect(toast.warn).toHaveBeenCalledWith('Wait for the attachments to finish uploading, then save.');
+      expect(updatePatrol).not.toHaveBeenCalled();
+      expect(screen.getByTestId('test-location')).toHaveTextContent(`/patrols/${patrolWithoutLeader.id}`);
+    });
+
+    test('lets the user discard their changes on the way out while an attachment is uploading', async () => {
+      store.data.patrolStore[patrolWithoutLeader.id] = patrolWithoutLeader;
+
+      await renderPatrolOverview(patrolWithoutLeader.id, { withLocationDisplay: true });
+
+      await uploadAttachment(new File(['file contents'], 'file.pdf', { type: 'application/pdf' }));
+      setUploadStatus('upload-file.pdf', 'in_progress');
+      await userEvent.click(screen.getByRole('link', { name: 'Patrols' }));
+      await userEvent.click(await screen.findByText('Discard'));
+
+      await waitFor(() => {
+        expect(screen.getByTestId('test-location')).not.toHaveTextContent(patrolWithoutLeader.id);
+      });
     });
 
     test('refreshes the patrol and redirects to the feed once the save succeeds', async () => {
@@ -1003,9 +1132,9 @@ describe('SideBar - PatrolsManager - PatrolOverview', () => {
       expect(toast.error).not.toHaveBeenCalled();
     });
 
-    test('does not patch the notes again when retrying a save whose attachment upload failed', async () => {
+    test('does not patch the notes again when retrying a save whose attachment could not be attached', async () => {
       jest.spyOn(console, 'warn').mockImplementation(() => {});
-      uploadPatrolFile.mockRejectedValue(new Error('Upload error'));
+      attachPatrolFile.mockRejectedValue(new Error('Attach error'));
 
       await renderPatrolWithNotes();
 
@@ -1014,21 +1143,21 @@ describe('SideBar - PatrolsManager - PatrolOverview', () => {
       await clickSave();
 
       await waitFor(() => {
-        expect(toast.error).toHaveBeenCalled();
+        expect(toast.error).toHaveBeenCalledWith('Some attachments could not be uploaded. Please try again.');
       });
       expect(updatePatrol).toHaveBeenCalledTimes(1);
 
       await clickSave();
 
       await waitFor(() => {
-        expect(uploadPatrolFile).toHaveBeenCalledTimes(2);
+        expect(attachPatrolFile).toHaveBeenCalledTimes(2);
       });
       expect(updatePatrol).toHaveBeenCalledTimes(1);
     });
 
     test('does not patch the notes again when the refresh after a partial failure also fails', async () => {
       jest.spyOn(console, 'warn').mockImplementation(() => {});
-      uploadPatrolFile.mockRejectedValue(new Error('Upload error'));
+      attachPatrolFile.mockRejectedValue(new Error('Attach error'));
 
       await renderPatrolWithNotes();
 
@@ -1045,17 +1174,17 @@ describe('SideBar - PatrolsManager - PatrolOverview', () => {
       await clickSave();
 
       await waitFor(() => {
-        expect(uploadPatrolFile).toHaveBeenCalledTimes(2);
+        expect(attachPatrolFile).toHaveBeenCalledTimes(2);
       });
       expect(updatePatrol).toHaveBeenCalledTimes(1);
     });
 
-    test('only retries the attachments whose upload failed', async () => {
+    test('only retries the attachments that could not be attached', async () => {
       jest.spyOn(console, 'warn').mockImplementation(() => {});
       const uploadedFile = new File(['file contents'], 'uploaded.pdf', { type: 'application/pdf' });
       const rejectedFile = new File(['file contents'], 'rejected.pdf', { type: 'application/pdf' });
-      uploadPatrolFile.mockImplementation((_, file) => file === rejectedFile
-        ? Promise.reject(new Error('Upload error'))
+      attachPatrolFile.mockImplementation((_, uploadId) => uploadId === 'upload-rejected.pdf'
+        ? Promise.reject(new Error('Attach error'))
         : Promise.resolve({}));
       store.data.patrolStore[patrolWithoutLeader.id] = patrolWithoutLeader;
 
@@ -1067,14 +1196,14 @@ describe('SideBar - PatrolsManager - PatrolOverview', () => {
       await waitFor(() => {
         expect(toast.error).toHaveBeenCalled();
       });
-      uploadPatrolFile.mockClear();
+      attachPatrolFile.mockClear();
 
       await clickSave();
 
       await waitFor(() => {
-        expect(uploadPatrolFile).toHaveBeenCalledTimes(1);
+        expect(attachPatrolFile).toHaveBeenCalledTimes(1);
       });
-      expect(uploadPatrolFile).toHaveBeenCalledWith(patrolWithoutLeader.id, rejectedFile);
+      expect(attachPatrolFile).toHaveBeenCalledWith(patrolWithoutLeader.id, 'upload-rejected.pdf');
     });
   });
 
@@ -1339,7 +1468,7 @@ describe('SideBar - PatrolsManager - PatrolOverview', () => {
     });
 
     test('clears the picked status once the patrol update goes through', async () => {
-      uploadPatrolFile.mockRejectedValue(new Error('Upload error'));
+      attachPatrolFile.mockRejectedValue(new Error('Attach error'));
       jest.spyOn(console, 'warn').mockImplementation(() => {});
 
       await renderPatrolInStore(patrolWithLeader);

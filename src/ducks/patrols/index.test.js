@@ -7,6 +7,7 @@ import { resetGlobalState } from '../../reducers/global-resettable';
 
 import {
   ADD_PATROL_TO_FEED,
+  attachPatrolFile,
   CREATE_PATROL_REALTIME,
   CREATE_PATROL_SUCCESS,
   createPatrol,
@@ -80,6 +81,21 @@ const dispatchAndGetActions = (action) => {
 };
 
 describe('Ducks - Patrols', () => {
+  describe('attachPatrolFile', () => {
+    test('posts the id of the uploaded file to the patrol files URL', async () => {
+      let requestBody;
+      server.use(http.post(`${PATROLS_API_URL}${PATROL_A_ID}/files/`, async ({ request }) => {
+        requestBody = await request.json();
+
+        return HttpResponse.json({ data: {} }, { status: 201 });
+      }));
+
+      await attachPatrolFile(PATROL_A_ID, 'upload-1');
+
+      expect(requestBody).toEqual({ usercontent_id: 'upload-1' });
+    });
+  });
+
   describe('socketUpdatePatrol', () => {
     test('stores the new patrol data and puts it back in the feed when it matches again', () => {
       expect(dispatchAndGetActions(socketUpdatePatrol({ patrol_data: patrolA, matches_current_filter: true })))

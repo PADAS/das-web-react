@@ -1,3 +1,37 @@
+@property --upload-progress {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 0%;
+}
+
+@keyframes upload-progress-spin {
+  to { transform: rotate(360deg); }
+}
+
 .largeActionIcon {
   --action-icon-size: 0.875rem;
+}
+
+.uploadProgress {
+  background: conic-gradient(
+    var(--er-ui-divider-lines) calc(100% - var(--upload-progress)),
+    var(--er-ui-cta-primary) calc(100% - var(--upload-progress))
+  );
+  border-radius: 50%;
+  height: 1.75rem;
+  mask: radial-gradient(farthest-side, transparent 70%, black 71%);
+  transition: --upload-progress 200ms ease;
+  width: 1.75rem;
+
+  &.indeterminate {
+    animation: upload-progress-spin 0.8s linear infinite;
+    animation-direction: reverse;
+    background: conic-gradient(var(--er-ui-divider-lines) 25%, var(--er-ui-cta-primary) 25%);
+  }
+}
+
+.uploadError {
+  color: var(--er-ui-status-error-destructive);
+  font-size: 0.875rem;
+  margin: 0;
 }

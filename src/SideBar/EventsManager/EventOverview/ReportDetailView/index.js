@@ -1,6 +1,7 @@
 import { memo, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import debounce from 'lodash/debounce';
 import pick from 'lodash/pick';
+import { toast } from 'react-toastify';
 import { useDispatch, useSelector } from 'react-redux';
 import { useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
@@ -11,9 +12,10 @@ import { ReactComponent as LinkIcon } from '../../../../common/images/icons/link
 import { ReactComponent as PencilWritingIcon } from '../../../../common/images/icons/pencil-writing.svg';
 
 import * as activitySectionStyles from '../../../../DetailViewComponents/ActivitySection/styles.module.scss';
-import { addEventToIncident, createEvent, fetchEvent, setEventState } from '../../../../ducks/events';
+import { addEventToIncident, attachEventFile, createEvent, fetchEvent, setEventState } from '../../../../ducks/events';
 import { areCardsEquals as areNotesEqual } from '../../../../DetailViewComponents/utils';
 import { calcTitleAndSubtitle } from '../../../../utils/titles';
+import { clearUserContent, removeFile, uploadFile } from '../../../../ducks/user-content';
 import { convertFileListToArray, filterDuplicateUploadFilenames } from '../../../../utils/file';
 import {
   createNewIncidentCollection,
@@ -31,6 +33,7 @@ import normalizeChoiceListValues from '../../../../utils/form-schemas/normalizeC
 import { selectEventLinkPermissions } from '../../../../selectors/event-links';
 import { selectEventSchema } from '../../../../selectors/event-schemas';
 import { selectEventTypeById, selectEventTypeByValue } from '../../../../selectors/event-types';
+import { selectUploadStatesByIds } from '../../../../selectors/user-content';
 import { setLocallyEditedEvent, unsetLocallyEditedEvent } from '../../../../ducks/locally-edited-event';
 import { SidebarScrollContext } from '../../../../SidebarScrollContext';
 import { EVENT_LINK_TARGET_TYPES, TAB_KEYS } from '../../../../constants';
@@ -146,6 +149,7 @@ const ReportDetailView = ({
   const location = useLocation();
   const navigate = useNavigate();
   const { t } = useTranslation('reports', { keyPrefix: 'reportManager' });
+  const { t: tDetailsView } = useTranslation('details-view', { keyPrefix: 'reportDetailView' });
   const { t: tHeader } = useTranslation('reports', { keyPrefix: 'eventsManager.eventOverview.header' });
 
   const eventLinking = useEventLinking();
@@ -174,6 +178,7 @@ const ReportDetailView = ({
   const newNoteRef = useRef(null);
   const printableContentRef = useRef(null);
   const submitFormButtonRef = useRef(null);
+  const uploadOwnerIdRef = useRef(uuid());
 
   const newReport = useMemo(
     () => eventType ? createNewReportForEventType(eventType, reportData) : null,
@@ -194,6 +199,13 @@ const ReportDetailView = ({
   const [reportForm, setReportForm] = useState(isNewReport ? newReport : reportFromStore);
   const [saveError, setSaveError] = useState(null);
 
+  const attachmentToAddUploadIds = useMemo(
+    () => attachmentsToAdd.map((attachmentToAdd) => attachmentToAdd.uploadId),
+    [attachmentsToAdd]
+  );
+
+  const attachmentToAddUploads = useSelector((state) => selectUploadStatesByIds(state, attachmentToAddUploadIds));
+
   const { displayTitle, eventTypeTitle } = useReport(reportForm);
 
   const reportWithStoreFields = useMemo(
@@ -213,6 +225,7 @@ const ReportDetailView = ({
   );
 
   const {
+    isParentUploading,
     onCancelAddedReport,
     onSaveError: onSaveErrorCallback,
     onSaveSuccess: onSaveSuccessCallback,
@@ -313,7 +326,18 @@ const ReportDetailView = ({
     [notesToAdd]
   );
 
-  const hasUnsavedChanges = attachmentsToAdd.length > 0 || newNotesAdded || Object.keys(reportChanges).length > 0;
+  const hasUploadsInProgress = attachmentsToAdd.some(
+    (attachmentToAdd) => attachmentToAddUploads[attachmentToAdd.uploadId]?.status === 'in_progress'
+  );
+
+  // The parent saves after an added event to link it, so its uploads block both.
+  const isSaveBlockedByUploads = hasUploadsInProgress || !!isParentUploading;
+
+  const hasSavableAttachmentsToAdd = attachmentsToAdd.some(
+    (attachmentToAdd) => attachmentToAddUploads[attachmentToAdd.uploadId]?.status !== 'failed'
+  );
+
+  const hasUnsavedChanges = hasSavableAttachmentsToAdd || newNotesAdded || Object.keys(reportChanges).length > 0;
 
   // An event being added somewhere is discarded on leaving, even untouched.
   const shouldShowNavigationPrompt = !isSaving
@@ -326,7 +350,8 @@ const ReportDetailView = ({
     && !isPatrolAddedReport
     && !relationshipButtonDisabled
     && !isCollectionChild
-    && !isCommunity;
+    && !isCommunity
+    && !hasUploadsInProgress;
 
   const onClearErrors = useCallback(() => setSaveError(null), []);
 
@@ -368,6 +393,12 @@ const ReportDetailView = ({
 
   const onSaveReport = useCallback((redirectToAfterSave, shouldFetchAfterSave = !isAddedReport && !isCommunity) => {
     if (isSaving) {
+      return;
+    }
+
+    if (isSaveBlockedByUploads) {
+      reportTracker.track('Attachment upload blocked save', 'event');
+
       return;
     }
 
@@ -415,9 +446,28 @@ const ReportDetailView = ({
       (accumulator, noteToAdd) => noteToAdd.text ? [...accumulator, { text: noteToAdd.text.trim(), tmpId: undefined }] : accumulator,
       []
     );
-    const newAttachments = attachmentsToAdd.map((attachmentToAdd) => attachmentToAdd.file);
+    // Only a community visitor's files still go up whole, once the event saves.
+    const newAttachments = isCommunity ? attachmentsToAdd.map((attachmentToAdd) => attachmentToAdd.file) : [];
     const saveActions = generateSaveActionsForReportLikeObject(reportToSubmit, 'report', newNotes, newAttachments, communityInputValue);
+    const uploadedAttachmentsToAdd = attachmentsToAdd.filter(
+      (attachmentToAdd) => attachmentToAddUploads[attachmentToAdd.uploadId]?.status === 'complete'
+    );
     return executeSaveActions(saveActions)
+      // The event is saved by now, so a failed attachment only warns: failing
+      // the save would let a second one create the event again.
+      .then(async (results) => {
+        const attachResults = await Promise.allSettled(uploadedAttachmentsToAdd.map(
+          (attachmentToAdd) => dispatch(attachEventFile(results[0].data.data.id, attachmentToAdd.uploadId))
+        ));
+
+        if (attachResults.some((attachResult) => attachResult.status === 'rejected')) {
+          toast.error(tDetailsView('attachmentsSaveErrorMessage'));
+
+          reportTracker.track('Attachment attach failed', 'event');
+        }
+
+        return results;
+      })
       .then((results) => {
         if (reportForm.is_collection && reportChanges.state) {
           return Promise.all((reportWithStoreFields.contains ?? [])
@@ -437,6 +487,7 @@ const ReportDetailView = ({
       .catch(onSaveError)
       .finally(() => setIsSaving(false));
   }, [
+    attachmentToAddUploads,
     attachmentsToAdd,
     communityInputValue,
     dispatch,
@@ -444,6 +495,7 @@ const ReportDetailView = ({
     isAddedReport,
     isCommunity,
     isNewReport,
+    isSaveBlockedByUploads,
     isSaving,
     notesToAdd,
     onSaveError,
@@ -453,6 +505,7 @@ const ReportDetailView = ({
     reportForm,
     reportTracker,
     reportWithStoreFields.contains,
+    tDetailsView,
   ]);
 
   // Once saved, a new event opens at its own path, linked or not.
@@ -549,9 +602,15 @@ const ReportDetailView = ({
     }));
   }, []);
 
-  const onDeleteAttachment = useCallback((attachment) => {
-    setAttachmentsToAdd(attachmentsToAdd.filter((attachmentToAdd) => attachmentToAdd.file.name !== attachment.name));
-  }, [attachmentsToAdd]);
+  const onDeleteAttachment = useCallback((file) => {
+    const deletedAttachment = attachmentsToAdd.find((attachmentToAdd) => attachmentToAdd.file === file);
+
+    if (deletedAttachment.uploadId) {
+      dispatch(removeFile(deletedAttachment.uploadId));
+    }
+
+    setAttachmentsToAdd(attachmentsToAdd.filter((attachmentToAdd) => attachmentToAdd !== deletedAttachment));
+  }, [attachmentsToAdd, dispatch]);
 
   const onDoneNote = useCallback((note) => {
     const isNew = !!note.tmpId;
@@ -648,13 +707,18 @@ const ReportDetailView = ({
 
       setAttachmentsToAdd([
         ...attachmentsToAdd,
-        ...uploadableFiles.map((uploadableFile) => ({ file: uploadableFile, creationDate: new Date().toISOString(), ref: newAttachmentRef })),
+        ...uploadableFiles.map((uploadableFile) => ({
+          creationDate: new Date().toISOString(),
+          file: uploadableFile,
+          ref: newAttachmentRef,
+          uploadId: isCommunity ? undefined : dispatch(uploadFile(uploadableFile, null, uploadOwnerIdRef.current)),
+        })),
       ]);
 
       reportTracker.track('Added Attachment');
     }
 
-  }, [attachmentsToAdd, reportAttachments, reportTracker]);
+  }, [attachmentsToAdd, dispatch, isCommunity, reportAttachments, reportTracker]);
 
   // The hook's result is new each render, but its removals keep their identity.
   const removeFromIncident = eventLinking.removeFromIncident;
@@ -717,6 +781,7 @@ const ReportDetailView = ({
   }, [dispatch, onSaveError, onSaveReport, onSaveSuccess, reportForm.is_collection, reportTracker]);
 
   const addReportFormProps = useMemo(() => ({
+    isParentUploading: hasUploadsInProgress,
     onSaveSuccess: onSaveAddedReport,
     // A self-navigation, so the added event closes through the prompt.
     parentCrumbs: [...parentCrumbs, {
@@ -726,7 +791,15 @@ const ReportDetailView = ({
       to: `${location.pathname}${location.search}`,
     }],
     relationshipButtonDisabled: true,
-  }), [displayTitle, location.pathname, location.search, location.state, onSaveAddedReport, parentCrumbs]);
+  }), [
+    displayTitle,
+    hasUploadsInProgress,
+    location.pathname,
+    location.search,
+    location.state,
+    onSaveAddedReport,
+    parentCrumbs,
+  ]);
 
   const onClickSaveButton = useCallback(() => {
     reportTracker.track('Click "save" button');
@@ -746,6 +819,14 @@ const ReportDetailView = ({
   }, [isNewReport, reportTracker]);
 
   const onNavigationContinue = useCallback(async (shouldSave = false) => {
+    if (shouldSave && isSaveBlockedByUploads) {
+      toast.warn(tDetailsView('uploadsInProgressMessage'));
+
+      reportTracker.track('Attachment upload blocked save', 'event');
+
+      return false;
+    }
+
     if (shouldSave && !isPatrolAddedReport) {
       onClickSaveButton();
       return !formValidator.validateFormData(reportForm, eventSchema?.schema)?.errors?.length;
@@ -766,10 +847,13 @@ const ReportDetailView = ({
   }, [
     eventSchema?.schema,
     isPatrolAddedReport,
+    isSaveBlockedByUploads,
     onClickSaveButton,
     reportForm,
+    reportTracker,
     onSaveReport,
     isAddedReport,
+    tDetailsView,
     trackDiscard,
     onCancelAddedReport,
   ]);
@@ -842,6 +926,12 @@ const ReportDetailView = ({
   ]);
 
   useEffect(() => () => dispatch(unsetLocallyEditedEvent()), [dispatch]);
+
+  useEffect(() => {
+    const uploadOwnerId = uploadOwnerIdRef.current;
+
+    return () => dispatch(clearUserContent(uploadOwnerId));
+  }, [dispatch]);
 
   const shouldRenderActivitySection = (reportAttachments.length
     + attachmentsToAdd.length
@@ -1017,7 +1107,7 @@ const ReportDetailView = ({
       addReportFormProps={addReportFormProps}
       isAddedReport={isAddedReport}
       isCommunity={isCommunity}
-      isSaveDisabled={!isNewReport && !hasUnsavedChanges}
+      isSaveDisabled={(!isNewReport && !hasUnsavedChanges) || isSaveBlockedByUploads}
       isSaving={isSaving}
       onAddAttachments={onAddAttachments}
       onAddNote={onAddNote}

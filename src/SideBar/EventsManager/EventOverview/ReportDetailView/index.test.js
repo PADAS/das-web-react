@@ -1,15 +1,17 @@
 import { useEffect } from 'react';
 import { http, HttpResponse } from 'msw/http';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, useLocation } from 'react-router';
 import { point } from '@turf/turf';
 import { Provider } from 'react-redux';
 import { setupServer } from 'msw/node';
+import { toast } from 'react-toastify';
 import userEvent from '@testing-library/user-event';
 
 import AddItemButton from '../../../../AddItemButton';
 import {
   addEventToIncident,
   addEventToPatrol,
+  attachEventFile,
   createEvent,
   fetchEvent,
   removeEventFromIncident,
@@ -31,7 +33,7 @@ import patrolTypes from '../../../../__test-helpers/fixtures/patrol-types';
 import ReportDetailView from './';
 import { setLocallyEditedEvent, unsetLocallyEditedEvent } from '../../../../ducks/locally-edited-event';
 import { PERMISSION_KEYS, PERMISSIONS, SYSTEM_CONFIG_FLAGS, TAB_KEYS } from '../../../../constants';
-import { uploadFile } from '../../../../ducks/user-content';
+import { ABORT_CONTROLLERS, clearUserContent, uploadFile } from '../../../../ducks/user-content';
 import useNavigate from '../../../../hooks/useNavigate';
 import { notes } from '../../../../__test-helpers/fixtures/reports';
 import { SidebarScrollProvider } from '../../../../SidebarScrollContext';
@@ -64,6 +66,7 @@ jest.mock('../../../../ducks/events', () => ({
   ...jest.requireActual('../../../../ducks/events'),
   addEventToIncident: jest.fn(),
   addEventToPatrol: jest.fn(),
+  attachEventFile: jest.fn(),
   createEvent: jest.fn(),
   fetchEvent: jest.fn(),
   removeEventFromIncident: jest.fn(),
@@ -228,6 +231,8 @@ describe('SideBar - EventsManager - EventOverview - ReportDetailView', () => {
     navigate = jest.fn();
     useNavigateMock = jest.fn(() => navigate);
     useNavigate.mockImplementation(useNavigateMock);
+    attachEventFile.mockImplementation(() => () => Promise.resolve());
+    uploadFile.mockImplementation((file) => () => `upload-${file.name}`);
 
     map = createMapMock();
 
@@ -1452,6 +1457,242 @@ describe('SideBar - EventsManager - EventOverview - ReportDetailView', () => {
     renderWithWrapper(<ReportDetailView isCommunity={false} isNewReport={false} reportId="456" />);
 
     expect(await screen.findByTestId('reportManagerContainer')).not.toHaveClass(styles.community);
+  });
+
+  describe('attachments uploaded as soon as they are picked', () => {
+    const fakeFile = new File(['fake'], 'fake.txt', { type: 'text/plain' });
+
+    const pickAttachment = async (file = fakeFile) => {
+      await userEvent.upload(await screen.findByTestId('addAttachmentButton'), file);
+    };
+
+    const setUploadStatus = (uploadId, upload) => act(() => {
+      state = {
+        ...state,
+        data: { ...state.data, userContent: { ...state.data.userContent, [uploadId]: { ...upload, uploadId } } },
+      };
+      store.dispatch({ type: 'TEST_UPLOAD_STATUS_CHANGED' });
+    });
+
+    const renderNewReport = () => renderWithWrapper(
+      <ReportDetailView isNewReport newReportTypeId="6c90e5f5-ae8e-4e7f-a8dd-26e5d2909a74" reportId="1234" />
+    );
+
+    beforeEach(() => {
+      executeSaveActions.mockImplementation(() => Promise.resolve([{ data: { data: { id: '456' } } }]));
+      jest.spyOn(toast, 'error').mockImplementation(() => {});
+      jest.spyOn(toast, 'warn').mockImplementation(() => {});
+    });
+
+    afterEach(() => {
+      ABORT_CONTROLLERS.clear();
+    });
+
+    test('starts the upload when the user picks a file', async () => {
+      renderWithWrapper(<ReportDetailView isNewReport={false} reportId="456" />);
+
+      await pickAttachment();
+
+      expect(uploadFile).toHaveBeenCalledWith(fakeFile, null, expect.any(String));
+    });
+
+    test('shows the progress of the upload', async () => {
+      renderWithWrapper(<ReportDetailView isNewReport={false} reportId="456" />);
+
+      await pickAttachment();
+      setUploadStatus('upload-fake.txt', { progress: 0.5, status: 'in_progress' });
+
+      expect(screen.getByTestId('activitySection-uploadProgress-upload-fake.txt')).toBeInTheDocument();
+    });
+
+    test('disables saving while an upload runs', async () => {
+      renderWithWrapper(<ReportDetailView isNewReport={false} reportId="456" />);
+
+      await pickAttachment();
+      setUploadStatus('upload-fake.txt', { status: 'in_progress' });
+
+      expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+
+      setUploadStatus('upload-fake.txt', { status: 'complete' });
+
+      expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
+    });
+
+    test('hides the add report button while an upload runs', async () => {
+      renderWithWrapper(<ReportDetailView isNewReport={false} reportId="456" />);
+
+      await pickAttachment();
+      setUploadStatus('upload-fake.txt', { status: 'in_progress' });
+
+      expect(screen.queryByTestId('addItemButton-button')).toBeNull();
+
+      setUploadStatus('upload-fake.txt', { status: 'complete' });
+
+      expect(screen.getByTestId('addItemButton-button')).toBeInTheDocument();
+    });
+
+    test('disables saving an added event while its parent uploads', async () => {
+      renderWithWrapper(<ReportDetailView
+        formProps={{ isParentUploading: true }}
+        isAddedReport
+        isNewReport
+        newReportTypeId="6c90e5f5-ae8e-4e7f-a8dd-26e5d2909a74"
+        reportId="1234"
+      />);
+
+      expect(await screen.findByRole('button', { name: 'Save' })).toBeDisabled();
+    });
+
+    test('attaches each completed upload by its upload id once the event saves', async () => {
+      renderNewReport();
+
+      await pickAttachment();
+      setUploadStatus('upload-fake.txt', { status: 'complete' });
+      await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+      await waitFor(() => expect(attachEventFile).toHaveBeenCalledWith('456', 'upload-fake.txt'));
+      expect(generateSaveActionsForReportLikeObject.mock.calls[0][3]).toEqual([]);
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith(`/${TAB_KEYS.EVENTS}`));
+    });
+
+    test('leaves out an upload that failed and still saves the event', async () => {
+      const otherFile = new File(['other'], 'other.txt', { type: 'text/plain' });
+
+      renderNewReport();
+
+      await pickAttachment();
+      await pickAttachment(otherFile);
+      setUploadStatus('upload-fake.txt', { reason: 'tooLarge', status: 'failed' });
+      setUploadStatus('upload-other.txt', { status: 'complete' });
+      await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith(`/${TAB_KEYS.EVENTS}`));
+      expect(attachEventFile).toHaveBeenCalledTimes(1);
+      expect(attachEventFile).toHaveBeenCalledWith('456', 'upload-other.txt');
+    });
+
+    test('does not count an upload that failed as a change to save', async () => {
+      renderWithWrapper(<ReportDetailView isNewReport={false} reportId="456" />);
+
+      await pickAttachment();
+      setUploadStatus('upload-fake.txt', { status: 'failed' });
+
+      expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+    });
+
+    test('keeps the event saved, warns the user and moves on when an upload cannot be attached', async () => {
+      attachEventFile.mockImplementation(() => () => Promise.reject(new Error('Attach error')));
+
+      renderNewReport();
+
+      await pickAttachment();
+      setUploadStatus('upload-fake.txt', { status: 'complete' });
+      await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+      await waitFor(() => expect(toast.error).toHaveBeenCalledWith(
+        'Some attachments could not be uploaded. Please try again.'
+      ));
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith(`/${TAB_KEYS.EVENTS}`));
+      expect(executeSaveActions).toHaveBeenCalledTimes(1);
+      expect(screen.queryByText('Error saving event.')).toBeNull();
+    });
+
+    test('stops the upload of an attachment the user removes before saving', async () => {
+      const abortController = new AbortController();
+
+      renderWithWrapper(<ReportDetailView isNewReport={false} reportId="456" />);
+
+      await pickAttachment();
+      ABORT_CONTROLLERS.set('upload-fake.txt', abortController);
+      await userEvent.click(screen.getByTestId('activitySection-trashCan-fake.txt'));
+
+      expect(abortController.signal.aborted).toBe(true);
+      expect(screen.queryByText('fake.txt')).toBeNull();
+    });
+
+    test('keeps uploading when another form clears its own uploads', async () => {
+      const abortController = new AbortController();
+
+      renderWithWrapper(<ReportDetailView isNewReport={false} reportId="456" />);
+
+      await pickAttachment();
+      setUploadStatus('upload-fake.txt', { ownerId: uploadFile.mock.calls[0][2], status: 'in_progress' });
+      ABORT_CONTROLLERS.set('upload-fake.txt', abortController);
+      act(() => store.dispatch(clearUserContent()));
+
+      expect(abortController.signal.aborted).toBe(false);
+    });
+
+    test('stops its uploads when the event closes', async () => {
+      const abortController = new AbortController();
+
+      const { unmount } = renderWithWrapper(<ReportDetailView isNewReport={false} reportId="456" />);
+
+      await pickAttachment();
+      setUploadStatus('upload-fake.txt', { ownerId: uploadFile.mock.calls[0][2], status: 'in_progress' });
+      ABORT_CONTROLLERS.set('upload-fake.txt', abortController);
+      unmount();
+
+      expect(abortController.signal.aborted).toBe(true);
+    });
+
+    test('sends the files of a community report whole once it saves', async () => {
+      renderWithWrapper(<ReportDetailView
+        communityInputValue="test-community-input"
+        isCommunity
+        isNewReport
+        newReportTypeId="6c90e5f5-ae8e-4e7f-a8dd-26e5d2909a74"
+        reportId="1234"
+      />);
+
+      await pickAttachment();
+      await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+      await waitFor(() => expect(executeSaveActions).toHaveBeenCalledTimes(1));
+      expect(uploadFile).not.toHaveBeenCalled();
+      expect(generateSaveActionsForReportLikeObject.mock.calls[0][3]).toEqual([fakeFile]);
+      expect(attachEventFile).not.toHaveBeenCalled();
+    });
+
+    describe('on the way out', () => {
+      const LocationDisplay = () => <div data-testid="test-location">{useLocation().pathname}</div>;
+
+      beforeEach(() => {
+        useNavigate.mockImplementation(jest.requireActual('../../../../hooks/useNavigate').default);
+      });
+
+      test('waits for the uploads when the user chooses to save', async () => {
+        renderWithWrapper(<>
+          <ReportDetailView isNewReport={false} reportId="456" />
+
+          <LocationDisplay />
+        </>);
+
+        await pickAttachment();
+        setUploadStatus('upload-fake.txt', { status: 'in_progress' });
+        await userEvent.click(screen.getByRole('link', { name: 'Events' }));
+        await userEvent.click(await screen.findByTestId('navigation-prompt-positive-continue-btn'));
+
+        expect(toast.warn).toHaveBeenCalledWith('Wait for the attachments to finish uploading, then save.');
+        expect(executeSaveActions).not.toHaveBeenCalled();
+        expect(screen.getByTestId('test-location')).toHaveTextContent(/^\/$/);
+      });
+
+      test('leaves when the user chooses to discard', async () => {
+        renderWithWrapper(<>
+          <ReportDetailView isNewReport={false} reportId="456" />
+
+          <LocationDisplay />
+        </>);
+
+        await pickAttachment();
+        setUploadStatus('upload-fake.txt', { status: 'in_progress' });
+        await userEvent.click(screen.getByRole('link', { name: 'Events' }));
+        await userEvent.click(await screen.findByText('Discard'));
+
+        await waitFor(() => expect(screen.getByTestId('test-location')).toHaveTextContent(`/${TAB_KEYS.EVENTS}`));
+      });
+    });
   });
 
   describe('the warning prompt', () => {

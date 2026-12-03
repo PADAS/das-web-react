@@ -10,7 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { addEventToPatrol } from '../../../ducks/events';
 import buildPatrolStatusUpdate from '../utils/buildPatrolStatusUpdate';
 import { calcTitleAndSubtitleForPatrol, getTrackedSubjectsForPatrolSegment } from '../../../utils/patrols';
-import { fetchPatrol, updatePatrol, uploadPatrolFile } from '../../../ducks/patrols';
+import { attachPatrolFile, fetchPatrol, updatePatrol } from '../../../ducks/patrols';
 import { fetchTracksIfNecessary } from '../../../utils/tracks';
 import { PATROL_OVERVIEW_CATEGORY, TrackerContext, trackEventFactory } from '../../../utils/analytics';
 import { selectPatrolRosterFallbackSubjects } from '../../../selectors/patrols';
@@ -102,16 +102,24 @@ const PatrolOverviewContent = ({ patrol }) => {
   }, [patrolState]);
 
   const savePatrol = useCallback(async () => {
+    if (activityEditing.hasUploadsInProgress) {
+      patrolOverviewTracker.track('Attachment upload blocked save', 'patrol');
+
+      return false;
+    }
+
     // The status update is built here, and not alongside the other updates,
     // because it stamps the transition with the moment the patrol is saved.
     const statusUpdate = isStateDirty ? buildPatrolStatusUpdate(patrol, state) : null;
     const patrolUpdatesWithStatusUpdate = { ...patrolUpdates, ...statusUpdate };
     const hasUpdates = Object.keys(patrolUpdatesWithStatusUpdate).length > 0;
 
-    // Update the patrol and upload the new attachments in parallel.
+    // Update the patrol and attach the uploaded attachments in parallel.
     const [patrolUpdateResult, ...attachmentResults] = await Promise.allSettled([
       hasUpdates ? dispatch(updatePatrol({ ...patrolUpdatesWithStatusUpdate, id: patrol.id })) : Promise.resolve(),
-      ...activityEditing.newAttachments.map((newAttachment) => uploadPatrolFile(patrol.id, newAttachment.file)),
+      ...activityEditing.completedNewAttachments.map(
+        (newAttachment) => attachPatrolFile(patrol.id, newAttachment.uploadId)
+      ),
     ]);
 
     const refetchPatrol = dispatch(fetchPatrol(patrol.id)).catch(() => {});
@@ -126,8 +134,12 @@ const PatrolOverviewContent = ({ patrol }) => {
     // Whatever was uploaded stops being staged, whether the rest of the save
     // went through or not: the refetched patrol carries it from here on.
     activityEditing.onAttachmentsUploaded(
-      activityEditing.newAttachments.filter((_, index) => attachmentResults[index].status === 'fulfilled')
+      activityEditing.completedNewAttachments.filter((_, index) => attachmentResults[index].status === 'fulfilled')
     );
+
+    if (attachmentResults.some((attachmentResult) => attachmentResult.status === 'rejected')) {
+      patrolOverviewTracker.track('Attachment attach failed', 'patrol');
+    }
 
     const failedRequest = [patrolUpdateResult, ...attachmentResults].find((request) => request.status === 'rejected');
     if (!failedRequest) {
@@ -162,6 +174,14 @@ const PatrolOverviewContent = ({ patrol }) => {
   // The prompt keeps the user on the page when this answers falsy, so a save
   // that failed leaves them with their edits rather than losing them.
   const onContinueNavigation = useCallback((shouldSave) => {
+    if (shouldSave && activityEditing.hasUploadsInProgress) {
+      toast.warn(t('uploadsInProgressMessage'));
+
+      patrolOverviewTracker.track('Attachment upload blocked save', 'patrol');
+
+      return false;
+    }
+
     if (shouldSave) {
       patrolOverviewTracker.track('Save unsaved changes and navigate away from patrol overview');
 
@@ -171,7 +191,7 @@ const PatrolOverviewContent = ({ patrol }) => {
     patrolOverviewTracker.track('Discard unsaved changes and navigate away from patrol overview');
 
     return true;
-  }, [savePatrol]);
+  }, [activityEditing.hasUploadsInProgress, savePatrol, t]);
 
   useEffect(() => {
     patrol.patrol_segments.forEach((segment) => {
@@ -264,7 +284,7 @@ const PatrolOverviewContent = ({ patrol }) => {
       <Footer
         addEventFormProps={addEventFormProps}
         disableAddNoteButton={activityEditing.isAddNoteDisabled}
-        disableSaveButton={!hasUnsavedChanges}
+        disableSaveButton={!hasUnsavedChanges || activityEditing.hasUploadsInProgress}
         isSaving={isSaving}
         onAddAttachments={activityEditing.onAddAttachments}
         onAddNote={activityEditing.onAddNote}

@@ -82,6 +82,10 @@
     "noteTextAreaLabel": "Note text",
     "noteTitle": "New note: {{noteText}}"
   },
+  "reportDetailView": {
+    "attachmentsSaveErrorMessage": "Some attachments could not be uploaded. Please try again.",
+    "uploadsInProgressMessage": "Wait for the attachments to finish uploading, then save."
+  },
   "reportFormSummary": {
     "reportTypeLabel": "Event Type",
     "reportedByLabel": "Reported By"
