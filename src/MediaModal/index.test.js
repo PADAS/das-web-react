@@ -2,16 +2,16 @@ import { Provider } from 'react-redux';
 import { fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import { downloadFileFromUrl } from '../utils/download';
+import { downloadFileInRanges } from '../utils/download';
 import { fetchFileAsObjectUrlFromUrl } from '../utils/file';
 import { mockStore } from '../__test-helpers/MockStore';
-import { render, screen } from '../test-utils';
+import { act, render, screen } from '../test-utils';
 
 import MediaModal from '.';
 
 jest.mock('../utils/download', () => ({
   ...jest.requireActual('../utils/download'),
-  downloadFileFromUrl: jest.fn(),
+  downloadFileInRanges: jest.fn(),
 }));
 
 jest.mock('../utils/file', () => ({
@@ -22,7 +22,7 @@ jest.mock('../utils/file', () => ({
 describe('MediaModal', () => {
   let store;
   beforeEach(() => {
-    downloadFileFromUrl.mockImplementation(() => {});
+    downloadFileInRanges.mockImplementation(() => {});
     fetchFileAsObjectUrlFromUrl.mockResolvedValue('blob:fake-object-url');
 
     store = mockStore({});
@@ -76,10 +76,47 @@ describe('MediaModal', () => {
   });
 
   test('downloads the file using the provided url and title when clicking download', async () => {
-    const { container } = renderModal({ mediaType: 'video', src: 'blob:already-fetched', url: 'https://example.com/original/clip.mp4' });
+    renderModal({ mediaType: 'video', src: 'blob:already-fetched', url: 'https://example.com/original/clip.mp4' });
 
-    await userEvent.click(container.querySelector('svg'));
+    await userEvent.click(screen.getByRole('button', { name: 'Download attachment.mp4' }));
 
-    expect(downloadFileFromUrl).toHaveBeenCalledWith('https://example.com/original/clip.mp4', { filename: 'attachment.mp4' });
+    expect(downloadFileInRanges).toHaveBeenCalledWith(
+      'https://example.com/original/clip.mp4',
+      { filename: 'attachment.mp4', onProgress: expect.any(Function) }
+    );
+  });
+
+  test('starts the download from the keyboard', async () => {
+    renderModal({ mediaType: 'video', src: 'blob:already-fetched', url: 'https://example.com/clip.mp4' });
+
+    screen.getByRole('button', { name: 'Download attachment.mp4' }).focus();
+    await userEvent.keyboard('{Enter}');
+
+    expect(downloadFileInRanges).toHaveBeenCalledTimes(1);
+  });
+
+  test('shows the download progress on the download button until the download ends', async () => {
+    let finishDownload;
+    downloadFileInRanges.mockImplementation((url, options) => {
+      options.onProgress(25, 100);
+      return new Promise((resolve) => {
+        finishDownload = resolve;
+      });
+    });
+    renderModal({ mediaType: 'video', src: 'blob:already-fetched', url: 'https://example.com/clip.mp4' });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Download attachment.mp4' }));
+
+    const progressButton = await screen.findByRole('button', { name: 'Downloading attachment.mp4: 25%' });
+    expect(progressButton).toHaveTextContent('25%');
+    expect(progressButton).toHaveAttribute('aria-disabled', 'true');
+
+    await userEvent.click(progressButton);
+
+    expect(downloadFileInRanges).toHaveBeenCalledTimes(1);
+
+    await act(async () => finishDownload());
+
+    expect(screen.getByRole('button', { name: 'Download attachment.mp4' })).toHaveAttribute('aria-disabled', 'false');
   });
 });

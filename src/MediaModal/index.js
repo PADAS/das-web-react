@@ -5,8 +5,8 @@ import { useTranslation } from 'react-i18next';
 
 import { ReactComponent as DownloadArrowIcon } from '../common/images/icons/download-arrow.svg';
 
-import { downloadFileFromUrl } from '../utils/download';
 import { removeModal } from '../ducks/modals';
+import useFileDownload from '../hooks/useFileDownload';
 import useMediaObjectUrl from '../hooks/useMediaObjectUrl';
 
 import LoadingOverlay from '../LoadingOverlay';
@@ -22,6 +22,8 @@ const MediaModal = ({ id, mediaType = 'image', src = null, title, url, tracker }
   const downloadIconRef = useRef();
   const titleRef = useRef();
   const { t } = useTranslation('details-view', { keyPrefix: 'mediaModal' });
+
+  const { downloadFile, downloadPercent, isDownloading } = useFileDownload();
 
   const [error, setErrorState] = useState(false);
   const [loaded, setLoadState] = useState(false);
@@ -43,10 +45,12 @@ const MediaModal = ({ id, mediaType = 'image', src = null, title, url, tracker }
   const showError = error || fetchError;
 
   const onClickDownload = useCallback(() => {
-    tracker?.track('Click media download button');
+    if (!isDownloading) {
+      tracker?.track('Click media download button');
 
-    downloadFileFromUrl(url, { filename: title });
-  }, [title, tracker, url]);
+      downloadFile(url, { filename: title });
+    }
+  }, [downloadFile, isDownloading, title, tracker, url]);
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -73,7 +77,25 @@ const MediaModal = ({ id, mediaType = 'image', src = null, title, url, tracker }
       </Title>
 
       <div>
-        <DownloadArrowIcon onClick={onClickDownload} ref={downloadIconRef} />
+        <button
+          aria-disabled={isDownloading}
+          aria-label={t(
+            isDownloading ? 'downloadProgressLabel' : 'downloadButtonLabel',
+            { fileName: title, percent: downloadPercent }
+          )}
+          className={styles.downloadButton}
+          onClick={onClickDownload}
+          ref={downloadIconRef}
+          title={t(
+            isDownloading ? 'downloadProgressLabel' : 'downloadButtonLabel',
+            { fileName: title, percent: downloadPercent }
+          )}
+          type="button"
+        >
+          {isDownloading
+            ? <span aria-live="polite">{downloadPercent}</span>
+            : <DownloadArrowIcon aria-hidden="true" />}
+        </button>
 
         <label>X</label>
       </div>

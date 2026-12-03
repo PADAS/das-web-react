@@ -18,12 +18,12 @@ import {
   fetchImageAsBase64FromUrl,
   filterDuplicateUploadFilenames,
 } from '../../../utils/file';
-import { downloadFileFromUrl } from '../../../utils/download';
 import getSharedUploadFailureReasonLabel from '../../utils/getSharedUploadFailureReasonLabel';
 import { removeFile, uploadFile } from '../../../ducks/user-content';
 import { selectUploadStatesByIds } from '../../../selectors/user-content';
 import { showToast } from '../../../utils/toast';
 import { TrackerContext } from '../../../utils/analytics';
+import useFileDownload from '../../../hooks/useFileDownload';
 import useFormElementDomId from '../../utils/useFormElementDomId';
 import useMediaObjectUrl from '../../../hooks/useMediaObjectUrl';
 
@@ -136,6 +136,8 @@ const AttachmentListItem = ({ actionButtonRefs, attachment, onRemove, readOnly }
   const dispatch = useDispatch();
   const { t } = useTranslation('schema-form', { keyPrefix: 'fields.attachment' });
 
+  const { downloadFile, downloadPercent, isDownloading } = useFileDownload();
+
   const tracker = useContext(TrackerContext);
 
   const isMedia = attachment.fileType === 'audio' || attachment.fileType === 'video';
@@ -219,15 +221,24 @@ const AttachmentListItem = ({ actionButtonRefs, attachment, onRemove, readOnly }
       </button>;
     } else {
       actionButton = <button
-        aria-label={t('downloadButtonLabel', { fileName: attachment.name })}
-        className={styles.actionButton}
+        aria-disabled={isDownloading}
+        aria-label={t(
+          isDownloading ? 'downloadProgressLabel' : 'downloadButtonLabel',
+          { fileName: attachment.name, percent: downloadPercent }
+        )}
+        className={`${styles.actionButton} ${isDownloading ? styles.downloadProgress : ''}`}
         disabled={!attachment.originalUrl}
-        onClick={() => downloadFileFromUrl(attachment.originalUrl, { filename: attachment.name })}
+        onClick={() => !isDownloading && downloadFile(attachment.originalUrl, { filename: attachment.name })}
         ref={actionButtonRef}
-        title={t('downloadButtonLabel', { fileName: attachment.name })}
+        title={t(
+          isDownloading ? 'downloadProgressLabel' : 'downloadButtonLabel',
+          { fileName: attachment.name, percent: downloadPercent }
+        )}
         type="button"
         >
-        <DownloadArrowIcon aria-hidden="true" />
+        {isDownloading
+          ? <span aria-live="polite">{downloadPercent}</span>
+          : <DownloadArrowIcon aria-hidden="true" />}
       </button>;
     }
   }

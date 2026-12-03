@@ -29,6 +29,7 @@
       "closePlayerButtonLabel": "{{fileName}} को प्लेयर बन्द गर्नुहोस्",
       "disallowedTypeAlert": "{{fileName}} थप्न सकिँदैन किनभने यसको फाइल प्रकार अनुमति छैन।",
       "downloadButtonLabel": "{{fileName}} डाउनलोड गर्नुहोस्",
+      "downloadProgressLabel": "{{fileName}} डाउनलोड हुँदैछ: {{percent}}",
       "dropzoneText": "फाइलहरू यहाँ तान्नुहोस् र छोड्नुहोस्",
       "expandButtonLabel": "{{fileName}} विस्तार गर्नुहोस्",
       "maxItemsAlert_one": "तपाईं बढीमा {{count}} फाइल मात्र थप्न सक्नुहुन्छ।",
