@@ -34,16 +34,6 @@ const patrolOverviewTracker = trackEventFactory(PATROL_OVERVIEW_CATEGORY);
 const TAB_KEYS = { HISTORY: 'history', OVERVIEW: 'overview' };
 const TAB_LABELS = { [TAB_KEYS.HISTORY]: 'History', [TAB_KEYS.OVERVIEW]: 'Overview' };
 
-// GA4 counts events by name, so each move gets a name of its own.
-export const TRACKED_ACTION_BY_TRANSITION = {
-  cancel: 'Cancel a patrol from patrol overview',
-  end: 'End a patrol from patrol overview',
-  pause: 'Pause a patrol from patrol overview',
-  restore: 'Restore a patrol from patrol overview',
-  resume: 'Resume a patrol from patrol overview',
-  start: 'Start a patrol from patrol overview',
-};
-
 const PatrolOverviewContent = ({ patrol }) => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -116,6 +106,7 @@ const PatrolOverviewContent = ({ patrol }) => {
     // The status update is built here, and not alongside the other updates,
     // because it stamps the transition with the moment the patrol is saved.
     const statusUpdate = isStateDirty ? buildPatrolStatusUpdate(patrol, state) : null;
+    const statusTransition = isStateDirty ? getPatrolStatusTransition(patrolState, state) : null;
     const patrolUpdatesWithStatusUpdate = { ...patrolUpdates, ...statusUpdate };
     const hasUpdates = Object.keys(patrolUpdatesWithStatusUpdate).length > 0;
 
@@ -130,8 +121,8 @@ const PatrolOverviewContent = ({ patrol }) => {
     if (patrolUpdateResult.status === 'fulfilled') {
       // The move is reported once it is saved, since until then the user can
       // still pick another status, pick this one back or discard it.
-      if (statusUpdate) {
-        patrolOverviewTracker.track(TRACKED_ACTION_BY_TRANSITION[getPatrolStatusTransition(patrolState, state)]);
+      if (statusTransition) {
+        patrolOverviewTracker.track('Select a status from patrol overview', statusTransition);
       }
 
       // The patrol update went through. Clear what it saved.

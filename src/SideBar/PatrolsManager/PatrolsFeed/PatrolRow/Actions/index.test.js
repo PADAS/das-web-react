@@ -5,7 +5,6 @@ import userEvent from '@testing-library/user-event';
 import { activePatrol } from '../../../../../__test-helpers/fixtures/patrols';
 import { createMapMock } from '../../../../../__test-helpers/mocks';
 import { downloadJsonAsFile } from '../../../../../utils/download';
-import getPatrolStatusTransition from '../../../utils/getPatrolStatusTransition';
 import { MapContext } from '../../../../../MapContext';
 import { mockStore } from '../../../../../__test-helpers/MockStore';
 import { PATROL_UI_STATES, PERMISSION_KEYS, PERMISSIONS } from '../../../../../constants';
@@ -16,7 +15,7 @@ import { TRACK_LENGTH_ORIGINS } from '../../../../../ducks/tracks';
 import { TrackerContext } from '../../../../../utils/analytics';
 import { updatePatrol, UPDATE_PATROL_TRACK_STATE } from '../../../../../ducks/patrols';
 
-import Actions, { TRACKED_ACTION_BY_TRANSITION } from './';
+import Actions from './';
 
 jest.mock('../../../../../utils/download', () => ({ downloadJsonAsFile: jest.fn() }));
 
@@ -24,12 +23,6 @@ jest.mock('../../../../../ducks/patrols', () => ({
   ...jest.requireActual('../../../../../ducks/patrols'),
   updatePatrol: jest.fn(),
 }));
-
-const PATROL_STATES = Object.values(PATROL_UI_STATES);
-
-const EVERY_STATUS_TRANSITION = [...new Set(PATROL_STATES
-  .flatMap((patrolState) => PATROL_STATES.map((nextState) => getPatrolStatusTransition(patrolState, nextState)))
-  .filter(Boolean))].sort();
 
 const pausedPatrol = {
   ...activePatrol,
@@ -201,20 +194,16 @@ describe('SideBar - PatrolsManager - PatrolsFeed - PatrolRow - Actions', () => {
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Cancel' }));
 
     expect(updatePatrol).toHaveBeenCalledWith(expect.objectContaining({ id: activePatrol.id, state: 'cancelled' }));
-    await waitFor(() => expect(track).toHaveTrackedAction('Cancel a patrol from the patrols feed'));
+    await waitFor(() => expect(track).toHaveTrackedAction('Select a status from the patrols feed', 'cancel'));
   });
 
-  test('tracks resuming a paused patrol apart from the moves that also land it active', async () => {
+  test('labels resuming a paused patrol apart from the moves that also land it active', async () => {
     renderActions({ patrol: pausedPatrol, patrolState: PATROL_UI_STATES.PAUSED });
 
     await openKebabMenu();
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Resume' }));
 
-    await waitFor(() => expect(track).toHaveTrackedAction('Resume a patrol from the patrols feed'));
-  });
-
-  test('names an event for every move a patrol can be put through', () => {
-    expect(Object.keys(TRACKED_ACTION_BY_TRANSITION).sort()).toEqual(EVERY_STATUS_TRANSITION);
+    await waitFor(() => expect(track).toHaveTrackedAction('Select a status from the patrols feed', 'resume'));
   });
 
   test('holds the menu shut while the move it was given is still saving', async () => {

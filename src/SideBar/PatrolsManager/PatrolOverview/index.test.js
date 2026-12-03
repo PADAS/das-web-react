@@ -9,24 +9,17 @@ import { act, render, screen, waitFor } from '../../../test-utils';
 import AddItemButton from '../../../AddItemButton';
 import { addEventToPatrol } from '../../../ducks/events';
 import { fetchPatrol, updatePatrol, uploadPatrolFile } from '../../../ducks/patrols';
-import getPatrolStatusTransition from '../utils/getPatrolStatusTransition';
 import { GA4_MAX_ACTION_LENGTH } from '../../../__test-helpers/analytics';
 import { mockStore } from '../../../__test-helpers/MockStore';
 import { PATROL_OVERVIEW_CATEGORY } from '../../../utils/analytics';
-import { PATROL_UI_STATES, PERMISSION_KEYS, PERMISSIONS, SYSTEM_CONFIG_FLAGS } from '../../../constants';
 import patrolTypes from '../../../__test-helpers/fixtures/patrol-types';
 import patrols from '../../../__test-helpers/fixtures/patrols';
+import { PERMISSION_KEYS, PERMISSIONS, SYSTEM_CONFIG_FLAGS } from '../../../constants';
 import * as trackUtils from '../../../utils/tracks';
 import { TRACK_LENGTH_ORIGINS } from '../../../ducks/tracks';
 import useNavigate from '../../../hooks/useNavigate';
 
-import PatrolOverview, { TRACKED_ACTION_BY_TRANSITION } from './';
-
-const PATROL_STATES = Object.values(PATROL_UI_STATES);
-
-const EVERY_STATUS_TRANSITION = [...new Set(PATROL_STATES
-  .flatMap((patrolState) => PATROL_STATES.map((nextState) => getPatrolStatusTransition(patrolState, nextState)))
-  .filter(Boolean))].sort();
+import PatrolOverview from './';
 
 const LocationDisplay = () => <div data-testid="test-location">{useLocation().pathname}</div>;
 
@@ -1167,7 +1160,9 @@ describe('SideBar - PatrolsManager - PatrolOverview', () => {
       ],
     };
 
-    const trackedActions = () => ReactGA4.event.mock.calls.map(([event]) => event.action);
+    const trackedLabels = () => ReactGA4.event.mock.calls
+      .filter(([event]) => event.action === 'Select a status from patrol overview')
+      .map(([event]) => event.label);
 
     test('follows the patrol state while the user has not picked one', async () => {
       const { rerender } = await renderPatrolInStore(patrolWithLeader);
@@ -1352,29 +1347,29 @@ describe('SideBar - PatrolsManager - PatrolOverview', () => {
       expect(patrolSegments.at(-2).time_range.end_time).toBe(patrolSegments.at(-1).time_range.start_time);
     });
 
-    test('tracks the move the saved status makes', async () => {
+    test('labels the move the saved status makes', async () => {
       await renderPatrolInStore(patrolWithLeader);
 
       await selectStatus('End');
       await savedPayload();
 
       await waitFor(() => expect(ReactGA4.event).toHaveBeenCalledWith({
-        action: 'End a patrol from patrol overview',
+        action: 'Select a status from patrol overview',
         category: PATROL_OVERVIEW_CATEGORY,
-        label: null,
+        label: 'end',
       }));
     });
 
-    test('tracks resuming a paused patrol apart from the moves that also land it active', async () => {
+    test('labels resuming a paused patrol apart from the moves that also land it active', async () => {
       await renderPatrolInStore(pausedPatrol);
 
       await selectStatus('Resume');
       await savedPayload();
 
       await waitFor(() => expect(ReactGA4.event).toHaveBeenCalledWith({
-        action: 'Resume a patrol from patrol overview',
+        action: 'Select a status from patrol overview',
         category: PATROL_OVERVIEW_CATEGORY,
-        label: null,
+        label: 'resume',
       }));
     });
 
@@ -1383,7 +1378,7 @@ describe('SideBar - PatrolsManager - PatrolOverview', () => {
 
       await selectStatus('End');
 
-      expect(trackedActions()).not.toContain('End a patrol from patrol overview');
+      expect(trackedLabels()).toHaveLength(0);
     });
 
     test('tracks no move when the status the patrol is already in is picked back and saved', async () => {
@@ -1394,8 +1389,7 @@ describe('SideBar - PatrolsManager - PatrolOverview', () => {
       await userEvent.type(screen.getByTestId('patrolOverview-title'), ' edited');
       await savedPayload();
 
-      expect(trackedActions().filter((action) => action.endsWith('from patrol overview')))
-        .not.toContain('End a patrol from patrol overview');
+      expect(trackedLabels()).toHaveLength(0);
     });
 
     test('tracks no move when the patrol update fails', async () => {
@@ -1408,16 +1402,10 @@ describe('SideBar - PatrolsManager - PatrolOverview', () => {
       await savedPayload();
 
       await waitFor(() => expect(toast.error).toHaveBeenCalled());
-      expect(trackedActions()).not.toContain('End a patrol from patrol overview');
+      expect(trackedLabels()).toHaveLength(0);
     });
 
-    test('names an event GA4 keeps for every move a patrol can be put through', () => {
-      expect(Object.keys(TRACKED_ACTION_BY_TRANSITION).sort()).toEqual(EVERY_STATUS_TRANSITION);
-      Object.values(TRACKED_ACTION_BY_TRANSITION)
-        .forEach((action) => expect(action.length).toBeLessThanOrEqual(GA4_MAX_ACTION_LENGTH));
-    });
-
-    test('prompts before navigating away with a picked status', async () =>{
+    test('prompts before navigating away with a picked status', async () => {
       store.data.patrolStore[patrolWithLeader.id] = patrolWithLeader;
 
       await renderPatrolOverview(patrolWithLeader.id, { withNavigateAwayButton: true });
