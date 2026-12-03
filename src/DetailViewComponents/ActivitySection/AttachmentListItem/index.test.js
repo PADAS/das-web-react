@@ -193,6 +193,36 @@ describe('ActivitySection - AttachmentListItem', () => {
     expect(screen.queryByTestId('attachment-icon')).toBeNull();
   });
 
+  test('announces the upload of a new attachment while it runs', async () => {
+    renderWithWrapper(<AttachmentListItem
+      attachment={{ name: 'file.txt' }}
+      onDelete={onDelete}
+      upload={{ progress: 0.42, status: 'in_progress', uploadId: 'upload-1' }}
+    />);
+
+    expect(screen.getByRole('status')).toHaveTextContent('Uploading file.txt');
+  });
+
+  test('announces that the upload of a new attachment completed', async () => {
+    renderWithWrapper(<AttachmentListItem
+      attachment={{ name: 'file.txt' }}
+      onDelete={onDelete}
+      upload={{ progress: 1, status: 'complete', uploadId: 'upload-1' }}
+    />);
+
+    expect(screen.getByRole('status')).toHaveTextContent('file.txt uploaded');
+  });
+
+  test('announces that the upload of a new attachment failed', async () => {
+    renderWithWrapper(<AttachmentListItem
+      attachment={{ name: 'file.txt' }}
+      onDelete={onDelete}
+      upload={{ reason: 'unknown', status: 'failed', uploadId: 'upload-1' }}
+    />);
+
+    expect(screen.getByRole('status')).toHaveTextContent("file.txt couldn't be uploaded");
+  });
+
   test('shows the attachment icon once the upload of a new attachment completes', async () => {
     renderWithWrapper(<AttachmentListItem
       attachment={{ name: 'file.txt' }}

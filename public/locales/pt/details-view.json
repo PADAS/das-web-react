@@ -82,6 +82,10 @@
     "noteTextAreaLabel": "Texto da anotação",
     "noteTitle": "Nova anotação: {{noteText}}"
   },
+  "reportDetailView": {
+    "attachmentsSaveErrorMessage": "Alguns arquivos não foram adicionados ao evento. Adicione-os novamente.",
+    "uploadsInProgressMessage": "Aguarde até que os anexos terminem de carregar e depois salve."
+  },
   "reportFormSummary": {
     "reportTypeLabel": "Tipo de evento",
     "reportedByLabel": "Reportado por"

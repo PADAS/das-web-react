@@ -48,7 +48,8 @@ describe('clearAuth', () => {
   test('aborts every upload in progress, so none keeps sending chunks after signing out', () => {
     const abortController = new AbortController();
     ABORT_CONTROLLERS.set('upload-1', abortController);
-    const dispatch = jest.fn((action) => typeof action === 'function' ? action(dispatch) : action);
+    const getState = () => ({ data: { userContent: {} } });
+    const dispatch = jest.fn((action) => typeof action === 'function' ? action(dispatch, getState) : action);
 
     clearAuth()(dispatch);
 

@@ -225,7 +225,6 @@ const ReportDetailView = ({
   );
 
   const {
-    isParentUploading,
     onCancelAddedReport,
     onSaveError: onSaveErrorCallback,
     onSaveSuccess: onSaveSuccessCallback,
@@ -330,9 +329,6 @@ const ReportDetailView = ({
     (attachmentToAdd) => attachmentToAddUploads[attachmentToAdd.uploadId]?.status === 'in_progress'
   );
 
-  // The parent saves after an added event to link it, so its uploads block both.
-  const isSaveBlockedByUploads = hasUploadsInProgress || !!isParentUploading;
-
   const hasSavableAttachmentsToAdd = attachmentsToAdd.some(
     (attachmentToAdd) => attachmentToAddUploads[attachmentToAdd.uploadId]?.status !== 'failed'
   );
@@ -396,7 +392,9 @@ const ReportDetailView = ({
       return;
     }
 
-    if (isSaveBlockedByUploads) {
+    if (hasUploadsInProgress) {
+      toast.warn(tDetailsView('uploadsInProgressMessage'));
+
       reportTracker.track('Attachment upload blocked save', 'event');
 
       return;
@@ -460,6 +458,15 @@ const ReportDetailView = ({
           (attachmentToAdd) => dispatch(attachEventFile(results[0].data.data.id, attachmentToAdd.uploadId))
         ));
 
+        // A later step may fail, and a retry must not attach these twice.
+        const attachedAttachments = uploadedAttachmentsToAdd.filter(
+          (_, index) => attachResults[index].status === 'fulfilled'
+        );
+        attachedAttachments.forEach((attachedAttachment) => dispatch(removeFile(attachedAttachment.uploadId)));
+        setAttachmentsToAdd((prevAttachmentsToAdd) => prevAttachmentsToAdd.filter(
+          (attachmentToAdd) => !attachedAttachments.includes(attachmentToAdd)
+        ));
+
         if (attachResults.some((attachResult) => attachResult.status === 'rejected')) {
           toast.error(tDetailsView('attachmentsSaveErrorMessage'));
 
@@ -492,10 +499,10 @@ const ReportDetailView = ({
     communityInputValue,
     dispatch,
     formElements,
+    hasUploadsInProgress,
     isAddedReport,
     isCommunity,
     isNewReport,
-    isSaveBlockedByUploads,
     isSaving,
     notesToAdd,
     onSaveError,
@@ -781,7 +788,6 @@ const ReportDetailView = ({
   }, [dispatch, onSaveError, onSaveReport, onSaveSuccess, reportForm.is_collection, reportTracker]);
 
   const addReportFormProps = useMemo(() => ({
-    isParentUploading: hasUploadsInProgress,
     onSaveSuccess: onSaveAddedReport,
     // A self-navigation, so the added event closes through the prompt.
     parentCrumbs: [...parentCrumbs, {
@@ -793,7 +799,6 @@ const ReportDetailView = ({
     relationshipButtonDisabled: true,
   }), [
     displayTitle,
-    hasUploadsInProgress,
     location.pathname,
     location.search,
     location.state,
@@ -819,7 +824,7 @@ const ReportDetailView = ({
   }, [isNewReport, reportTracker]);
 
   const onNavigationContinue = useCallback(async (shouldSave = false) => {
-    if (shouldSave && isSaveBlockedByUploads) {
+    if (shouldSave && hasUploadsInProgress) {
       toast.warn(tDetailsView('uploadsInProgressMessage'));
 
       reportTracker.track('Attachment upload blocked save', 'event');
@@ -846,8 +851,8 @@ const ReportDetailView = ({
     return true;
   }, [
     eventSchema?.schema,
+    hasUploadsInProgress,
     isPatrolAddedReport,
-    isSaveBlockedByUploads,
     onClickSaveButton,
     reportForm,
     reportTracker,
@@ -1107,7 +1112,8 @@ const ReportDetailView = ({
       addReportFormProps={addReportFormProps}
       isAddedReport={isAddedReport}
       isCommunity={isCommunity}
-      isSaveDisabled={(!isNewReport && !hasUnsavedChanges) || isSaveBlockedByUploads}
+      isSaveDisabled={(!isNewReport && !hasUnsavedChanges) || hasUploadsInProgress}
+      isSaveMenuDisabled={hasUploadsInProgress}
       isSaving={isSaving}
       onAddAttachments={onAddAttachments}
       onAddNote={onAddNote}

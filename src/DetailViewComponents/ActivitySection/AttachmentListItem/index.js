@@ -294,6 +294,12 @@ const AttachmentListItem = ({
         {getSharedUploadFailureReasonLabel([upload.reason]) || tAttachmentField('uploadErrorLabel')}
       </p>}
 
+      {!!upload && <span className="sr-only" role="status">
+        {upload.status === 'in_progress' && tAttachmentField('uploadStartedAnnouncement', { count: 1, fileName })}
+        {upload.status === 'complete' && tAttachmentField('uploadSucceededAnnouncement', { count: 1, fileName })}
+        {upload.status === 'failed' && tAttachmentField('uploadFailedAnnouncement', { count: 1, fileName })}
+      </span>}
+
       {updateDate && <time
         className={activitySectionStyles.itemDate}
         data-testid={`activitySection-dateTime-${attachment.id}`}

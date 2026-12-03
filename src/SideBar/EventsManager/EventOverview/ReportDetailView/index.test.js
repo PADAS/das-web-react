@@ -1531,16 +1531,28 @@ describe('SideBar - EventsManager - EventOverview - ReportDetailView', () => {
       expect(screen.getByTestId('addItemButton-button')).toBeInTheDocument();
     });
 
-    test('disables saving an added event while its parent uploads', async () => {
-      renderWithWrapper(<ReportDetailView
-        formProps={{ isParentUploading: true }}
-        isAddedReport
-        isNewReport
-        newReportTypeId="6c90e5f5-ae8e-4e7f-a8dd-26e5d2909a74"
-        reportId="1234"
-      />);
+    test('disables the save options menu while an upload runs', async () => {
+      renderWithWrapper(<ReportDetailView isNewReport={false} reportId="456" />);
 
-      expect(await screen.findByRole('button', { name: 'Save' })).toBeDisabled();
+      await pickAttachment();
+      setUploadStatus('upload-fake.txt', { status: 'in_progress' });
+
+      expect(screen.getByRole('button', { name: 'More save options' })).toBeDisabled();
+
+      setUploadStatus('upload-fake.txt', { status: 'complete' });
+
+      expect(screen.getByRole('button', { name: 'More save options' })).toBeEnabled();
+    });
+
+    test('warns the user and does not save when the form is submitted while an upload runs', async () => {
+      renderNewReport();
+
+      await pickAttachment();
+      setUploadStatus('upload-fake.txt', { status: 'in_progress' });
+      await userEvent.click(screen.getByRole('button', { name: '' }));
+
+      expect(toast.warn).toHaveBeenCalledWith('Wait for the attachments to finish uploading, then save.');
+      expect(executeSaveActions).not.toHaveBeenCalled();
     });
 
     test('attaches each completed upload by its upload id once the event saves', async () => {
@@ -1590,11 +1602,53 @@ describe('SideBar - EventsManager - EventOverview - ReportDetailView', () => {
       await userEvent.click(screen.getByRole('button', { name: 'Save' }));
 
       await waitFor(() => expect(toast.error).toHaveBeenCalledWith(
-        'Some attachments could not be uploaded. Please try again.'
+        'Some files were not added to the event. Add them again.'
       ));
       await waitFor(() => expect(navigate).toHaveBeenCalledWith(`/${TAB_KEYS.EVENTS}`));
       expect(executeSaveActions).toHaveBeenCalledTimes(1);
       expect(screen.queryByText('Error saving event.')).toBeNull();
+    });
+
+    test('does not attach an upload again when the user saves after a later step of the save failed', async () => {
+      renderWithWrapper(<ReportDetailView
+        formProps={{ onSaveSuccess: () => Promise.reject(new Error('Save success callback error')) }}
+        isNewReport
+        newReportTypeId="6c90e5f5-ae8e-4e7f-a8dd-26e5d2909a74"
+        reportId="1234"
+      />);
+
+      await pickAttachment();
+      setUploadStatus('upload-fake.txt', { status: 'complete' });
+      await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled());
+      await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+      await waitFor(() => expect(executeSaveActions).toHaveBeenCalledTimes(2));
+      expect(attachEventFile).toHaveBeenCalledTimes(1);
+      expect(screen.queryByText('fake.txt')).toBeNull();
+    });
+
+    test('keeps an upload that could not be attached for the next save', async () => {
+      attachEventFile.mockImplementationOnce(() => () => Promise.reject(new Error('Attach error')));
+
+      renderWithWrapper(<ReportDetailView
+        formProps={{ onSaveSuccess: () => Promise.reject(new Error('Save success callback error')) }}
+        isNewReport
+        newReportTypeId="6c90e5f5-ae8e-4e7f-a8dd-26e5d2909a74"
+        reportId="1234"
+      />);
+
+      await pickAttachment();
+      setUploadStatus('upload-fake.txt', { status: 'complete' });
+      await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled());
+
+      expect(screen.getByText('fake.txt')).toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+      await waitFor(() => expect(attachEventFile).toHaveBeenCalledTimes(2));
+      expect(attachEventFile).toHaveBeenLastCalledWith('456', 'upload-fake.txt');
     });
 
     test('stops the upload of an attachment the user removes before saving', async () => {

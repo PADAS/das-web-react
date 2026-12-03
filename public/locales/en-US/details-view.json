@@ -83,7 +83,7 @@
     "noteTitle": "New note: {{noteText}}"
   },
   "reportDetailView": {
-    "attachmentsSaveErrorMessage": "Some attachments could not be uploaded. Please try again.",
+    "attachmentsSaveErrorMessage": "Some files were not added to the event. Add them again.",
     "uploadsInProgressMessage": "Wait for the attachments to finish uploading, then save."
   },
   "reportFormSummary": {

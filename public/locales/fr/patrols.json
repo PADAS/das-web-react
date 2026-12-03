@@ -198,7 +198,8 @@
     "startedTitle": {
       "leg": "Étape {{number}} démarrée",
       "pause": "Pause {{number}} démarrée"
-    }
+    },
+    "uploadsInProgressMessage": "Attendez la fin du téléversement des pièces jointes, puis enregistrez."
   },
   "newLeg": {
     "footer": {
@@ -321,7 +322,8 @@
     },
     "overviewTabTitle": "Aperçu",
     "saveErrorMessage": "La patrouille n'a pas pu être enregistrée. Veuillez réessayer.",
-    "tabsLabel": "Onglets de l'aperçu de la patrouille"
+    "tabsLabel": "Onglets de l'aperçu de la patrouille",
+    "uploadsInProgressMessage": "Attendez la fin du téléversement des pièces jointes, puis enregistrez."
   },
   "patrolsFeed": {
     "emptyStateMessage": "Aucune patrouille à afficher.",

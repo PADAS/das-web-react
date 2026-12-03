@@ -64,11 +64,30 @@ describe('Ducks - User content', () => {
     ABORT_CONTROLLERS.set('upload-1', controller1);
     ABORT_CONTROLLERS.set('upload-2', controller2);
 
-    abortAllUploads()(jest.fn());
+    abortAllUploads()(jest.fn(), () => ({ data: { userContent: {} } }));
 
     expect(controller1.signal.aborted).toBe(true);
     expect(controller2.signal.aborted).toBe(true);
     expect(ABORT_CONTROLLERS.size).toBe(0);
+  });
+
+  test('abortAllUploads revokes the object URL of every upload, whatever its owner', () => {
+    const revokeObjectURLSpy = jest.spyOn(URL, 'revokeObjectURL');
+    const getState = () => ({
+      data: {
+        userContent: {
+          'form-upload': { objectUrl: 'blob:http://localhost/form-url', ownerId: null, uploadId: 'form-upload' },
+          'owned-upload': { objectUrl: 'blob:http://localhost/owned-url', ownerId: 'owner-1', uploadId: 'owned-upload' },
+          'text-upload': { ownerId: 'owner-1', uploadId: 'text-upload' },
+        },
+      },
+    });
+
+    abortAllUploads()(jest.fn(), getState);
+
+    expect(revokeObjectURLSpy).toHaveBeenCalledTimes(2);
+    expect(revokeObjectURLSpy).toHaveBeenCalledWith('blob:http://localhost/form-url');
+    expect(revokeObjectURLSpy).toHaveBeenCalledWith('blob:http://localhost/owned-url');
   });
 
   describe('clearUserContent', () => {

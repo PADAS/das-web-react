@@ -79,6 +79,10 @@
     "noteTextAreaLabel": "Maandishi ya maelezo",
     "noteTitle": "Maelezo mapya: {{noteText}}"
   },
+  "reportDetailView": {
+    "attachmentsSaveErrorMessage": "Baadhi ya faili hazikuongezwa kwenye tukio. Ziongeze tena.",
+    "uploadsInProgressMessage": "Subiri viambatisho vimalize kupakiwa, kisha hifadhi."
+  },
   "reportFormSummary": {
     "reportTypeLabel": "Aina ya Tukio",
     "reportedByLabel": "Imeorodheshwa na"

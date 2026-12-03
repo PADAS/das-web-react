@@ -1132,7 +1132,7 @@ describe('SideBar - PatrolsManager - PatrolOverview', () => {
       expect(toast.error).not.toHaveBeenCalled();
     });
 
-    test('does not patch the notes again when retrying a save whose attachment could not be attached', async () => {
+    test('saves the patrol, warns about the attachments and returns to the feed when one could not be attached', async () => {
       jest.spyOn(console, 'warn').mockImplementation(() => {});
       attachPatrolFile.mockRejectedValue(new Error('Attach error'));
 
@@ -1143,67 +1143,47 @@ describe('SideBar - PatrolsManager - PatrolOverview', () => {
       await clickSave();
 
       await waitFor(() => {
-        expect(toast.error).toHaveBeenCalledWith('Some attachments could not be uploaded. Please try again.');
+        expect(screen.getByTestId('test-location')).not.toHaveTextContent(patrolWithNotes.id);
       });
-      expect(updatePatrol).toHaveBeenCalledTimes(1);
-
-      await clickSave();
-
-      await waitFor(() => {
-        expect(attachPatrolFile).toHaveBeenCalledTimes(2);
-      });
+      expect(screen.getByTestId('test-location')).toHaveTextContent('/patrols');
+      expect(toast.error).toHaveBeenCalledTimes(1);
+      expect(toast.error).toHaveBeenCalledWith('Some attachments could not be uploaded. Please try again.');
       expect(updatePatrol).toHaveBeenCalledTimes(1);
     });
 
-    test('does not patch the notes again when the refresh after a partial failure also fails', async () => {
+    test('reports the patrol save error and stays when the patrol update and an attachment both fail', async () => {
       jest.spyOn(console, 'warn').mockImplementation(() => {});
       attachPatrolFile.mockRejectedValue(new Error('Attach error'));
+      updatePatrol.mockImplementation(() => () => Promise.reject(new Error('Save error')));
 
       await renderPatrolWithNotes();
-
-      fetchPatrol.mockImplementation(() => () => Promise.reject(new Error('Refresh error')));
 
       await addNote('a new note');
       await uploadAttachment(new File(['file contents'], 'file.pdf', { type: 'application/pdf' }));
       await clickSave();
 
       await waitFor(() => {
-        expect(toast.error).toHaveBeenCalled();
+        expect(toast.error).toHaveBeenCalledWith('The patrol could not be saved. Please try again.');
       });
-
-      await clickSave();
-
-      await waitFor(() => {
-        expect(attachPatrolFile).toHaveBeenCalledTimes(2);
-      });
-      expect(updatePatrol).toHaveBeenCalledTimes(1);
+      expect(toast.error).toHaveBeenCalledTimes(1);
+      expect(screen.getByTestId('test-location')).toHaveTextContent(`/patrols/${patrolWithNotes.id}`);
     });
 
-    test('only retries the attachments that could not be attached', async () => {
+    test('leaves on the way out when only an attachment could not be attached', async () => {
       jest.spyOn(console, 'warn').mockImplementation(() => {});
-      const uploadedFile = new File(['file contents'], 'uploaded.pdf', { type: 'application/pdf' });
-      const rejectedFile = new File(['file contents'], 'rejected.pdf', { type: 'application/pdf' });
-      attachPatrolFile.mockImplementation((_, uploadId) => uploadId === 'upload-rejected.pdf'
-        ? Promise.reject(new Error('Attach error'))
-        : Promise.resolve({}));
+      attachPatrolFile.mockRejectedValue(new Error('Attach error'));
       store.data.patrolStore[patrolWithoutLeader.id] = patrolWithoutLeader;
 
-      await renderPatrolOverview(patrolWithoutLeader.id);
+      await renderPatrolOverview(patrolWithoutLeader.id, { withLocationDisplay: true, withNavigateAwayButton: true });
 
-      await uploadAttachment([uploadedFile, rejectedFile]);
-      await clickSave();
-
-      await waitFor(() => {
-        expect(toast.error).toHaveBeenCalled();
-      });
-      attachPatrolFile.mockClear();
-
-      await clickSave();
+      await uploadAttachment(new File(['file contents'], 'file.pdf', { type: 'application/pdf' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Navigate away' }));
+      await userEvent.click(await screen.findByTestId('navigation-prompt-positive-continue-btn'));
 
       await waitFor(() => {
-        expect(attachPatrolFile).toHaveBeenCalledTimes(1);
+        expect(screen.getByTestId('test-location')).toHaveTextContent('/events/new');
       });
-      expect(attachPatrolFile).toHaveBeenCalledWith(patrolWithoutLeader.id, 'upload-rejected.pdf');
+      expect(toast.error).toHaveBeenCalledWith('Some attachments could not be uploaded. Please try again.');
     });
   });
 

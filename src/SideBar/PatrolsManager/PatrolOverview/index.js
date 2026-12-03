@@ -137,26 +137,31 @@ const PatrolOverviewContent = ({ patrol }) => {
       activityEditing.completedNewAttachments.filter((_, index) => attachmentResults[index].status === 'fulfilled')
     );
 
-    if (attachmentResults.some((attachmentResult) => attachmentResult.status === 'rejected')) {
+    if (patrolUpdateResult.status === 'rejected') {
+      await refetchPatrol;
+
+      toast.error(t('saveErrorMessage'));
+
+      patrolOverviewTracker.track('Error saving patrol from patrol overview');
+
+      console.warn('Error saving patrol: ', patrolUpdateResult.reason);
+
+      return false;
+    }
+
+    // The patrol is saved, so a file that failed to attach only warns.
+    const failedAttachmentResult = attachmentResults.find((attachmentResult) => attachmentResult.status === 'rejected');
+    if (failedAttachmentResult) {
+      toast.error(t('attachmentsSaveErrorMessage'));
+
       patrolOverviewTracker.track('Attachment attach failed', 'patrol');
+
+      console.warn('Error attaching a file to the patrol: ', failedAttachmentResult.reason);
     }
 
-    const failedRequest = [patrolUpdateResult, ...attachmentResults].find((request) => request.status === 'rejected');
-    if (!failedRequest) {
-      patrolOverviewTracker.track('Saved patrol from patrol overview');
+    patrolOverviewTracker.track('Saved patrol from patrol overview');
 
-      return true;
-    }
-
-    await refetchPatrol;
-
-    toast.error(patrolUpdateResult.status === 'fulfilled' ? t('attachmentsSaveErrorMessage') : t('saveErrorMessage'));
-
-    patrolOverviewTracker.track('Error saving patrol from patrol overview');
-
-    console.warn('Error saving patrol: ', failedRequest.reason);
-
-    return false;
+    return true;
   }, [activityEditing, dispatch, isStateDirty, patrol, patrolUpdates, state, t]);
 
   const onSave = useCallback(async () => {

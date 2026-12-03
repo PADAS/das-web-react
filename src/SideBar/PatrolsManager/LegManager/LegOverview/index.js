@@ -163,28 +163,31 @@ const LegOverviewContent = ({ legNumber, onStagedChangesChange, patrol, patrolSe
       activityEditing.completedNewAttachments.filter((_, index) => attachmentResults[index].status === 'fulfilled')
     );
 
-    if (attachmentResults.some((attachmentResult) => attachmentResult.status === 'rejected')) {
-      legOverviewTracker.track('Attachment attach failed', 'patrol');
-    }
-
-    const failedRequest = [patrolUpdateResult, ...attachmentResults].find((request) => request.status === 'rejected');
-    if (!failedRequest) {
-      legOverviewTracker.track('Saved a leg from leg overview');
-
-      await refetchPatrol;
-
-      return true;
-    }
-
     await refetchPatrol;
 
-    toast.error(patrolUpdateResult.status === 'fulfilled' ? t('attachmentsSaveErrorMessage') : t('saveErrorMessage'));
+    if (patrolUpdateResult.status === 'rejected') {
+      toast.error(t('saveErrorMessage'));
 
-    legOverviewTracker.track('Error saving a leg from leg overview');
+      legOverviewTracker.track('Error saving a leg from leg overview');
 
-    console.warn('Error saving a leg: ', failedRequest.reason);
+      console.warn('Error saving a leg: ', patrolUpdateResult.reason);
 
-    return false;
+      return false;
+    }
+
+    // The leg is saved, so a file that failed to attach only warns.
+    const failedAttachmentResult = attachmentResults.find((attachmentResult) => attachmentResult.status === 'rejected');
+    if (failedAttachmentResult) {
+      toast.error(t('attachmentsSaveErrorMessage'));
+
+      legOverviewTracker.track('Attachment attach failed', 'patrol');
+
+      console.warn('Error attaching a file to the leg: ', failedAttachmentResult.reason);
+    }
+
+    legOverviewTracker.track('Saved a leg from leg overview');
+
+    return true;
   }, [activityEditing, dispatch, patrol.id, t]);
 
   const onSave = useCallback(async () => {

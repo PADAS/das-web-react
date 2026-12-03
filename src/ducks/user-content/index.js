@@ -37,9 +37,15 @@ export const REMOVE_UPLOAD = 'USER_CONTENT.REMOVE_UPLOAD';
 export const SET_CHUNKED_UPLOAD_STATUS = 'USER_CONTENT.SET_CHUNKED_UPLOAD_STATUS';
 
 // Action creators
-export const abortAllUploads = () => () => {
+export const abortAllUploads = () => (dispatch, getState) => {
   ABORT_CONTROLLERS.forEach((controller) => controller.abort());
   ABORT_CONTROLLERS.clear();
+
+  Object.values(getState().data.userContent ?? {}).forEach((upload) => {
+    if (upload.objectUrl) {
+      URL.revokeObjectURL(upload.objectUrl);
+    }
+  });
 };
 
 // Event and patrol attachments upload under their view's owner id, so a form

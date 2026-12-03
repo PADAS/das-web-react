@@ -416,6 +416,55 @@ describe('SideBar - PatrolsManager - LegManager - LegOverview', () => {
     expect(screen.getByTestId('activitySection-noteTextArea-A new note')).toBeInTheDocument();
   });
 
+  test('leaves on the way out, warning about the attachments, when only an attachment could not be attached', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    attachPatrolFile.mockImplementation(() => Promise.reject(new Error('Attach error')));
+
+    render(
+      <Provider store={mockStore(() => store)}>
+        <MapContext.Provider value={map}>
+          <NavigateAwayButton to={`/patrols/${patrol.id}`} />
+
+          <Routes>
+            <Route element={<LegOverview patrol={patrol} />} path="/patrols/:patrolId/legs/:legId" />
+
+            <Route element={<LocationDisplay />} path="/patrols/:patrolId" />
+          </Routes>
+        </MapContext.Provider>
+      </Provider>,
+      { initialEntries: [`/patrols/${patrol.id}/legs/${activePatrolSegment.id}`] }
+    );
+
+    store.data.userContent = { 'upload-file.pdf': { status: 'complete', uploadId: 'upload-file.pdf' } };
+    await pickAttachment('file.pdf');
+    await userEvent.click(screen.getByRole('button', { name: 'Leave the leg' }));
+    await userEvent.click(await screen.findByTestId('navigation-prompt-positive-continue-btn'));
+
+    expect(await screen.findByTestId('test-location')).toBeInTheDocument();
+    expect(attachPatrolFile).toHaveBeenCalledWith(patrol.id, 'upload-file.pdf');
+    expect(toast.error).toHaveBeenCalledTimes(1);
+    expect(toast.error).toHaveBeenCalledWith('Some attachments could not be uploaded. Please try again.');
+  });
+
+  test('reports the save error and stays on the leg when the notes and an attachment both fail', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    attachPatrolFile.mockImplementation(() => Promise.reject(new Error('Attach error')));
+    updatePatrol.mockImplementation(() => () => Promise.reject(new Error('Save error')));
+
+    renderLegOverview({ legId: activePatrolSegment.id });
+
+    await userEvent.click(screen.getByTestId('addNoteButton'));
+    await userEvent.type(screen.getByRole('textbox'), 'A new note');
+    await userEvent.click(screen.getByRole('button', { name: 'Done' }));
+    store.data.userContent = { 'upload-file.pdf': { status: 'complete', uploadId: 'upload-file.pdf' } };
+    await pickAttachment('file.pdf');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('The patrol leg could not be saved. Please try again.'));
+    expect(toast.error).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('activitySection-noteTextArea-A new note')).toBeInTheDocument();
+  });
+
   test('keeps a leg that goes away from under a staged note on screen', async () => {
     const { rerender } = render(
       <Provider store={mockStore(store)}>
