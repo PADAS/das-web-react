@@ -12,6 +12,7 @@ const SAVE_LOADER_SIZE = 18;
 
 const SaveSplitButton = ({
   className = '',
+  isMenuDisabled = false,
   isSaveDisabled = false,
   isSaving = false,
   label,
@@ -19,7 +20,7 @@ const SaveSplitButton = ({
   onSave,
   options = EMPTY_OPTIONS,
 }) => {
-  const menuToggle = useMenuToggle({ isDisabled: isSaving });
+  const menuToggle = useMenuToggle({ isDisabled: isMenuDisabled || isSaving });
 
   return <div
     className={`${styles.saveSplitButton} ${options.length > 0 ? styles.hasOptions : ''} ${className}`}
@@ -43,7 +44,7 @@ const SaveSplitButton = ({
       <button
         aria-label={menuLabel}
         className={styles.toggle}
-        disabled={isSaving}
+        disabled={isMenuDisabled || isSaving}
         title={menuLabel}
         type="button"
         {...menuToggle.toggleProps}

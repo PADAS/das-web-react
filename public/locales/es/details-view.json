@@ -82,6 +82,10 @@
     "noteTextAreaLabel": "Texto de la nota",
     "noteTitle": "Nueva nota: {{noteText}}"
   },
+  "reportDetailView": {
+    "attachmentsSaveErrorMessage": "Algunos archivos no se agregaron al evento. Guarde de nuevo para agregarlos.",
+    "uploadsInProgressMessage": "Espere a que terminen de subirse los archivos adjuntos y después guarde."
+  },
   "reportFormSummary": {
     "reportTypeLabel": "Tipo de evento",
     "reportedByLabel": "Reportado por"

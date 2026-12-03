@@ -198,7 +198,8 @@
     "startedTitle": {
       "leg": "Tramo {{number}} iniciado",
       "pause": "Pausa {{number}} iniciada"
-    }
+    },
+    "uploadsInProgressMessage": "Espere a que terminen de subirse los archivos adjuntos y después guarde."
   },
   "newLeg": {
     "footer": {
@@ -321,7 +322,8 @@
     },
     "overviewTabTitle": "Resumen",
     "saveErrorMessage": "No se pudo guardar la patrulla. Vuelva a intentarlo.",
-    "tabsLabel": "Pestañas de resumen de la patrulla"
+    "tabsLabel": "Pestañas de resumen de la patrulla",
+    "uploadsInProgressMessage": "Espere a que terminen de subirse los archivos adjuntos y después guarde."
   },
   "patrolsFeed": {
     "emptyStateMessage": "No hay más patrullas que mostrar.",

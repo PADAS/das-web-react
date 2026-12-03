@@ -3,6 +3,7 @@ import { useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 
 import { isGreaterThan } from '../../utils/datetime';
+import { selectUploadStatesByIds } from '../../selectors/user-content';
 import { SYSTEM_CONFIG_FLAGS } from '../../constants';
 import { TrackerContext } from '../../utils/analytics';
 import { useSortedNodesWithToggleBtn } from '../../hooks/useSortedNodes';
@@ -49,7 +50,13 @@ const useActivityFeed = ({
 
   const tracker = useContext(TrackerContext);
 
+  const newAttachmentUploadIds = useMemo(
+    () => newAttachments.map((newAttachment) => newAttachment.uploadId),
+    [newAttachments]
+  );
+
   const eventsEnabled = useSelector((state) => state.view.systemConfig[SYSTEM_CONFIG_FLAGS.EVENTS]);
+  const newAttachmentUploads = useSelector((state) => selectUploadStatesByIds(state, newAttachmentUploadIds));
 
   const [expandedCardIds, setExpandedCardIds] = useState(() => new Set());
 
@@ -107,9 +114,10 @@ const useActivityFeed = ({
       key={attachmentToAdd.file.name}
       onDelete={onDeleteAttachment}
       ref={attachmentToAdd.ref}
+      upload={newAttachmentUploads[attachmentToAdd.uploadId]}
     />,
     sortDate: new Date(attachmentToAdd.creationDate),
-  })), [newAttachments, onDeleteAttachment]);
+  })), [newAttachmentUploads, newAttachments, onDeleteAttachment]);
 
   const containedEventsSortableList = useMemo(() => enabledContainedEvents.map((containedEvent) => ({
     node: <ContainedReportListItem

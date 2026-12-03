@@ -37,18 +37,33 @@ export const REMOVE_UPLOAD = 'USER_CONTENT.REMOVE_UPLOAD';
 export const SET_CHUNKED_UPLOAD_STATUS = 'USER_CONTENT.SET_CHUNKED_UPLOAD_STATUS';
 
 // Action creators
-export const clearUserContent = () => (dispatch, getState) => {
+export const abortAllUploads = () => (dispatch, getState) => {
   ABORT_CONTROLLERS.forEach((controller) => controller.abort());
   ABORT_CONTROLLERS.clear();
 
-  const userContent = getState().data.userContent ?? {};
-  Object.values(userContent).forEach((upload) => {
+  Object.values(getState().data.userContent ?? {}).forEach((upload) => {
     if (upload.objectUrl) {
       URL.revokeObjectURL(upload.objectUrl);
     }
   });
+};
 
-  dispatch({ type: CLEAR });
+// Event and patrol attachments upload under their view's owner id, so a form
+// that clears its own uploads (no owner) never stops one of theirs.
+export const clearUserContent = (ownerId = null) => (dispatch, getState) => {
+  const userContent = getState().data.userContent ?? {};
+  Object.values(userContent).forEach((upload) => {
+    if (upload.ownerId === ownerId) {
+      ABORT_CONTROLLERS.get(upload.uploadId)?.abort();
+      ABORT_CONTROLLERS.delete(upload.uploadId);
+
+      if (upload.objectUrl) {
+        URL.revokeObjectURL(upload.objectUrl);
+      }
+    }
+  });
+
+  dispatch({ payload: { ownerId }, type: CLEAR });
 };
 
 export const removeFile = (uploadId) => (dispatch, getState) => {
@@ -135,7 +150,7 @@ export const startChunkedUpload = async (file, uploadId, dispatch, communityInpu
   }
 };
 
-export const uploadFile = (file, communityInputValue = null) => (dispatch) => {
+export const uploadFile = (file, communityInputValue = null, ownerId = null) => (dispatch) => {
   const uploadId = uuidv4();
 
   dispatch({
@@ -143,6 +158,7 @@ export const uploadFile = (file, communityInputValue = null) => (dispatch) => {
       filename: file.name,
       fileType: file.type,
       objectUrl: file.type.startsWith('image/') ? URL.createObjectURL(file) : undefined,
+      ownerId,
       progress: null,
       status: 'in_progress',
       uploadId,
@@ -164,7 +180,9 @@ export const INITIAL_STATE = {};
 const userContentReducer = (state, action) => {
   switch (action.type) {
   case CLEAR:
-    return INITIAL_STATE;
+    return Object.fromEntries(
+      Object.entries(state).filter(([, upload]) => upload.ownerId !== action.payload.ownerId)
+    );
 
   case REMOVE_UPLOAD: {
     const { [action.payload.uploadId]: _, ...rest } = state;

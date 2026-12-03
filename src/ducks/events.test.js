@@ -10,6 +10,7 @@ import {
   addEventToIncident,
   addEventToPatrol,
   addNoteToEvent,
+  attachEventFile,
   COMMUNITY_EVENT_FILES_URL,
   COMMUNITY_EVENT_NOTES_URL,
   COMMUNITY_EVENTS_API_URL,
@@ -478,6 +479,26 @@ describe('community-capable write actions', () => {
       expect(url).toBe(COMMUNITY_EVENT_NOTES_URL(COMMUNITY, EVENT.id));
       expect(body).toBe(NOTE);
       expect(config.skipAuth).toBe(true);
+    });
+  });
+
+  describe('attachEventFile', () => {
+    test('posts the id of the uploaded file to the authenticated files URL', async () => {
+      mockPostResolved();
+
+      await store.dispatch(attachEventFile(EVENT.id, 'upload-1'));
+
+      expect(axios.post).toHaveBeenCalledTimes(1);
+      const [url, body] = axios.post.mock.calls[0];
+      expect(url).toBe(`${EVENT_API_URL}${EVENT.id}/files/`);
+      expect(body).toEqual({ usercontent_id: 'upload-1' });
+    });
+
+    test('rejects when the file cannot be attached', async () => {
+      const error = new Error('Request failed');
+      jest.spyOn(axios, 'post').mockRejectedValue(error);
+
+      await expect(store.dispatch(attachEventFile(EVENT.id, 'upload-1'))).rejects.toBe(error);
     });
   });
 

@@ -182,6 +182,78 @@ describe('ActivitySection - AttachmentListItem', () => {
     expect(onDelete).toHaveBeenCalledTimes(1);
   });
 
+  test('shows the progress of the upload of a new attachment while it runs', async () => {
+    renderWithWrapper(<AttachmentListItem
+      attachment={{ name: 'file.txt' }}
+      onDelete={onDelete}
+      upload={{ progress: 0.42, status: 'in_progress', uploadId: 'upload-1' }}
+    />);
+
+    expect(screen.getByTestId('activitySection-uploadProgress-upload-1')).toHaveStyle({ '--upload-progress': '42%' });
+    expect(screen.queryByTestId('attachment-icon')).toBeNull();
+  });
+
+  test('announces the upload of a new attachment while it runs', async () => {
+    renderWithWrapper(<AttachmentListItem
+      attachment={{ name: 'file.txt' }}
+      onDelete={onDelete}
+      upload={{ progress: 0.42, status: 'in_progress', uploadId: 'upload-1' }}
+    />);
+
+    expect(screen.getByRole('status')).toHaveTextContent('Uploading file.txt');
+  });
+
+  test('announces that the upload of a new attachment completed', async () => {
+    renderWithWrapper(<AttachmentListItem
+      attachment={{ name: 'file.txt' }}
+      onDelete={onDelete}
+      upload={{ progress: 1, status: 'complete', uploadId: 'upload-1' }}
+    />);
+
+    expect(screen.getByRole('status')).toHaveTextContent('file.txt uploaded');
+  });
+
+  test('announces that the upload of a new attachment failed', async () => {
+    renderWithWrapper(<AttachmentListItem
+      attachment={{ name: 'file.txt' }}
+      onDelete={onDelete}
+      upload={{ reason: 'unknown', status: 'failed', uploadId: 'upload-1' }}
+    />);
+
+    expect(screen.getByRole('status')).toHaveTextContent("file.txt couldn't be uploaded");
+  });
+
+  test('shows the attachment icon once the upload of a new attachment completes', async () => {
+    renderWithWrapper(<AttachmentListItem
+      attachment={{ name: 'file.txt' }}
+      onDelete={onDelete}
+      upload={{ progress: 1, status: 'complete', uploadId: 'upload-1' }}
+    />);
+
+    expect(screen.queryByTestId('activitySection-uploadProgress-upload-1')).toBeNull();
+    expect(screen.getByTestId('attachment-icon')).toBeInTheDocument();
+  });
+
+  test('shows why the upload of a new attachment failed', async () => {
+    renderWithWrapper(<AttachmentListItem
+      attachment={{ name: 'file.txt' }}
+      onDelete={onDelete}
+      upload={{ reason: 'tooLarge', status: 'failed', uploadId: 'upload-1' }}
+    />);
+
+    expect(screen.getByText('File is too large')).toBeInTheDocument();
+  });
+
+  test('shows a generic failure for an upload of a new attachment that failed for an unknown reason', async () => {
+    renderWithWrapper(<AttachmentListItem
+      attachment={{ name: 'file.txt' }}
+      onDelete={onDelete}
+      upload={{ reason: 'unknown', status: 'failed', uploadId: 'upload-1' }}
+    />);
+
+    expect(screen.getByText('Upload failed')).toBeInTheDocument();
+  });
+
   test('exposes an accessible name and title on the download button', async () => {
     renderWithWrapper(
       <AttachmentListItem

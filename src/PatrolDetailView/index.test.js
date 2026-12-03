@@ -203,6 +203,7 @@ describe('PatrolDetailView', () => {
     store.data.patrolStore = { 123: mockPatrol };
     store.data.subjectStore = {};
     store.data.user = { permissions: { patrol: ['change'] } };
+    store.data.userContent = {};
     store.view.userPreferences = { gpsFormat: Object.values(GPS_FORMATS)[0] };
     store.view.mapLocationSelection = {};
     store.view.coordinateReferenceSystems = {
