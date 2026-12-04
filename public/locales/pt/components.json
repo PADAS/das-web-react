@@ -306,6 +306,9 @@
     },
     "layersLink": "Camadas do mapa",
     "mapLayersTab": {
+      "allSubjectsTab": {
+        "title": "Indivíduos rastreados"
+      },
       "analyzersTabTitle": "Analisadores",
       "clearAllMapLayersButton": "Limpar tudo",
       "clearAllMapLayersButtonLabel": "Limpar todas as camadas do mapa",

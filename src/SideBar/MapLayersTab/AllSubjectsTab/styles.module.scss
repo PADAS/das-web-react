@@ -1,0 +1,16 @@
+.allSubjectsTab {
+  align-items: center;
+  border-bottom: 1px solid var(--er-ui-divider-lines);
+  display: flex;
+  justify-content: space-between;
+  padding: 1rem;
+
+  .title {
+    display: flex;
+
+    h5 {
+      font-weight: 600;
+      margin: 0 0 0 1rem;
+    }
+  }
+}

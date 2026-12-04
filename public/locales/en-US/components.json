@@ -311,6 +311,9 @@
     },
     "layersLink": "Map Layers",
     "mapLayersTab": {
+      "allSubjectsTab": {
+        "title": "Subjects"
+      },
       "analyzersTabTitle": "Analyzers",
       "clearAllMapLayersButton": "Clear All",
       "clearAllMapLayersButtonLabel": "Clear all map layers",

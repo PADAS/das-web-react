@@ -14,6 +14,7 @@ import {
   selectHiddenSubjectIDSet,
   selectHydratedSubjectGroupsWithLastPositionTime,
   selectMapSubjectsFeatureCollection,
+  selectNonGearSubjects,
   selectPinnedTrackSubjectIDSet,
   selectSubjectGroup,
   selectSubjectGroupTables,
@@ -292,6 +293,17 @@ describe('Selectors - Subjects', () => {
       expect(result).toHaveLength(2);
       expect(result.map((s) => s.id)).toContain('0f36c930-bb2e-416e-a943-ef610eb1e04e');
       expect(result.map((s) => s.id)).toContain('666420-bb2e-416e-a943-ef610eb1e04e');
+    });
+  });
+
+  describe('selectNonGearSubjects', () => {
+    test('leaves the gear subjects out of the subject store', () => {
+      state.data.subjectStore = {
+        gearset: { id: 'gearset', subject_subtype: 'ropeless_buoy_gearset' },
+        ranger: { id: 'ranger', subject_subtype: 'ranger' },
+      };
+
+      expect(selectNonGearSubjects(state).map((subject) => subject.id)).toEqual(['ranger']);
     });
   });
 

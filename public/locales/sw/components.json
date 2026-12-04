@@ -311,12 +311,15 @@
     },
     "layersLink": "Safu za Ramani",
     "mapLayersTab": {
+      "allSubjectsTab": {
+        "title": "Mada"
+      },
       "analyzersTabTitle": "Wachambuzi",
       "clearAllMapLayersButton": "Ondoa Yote",
       "clearAllMapLayersButtonLabel": "Futa tabaka zote za ramani",
       "eventsTabTitle": "Matukio",
       "featuresTabTitle": "Vipengele",
-      "subjectsTabTitle": "Masomo"
+      "subjectsTabTitle": "Mada"
     },
     "otusLink": "Atlas",
     "otusTab": {

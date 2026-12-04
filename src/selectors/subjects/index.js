@@ -237,6 +237,12 @@ export const allSubjects = createSelector(
   (subjectStore) => Object.values(subjectStore),
 );
 
+// Every subject the map can show, since gear draws from the gear list instead.
+export const selectNonGearSubjects = createSelector(
+  [allSubjects],
+  (subjects) => subjects.filter((subject) => !isGearSubjectSubtype(subject))
+);
+
 export const getMapSubjectFeatureCollectionWithVirtualPositioning = createSelector(
   [
     selectMapSubjectsFeatureCollection,

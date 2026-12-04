@@ -306,6 +306,9 @@
     },
     "layersLink": "Calques",
     "mapLayersTab": {
+      "allSubjectsTab": {
+        "title": "Appareils Suivis"
+      },
       "analyzersTabTitle": "Barriere Virtuelle",
       "clearAllMapLayersButton": "Tout Désélectionner",
       "clearAllMapLayersButtonLabel": "Effacer toutes les couches de la carte",
