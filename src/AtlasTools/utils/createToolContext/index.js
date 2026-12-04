@@ -167,7 +167,8 @@ const createToolContext = (options) => {
   };
 
   // The framing padding is for this move only, so later moves centre as usual.
-  const frameSubject = (coordinates, zoom = SUBJECT_ZOOM) => getEnvironment().map.flyTo({
+  const frameSubject = (coordinates, zoom = SUBJECT_ZOOM, cameraOptions) => getEnvironment().map.flyTo({
+    ...cameraOptions,
     center: coordinates,
     padding: calcFramingPadding(),
     retainPadding: false,

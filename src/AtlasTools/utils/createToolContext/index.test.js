@@ -1,3 +1,4 @@
+import { createAnimatedMapMock } from '../../../__test-helpers/mocks';
 import {
   createAtlasToolsState,
   createToolContextMock,
@@ -147,6 +148,16 @@ describe('AtlasTools - utils - createToolContext', () => {
       expect(map.project([36.8, -1.3]).y).toBeCloseTo(400);
       expect(map.getZoom()).toBe(14);
       expect(map.getPadding()).toEqual(paddingBefore);
+    });
+
+    test('frames a subject at the map\'s own tilt and bearing', async () => {
+      const toolContextMock = createMock({ map: createAnimatedMapMock({ bearing: 30, pitch: 45 }) });
+      const map = toolContextMock.environment.map;
+
+      await toolContextMock.context.moveCamera(() => toolContextMock.context.frameSubject([36.8, -1.3]));
+
+      expect(map.getBearing()).toBe(30);
+      expect(map.getPitch()).toBe(45);
     });
 
     test('stops moving the map once the call is given up on', async () => {
