@@ -6,8 +6,6 @@ import { SYSTEM_CONFIG_FLAGS } from '../../../constants';
 import { TOOL_STATUSES } from '../constants';
 import toolResult from '../toolResult';
 
-// Draws the subjects' tracks as the given layer, over the call's window, and
-// moves the map to what it draws once every track has loaded.
 const showSubjectTrackData = async (context, params, layer) => {
   if (!context.isFlagOn(SYSTEM_CONFIG_FLAGS.SUBJECTS)) return context.refuse('subjects are turned off on this site');
 

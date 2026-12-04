@@ -7,7 +7,8 @@ import {
   createToolContextMock,
   readMapView,
 } from '../../../__test-helpers/atlasTools';
-import { STATUS_META_KEY, TOOL_STATUSES } from '../constants';
+import { MAP_CANVAS_SIZE } from '../../../__test-helpers/mocks';
+import { STATUS_META_KEY, SUBJECT_ZOOM, TOOL_STATUSES } from '../constants';
 
 import showSubjectTrackData from './';
 
@@ -163,6 +164,18 @@ describe('AtlasTools - utils - showSubjectTrackData', () => {
     expect(result.content[0].text).toMatch(/and moved the map to the tracks that loaded; the others did not load/);
     expect(view.center[0]).toBeCloseTo(36.1);
     expect(view.center[1]).toBeCloseTo(-1.1);
+  });
+
+  test('frames the one subject whose track loaded, when the layer frames a single subject', async () => {
+    delete state.data.tracks[ATLAS_OTHER_SUBJECT_ID];
+    layer.shouldFrameSingleSubject = true;
+    const toolContextMock = createToolContextMock(state);
+    jest.spyOn(toolContextMock.context, 'waitForTracks').mockResolvedValue(false);
+
+    await showSubjectTrackData(toolContextMock.context, { ids: [ATLAS_SUBJECT_ID, ATLAS_OTHER_SUBJECT_ID] }, layer);
+
+    expect(toolContextMock.environment.map.getZoom()).toBe(SUBJECT_ZOOM);
+    expect(toolContextMock.environment.map.project([36, -1]).y).toBeCloseTo(MAP_CANVAS_SIZE.height * 2 / 3);
   });
 
   test('refuses, showing nothing, when no subject can show the layer', async () => {

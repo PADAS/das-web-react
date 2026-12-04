@@ -6,12 +6,14 @@ import {
   createToolContextMock,
   readMapView,
 } from '../../../__test-helpers/atlasTools';
-import { MAP_CANVAS_SIZE } from '../../../__test-helpers/mocks';
+import { createAnimatedMapMock, MAP_CANVAS_SIZE } from '../../../__test-helpers/mocks';
+import { MIN_ZOOM } from '../../../constants';
 import { SUBJECT_ZOOM } from '../constants';
 
 import fitMapToTracks from './';
 
 const FETCHED_DATE_RANGE = { since: '2026-11-01T00:00:00.000Z', until: '2026-12-03T00:00:00.000Z' };
+const FRAMED_TRACK_PADDING_PIXELS = 12;
 
 describe('AtlasTools - utils - fitMapToTracks', () => {
   let toolContextMock, warn;
@@ -37,6 +39,44 @@ describe('AtlasTools - utils - fitMapToTracks', () => {
       view: { trackSettings: { length: 7, origin: 'CUSTOM_LENGTH', sessionLengthAndOrigin: null } },
     }));
   });
+
+  const createSingleTrackContextMock = (positions, map = createAnimatedMapMock()) => createToolContextMock(
+    createAtlasToolsState({
+      data: {
+        tracks: {
+          [ATLAS_SUBJECT_ID]: createAtlasTrack(positions.map((coordinates, index) => ({
+            coordinates,
+            time: new Date(Date.UTC(2026, 11, 2 - index)).toISOString(),
+          })), FETCHED_DATE_RANGE),
+        },
+      },
+      view: { trackSettings: { length: 7, origin: 'CUSTOM_LENGTH', sessionLengthAndOrigin: null } },
+    }),
+    { environment: { map } }
+  );
+
+  const frameSingleTrack = async (positions, map) => {
+    toolContextMock = createSingleTrackContextMock(positions, map);
+
+    await fitMapToTracks(toolContextMock.context, [ATLAS_SUBJECT_ID], { shouldFrameSingleSubject: true });
+
+    return toolContextMock.environment.map.getZoom();
+  };
+
+  const createTiltedMapMock = (center) => {
+    const map = createAnimatedMapMock({ center, pitch: 45, zoom: 14 });
+    const projectOnFlatMap = map.project.getMockImplementation();
+
+    map.project.mockImplementation((lngLat) => {
+      const pixel = projectOnFlatMap(lngLat);
+
+      return pixel.y > MAP_CANVAS_SIZE.height
+        ? { x: Number.MAX_VALUE, y: Number.MAX_VALUE }
+        : { x: pixel.x, y: MAP_CANVAS_SIZE.height - (MAP_CANVAS_SIZE.height - pixel.y) / 2 };
+    });
+
+    return map;
+  };
 
   afterEach(() => {
     jest.useRealTimers();
@@ -70,17 +110,7 @@ describe('AtlasTools - utils - fitMapToTracks', () => {
     ['north', [[36, -1], [36.02, -1.25], [36, -1.5]]],
     ['south', [[36, -1.5], [36.02, -1.25], [36, -1]]],
   ])('shows every position of a single subject\'s track whose latest position is its %s end', async (_, positions) => {
-    toolContextMock = createToolContextMock(createAtlasToolsState({
-      data: {
-        tracks: {
-          [ATLAS_SUBJECT_ID]: createAtlasTrack(positions.map((coordinates, index) => ({
-            coordinates,
-            time: new Date(Date.UTC(2026, 11, 2 - index)).toISOString(),
-          })), FETCHED_DATE_RANGE),
-        },
-      },
-      view: { trackSettings: { length: 7, origin: 'CUSTOM_LENGTH', sessionLengthAndOrigin: null } },
-    }));
+    toolContextMock = createSingleTrackContextMock(positions);
     const map = toolContextMock.environment.map;
 
     await fitMapToTracks(toolContextMock.context, [ATLAS_SUBJECT_ID], { shouldFrameSingleSubject: true });
@@ -95,6 +125,49 @@ describe('AtlasTools - utils - fitMapToTracks', () => {
       expect(pixel.y).toBeGreaterThanOrEqual(0);
       expect(pixel.y).toBeLessThanOrEqual(MAP_CANVAS_SIZE.height);
     });
+  });
+
+  test.each([
+    ['west', [[36, -1], [35.9, -1]], (framingPadding) => framingPadding.left + FRAMED_TRACK_PADDING_PIXELS],
+    [
+      'east',
+      [[36, -1], [36.1, -1]],
+      (framingPadding) => MAP_CANVAS_SIZE.width - framingPadding.right - FRAMED_TRACK_PADDING_PIXELS,
+    ],
+  ])('fits a single subject\'s track running %s of its latest position up to the framing padding', async (
+    _,
+    positions,
+    calcExpectedEndX
+  ) => {
+    await frameSingleTrack(positions);
+    const framingPadding = toolContextMock.context.calcFramingPadding();
+
+    expect(toolContextMock.environment.map.project(positions[1]).x).toBeCloseTo(calcExpectedEndX(framingPadding));
+  });
+
+  test.each([
+    ['towards', [[36, -1], [36, -1.135]]],
+    ['away from', [[36, -1], [36, -0.865]]],
+  ])('zooms on a tilted map as on a flat one for a track running %s the viewer', async (_, positions) => {
+    const flatZoom = await frameSingleTrack(positions);
+    const tiltedZoom = await frameSingleTrack(positions, createTiltedMapMock(positions[0]));
+
+    expect(tiltedZoom).toBeGreaterThan(MIN_ZOOM);
+    expect(tiltedZoom).toBeCloseTo(flatZoom);
+  });
+
+  test('fits a single subject\'s track to the map as its bearing turns it', async () => {
+    const northZoom = await frameSingleTrack([[36, 0], [36, 0.1]]);
+    const eastZoom = await frameSingleTrack([[36, 0], [36.1, 0]], createAnimatedMapMock({ bearing: 90 }));
+
+    expect(eastZoom).toBeCloseTo(northZoom, 3);
+  });
+
+  test.each([
+    ['a single position', [[36, -1]]],
+    ['positions a metre apart', [[36, -1], [36.00001, -1]]],
+  ])('frames a single subject\'s track of %s at the subject zoom', async (_, positions) => {
+    expect(await frameSingleTrack(positions)).toBe(SUBJECT_ZOOM);
   });
 
   test('leaves the map alone when no drawn position is left', async () => {
