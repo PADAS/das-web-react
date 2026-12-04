@@ -112,52 +112,115 @@ export const createMockMapInteractionEvent = (data) => ({
   originalEvent: createMockInteractionEvent(),
   ...data,
 });
+
 export const MAP_ANIMATION_DURATION_MS = 50;
+export const MAP_CANVAS_SIZE = { height: 600, width: 800 };
 
-const calcZoomForBounds = ([[west, south], [east, north]]) => Math.log2(360 / Math.max(east - west, north - south, 1e-6));
+const ZERO_PADDING = { bottom: 0, left: 0, right: 0, top: 0 };
 
-// A map whose camera moves as Mapbox's does: jumpTo ends at once, easeTo,
-// flyTo and fitBounds animate before their moveend, and stop ends an
-// animation where it is.
-export const createAnimatedMapMock = ({ center = [0, 0], zoom = 10 } = {}) => {
+// With 512-pixel tiles, and no Mercator stretch towards the poles.
+const calcDegreesPerPixel = (zoom) => 360 / (512 * 2 ** zoom);
+
+const calcZoomForBounds = ([[west, south], [east, north]], padding) => Math.log2(360 / (512 * Math.max(
+  (east - west) / (MAP_CANVAS_SIZE.width - padding.left - padding.right),
+  (north - south) / (MAP_CANVAS_SIZE.height - padding.top - padding.bottom),
+  1e-9
+)));
+
+// From the middle of the canvas to the middle of the area its padding leaves.
+const calcPaddingOffset = (padding, zoom) => [
+  ((padding.left - padding.right) / 2) * calcDegreesPerPixel(zoom),
+  ((padding.bottom - padding.top) / 2) * calcDegreesPerPixel(zoom),
+];
+
+// Moves as Mapbox does: padding shifts getCenter, and an animation passes a
+// middle camera before its moveend, where stop ends it.
+export const createAnimatedMapMock = ({ center = [0, 0], padding = ZERO_PADDING, zoom = 10 } = {}) => {
+  const initialOffset = calcPaddingOffset(padding, zoom);
+
   let animationTimeoutId = null;
-  let camera = { center, zoom };
+  let mapPadding = { ...padding };
+  let view = { center: [center[0] - initialOffset[0], center[1] - initialOffset[1]], zoom };
 
   const map = createMapMock();
 
   const endMove = () => map.__test__.fireHandlers('moveend');
 
-  const animateTo = (nextCamera) => {
-    map.stop();
-    animationTimeoutId = setTimeout(() => {
-      animationTimeoutId = null;
-      camera = nextCamera;
-      endMove();
-    }, MAP_ANIMATION_DURATION_MS);
+  const readCenter = () => {
+    const offset = calcPaddingOffset(mapPadding, view.zoom);
+
+    return [view.center[0] + offset[0], view.center[1] + offset[1]];
+  };
+
+  const calcTarget = (options, targetCenter, targetZoom) => {
+    const movePadding = { ...ZERO_PADDING, ...(options.padding ?? mapPadding) };
+    const offset = calcPaddingOffset(movePadding, targetZoom);
+
+    return {
+      padding: options.retainPadding === false ? mapPadding : movePadding,
+      view: { center: [targetCenter[0] - offset[0], targetCenter[1] - offset[1]], zoom: targetZoom },
+    };
   };
 
   const toCenter = (lngLat) => Array.isArray(lngLat) ? lngLat : [lngLat.lng, lngLat.lat];
 
+  const calcTargetForOptions = (options) => calcTarget(
+    options,
+    options.center ? toCenter(options.center) : readCenter(),
+    options.zoom ?? view.zoom
+  );
+
   const calcCameraForBounds = (bounds, options = {}) => ({
     center: [(bounds[0][0] + bounds[1][0]) / 2, (bounds[0][1] + bounds[1][1]) / 2],
-    zoom: Math.min(options.maxZoom ?? 22, calcZoomForBounds(bounds)),
+    zoom: Math.min(
+      options.maxZoom ?? 22,
+      calcZoomForBounds(bounds, { ...ZERO_PADDING, ...(options.padding ?? mapPadding) })
+    ),
   });
+
+  const animateTo = (target) => {
+    map.stop();
+
+    const startView = view;
+    view = {
+      center: [(startView.center[0] + target.view.center[0]) / 2, (startView.center[1] + target.view.center[1]) / 2],
+      zoom: (startView.zoom + target.view.zoom) / 2,
+    };
+    animationTimeoutId = setTimeout(() => {
+      animationTimeoutId = null;
+      view = target.view;
+      mapPadding = target.padding;
+      endMove();
+    }, MAP_ANIMATION_DURATION_MS);
+  };
 
   Object.assign(map, {
     cameraForBounds: jest.fn(calcCameraForBounds),
-    easeTo: jest.fn((options) => animateTo({ center: toCenter(options.center ?? camera.center), zoom: options.zoom ?? camera.zoom })),
-    fitBounds: jest.fn((bounds, options) => animateTo(calcCameraForBounds(bounds, options))),
-    flyTo: jest.fn((options) => animateTo({ center: toCenter(options.center ?? camera.center), zoom: options.zoom ?? camera.zoom })),
-    getCanvas: jest.fn(() => ({ clientHeight: 600, clientWidth: 800 })),
-    getCenter: jest.fn(() => ({ lat: camera.center[1], lng: camera.center[0] })),
-    getContainer: jest.fn(() => ({ getBoundingClientRect: () => ({ height: 600, width: 800 }) })),
-    getZoom: jest.fn(() => camera.zoom),
+    easeTo: jest.fn((options) => animateTo(calcTargetForOptions(options))),
+    fitBounds: jest.fn((bounds, options = {}) => {
+      const camera = calcCameraForBounds(bounds, options);
+
+      animateTo(calcTarget(options, camera.center, camera.zoom));
+    }),
+    flyTo: jest.fn((options) => animateTo(calcTargetForOptions(options))),
+    getCanvas: jest.fn(() => ({ clientHeight: MAP_CANVAS_SIZE.height, clientWidth: MAP_CANVAS_SIZE.width })),
+    getCenter: jest.fn(() => ({ lat: readCenter()[1], lng: readCenter()[0] })),
+    getContainer: jest.fn(() => ({ getBoundingClientRect: () => ({ ...MAP_CANVAS_SIZE }) })),
+    getPadding: jest.fn(() => mapPadding),
+    getZoom: jest.fn(() => view.zoom),
     isMoving: jest.fn(() => animationTimeoutId !== null),
     jumpTo: jest.fn((options) => {
       map.stop();
-      camera = { center: toCenter(options.center ?? camera.center), zoom: options.zoom ?? camera.zoom };
+
+      const target = calcTargetForOptions(options);
+      view = target.view;
+      mapPadding = target.padding;
       endMove();
     }),
+    project: jest.fn((lngLat) => ({
+      x: MAP_CANVAS_SIZE.width / 2 + (toCenter(lngLat)[0] - view.center[0]) / calcDegreesPerPixel(view.zoom),
+      y: MAP_CANVAS_SIZE.height / 2 - (toCenter(lngLat)[1] - view.center[1]) / calcDegreesPerPixel(view.zoom),
+    })),
     stop: jest.fn(() => {
       if (animationTimeoutId !== null) {
         clearTimeout(animationTimeoutId);
@@ -165,7 +228,10 @@ export const createAnimatedMapMock = ({ center = [0, 0], zoom = 10 } = {}) => {
         endMove();
       }
     }),
-    unproject: jest.fn(() => ({ lat: camera.center[1], lng: camera.center[0] })),
+    unproject: jest.fn(([x, y]) => ({
+      lat: view.center[1] - (y - MAP_CANVAS_SIZE.height / 2) * calcDegreesPerPixel(view.zoom),
+      lng: view.center[0] + (x - MAP_CANVAS_SIZE.width / 2) * calcDegreesPerPixel(view.zoom),
+    })),
   });
 
   return map;

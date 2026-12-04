@@ -14,7 +14,7 @@ import showSubjectAtTime from './showSubjectAtTime';
 import showSubjectsHeatmap from './showSubjectsHeatmap';
 import showSubjectTracks from './showSubjectTracks';
 
-const TOOLS_BY_NAME = {
+const HANDLERS_BY_TOOL_NAME = {
   'filter-events': filterEvents,
   'filter-patrols': filterPatrols,
   'fit-bounds': fitBounds,
@@ -32,4 +32,4 @@ const TOOLS_BY_NAME = {
   'show-subjects-heatmap': showSubjectsHeatmap,
 };
 
-export default TOOLS_BY_NAME;
+export default HANDLERS_BY_TOOL_NAME;

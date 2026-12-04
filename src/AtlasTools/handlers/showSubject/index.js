@@ -1,5 +1,6 @@
 import { addPropsToGeoJsonByKey } from '../../../utils/map';
-import loadSubjects, { canShowSubjectTrack } from '../../utils/loadSubjects';
+import { canShowTrackForSubject, subjectIsStatic } from '../../../utils/subjects';
+import loadSubjects from '../../utils/loadSubjects';
 import { pinSubjectTracks } from '../../../ducks/map-ui';
 import { showPopup } from '../../../ducks/popup';
 import { showSubjectsFromAtlas } from '../../../ducks/map-layer-filter';
@@ -17,9 +18,10 @@ const showSubject = async (params, context) => {
   const feature = lastPosition?.type === 'FeatureCollection' ? lastPosition.features?.[0] : lastPosition;
   if (!feature?.geometry) return context.refuse(`subject ${params.id} has no known position`);
 
+  const closedText = context.closeTimeSlider();
   context.dispatch(showSubjectsFromAtlas(params.id));
 
-  const moved = context.moveCamera(context.beginCameraMove(), () => context.frameSubject(feature.geometry.coordinates));
+  const moved = context.moveCamera(() => context.frameSubject(feature.geometry.coordinates));
   context.dispatch(showPopup('subject', {
     coordinates: feature.geometry.coordinates,
     geometry: feature.geometry,
@@ -28,17 +30,17 @@ const showSubject = async (params, context) => {
   await moved;
 
   const text = `Moved the map to subject ${params.id} at its last known position and opened its popup`;
-  if (!params.track) return toolResult(`${text}.`);
+  if (!params.track) return toolResult(`${text}.${closedText}`);
 
-  if (!canShowSubjectTrack(subject)) {
+  if (subjectIsStatic(subject) || !canShowTrackForSubject(subject)) {
     context.warn(`subject ${params.id} has no track to pin`);
 
-    return toolResult(`${text}; it has no track to pin.`);
+    return toolResult(`${text}; it has no track to pin.${closedText}`);
   }
 
   context.dispatch(pinSubjectTracks(params.id));
 
-  return toolResult(`${text}, and pinned its track.`);
+  return toolResult(`${text}, and pinned its track.${closedText}`);
 };
 
 export default showSubject;

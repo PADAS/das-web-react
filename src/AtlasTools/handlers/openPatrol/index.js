@@ -3,8 +3,7 @@ import uniq from 'lodash/uniq';
 import { calcTrackFetchDateRange, isTrackFetchNeeded } from '../../../utils/tracks';
 import { fetchPatrol, updatePatrolTrackState } from '../../../ducks/patrols';
 import { getBoundsForPatrol, patrolStateAllowsTrackDisplay } from '../../../utils/patrols';
-import { NAVIGATION_OUTCOMES } from '../../utils/createToolContext';
-import { RECORD_LINK_ZOOM, TOOL_STATUSES, TRACK_LOAD_TIMEOUT_MS } from '../../utils/constants';
+import { NAVIGATION_OUTCOMES, RECORD_LINK_ZOOM, TOOL_STATUSES, TRACK_LOAD_TIMEOUT_MS } from '../../utils/constants';
 import { selectPatrolsWithTracksTrackedSubjectRequests, selectPatrolTrackData } from '../../../selectors/patrols';
 import { SYSTEM_CONFIG_FLAGS, TAB_KEYS } from '../../../constants';
 import toolResult from '../../utils/toolResult';
@@ -32,10 +31,9 @@ const openPatrol = async (params, context) => {
     return context.refuse(`patrol ${params.id} could not be loaded (${error?.response?.status ?? error?.message})`);
   }
 
-  const cameraSession = context.beginCameraMove();
   const navigationOutcome = await context.navigateTo(
     `/${TAB_KEYS.PATROLS}/${params.id}`,
-    { shouldPromptIfBlocked: true }
+    { navigationData: { fetchedPatrolId: params.id }, shouldPromptIfBlocked: true }
   );
 
   if (navigationOutcome === NAVIGATION_OUTCOMES.PROMPTED) {
@@ -49,6 +47,7 @@ const openPatrol = async (params, context) => {
     return toolResult(`Tried to open patrol ${params.id}, but its Patrol Overview did not open.`, TOOL_STATUSES.FAILED);
   }
 
+  const closedText = context.closeTimeSlider();
   const patrolTrackState = context.getState().view.patrolTrackState;
   context.dispatch(updatePatrolTrackState({
     pinned: uniq([params.id, ...patrolTrackState.pinned]),
@@ -59,18 +58,16 @@ const openPatrol = async (params, context) => {
   const pinnedText = hasTrack ? 'pinned its track' : 'pinned its track, which shows once it begins';
 
   if (params.lnglat) {
-    await context.moveCamera(cameraSession, () => context.flyTo(params.lnglat, RECORD_LINK_ZOOM));
+    await context.moveCamera(() => context.flyTo(params.lnglat, RECORD_LINK_ZOOM));
 
     return toolResult(
       `Opened patrol ${params.id}, ${pinnedText}, and moved the map to ${params.lnglat[0]}, ${params.lnglat[1]}.`
+        + closedText
     );
   }
 
   if (hasTrack) {
-    await waitUntil(() => arePatrolTracksLoaded(context.getState()), {
-      store: context.store,
-      timeoutMs: TRACK_LOAD_TIMEOUT_MS,
-    });
+    await waitUntil(() => arePatrolTracksLoaded(context.getState()), TRACK_LOAD_TIMEOUT_MS, context.store);
   }
 
   const patrol = context.getState().data.patrolStore[params.id];
@@ -78,12 +75,14 @@ const openPatrol = async (params, context) => {
   if (!bounds) {
     context.warn(`patrol ${params.id} has no positions to fit the map to`);
 
-    return toolResult(`Opened patrol ${params.id} and ${pinnedText}; it has no positions to fit the map to.`);
+    return toolResult(
+      `Opened patrol ${params.id} and ${pinnedText}; it has no positions to fit the map to.${closedText}`
+    );
   }
 
-  await context.moveCamera(cameraSession, () => context.fitBounds(bounds));
+  await context.moveCamera(() => context.fitBounds(bounds));
 
-  return toolResult(`Opened patrol ${params.id}, ${pinnedText}, and fitted the map to it.`);
+  return toolResult(`Opened patrol ${params.id}, ${pinnedText}, and fitted the map to it.${closedText}`);
 };
 
 export default openPatrol;

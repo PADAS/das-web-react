@@ -4,7 +4,7 @@ import isPlainObject from 'lodash/isPlainObject';
 import mapValues from 'lodash/mapValues';
 import uniq from 'lodash/uniq';
 
-import { ATLAS_TOOLS } from '../constants';
+import { ATLAS_TOOLS_BY_NAME } from '../constants';
 
 const ALTERNATIVES_KEYWORDS = ['anyOf', 'oneOf'];
 // What ajv-formats accepts as a date-time, read without Date.parse, whose
@@ -29,12 +29,18 @@ const TYPE_NAMES_BY_TYPE = {
 };
 const URN_PREFIX_PATTERN = /^urn:uuid:/i;
 
-const ajv = new Ajv2020({ allErrors: true, verbose: true });
-addFormats(ajv);
+// Compiled on first use, as most sessions call few of the tools, if any.
+const validatesByToolName = new Map();
+let ajv;
 
-const TOOLS_BY_NAME = new Map(
-  ATLAS_TOOLS.map((tool) => [tool.name, { tool, validate: ajv.compile(tool.inputSchema) }])
-);
+const getValidate = (tool) => {
+  if (!validatesByToolName.has(tool.name)) {
+    ajv ??= addFormats(new Ajv2020({ allErrors: true, verbose: true }));
+    validatesByToolName.set(tool.name, ajv.compile(tool.inputSchema));
+  }
+
+  return validatesByToolName.get(tool.name);
+};
 
 // The format already checked that the date and the time exist.
 const toUtcIsoString = (value) => {
@@ -152,10 +158,11 @@ const describeErrors = (errors) => {
 const invalid = (name, reason) => ({ isValid: false, message: `Invalid arguments for ${name}: ${reason}.` });
 
 const validateToolCall = (name, args) => {
-  const toolValidation = TOOLS_BY_NAME.get(name);
-  if (!toolValidation.validate(args)) return invalid(name, describeErrors(toolValidation.validate.errors));
+  const tool = ATLAS_TOOLS_BY_NAME[name];
+  const validate = getValidate(tool);
+  if (!validate(args)) return invalid(name, describeErrors(validate.errors));
 
-  const params = normalizeValue(toolValidation.tool.inputSchema, args);
+  const params = normalizeValue(tool.inputSchema, args);
 
   if (params.since && params.until && params.since > params.until) return invalid(name, 'since is after until');
 

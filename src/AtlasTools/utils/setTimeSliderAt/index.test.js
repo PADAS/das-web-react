@@ -1,71 +1,71 @@
-import { createAtlasToolsState, createToolContextMock } from '../../../__test-helpers/atlasTools';
-import { setTimeSliderState, setVirtualDate } from '../../../ducks/timeslider';
-import { updateEventFilter } from '../../../ducks/event-filter';
+import {
+  createAtlasToolsState,
+  createAtlasToolsStore,
+  mountTimeSliderMock,
+} from '../../../__test-helpers/atlasTools';
+import { setTimeSliderState } from '../../../ducks/timeslider';
 
-import setTimeSliderAt, { TIME_SLIDER_MOUNT_DELAY_MS } from './';
-
-jest.mock('../../../ducks/event-filter', () => ({
-  __esModule: true,
-  ...jest.requireActual('../../../ducks/event-filter'),
-  updateEventFilter: jest.fn(),
-}));
+import setTimeSliderAt from './';
 
 const DATE_RANGE = { lower: '2026-11-20T00:00:00.000Z', upper: '2026-11-22T00:00:00.000Z' };
+const USER_DATE_RANGE = { lower: '2026-11-01T00:00:00.000Z', upper: null };
+const VIRTUAL_DATE = '2026-11-21T00:00:00.000Z';
 
 describe('AtlasTools - utils - setTimeSliderAt', () => {
-  let state, toolContextMock;
+  let state, store, unmountTimeSlider;
   beforeEach(() => {
     state = createAtlasToolsState();
-    toolContextMock = createToolContextMock(state);
-    updateEventFilter.mockImplementation((update) => {
-      state = { ...state, data: { ...state.data, eventFilter: { filter: { ...state.data.eventFilter.filter, ...update.filter } } } };
-      toolContextMock.setState(state);
-
-      return { payload: update, type: 'UPDATE_EVENT_FILTER' };
-    });
   });
 
-  const resetSliderToRangeEnd = () => toolContextMock.setState({
-    ...state,
-    view: { ...state.view, timeSliderState: { active: true, virtualDate: DATE_RANGE.upper } },
+  afterEach(() => {
+    unmountTimeSlider?.();
   });
 
-  test('sets the virtual date only once the slider has reset to the end of the new range', async () => {
-    const setting = setTimeSliderAt(toolContextMock.store, { dateRange: DATE_RANGE, virtualDate: '2026-11-21T00:00:00.000Z' });
+  const createStore = () => {
+    store = createAtlasToolsStore(state);
+    unmountTimeSlider = mountTimeSliderMock(store);
+  };
 
-    expect(toolContextMock.store.getActions()).not.toContainEqual(setVirtualDate('2026-11-21T00:00:00.000Z'));
+  const getTimeSliderState = () => store.getState().view.timeSliderState;
 
-    resetSliderToRangeEnd();
-    await setting;
+  test('opens the slider at the date, once the slider has reset to the end of the new range', async () => {
+    createStore();
 
-    const actions = toolContextMock.store.getActions();
-    expect(actions).toContainEqual(setTimeSliderState(true));
-    expect(actions[actions.length - 1]).toEqual(setVirtualDate('2026-11-21T00:00:00.000Z'));
+    await setTimeSliderAt(store, DATE_RANGE, VIRTUAL_DATE);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+
+    expect(getTimeSliderState()).toMatchObject({ active: true, virtualDate: VIRTUAL_DATE });
+    expect(store.getState().data.eventFilter.filter.date_range).toMatchObject(DATE_RANGE);
+    expect(store.getState().data.patrolFilter.filter.date_range).toMatchObject(DATE_RANGE);
   });
 
-  test('sets the virtual date at once when the open slider keeps its range', async () => {
-    state = createAtlasToolsState({
-      data: { eventFilter: { filter: { date_range: DATE_RANGE } } },
-      view: { timeSliderState: { active: true, virtualDate: DATE_RANGE.upper } },
-    });
-    toolContextMock = createToolContextMock(state);
+  test('moves the date of an open slider that keeps its range', async () => {
+    state.data.eventFilter.filter.date_range = DATE_RANGE;
+    state.data.patrolFilter.filter.date_range = DATE_RANGE;
+    state.view.timeSliderState = { active: true, virtualDate: DATE_RANGE.upper };
+    createStore();
 
-    await setTimeSliderAt(toolContextMock.store, { dateRange: DATE_RANGE, virtualDate: '2026-11-21T00:00:00.000Z' });
+    await setTimeSliderAt(store, DATE_RANGE, VIRTUAL_DATE);
 
-    expect(toolContextMock.store.getActions()).toContainEqual(setVirtualDate('2026-11-21T00:00:00.000Z'));
+    expect(getTimeSliderState().virtualDate).toBe(VIRTUAL_DATE);
   });
 
-  test('waits out the slider\'s mount when the range has no end', async () => {
-    jest.useFakeTimers();
+  test('opens the slider at the date when the range has no end', async () => {
+    createStore();
 
-    const setting = setTimeSliderAt(toolContextMock.store, {
-      dateRange: { lower: DATE_RANGE.lower, upper: null },
-      virtualDate: '2026-11-21T00:00:00.000Z',
-    });
-    jest.advanceTimersByTime(TIME_SLIDER_MOUNT_DELAY_MS);
-    await setting;
+    await setTimeSliderAt(store, { lower: DATE_RANGE.lower, upper: null }, VIRTUAL_DATE);
+    await new Promise((resolve) => setTimeout(resolve, 10));
 
-    expect(toolContextMock.store.getActions()).toContainEqual(setVirtualDate('2026-11-21T00:00:00.000Z'));
-    jest.useRealTimers();
+    expect(getTimeSliderState()).toMatchObject({ active: true, virtualDate: VIRTUAL_DATE });
+  });
+
+  test('sets the range for the session only, so closing the slider restores the user\'s', async () => {
+    createStore();
+
+    await setTimeSliderAt(store, DATE_RANGE, VIRTUAL_DATE);
+    store.dispatch(setTimeSliderState(false));
+
+    expect(store.getState().data.eventFilter.filter.date_range).toEqual(USER_DATE_RANGE);
+    expect(store.getState().data.patrolFilter.filter.date_range).toEqual(USER_DATE_RANGE);
   });
 });

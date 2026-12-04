@@ -1,10 +1,9 @@
 import { createAtlasToolsState, createToolContextMock } from '../../../__test-helpers/atlasTools';
-import { setMapLayersFilterTextFromAtlas } from '../../../ducks/map-layer-filter';
 import { STATUS_META_KEY, TOOL_STATUSES } from '../../utils/constants';
 
 import searchMapLayers from './';
 
-describe('AtlasTools - tools - searchMapLayers', () => {
+describe('AtlasTools - handlers - searchMapLayers', () => {
   let state, toolContextMock, warn;
   beforeEach(() => {
     warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
@@ -16,18 +15,31 @@ describe('AtlasTools - tools - searchMapLayers', () => {
     warn.mockRestore();
   });
 
+  const getSearchText = () => toolContextMock.store.getState().data.mapLayerFilter.text;
+
   test('searches Map Layers without opening it when no tab is given', async () => {
     const result = await searchMapLayers({ text: 'rhino' }, toolContextMock.context);
 
-    expect(toolContextMock.store.getActions()).toEqual([setMapLayersFilterTextFromAtlas('rhino')]);
+    expect(getSearchText()).toBe('rhino');
     expect(result.content[0].text).toBe('Searched Map Layers for "rhino" until the page reloads.');
-    expect(toolContextMock.environment.navigate).not.toHaveBeenCalled();
+    expect(toolContextMock.environment.history.entries).toHaveLength(1);
   });
 
   test('opens the tab asked for once, through the navigation data', async () => {
     const result = await searchMapLayers({ tab: 'features', text: 'fence' }, toolContextMock.context);
 
-    expect(toolContextMock.environment.navigate).toHaveBeenCalledWith('/layers', undefined, { mapLayersTab: 'features' });
+    expect(toolContextMock.environment.location.pathname).toBe('/layers');
+    expect(toolContextMock.environment.navigationData).toEqual({ mapLayersTab: 'features' });
+    expect(result.content[0].text).toBe('Searched Map Layers for "fence" until the page reloads, and opened its features tab.');
+  });
+
+  test('switches the tab of a Map Layers panel already open', async () => {
+    toolContextMock.environment.location = { ...toolContextMock.environment.location, pathname: '/layers' };
+
+    const result = await searchMapLayers({ tab: 'features', text: 'fence' }, toolContextMock.context);
+
+    expect(toolContextMock.environment.navigationData).toEqual({ mapLayersTab: 'features' });
+    expect(toolContextMock.environment.navigate).not.toHaveBeenCalled();
     expect(result.content[0].text).toBe('Searched Map Layers for "fence" until the page reloads, and opened its features tab.');
   });
 
@@ -37,11 +49,13 @@ describe('AtlasTools - tools - searchMapLayers', () => {
     const result = await searchMapLayers({ tab: 'analyzers', text: 'fence' }, toolContextMock.context);
 
     expect(result._meta[STATUS_META_KEY]).toBe(TOOL_STATUSES.REFUSED);
-    expect(toolContextMock.store.getActions()).toEqual([]);
+    expect(getSearchText()).toBe('');
   });
 
   test('refuses when Map Layers is turned off', async () => {
-    state.view.systemConfig = {};
+    Object.keys(state.view.systemConfig).forEach((flag) => {
+      state.view.systemConfig[flag] = false;
+    });
 
     const result = await searchMapLayers({ text: 'fence' }, toolContextMock.context);
 

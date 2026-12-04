@@ -53,13 +53,14 @@ const UNAUTHORIZED_ERROR = Object.assign(new Error('Request failed with status c
 const MAX_WIDTH = 1440 - VERTICAL_NAV_RAIL_WIDTH_PIXELS - MIN_VISIBLE_MAP_WIDTH_PIXELS;
 
 describe('SideBar - OtusTab', () => {
-  let closeMcpSession, navigate, openMcpSession, reduxStore, store, user;
+  let closeMcpSession, navigate, openMcpSession, preloadMcpServer, reduxStore, store, user;
   beforeEach(() => {
     clearAuth.mockImplementation(() => () => {});
     fetchAtlasToken.mockImplementation(() => () => Promise.resolve(ATLAS_TOKEN));
     closeMcpSession = jest.fn();
     openMcpSession = jest.fn(async () => true);
-    const otusMcpServer = { closeMcpSession, openMcpSession };
+    preloadMcpServer = jest.fn();
+    const otusMcpServer = { closeMcpSession, openMcpSession, preloadMcpServer };
     useOtusMcpServer.mockImplementation(() => otusMcpServer);
     navigate = jest.fn();
     useNavigate.mockImplementation(() => navigate);
@@ -261,12 +262,17 @@ describe('SideBar - OtusTab', () => {
     expect(postMessage).toHaveBeenCalledWith({ command: 'toggle-threads', type: 'otus:command' }, OTUS_URL);
   });
 
-  test('disables the new conversation button while the frame reports Atlas is starting', () => {
+  test('marks the new conversation button disabled, saying why, while the frame reports Atlas is starting', async () => {
     renderOtusTab();
+    const postMessage = mockFramePostMessage();
 
     dispatchFrameMessage({ type: 'otus:booting', booting: true });
+    const newConversationButton = screen.getByRole('button', { name: 'New conversation' });
+    await userEvent.click(newConversationButton);
 
-    expect(screen.getByRole('button', { name: 'New conversation' })).toBeDisabled();
+    expect(newConversationButton).toHaveAttribute('aria-disabled', 'true');
+    expect(newConversationButton).toHaveAccessibleDescription('Atlas is starting up…');
+    expect(postMessage).not.toHaveBeenCalled();
   });
 
   test('enables the new conversation button once the frame reports Atlas has started', () => {
@@ -275,7 +281,7 @@ describe('SideBar - OtusTab', () => {
 
     dispatchFrameMessage({ type: 'otus:booting', booting: false });
 
-    expect(screen.getByRole('button', { name: 'New conversation' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'New conversation' })).not.toHaveAttribute('aria-disabled', 'true');
   });
 
   test('ignores a booting message that does not come from the frame origin', () => {
@@ -283,7 +289,7 @@ describe('SideBar - OtusTab', () => {
 
     dispatchFrameMessage({ type: 'otus:booting', booting: true }, { origin: 'https://evil.example.com' });
 
-    expect(screen.getByRole('button', { name: 'New conversation' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'New conversation' })).not.toHaveAttribute('aria-disabled', 'true');
   });
 
   test('shows the recent button as pressed once the frame reports the recent conversations are open', () => {
@@ -326,6 +332,21 @@ describe('SideBar - OtusTab', () => {
     await dispatchReadyMessage();
 
     expect(fetchAtlasToken).toHaveBeenCalledTimes(1);
+  });
+
+  test('starts loading the tools server while the Atlas token is requested', async () => {
+    let isPreloadedWhenRequested;
+    fetchAtlasToken.mockImplementation(() => () => {
+      isPreloadedWhenRequested = preloadMcpServer.mock.calls.length === 1;
+
+      return new Promise(() => {});
+    });
+    renderOtusTab();
+    mockFramePostMessage();
+
+    await dispatchReadyMessage();
+
+    expect(isPreloadedWhenRequested).toBe(true);
   });
 
   test('posts the site, the Atlas token and its expiry to the frame once the token arrives', async () => {
@@ -682,7 +703,7 @@ describe('SideBar - OtusTab', () => {
 
       await dispatchReadyMessage();
 
-      expect(openMcpSession).toHaveBeenCalledWith({ origin: OTUS_URL, targetWindow: getFrame().contentWindow });
+      expect(openMcpSession).toHaveBeenCalledWith(OTUS_URL, getFrame().contentWindow);
     });
 
     test('does not open a session when the Atlas token request fails', async () => {

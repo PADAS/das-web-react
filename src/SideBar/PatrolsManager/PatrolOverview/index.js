@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { isCancel } from 'axios';
 import Tab from 'react-bootstrap/Tab';
 import Tabs from 'react-bootstrap/Tabs';
@@ -24,6 +24,7 @@ import DetailViewLoader from '../DetailViewLoader';
 import Footer from './Footer';
 import Header from './Header';
 import History from './History';
+import { NavigationContext } from '../../../NavigationContextProvider';
 import NavigationPromptModal from '../../../NavigationPromptModal';
 import Overview from './Overview';
 
@@ -289,10 +290,15 @@ const PatrolOverview = () => {
 
   const patrol = useSelector((state) => state.data.patrolStore[patrolId]);
 
+  const { navigationData } = useContext(NavigationContext);
+
   const fetchedPatrolIdRef = useRef(null);
   const isMountedRef = useRef(true);
 
-  const [isLoadingPatrol, setIsLoadingPatrol] = useState(true);
+  // Whoever navigated here may have just fetched the patrol.
+  const isPatrolFetched = !!patrol && navigationData?.fetchedPatrolId === patrolId;
+
+  const [isLoadingPatrol, setIsLoadingPatrol] = useState(!isPatrolFetched);
 
   useEffect(() => () => {
     isMountedRef.current = false;
@@ -302,17 +308,19 @@ const PatrolOverview = () => {
     if (patrolId && fetchedPatrolIdRef.current !== patrolId) {
       fetchedPatrolIdRef.current = patrolId;
 
-      dispatch(fetchPatrol(patrolId))
-        .then(() => setIsLoadingPatrol(false))
-        .catch((error) => {
-          // A cancelled request means the session is being torn down. Redirect
-          // if the component has not been unmounted yet.
-          if (isMountedRef.current && !isCancel(error)) {
-            navigate(`/${SIDEBAR_TAB_KEYS.PATROLS}`, { replace: true });
-          }
-        });
+      if (!isPatrolFetched) {
+        dispatch(fetchPatrol(patrolId))
+          .then(() => setIsLoadingPatrol(false))
+          .catch((error) => {
+            // A cancelled request means the session is being torn down. Redirect
+            // if the component has not been unmounted yet.
+            if (isMountedRef.current && !isCancel(error)) {
+              navigate(`/${SIDEBAR_TAB_KEYS.PATROLS}`, { replace: true });
+            }
+          });
+      }
     }
-  }, [dispatch, navigate, patrolId]);
+  }, [dispatch, isPatrolFetched, navigate, patrolId]);
 
   return isLoadingPatrol || !patrol
     ? <DetailViewLoader />

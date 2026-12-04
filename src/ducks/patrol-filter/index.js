@@ -1,11 +1,7 @@
 import isEqual from 'react-fast-compare';
 
 import { endOfToday, generateDaysAgoDate } from '../../utils/datetime';
-import globalDateRangeReducerWithDefaultConfig, {
-  RESET_DATE_RANGE,
-  UPDATE_DATE_RANGE,
-  withDefaultDateRangePersistence,
-} from '../global-date-range';
+import { filterDateRangeReducer, withDefaultDateRangePersistence } from '../global-date-range';
 import { REACT_APP_DEFAULT_PATROL_FILTER_FROM_DAYS } from '../../constants';
 import { generateOptionalStorageConfig } from '../../reducers/storage-config';
 
@@ -41,8 +37,6 @@ export const persistenceConfig = withDefaultDateRangePersistence(
   generateOptionalStorageConfig(PATROL_FILTER_STORAGE_KEY, INITIAL_FILTER_STATE, 0, patrolFilterMigrations),
   INITIAL_FILTER_STATE
 );
-
-const dateRangeReducer = globalDateRangeReducerWithDefaultConfig(defaultDateRange);
 
 // ACTIONS
 export const UPDATE_PATROL_FILTER = 'UPDATE_PATROL_FILTER';
@@ -80,18 +74,8 @@ const patrolFilterReducer = (state = INITIAL_FILTER_STATE, action) => {
       },
     };
 
-  case UPDATE_DATE_RANGE:
-  case RESET_DATE_RANGE:
-    return {
-      ...state,
-      filter: {
-        ...state.filter,
-        date_range: dateRangeReducer(state, action),
-      },
-    };
-
   default:
-    return state;
+    return filterDateRangeReducer(state, action, defaultDateRange);
   }
 };
 

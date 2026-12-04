@@ -10,7 +10,7 @@ import { getUniqueSubjectGroupSubjectIDs } from '../../utils/subjects';
 import { INITIAL_TRACK_STATE, updateHeatmapSubjects, updateTrackState } from '../../ducks/map-ui';
 import { MAP_LAYERS_CATEGORY, trackEventFactory } from '../../utils/analytics';
 import { selectHydratedSubjectGroupsWithLastPositionTime } from '../../selectors/subjects';
-import { SIDEBAR_PANEL_HEADING_ID, SYSTEM_CONFIG_FLAGS } from '../../constants';
+import { SIDEBAR_PANEL_TITLE_ID, SYSTEM_CONFIG_FLAGS } from '../../constants';
 import { TAB_KEYS } from './utils/constants';
 
 import AnalyzersTab from './AnalyzersTab';
@@ -87,7 +87,7 @@ const MapLayersTab = () => {
   return <>
     <Tabs
         activeKey={activeKey}
-        aria-labelledby={SIDEBAR_PANEL_HEADING_ID}
+        aria-labelledby={SIDEBAR_PANEL_TITLE_ID}
         className={styles.tabs}
         onSelect={setActiveKey}
         variant="underline"

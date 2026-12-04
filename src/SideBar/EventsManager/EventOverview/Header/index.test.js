@@ -7,7 +7,7 @@ import { mockStore } from '../../../../__test-helpers/MockStore';
 import patrolTypes from '../../../../__test-helpers/fixtures/patrol-types';
 import { render, screen, within } from '../../../../test-utils';
 import { report } from '../../../../__test-helpers/fixtures/reports';
-import { SIDEBAR_PANEL_HEADING_ID } from '../../../../constants';
+import { SIDEBAR_PANEL_TITLE_ID } from '../../../../constants';
 import { TrackerContext } from '../../../../utils/analytics';
 import useJumpToLocation from '../../../../hooks/useJumpToLocation';
 
@@ -71,13 +71,15 @@ describe('SideBar - EventsManager - EventOverview - Header', () => {
 
   const getStatusSelect = () => screen.getByRole('button', { name: /Change event state/ });
 
-  test('names the panel with a heading focus can move to, by its shared id', () => {
+  test('gives the visible title bar, named by the panel heading, the shared id focus can move to', () => {
     renderHeader();
 
     const heading = screen.getByRole('heading', { level: 2 });
+    const titleBar = screen.getByRole('group', { name: heading.textContent });
 
-    expect(heading).toHaveAttribute('id', SIDEBAR_PANEL_HEADING_ID);
-    expect(heading).toHaveAttribute('tabindex', '-1');
+    expect(titleBar).toHaveAttribute('id', SIDEBAR_PANEL_TITLE_ID);
+    expect(titleBar).toHaveAttribute('tabindex', '-1');
+    expect(titleBar).toBeVisible();
   });
 
   test('shows the breadcrumb back to the events feed', () => {

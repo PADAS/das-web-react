@@ -4,17 +4,17 @@ import { SOCKET_SUBJECT_STATUS } from '../subjects';
 import tracksReducer, {
   INITIAL_TRACK_SETTINGS_STATE,
   SET_TRACK_SETTINGS_DEFAULT_CUSTOM_TRACK_LENGTH,
+  SET_TRACK_SETTINGS_FOR_SESSION,
   SET_TRACK_SETTINGS_IS_TIME_OF_DAY_COLORING_ACTIVE,
   SET_TRACK_SETTINGS_LENGTH,
   SET_TRACK_SETTINGS_TIME_OF_DAY_TIME_ZONE,
   SET_TRACK_SETTINGS_TRACK_LENGTH_ORIGIN,
-  SET_TRACK_SETTINGS_TRACK_LENGTH_ORIGIN_WHILE_TIME_SLIDER_IS_OPEN,
   setDefaultCustomTrackLength,
   setIsTimeOfDayColoringActive,
   setTimeOfDayTimeZone,
   setTrackLength,
   setTrackLengthOrigin,
-  setTrackLengthOriginWhileTimeSliderIsOpen,
+  setTrackSettingsForSession,
   TRACK_LENGTH_ORIGINS,
   trackSettingsPersistenceConfig,
   trackSettingsReducer,
@@ -47,10 +47,10 @@ describe('Ducks - Tracks', () => {
       .toEqual({ payload: TRACK_LENGTH_ORIGINS.EVENT_FILTER, type: SET_TRACK_SETTINGS_TRACK_LENGTH_ORIGIN });
   });
 
-  test('setTrackLengthOriginWhileTimeSliderIsOpen dispatches its action', () => {
-    expect(setTrackLengthOriginWhileTimeSliderIsOpen(TRACK_LENGTH_ORIGINS.EVENT_FILTER)).toEqual({
-      payload: TRACK_LENGTH_ORIGINS.EVENT_FILTER,
-      type: SET_TRACK_SETTINGS_TRACK_LENGTH_ORIGIN_WHILE_TIME_SLIDER_IS_OPEN,
+  test('setTrackSettingsForSession dispatches the SET_TRACK_SETTINGS_FOR_SESSION action', () => {
+    expect(setTrackSettingsForSession({ length: 7 })).toEqual({
+      payload: { length: 7 },
+      type: SET_TRACK_SETTINGS_FOR_SESSION,
     });
   });
 
@@ -66,8 +66,8 @@ describe('Ducks - Tracks', () => {
         isTimeOfDayColoringActive: false,
         length: 21,
         origin: TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH,
-        originBeforeTimeSlider: null,
         timeOfDayTimeZone: null,
+        userLengthAndOrigin: null,
       };
 
       expect(trackSettingsReducer(INITIAL_TRACK_SETTINGS_STATE, action)).toEqual(expectedState);
@@ -80,8 +80,8 @@ describe('Ducks - Tracks', () => {
         isTimeOfDayColoringActive: true,
         length: 21,
         origin: TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH,
-        originBeforeTimeSlider: null,
         timeOfDayTimeZone: null,
+        userLengthAndOrigin: null,
       };
 
       expect(trackSettingsReducer(INITIAL_TRACK_SETTINGS_STATE, action)).toEqual(expectedState);
@@ -94,8 +94,8 @@ describe('Ducks - Tracks', () => {
         isTimeOfDayColoringActive: false,
         length: 21,
         origin: TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH,
-        originBeforeTimeSlider: null,
         timeOfDayTimeZone: 'America/Mexico_City',
+        userLengthAndOrigin: null,
       };
 
       expect(trackSettingsReducer(INITIAL_TRACK_SETTINGS_STATE, action)).toEqual(expectedState);
@@ -108,8 +108,8 @@ describe('Ducks - Tracks', () => {
         isTimeOfDayColoringActive: false,
         length: 60,
         origin: TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH,
-        originBeforeTimeSlider: null,
         timeOfDayTimeZone: null,
+        userLengthAndOrigin: null,
       };
 
       expect(trackSettingsReducer(INITIAL_TRACK_SETTINGS_STATE, action)).toEqual(expectedState);
@@ -122,26 +122,49 @@ describe('Ducks - Tracks', () => {
         isTimeOfDayColoringActive: false,
         length: 21,
         origin: TRACK_LENGTH_ORIGINS.EVENT_FILTER,
-        originBeforeTimeSlider: null,
         timeOfDayTimeZone: null,
+        userLengthAndOrigin: null,
       };
 
       expect(trackSettingsReducer(INITIAL_TRACK_SETTINGS_STATE, action)).toEqual(expectedState);
     });
-    test('switches the origin while the time slider is open and restores it when the slider closes', () => {
-      const openState = [
-        setTimeSliderState(true),
-        setTrackLengthOriginWhileTimeSliderIsOpen(TRACK_LENGTH_ORIGINS.EVENT_FILTER),
-        setTrackLengthOriginWhileTimeSliderIsOpen(TRACK_LENGTH_ORIGINS.EVENT_FILTER),
+    test('sets the length and origin for the session, keeping the user\'s own', () => {
+      const state = [
+        setTrackSettingsForSession({ length: 7 }),
+        setTrackSettingsForSession({ origin: TRACK_LENGTH_ORIGINS.EVENT_FILTER }),
       ].reduce(trackSettingsReducer, INITIAL_TRACK_SETTINGS_STATE);
 
-      expect(openState.origin).toBe(TRACK_LENGTH_ORIGINS.EVENT_FILTER);
-      expect(trackSettingsReducer(openState, setTimeSliderState(false))).toEqual(INITIAL_TRACK_SETTINGS_STATE);
+      expect(state).toEqual({
+        ...INITIAL_TRACK_SETTINGS_STATE,
+        length: 7,
+        origin: TRACK_LENGTH_ORIGINS.EVENT_FILTER,
+        userLengthAndOrigin: { length: 21, origin: TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH },
+      });
     });
 
-    test('keeps the origin the user picks while the time slider is open after it closes', () => {
+    test('restores the user\'s own length and origin when the time slider closes', () => {
       const state = [
-        setTrackLengthOriginWhileTimeSliderIsOpen(TRACK_LENGTH_ORIGINS.EVENT_FILTER),
+        setTimeSliderState(true),
+        setTrackSettingsForSession({ length: 7, origin: TRACK_LENGTH_ORIGINS.EVENT_FILTER }),
+        setTimeSliderState(false),
+      ].reduce(trackSettingsReducer, INITIAL_TRACK_SETTINGS_STATE);
+
+      expect(state).toEqual(INITIAL_TRACK_SETTINGS_STATE);
+    });
+
+    test('keeps the length the user sets during the session, restoring their own origin', () => {
+      const state = [
+        setTrackSettingsForSession({ length: 400, origin: TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH }),
+        setTrackLength(30),
+        setTimeSliderState(false),
+      ].reduce(trackSettingsReducer, { ...INITIAL_TRACK_SETTINGS_STATE, origin: TRACK_LENGTH_ORIGINS.EVENT_FILTER });
+
+      expect(state).toEqual({ ...INITIAL_TRACK_SETTINGS_STATE, length: 30, origin: TRACK_LENGTH_ORIGINS.EVENT_FILTER });
+    });
+
+    test('keeps the origin the user picks during the session, restoring their own length', () => {
+      const state = [
+        setTrackSettingsForSession({ length: 7, origin: TRACK_LENGTH_ORIGINS.EVENT_FILTER }),
         setTrackLengthOrigin(TRACK_LENGTH_ORIGINS.EVENT_FILTER),
         setTimeSliderState(false),
       ].reduce(trackSettingsReducer, INITIAL_TRACK_SETTINGS_STATE);
@@ -149,7 +172,21 @@ describe('Ducks - Tracks', () => {
       expect(state).toEqual({ ...INITIAL_TRACK_SETTINGS_STATE, origin: TRACK_LENGTH_ORIGINS.EVENT_FILTER });
     });
 
-    test('leaves the state alone when the time slider closes without a switched origin', () => {
+    test('keeps the session while the length follows the event filter', () => {
+      const state = [
+        setTrackSettingsForSession({ origin: TRACK_LENGTH_ORIGINS.EVENT_FILTER }),
+        setTrackLength(90),
+      ].reduce(trackSettingsReducer, INITIAL_TRACK_SETTINGS_STATE);
+
+      expect(state).toEqual({
+        ...INITIAL_TRACK_SETTINGS_STATE,
+        length: 90,
+        origin: TRACK_LENGTH_ORIGINS.EVENT_FILTER,
+        userLengthAndOrigin: { length: 21, origin: TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH },
+      });
+    });
+
+    test('leaves the state alone when the time slider closes without a session', () => {
       const state = { ...INITIAL_TRACK_SETTINGS_STATE, origin: TRACK_LENGTH_ORIGINS.EVENT_FILTER };
 
       expect(trackSettingsReducer(state, setTimeSliderState(false))).toBe(state);
@@ -157,22 +194,25 @@ describe('Ducks - Tracks', () => {
   });
 
   describe('trackSettingsPersistenceConfig', () => {
-    test('stores the user\'s own origin while the time slider has switched it', () => {
+    const storeKey = (state, key) => trackSettingsPersistenceConfig.transforms
+      .reduce((value, transform) => transform.in(value, key, state), state[key]);
+
+    test('stores the user\'s own length and origin during a session', () => {
       const state = trackSettingsReducer(
         INITIAL_TRACK_SETTINGS_STATE,
-        setTrackLengthOriginWhileTimeSliderIsOpen(TRACK_LENGTH_ORIGINS.EVENT_FILTER)
+        setTrackSettingsForSession({ length: 7, origin: TRACK_LENGTH_ORIGINS.EVENT_FILTER })
       );
-      const transform = trackSettingsPersistenceConfig.transforms[0];
 
-      expect(transform.in(state.origin, 'origin', state)).toBe(TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH);
-      expect(trackSettingsPersistenceConfig.blacklist).toContain('originBeforeTimeSlider');
+      expect(storeKey(state, 'length')).toBe(21);
+      expect(storeKey(state, 'origin')).toBe(TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH);
+      expect(trackSettingsPersistenceConfig.blacklist).toContain('userLengthAndOrigin');
     });
 
-    test('stores the origin as it is otherwise', () => {
-      const state = { ...INITIAL_TRACK_SETTINGS_STATE, origin: TRACK_LENGTH_ORIGINS.EVENT_FILTER };
-      const transform = trackSettingsPersistenceConfig.transforms[0];
+    test('stores the length and origin as they are otherwise', () => {
+      const state = { ...INITIAL_TRACK_SETTINGS_STATE, length: 9, origin: TRACK_LENGTH_ORIGINS.EVENT_FILTER };
 
-      expect(transform.in(state.origin, 'origin', state)).toBe(TRACK_LENGTH_ORIGINS.EVENT_FILTER);
+      expect(storeKey(state, 'length')).toBe(9);
+      expect(storeKey(state, 'origin')).toBe(TRACK_LENGTH_ORIGINS.EVENT_FILTER);
     });
   });
 

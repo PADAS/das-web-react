@@ -1,3 +1,4 @@
+@use '../../../common/styles/buttons';
 @use '../../../common/styles/colors';
 
 $cta-primary-hover: colors.shade(var(--er-ui-cta-primary), colors.$hover-shade);
@@ -24,13 +25,14 @@ $cta-primary-hover: colors.shade(var(--er-ui-cta-primary), colors.$hover-shade);
     padding: 0;
     width: 2rem;
 
-    &:hover:not(:disabled) {
+    &:hover:not([aria-disabled='true']) {
       color: $cta-primary-hover;
     }
 
-    &:disabled {
+    &[aria-disabled='true'] {
+      @include buttons.disabled-button;
+
       cursor: not-allowed;
-      opacity: 0.5;
     }
 
     &:focus-visible {

@@ -76,17 +76,32 @@ describe('AtlasTools - utils - createMcpServer', () => {
       .rejects.toMatchObject({ code: JSON_RPC_ERROR_CODES.INVALID_PARAMS, message: expect.stringContaining('open-record') });
   });
 
-  test('reports a call\'s start as progress when the call asks for it', async () => {
+  test('reports a call\'s queueing and start as progress when the call asks for it', async () => {
     const onprogress = jest.fn();
-    callTool.mockImplementation(async (name, args, { onStart }) => {
-      onStart();
+    callTool.mockImplementation(async (name, args, options) => {
+      options.onProgress(0, 'queued');
+      options.onProgress(1, 'started');
 
       return toolResult('Moved the map.');
     });
 
     await client.callTool({ arguments: {}, name: 'jump-to' }, undefined, { onprogress });
 
-    expect(onprogress).toHaveBeenCalledWith(expect.objectContaining({ message: 'started', progress: 0 }));
+    expect(onprogress.mock.calls.map((call) => [call[0].progress, call[0].message]))
+      .toEqual([[0, 'queued'], [1, 'started']]);
+  });
+
+  test('reports no progress for a call that does not ask for it', async () => {
+    let options;
+    callTool.mockImplementation(async (name, args, callOptions) => {
+      options = callOptions;
+
+      return toolResult('Moved the map.');
+    });
+
+    await client.callTool({ arguments: {}, name: 'jump-to' });
+
+    expect(options.onProgress).toBeUndefined();
   });
 
   test('aborts the call\'s signal when the client cancels it', async () => {

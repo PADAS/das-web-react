@@ -124,15 +124,16 @@ const tracksReducer = (state = INITIAL_TRACKS_STATE, action = {}) => {
 export default globallyResettableReducer(tracksReducer, INITIAL_TRACKS_STATE);
 
 
+export const MAX_TRACK_LENGTH = 365;
 export const TRACK_LENGTH_ORIGINS = { EVENT_FILTER: 'EVENT_FILTER', CUSTOM_LENGTH: 'CUSTOM_LENGTH' };
 
 // Actions
 export const SET_TRACK_SETTINGS_DEFAULT_CUSTOM_TRACK_LENGTH = 'SET_TRACK_SETTINGS_DEFAULT_CUSTOM_TRACK_LENGTH';
 export const SET_TRACK_SETTINGS_IS_TIME_OF_DAY_COLORING_ACTIVE = 'SET_TRACK_SETTINGS_IS_TIME_OF_DAY_COLORING_ACTIVE';
+export const SET_TRACK_SETTINGS_FOR_SESSION = 'SET_TRACK_SETTINGS_FOR_SESSION';
 export const SET_TRACK_SETTINGS_LENGTH = 'SET_TRACK_SETTINGS_LENGTH';
 export const SET_TRACK_SETTINGS_TIME_OF_DAY_TIME_ZONE = 'SET_TRACK_SETTINGS_TIME_OF_DAY_TIME_ZONE';
 export const SET_TRACK_SETTINGS_TRACK_LENGTH_ORIGIN = 'SET_TRACK_SETTINGS_TRACK_LENGTH_ORIGIN';
-export const SET_TRACK_SETTINGS_TRACK_LENGTH_ORIGIN_WHILE_TIME_SLIDER_IS_OPEN = 'SET_TRACK_SETTINGS_TRACK_LENGTH_ORIGIN_WHILE_TIME_SLIDER_IS_OPEN';
 
 // Action creators
 export const setDefaultCustomTrackLength = (defaultCustomTrackLength) => ({
@@ -157,10 +158,11 @@ export const setTrackLengthOrigin = (origin) => ({
   type: SET_TRACK_SETTINGS_TRACK_LENGTH_ORIGIN,
 });
 
-// The user's own origin comes back when the time slider closes.
-export const setTrackLengthOriginWhileTimeSliderIsOpen = (origin) => ({
-  payload: origin,
-  type: SET_TRACK_SETTINGS_TRACK_LENGTH_ORIGIN_WHILE_TIME_SLIDER_IS_OPEN,
+// The user's own length and origin stay stored, and come back when the time
+// slider closes, on reload, or once the user sets either themselves.
+export const setTrackSettingsForSession = (lengthAndOrigin) => ({
+  payload: lengthAndOrigin,
+  type: SET_TRACK_SETTINGS_FOR_SESSION,
 });
 
 // Reducer
@@ -169,18 +171,17 @@ export const INITIAL_TRACK_SETTINGS_STATE = {
   isTimeOfDayColoringActive: false,
   length: 21,
   origin: TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH,
-  originBeforeTimeSlider: null,
   timeOfDayTimeZone: null,
+  userLengthAndOrigin: null,
 };
 
-// The slider closes on reload, so the stored origin is always the user's own.
 export const trackSettingsPersistenceConfig = {
   ...generateStorageConfig('trackSettings'),
-  blacklist: ['originBeforeTimeSlider'],
+  blacklist: ['userLengthAndOrigin'],
   transforms: [createTransform(
-    (origin, key, trackSettings) => trackSettings.originBeforeTimeSlider ?? origin,
-    (origin) => origin,
-    { whitelist: ['origin'] }
+    (value, key, trackSettings) => trackSettings.userLengthAndOrigin?.[key] ?? value,
+    (value) => value,
+    { whitelist: ['length', 'origin'] }
   )],
 };
 
@@ -192,22 +193,29 @@ export const trackSettingsReducer = globallyResettableReducer((state, action) =>
   case SET_TRACK_SETTINGS_IS_TIME_OF_DAY_COLORING_ACTIVE:
     return { ...state, isTimeOfDayColoringActive: action.payload };
 
+  case SET_TRACK_SETTINGS_FOR_SESSION:
+    return {
+      ...state,
+      ...action.payload,
+      userLengthAndOrigin: state.userLengthAndOrigin ?? { length: state.length, origin: state.origin },
+    };
+
+  // Matching the event filter, the length follows its range, not the user.
   case SET_TRACK_SETTINGS_LENGTH:
-    return { ...state, length: action.payload };
+    return state.origin === TRACK_LENGTH_ORIGINS.EVENT_FILTER
+      ? { ...state, length: action.payload }
+      : { ...state, ...state.userLengthAndOrigin, length: action.payload, userLengthAndOrigin: null };
 
   case SET_TRACK_SETTINGS_TIME_OF_DAY_TIME_ZONE:
     return { ...state, timeOfDayTimeZone: action.payload };
 
   case SET_TRACK_SETTINGS_TRACK_LENGTH_ORIGIN:
-    return { ...state, origin: action.payload, originBeforeTimeSlider: null };
-
-  case SET_TRACK_SETTINGS_TRACK_LENGTH_ORIGIN_WHILE_TIME_SLIDER_IS_OPEN:
-    return { ...state, origin: action.payload, originBeforeTimeSlider: state.originBeforeTimeSlider ?? state.origin };
+    return { ...state, ...state.userLengthAndOrigin, origin: action.payload, userLengthAndOrigin: null };
 
   case SET_TIME_SLIDER_ACTIVE_STATE:
-    return action.payload || state.originBeforeTimeSlider === null
+    return action.payload || !state.userLengthAndOrigin
       ? state
-      : { ...state, origin: state.originBeforeTimeSlider, originBeforeTimeSlider: null };
+      : { ...state, ...state.userLengthAndOrigin, userLengthAndOrigin: null };
 
   default:
     return state;

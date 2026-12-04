@@ -130,6 +130,11 @@ $footer-button-min-width: 4.375rem;
   gap: 0.5rem;
   min-width: 0;
 
+  &:focus-visible {
+    outline: 2px solid var(--er-ui-cta-primary);
+    outline-offset: 2px;
+  }
+
   .icon {
     align-items: center;
     color: var(--er-ui-icons);

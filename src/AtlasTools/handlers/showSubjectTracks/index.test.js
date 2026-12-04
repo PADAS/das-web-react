@@ -5,19 +5,22 @@ import {
   createAtlasToolsState,
   createAtlasTrack,
   createToolContextMock,
+  readMapView,
 } from '../../../__test-helpers/atlasTools';
-import { FIT_MAX_ZOOM, STATUS_META_KEY, TOOL_STATUSES } from '../../utils/constants';
-import { showSubjectsFromAtlas } from '../../../ducks/map-layer-filter';
-import { updateTrackState } from '../../../ducks/map-ui';
+import { FETCH_TRACKS_SUCCESS, TRACK_LENGTH_ORIGINS } from '../../../ducks/tracks';
+import { STATUS_META_KEY, TOOL_STATUSES } from '../../utils/constants';
 
 import showSubjectTracks from './';
 
 const FETCHED_DATE_RANGE = { since: '2026-11-01T00:00:00.000Z', until: '2026-12-03T00:00:00.000Z' };
 
-describe('AtlasTools - tools - showSubjectTracks', () => {
-  let state, toolContextMock, warn;
+describe('AtlasTools - handlers - showSubjectTracks', () => {
+  let state, warn;
   beforeEach(() => {
-    jest.useFakeTimers({ doNotFake: ['setTimeout', 'setInterval', 'clearTimeout', 'clearInterval'], now: new Date('2026-12-03T00:00:00Z') });
+    jest.useFakeTimers({
+      doNotFake: ['clearInterval', 'clearTimeout', 'setInterval', 'setTimeout'],
+      now: new Date('2026-12-03T00:00:00.000Z'),
+    });
     warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
     state = createAtlasToolsState({
       data: {
@@ -27,7 +30,6 @@ describe('AtlasTools - tools - showSubjectTracks', () => {
         },
       },
     });
-    toolContextMock = createToolContextMock(state);
   });
 
   afterEach(() => {
@@ -35,42 +37,60 @@ describe('AtlasTools - tools - showSubjectTracks', () => {
     warn.mockRestore();
   });
 
-  const addTrack = (id, positions) => {
-    state = { ...state, data: { ...state.data, tracks: { ...state.data.tracks, [id]: createAtlasTrack(positions, FETCHED_DATE_RANGE) } } };
-    toolContextMock.setState(state);
-  };
+  const storeTrack = (toolContextMock, id, positions) => toolContextMock.store.dispatch({
+    payload: { [id]: createAtlasTrack(positions, FETCHED_DATE_RANGE) },
+    type: FETCH_TRACKS_SUCCESS,
+  });
 
-  test('pins the tracks and fits the map once every track has loaded', async () => {
+  test('pins the tracks and fits the map to them once the last one has loaded', async () => {
+    const toolContextMock = createToolContextMock(state);
+
     const calling = showSubjectTracks({ ids: [ATLAS_SUBJECT_ID, ATLAS_OTHER_SUBJECT_ID] }, toolContextMock.context);
-    await Promise.resolve();
-    addTrack(ATLAS_SUBJECT_ID, [{ coordinates: [37, -2], time: '2026-12-02T00:00:00.000Z' }]);
-
-    expect(toolContextMock.environment.jumpToLocation).not.toHaveBeenCalled();
-
-    addTrack(ATLAS_OTHER_SUBJECT_ID, [{ coordinates: [38, -3], time: '2026-12-01T00:00:00.000Z' }]);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    storeTrack(toolContextMock, ATLAS_SUBJECT_ID, [{ coordinates: [37, -2], time: '2026-12-02T00:00:00.000Z' }]);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    const viewBeforeLastTrack = readMapView(toolContextMock.environment.map);
+    storeTrack(toolContextMock, ATLAS_OTHER_SUBJECT_ID, [{ coordinates: [38, -3], time: '2026-12-01T00:00:00.000Z' }]);
     const result = await calling;
+    const view = readMapView(toolContextMock.environment.map);
 
+    expect(viewBeforeLastTrack).toEqual({ center: [0, 0], zoom: 10 });
     expect(result._meta[STATUS_META_KEY]).toBe(TOOL_STATUSES.APPLIED);
-    expect(toolContextMock.environment.jumpToLocation)
-      .toHaveBeenCalledWith([[37, -3], [38, -2]], undefined, { maxZoom: FIT_MAX_ZOOM });
-    expect(toolContextMock.store.getActions()).toEqual(expect.arrayContaining([
-      showSubjectsFromAtlas(ATLAS_SUBJECT_ID, ATLAS_OTHER_SUBJECT_ID),
-      updateTrackState({ pinned: [ATLAS_SUBJECT_ID, ATLAS_OTHER_SUBJECT_ID], visible: [] }),
-    ]));
+    expect(view.center[0]).toBeCloseTo(37.5);
+    expect(view.center[1]).toBeCloseTo(-2.5);
+    expect(toolContextMock.store.getState().view.subjectTrackState.pinned)
+      .toEqual([ATLAS_SUBJECT_ID, ATLAS_OTHER_SUBJECT_ID]);
+  });
+
+  test('reaches back over the window given until the page reloads, leaving the user\'s Track Settings', async () => {
+    const toolContextMock = createToolContextMock(state);
+    storeTrack(toolContextMock, ATLAS_SUBJECT_ID, [{ coordinates: [37, -2], time: '2026-12-02T00:00:00.000Z' }]);
+
+    const result = await showSubjectTracks(
+      { ids: [ATLAS_SUBJECT_ID], since: '2026-11-26T00:00:00.000Z' },
+      toolContextMock.context
+    );
+    const trackSettings = toolContextMock.store.getState().view.trackSettings;
+
+    expect(trackSettings).toMatchObject({ length: 7, origin: TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH });
+    expect(trackSettings.userLengthAndOrigin).toEqual({ length: 21, origin: TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH });
+    expect(result.content[0].text).toMatch(/Tracks reach back 7 days until the page reloads/);
   });
 
   test('leaves out gear and static sensors, and says so', async () => {
     state.data.subjectStore[ATLAS_OTHER_SUBJECT_ID] = createAtlasSubject({ id: ATLAS_OTHER_SUBJECT_ID, is_static: true });
-    addTrack(ATLAS_SUBJECT_ID, [{ coordinates: [37, -2], time: '2026-12-02T00:00:00.000Z' }]);
+    const toolContextMock = createToolContextMock(state);
+    storeTrack(toolContextMock, ATLAS_SUBJECT_ID, [{ coordinates: [37, -2], time: '2026-12-02T00:00:00.000Z' }]);
 
     const result = await showSubjectTracks({ ids: [ATLAS_SUBJECT_ID, ATLAS_OTHER_SUBJECT_ID] }, toolContextMock.context);
 
-    expect(result.content[0].text).toBe(`Pinned the track of subject ${ATLAS_SUBJECT_ID} and moved the map to it. `
+    expect(result.content[0].text).toBe(`Pinned the track of subject ${ATLAS_SUBJECT_ID}, and moved the map to it. `
       + `Left out: subject ${ATLAS_OTHER_SUBJECT_ID} has no track to show.`);
   });
 
   test('refuses when no subject has a track to show', async () => {
     state.data.subjectStore[ATLAS_SUBJECT_ID] = createAtlasSubject({ subject_subtype: 'ropeless_buoy_gearset' });
+    const toolContextMock = createToolContextMock(state);
 
     const result = await showSubjectTracks({ ids: [ATLAS_SUBJECT_ID] }, toolContextMock.context);
 
@@ -81,6 +101,7 @@ describe('AtlasTools - tools - showSubjectTracks', () => {
 
   test('refuses on a site without subjects', async () => {
     state.view.systemConfig.subjects_enabled = false;
+    const toolContextMock = createToolContextMock(state);
 
     const result = await showSubjectTracks({ ids: [ATLAS_SUBJECT_ID] }, toolContextMock.context);
 

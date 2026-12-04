@@ -101,4 +101,21 @@ describe('AtlasTools - utils - validateToolCall', () => {
       message: 'Invalid arguments for fit-bounds: bbox needs west <= east and south <= north.',
     });
   });
+
+  test('compiles a tool\'s schema only when the tool is first called', () => {
+    let compile;
+
+    jest.isolateModules(() => {
+      compile = jest.spyOn(jest.requireActual('ajv/dist/2020').default.prototype, 'compile');
+      const isolatedValidateToolCall = jest.requireActual('./').default;
+
+      expect(compile).not.toHaveBeenCalled();
+
+      isolatedValidateToolCall('jump-to', { coordinates: [36.8, -1.3] });
+      isolatedValidateToolCall('jump-to', { coordinates: [36.9, -1.3] });
+    });
+
+    expect(compile).toHaveBeenCalledTimes(1);
+    compile.mockRestore();
+  });
 });

@@ -1,0 +1,89 @@
+import {
+  ATLAS_OTHER_SUBJECT_ID,
+  ATLAS_SUBJECT_ID,
+  createAtlasSubject,
+  createAtlasToolsState,
+  createAtlasTrack,
+  createToolContextMock,
+  readMapView,
+} from '../../../__test-helpers/atlasTools';
+import { STATUS_META_KEY, TOOL_STATUSES } from '../constants';
+
+import showSubjectTrackData from './';
+
+const FETCHED_DATE_RANGE = { since: '2026-11-01T00:00:00.000Z', until: '2026-12-03T00:00:00.000Z' };
+
+describe('AtlasTools - utils - showSubjectTrackData', () => {
+  let layer, state, warn;
+  beforeEach(() => {
+    jest.useFakeTimers({
+      doNotFake: ['clearInterval', 'clearTimeout', 'setInterval', 'setTimeout'],
+      now: new Date('2026-12-03T00:00:00.000Z'),
+    });
+    warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    layer = {
+      describe: (ids) => `Drew ${ids.join(' and ')}`,
+      shouldFrameSingleSubject: false,
+      show: jest.fn(),
+    };
+    state = createAtlasToolsState({
+      data: {
+        subjectStore: {
+          [ATLAS_OTHER_SUBJECT_ID]: createAtlasSubject({ id: ATLAS_OTHER_SUBJECT_ID }),
+          [ATLAS_SUBJECT_ID]: createAtlasSubject(),
+        },
+        tracks: {
+          [ATLAS_OTHER_SUBJECT_ID]: createAtlasTrack(
+            [{ coordinates: [38, -3], time: '2026-12-01T00:00:00.000Z' }],
+            FETCHED_DATE_RANGE
+          ),
+          [ATLAS_SUBJECT_ID]: createAtlasTrack(
+            [{ coordinates: [36, -1], time: '2026-12-02T00:00:00.000Z' }],
+            FETCHED_DATE_RANGE
+          ),
+        },
+      },
+    });
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+    warn.mockRestore();
+  });
+
+  test('shows the layer for the subjects it can, and moves the map to all of them', async () => {
+    const toolContextMock = createToolContextMock(state);
+
+    const result = await showSubjectTrackData(
+      toolContextMock.context,
+      { ids: [ATLAS_SUBJECT_ID, ATLAS_OTHER_SUBJECT_ID] },
+      layer
+    );
+    const view = readMapView(toolContextMock.environment.map);
+
+    expect(layer.show).toHaveBeenCalledWith(toolContextMock.context, [ATLAS_SUBJECT_ID, ATLAS_OTHER_SUBJECT_ID]);
+    expect(result.content[0].text).toBe(`Drew ${ATLAS_SUBJECT_ID} and ${ATLAS_OTHER_SUBJECT_ID}, and moved the map to them.`);
+    expect(view.center[0]).toBeCloseTo(37);
+    expect(view.center[1]).toBeCloseTo(-2);
+  });
+
+  test('says so when no track has a position in the window', async () => {
+    state.data.tracks = {};
+    state.data.tracks[ATLAS_SUBJECT_ID] = createAtlasTrack([], FETCHED_DATE_RANGE);
+    const toolContextMock = createToolContextMock(state);
+
+    const result = await showSubjectTrackData(toolContextMock.context, { ids: [ATLAS_SUBJECT_ID] }, layer);
+
+    expect(result.content[0].text).toBe(`Drew ${ATLAS_SUBJECT_ID}; it has no positions in the window to move the map to.`);
+  });
+
+  test('refuses, showing nothing, when no subject can show the layer', async () => {
+    state.data.subjectStore[ATLAS_SUBJECT_ID] = createAtlasSubject({ is_static: true });
+    const toolContextMock = createToolContextMock(state);
+
+    const result = await showSubjectTrackData(toolContextMock.context, { ids: [ATLAS_SUBJECT_ID] }, layer);
+
+    expect(result._meta[STATUS_META_KEY]).toBe(TOOL_STATUSES.REFUSED);
+    expect(layer.show).not.toHaveBeenCalled();
+  });
+});

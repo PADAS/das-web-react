@@ -79,8 +79,9 @@ export const TAB_KEYS = {
   SETTINGS: 'settings',
 };
 
-// The heading of the open sidebar panel: a tab's, or a record's in its overview.
-export const SIDEBAR_PANEL_HEADING_ID = 'side-bar-tab-header';
+// The open sidebar panel, and its title: a tab's heading, or a record's title.
+export const SIDEBAR_PANEL_ID = 'side-bar-panel';
+export const SIDEBAR_PANEL_TITLE_ID = 'side-bar-tab-header';
 
 export const MAP_ICON_SIZE = 30;
 export const MAP_ICON_SCALE = 2;

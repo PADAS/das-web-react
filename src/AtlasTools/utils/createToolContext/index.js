@@ -1,8 +1,9 @@
-import calcJumpCoordinatesForBbox from '../calcJumpCoordinatesForBbox';
 import { calcSidebarPaddingLeft } from '../../../utils/map';
 import {
   FIT_MAX_ZOOM,
   LOG_PREFIX,
+  NAVIGATION_OUTCOMES,
+  PANEL_TITLE_TIMEOUT_MS,
   ROUTE_CHANGE_TIMEOUT_MS,
   SUBJECT_ZOOM,
   TOOL_STATUSES,
@@ -12,45 +13,51 @@ import { FLIGHT_SPEED, MAP_CONTROLS_PADDING_PIXELS } from '../../../hooks/useJum
 import { getCurrentTabFromURL } from '../../../utils/navigation';
 import { isTrackFetchNeeded } from '../../../utils/tracks';
 import { selectOtusTabWidth } from '../../../selectors/otus';
+import { setTimeSliderState } from '../../../ducks/timeslider';
 import {
-  SIDEBAR_PANEL_HEADING_ID,
+  SIDEBAR_PANEL_ID,
+  SIDEBAR_PANEL_TITLE_ID,
   TAB_KEYS,
   VERTICAL_NAV_RAIL_WIDTH_PIXELS,
 } from '../../../constants';
 import StepAbortedError from '../StepAbortedError';
 import toolResult from '../toolResult';
+import { USER_DATE_RANGE } from '../../../ducks/global-date-range';
 import waitUntil from '../waitUntil';
 
 // Narrower than this, a subject is centred across the map, panel included.
 const MIN_FRAMING_WIDTH_PIXELS = 150;
 const SMALL_LAYOUT_RIGHT_PADDING_PIXELS = 12;
 
-export const NAVIGATION_OUTCOMES = {
-  BLOCKED: 'blocked',
-  OPENED: 'opened',
-  PROMPTED: 'prompted',
-  REDIRECTED: 'redirected',
-};
-
 // Focus inside the cross-origin frame shows as the frame element itself.
 const isFocusInOtusFrame = (pathname) => getCurrentTabFromURL(pathname) === TAB_KEYS.OTUS
   && document.activeElement?.tagName === 'IFRAME';
 
-// The Otus panel hides once the route changes, which drops focus to the body.
-const focusOpenedPanelHeading = async () => {
-  const isHeadingShown = await waitUntil(
-    () => document.getElementById(SIDEBAR_PANEL_HEADING_ID),
-    { timeoutMs: ROUTE_CHANGE_TIMEOUT_MS }
-  );
-  const isFocusLost = !document.activeElement
-    || document.activeElement === document.body
-    || document.activeElement.tagName === 'IFRAME';
+const isFocusLost = () => !document.activeElement
+  || document.activeElement === document.body
+  || document.activeElement.tagName === 'IFRAME';
 
-  if (isHeadingShown && isFocusLost) document.getElementById(SIDEBAR_PANEL_HEADING_ID).focus();
+const focusVisibly = (element) => element.focus({ focusVisible: true });
+
+// The Otus panel hides once the route changes, which drops focus to the body,
+// so the panel takes it, and hands it to its title once a record has loaded.
+const focusOpenedPanel = async () => {
+  const panel = document.getElementById(SIDEBAR_PANEL_ID);
+  if (panel && isFocusLost()) focusVisibly(panel);
+
+  const isTitleShown = await waitUntil(() => document.getElementById(SIDEBAR_PANEL_TITLE_ID), PANEL_TITLE_TIMEOUT_MS);
+  if (isTitleShown && (isFocusLost() || document.activeElement === panel)) {
+    focusVisibly(document.getElementById(SIDEBAR_PANEL_TITLE_ID));
+  }
 };
 
 // A call given up on may still be awaiting, so its changes throw once aborted.
-const createToolContext = ({ batch, cameraHistory, getEnvironment, name, signal, store }) => {
+const createToolContext = (options) => {
+  const getEnvironment = options.getEnvironment;
+  const signal = options.signal;
+  const store = options.store;
+  let cameraSession;
+
   const checkNotAborted = () => {
     if (signal.aborted) throw new StepAbortedError();
   };
@@ -63,7 +70,7 @@ const createToolContext = ({ batch, cameraHistory, getEnvironment, name, signal,
 
   const getState = () => store.getState();
 
-  const warn = (message) => console.warn(`${LOG_PREFIX} ${name}: ${message}`);
+  const warn = (message) => console.warn(`${LOG_PREFIX} ${options.name}: ${message}`);
 
   const refuse = (reason) => {
     warn(`refused, ${reason}`);
@@ -73,30 +80,44 @@ const createToolContext = ({ batch, cameraHistory, getEnvironment, name, signal,
 
   const isFlagOn = (flag) => !!getState().view.systemConfig[flag];
 
-  const beginCameraMove = () => {
-    checkNotAborted();
+  // Closing the slider puts back the user's own date range and track length.
+  const closeTimeSlider = () => {
+    const state = getState();
+    if (!state.view.timeSliderState.active) return '';
 
-    return cameraHistory.begin(batch);
+    const hasSessionSettings = !!state.data.eventFilter.filter.date_range[USER_DATE_RANGE]
+      || !!state.view.trackSettings.userLengthAndOrigin;
+    dispatch(setTimeSliderState(false));
+
+    return hasSessionSettings
+      ? ' Closed the time slider first, which put back the user\'s own date range and track length.'
+      : ' Closed the time slider first.';
   };
 
-  const moveCamera = async (cameraSession, performMove) => {
+  // Read before the call navigates or moves, so Back returns to it.
+  const getCameraSession = () => {
+    if (cameraSession === undefined) cameraSession = options.cameraHistory.begin(options.batch);
+
+    return cameraSession;
+  };
+
+  const moveCamera = async (performMove) => {
     checkNotAborted();
-    await cameraHistory.move(cameraSession, performMove, { signal });
+    await options.cameraHistory.move(getCameraSession(), performMove, signal);
     checkNotAborted();
   };
 
-  const jumpTo = (coordinates, zoom, options) => getEnvironment().jumpToLocation(coordinates, zoom, options);
+  const jumpTo = (coordinates, zoom, jumpOptions) => getEnvironment().jumpToLocation(coordinates, zoom, jumpOptions);
 
   // Over 3D terrain only a flight lands at its zoom above the ground.
   const flyTo = (coordinates, zoom) => jumpTo(coordinates, zoom, { isFlight: true });
 
+  // A bbox without area would make the fit zoom all the way in.
   const fitBounds = (bbox) => {
-    const coordinates = calcJumpCoordinatesForBbox(bbox);
-
-    if (Array.isArray(coordinates[0])) {
-      jumpTo(coordinates, undefined, { maxZoom: FIT_MAX_ZOOM });
+    if (bbox[0] === bbox[2] && bbox[1] === bbox[3]) {
+      flyTo([bbox[0], bbox[1]]);
     } else {
-      flyTo(coordinates);
+      jumpTo([[bbox[0], bbox[1]], [bbox[2], bbox[3]]], undefined, { maxZoom: FIT_MAX_ZOOM });
     }
   };
 
@@ -120,9 +141,11 @@ const createToolContext = ({ batch, cameraHistory, getEnvironment, name, signal,
     };
   };
 
+  // The framing padding is for this move only, so later moves centre as usual.
   const frameSubject = (coordinates, zoom = SUBJECT_ZOOM) => getEnvironment().map.flyTo({
     center: coordinates,
     padding: calcFramingPadding(),
+    retainPadding: false,
     speed: FLIGHT_SPEED,
     zoom,
   });
@@ -131,50 +154,43 @@ const createToolContext = ({ batch, cameraHistory, getEnvironment, name, signal,
   // one already stored that does is used at once, as no fetch starts for it.
   const waitForTracks = (ids) => waitUntil(
     () => ids.every((id) => !isTrackFetchNeeded(getState(), id)),
-    { store, timeoutMs: TRACK_LOAD_TIMEOUT_MS }
+    TRACK_LOAD_TIMEOUT_MS,
+    store
   );
 
-  // A path already open is replaced rather than pushed, so Back does not
-  // land on the same view, and keeps its entry's camera.
-  const navigateTo = async (path, { navigationData, shouldPromptIfBlocked = false } = {}) => {
+  const navigateTo = async (path, navigationOptions = {}) => {
     const environment = getEnvironment();
-    const isPathOpen = environment.location.pathname === path;
-    const wasFocusInOtusFrame = isFocusInOtusFrame(environment.location.pathname);
 
-    if (environment.isNavigationBlocked && !isPathOpen) {
-      if (!shouldPromptIfBlocked) return NAVIGATION_OUTCOMES.BLOCKED;
+    if (environment.location.pathname === path) {
+      if (navigationOptions.navigationData) {
+        checkNotAborted();
+        environment.setNavigationData(navigationOptions.navigationData);
+      }
 
-      checkNotAborted();
-      environment.navigate(path, undefined, navigationData);
-
-      return NAVIGATION_OUTCOMES.PROMPTED;
+      return NAVIGATION_OUTCOMES.OPENED;
     }
+
+    if (environment.isNavigationBlocked && !navigationOptions.shouldPromptIfBlocked) return NAVIGATION_OUTCOMES.BLOCKED;
 
     checkNotAborted();
-    environment.navigate(
-      path,
-      isPathOpen ? { replace: true, state: environment.location.state } : undefined,
-      navigationData
-    );
+    const wasFocusInOtusFrame = isFocusInOtusFrame(environment.location.pathname);
+    if (!environment.isNavigationBlocked) options.cameraHistory.recordNavigation(options.batch, getCameraSession());
+    environment.navigate(path, undefined, navigationOptions.navigationData);
 
-    const isRouteOpen = await waitUntil(
-      () => getEnvironment().location.pathname === path,
-      { timeoutMs: ROUTE_CHANGE_TIMEOUT_MS }
-    );
+    if (environment.isNavigationBlocked) return NAVIGATION_OUTCOMES.PROMPTED;
+
+    const isRouteOpen = await waitUntil(() => getEnvironment().location.pathname === path, ROUTE_CHANGE_TIMEOUT_MS);
     if (!isRouteOpen) return NAVIGATION_OUTCOMES.REDIRECTED;
 
-    if (wasFocusInOtusFrame) {
-      checkNotAborted();
-      await focusOpenedPanelHeading();
-    }
+    if (wasFocusInOtusFrame) focusOpenedPanel();
 
     return NAVIGATION_OUTCOMES.OPENED;
   };
 
   return {
-    beginCameraMove,
     calcFramingPadding,
     checkNotAborted,
+    closeTimeSlider,
     dispatch,
     fitBounds,
     flyTo,

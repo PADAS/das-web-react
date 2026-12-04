@@ -22,7 +22,7 @@ const useOtusMcpServer = () => {
     server?.close().catch((error) => console.warn(`${LOG_PREFIX} could not close the MCP session`, error));
   }, []);
 
-  const openMcpSession = useCallback(async ({ origin, targetWindow }) => {
+  const openMcpSession = useCallback(async (origin, targetWindow) => {
     closeMcpSession();
     const sessionCount = sessionCountRef.current;
 
@@ -31,7 +31,7 @@ const useOtusMcpServer = () => {
       if (sessionCount !== sessionCountRef.current) return false;
 
       const server = createMcpServer(atlasTools.callTool);
-      await server.connect(createPostMessageTransport({ origin, targetWindow }));
+      await server.connect(createPostMessageTransport(origin, targetWindow));
 
       if (sessionCount !== sessionCountRef.current) {
         await server.close();
@@ -49,9 +49,18 @@ const useOtusMcpServer = () => {
     }
   }, [atlasTools, closeMcpSession]);
 
+  // Started alongside the Atlas token request, so connecting waits for neither
+  // in turn; opening the session reports a chunk that failed to load.
+  const preloadMcpServer = useCallback(() => {
+    loadCreateMcpServer().catch(() => {});
+  }, []);
+
   useEffect(() => closeMcpSession, [closeMcpSession]);
 
-  return useMemo(() => ({ closeMcpSession, openMcpSession }), [closeMcpSession, openMcpSession]);
+  return useMemo(
+    () => ({ closeMcpSession, openMcpSession, preloadMcpServer }),
+    [closeMcpSession, openMcpSession, preloadMcpServer]
+  );
 };
 
 export default useOtusMcpServer;

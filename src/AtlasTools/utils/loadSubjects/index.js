@@ -8,9 +8,9 @@ const REASONS_BY_KIND = {
   trackless: 'has no track to show',
 };
 
-export const canShowSubjectTrack = (subject) => !subjectIsStatic(subject) && !!canShowTrackForSubject(subject);
+const canShowSubjectTrack = (subject) => !subjectIsStatic(subject) && !!canShowTrackForSubject(subject);
 
-const findKind = (subject, { needsTrack }) => {
+const findKind = (subject, needsTrack) => {
   if (!subject) return 'missing';
 
   if (isGearSubjectSubtype(subject)) return 'gear';
@@ -18,7 +18,7 @@ const findKind = (subject, { needsTrack }) => {
   return needsTrack && !canShowSubjectTrack(subject) ? 'trackless' : null;
 };
 
-const loadSubjects = async (context, ids, { needsTrack = false } = {}) => {
+const loadSubjects = async (context, ids, options = {}) => {
   const subjectStore = context.getState().data.subjectStore;
   const subjects = await Promise.all(ids.map(async (id) => {
     try {
@@ -31,7 +31,7 @@ const loadSubjects = async (context, ids, { needsTrack = false } = {}) => {
   const leftOutReasons = [];
   const usableSubjects = [];
   subjects.forEach((subject, index) => {
-    const kind = findKind(subject, { needsTrack });
+    const kind = findKind(subject, !!options.needsTrack);
 
     if (kind) {
       leftOutReasons.push(`subject ${ids[index]} ${REASONS_BY_KIND[kind]}`);

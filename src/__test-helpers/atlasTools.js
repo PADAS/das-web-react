@@ -1,44 +1,158 @@
-import { createAnimatedMapMock } from './mocks';
-import createToolContext from '../AtlasTools/utils/createToolContext';
-import { mockStore } from './MockStore';
+import { applyMiddleware, legacy_createStore as createStore } from 'redux';
+import omit from 'lodash/omit';
+import promiseMiddleware from 'redux-promise';
+import { thunk } from 'redux-thunk';
 
-// A tool context over a mock store whose state a test can replace, and an
-// environment whose navigate opens the path at once.
-export const createToolContextMock = (initialState, { environment: environmentOverrides = {}, signal } = {}) => {
-  const storeState = { current: initialState };
-  const store = mockStore(() => storeState.current);
+import { setVirtualDate } from '../ducks/timeslider';
+
+import createCameraHistory from '../AtlasTools/utils/createCameraHistory';
+import createToolContext from '../AtlasTools/utils/createToolContext';
+import { createAnimatedMapMock } from './mocks';
+import rootReducer from '../reducers';
+
+const REPLACE_STATE = 'TEST.REPLACE_STATE';
+
+export const ATLAS_JUMP_PADDING = { bottom: 12, left: 400, right: 90, top: 12 };
+
+const toLocation = (to, state) => ({
+  hash: '',
+  search: '',
+  ...(typeof to === 'string' ? { pathname: to } : to),
+  state: state ?? null,
+});
+
+// The real reducers, over a state a test can replace, recording each action.
+export const createAtlasToolsStore = (initialState) => {
+  let actions = [];
+
+  const baseState = rootReducer(undefined, { type: '@@INIT' });
+  const reducer = (state, action) => action.type === REPLACE_STATE ? action.payload : rootReducer(state, action);
+  const recordActions = () => (next) => (action) => {
+    if (action?.type && action.type !== REPLACE_STATE) actions.push(action);
+
+    return next(action);
+  };
+  const store = createStore(
+    reducer,
+    {
+      data: { ...baseState.data, ...initialState.data },
+      view: { ...baseState.view, ...initialState.view },
+    },
+    applyMiddleware(thunk, promiseMiddleware, recordActions)
+  );
+
+  return {
+    ...store,
+    clearActions: () => {
+      actions = [];
+    },
+    getActions: () => actions,
+    replaceState: (state) => store.dispatch({ payload: state, type: REPLACE_STATE }),
+  };
+};
+
+// Like the time slider, which resets its date to the end of the range once it
+// renders open, and again whenever the range moves.
+export const mountTimeSliderMock = (store) => {
+  let renderedState = null;
+
+  return store.subscribe(() => {
+    const timeSliderState = store.getState().view.timeSliderState;
+    const dateRange = store.getState().data.eventFilter.filter.date_range;
+    const isReset = timeSliderState.active && (!renderedState?.active
+      || renderedState.lower !== dateRange.lower
+      || renderedState.upper !== dateRange.upper);
+
+    renderedState = { active: timeSliderState.active, lower: dateRange.lower, upper: dateRange.upper };
+    if (isReset) setTimeout(() => store.dispatch(setVirtualDate(dateRange.upper ?? new Date().toISOString())));
+  });
+};
+
+// Like the router, a navigation updates history at once and the location the
+// app renders on its next tick.
+export const createAtlasToolsEnvironment = (overrides = {}) => {
   const environment = {
     canReadPatrols: true,
+    history: { entries: [toLocation('/')], index: 0 },
     isMediumLayoutOrLarger: true,
     isNavigationBlocked: false,
-    jumpToLocation: jest.fn(),
-    location: { pathname: '/', state: null },
+    location: toLocation('/'),
     map: createAnimatedMapMock(),
-    navigate: jest.fn((path) => {
-      environment.location = { pathname: path, state: null };
-    }),
-    ...environmentOverrides,
-  };
-  const cameraHistory = {
-    begin: jest.fn(() => ({ batch: 'reply-1' })),
-    move: jest.fn(async (session, performMove) => performMove()),
+    navigationData: null,
+    ...overrides,
   };
 
+  const renderLocation = () => setTimeout(() => {
+    environment.location = environment.history.entries[environment.history.index];
+  });
+
+  environment.routerNavigate = jest.fn((to, options = {}) => {
+    const history = environment.history;
+    const location = toLocation(to, options.state);
+
+    if (options.replace) {
+      history.entries[history.index] = location;
+    } else {
+      history.entries = [...history.entries.slice(0, history.index + 1), location];
+      history.index += 1;
+    }
+    renderLocation();
+  });
+
+  environment.goBack = () => {
+    environment.history.index -= 1;
+    renderLocation();
+  };
+
+  environment.navigate = jest.fn((path, options, navigationData) => {
+    if (!environment.isNavigationBlocked) {
+      environment.navigationData = navigationData ?? null;
+      environment.routerNavigate(path, options);
+    }
+  });
+
+  environment.setNavigationData = jest.fn((navigationData) => {
+    environment.navigationData = navigationData;
+  });
+
+  environment.jumpToLocation = jest.fn((coordinates, zoom = 15, options = {}) => {
+    const map = environment.map;
+
+    if (Array.isArray(coordinates[0]) && coordinates.length > 1) {
+      const longitudes = coordinates.map((coordinate) => coordinate[0]);
+      const latitudes = coordinates.map((coordinate) => coordinate[1]);
+      const bounds = [
+        [Math.min(...longitudes), Math.min(...latitudes)],
+        [Math.max(...longitudes), Math.max(...latitudes)],
+      ];
+
+      map.fitBounds(bounds, { linear: true, padding: ATLAS_JUMP_PADDING, speed: 200, ...options });
+    } else if (options.isFlight) {
+      map.flyTo({ center: coordinates, padding: ATLAS_JUMP_PADDING, zoom, ...omit(options, 'isFlight') });
+    } else {
+      map.easeTo({ center: coordinates, padding: ATLAS_JUMP_PADDING, speed: 200, zoom, ...options });
+    }
+  });
+
+  environment.cameraHistory = createCameraHistory(() => environment);
+
+  return environment;
+};
+
+export const createToolContextMock = (initialState, { batch = 'reply-1', environment: overrides, signal } = {}) => {
+  const store = createAtlasToolsStore(initialState);
+  const environment = createAtlasToolsEnvironment(overrides);
+
   const context = createToolContext({
-    batch: 'reply-1',
-    cameraHistory,
+    batch,
+    cameraHistory: environment.cameraHistory,
     getEnvironment: () => environment,
     name: 'a-tool',
     signal: signal ?? new AbortController().signal,
     store,
   });
 
-  const setState = (nextState) => {
-    storeState.current = nextState;
-    store.dispatch({ type: 'TEST.STATE_CHANGED' });
-  };
-
-  return { cameraHistory, context, environment, setState, store };
+  return { context, environment, setState: store.replaceState, store };
 };
 
 export const ATLAS_SUBJECT_ID = '6f1c2d3e-4b5a-4c7d-8e9f-0a1b2c3d4e5f';
@@ -86,7 +200,6 @@ export const createAtlasToolsState = ({ data = {}, view = {} } = {}) => ({
     ...data,
   },
   view: {
-    featureFlagOverrides: {},
     heatmapSubjectIDs: [],
     mapFeatureHighlightIDs: [],
     patrolTrackState: { pinned: [], visible: [] },
@@ -101,8 +214,11 @@ export const createAtlasToolsState = ({ data = {}, view = {} } = {}) => ({
       subjects_enabled: true,
     },
     timeSliderState: { active: false, virtualDate: null },
-    trackSettings: { length: 21, origin: 'CUSTOM_LENGTH', originBeforeTimeSlider: null },
+    trackSettings: { length: 21, origin: 'CUSTOM_LENGTH', userLengthAndOrigin: null },
     userPreferences: {},
     ...view,
   },
 });
+
+// Where the map's padded view centres, as a user sees it.
+export const readMapView = (map) => ({ center: [map.getCenter().lng, map.getCenter().lat], zoom: map.getZoom() });

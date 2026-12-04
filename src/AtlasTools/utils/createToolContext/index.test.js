@@ -1,27 +1,23 @@
-import { createMapMock } from '../../../__test-helpers/mocks';
-import { FIT_MAX_ZOOM, STATUS_META_KEY, TOOL_STATUSES } from '../constants';
-import { mockStore } from '../../../__test-helpers/MockStore';
-import { SIDEBAR_PANEL_HEADING_ID, SIDEBAR_WIDTH_PIXELS, VERTICAL_NAV_RAIL_WIDTH_PIXELS } from '../../../constants';
+import {
+  createAtlasToolsState,
+  createToolContextMock,
+  readMapView,
+} from '../../../__test-helpers/atlasTools';
+import { NAVIGATION_OUTCOMES, STATUS_META_KEY, TOOL_STATUSES } from '../constants';
+import { setTrackSettingsForSession } from '../../../ducks/tracks';
+import { SIDEBAR_PANEL_ID, SIDEBAR_PANEL_TITLE_ID } from '../../../constants';
 import StepAbortedError from '../StepAbortedError';
+import { updateGlobalDateRangeForSession } from '../../../ducks/global-date-range';
 
-import createToolContext, { NAVIGATION_OUTCOMES } from './';
+import createToolContext from './';
+
+const USER_DATE_RANGE = { lower: '2026-11-01T00:00:00.000Z', upper: null };
 
 describe('AtlasTools - utils - createToolContext', () => {
-  let cameraHistory, controller, environment, store, warn;
+  let controller, state, warn;
   beforeEach(() => {
-    cameraHistory = { begin: jest.fn(() => 'the session'), move: jest.fn(async () => {}) };
     controller = new AbortController();
-    environment = {
-      isMediumLayoutOrLarger: true,
-      isNavigationBlocked: false,
-      jumpToLocation: jest.fn(),
-      location: { pathname: '/atlas', state: null },
-      map: createMapMock(),
-      navigate: jest.fn((path) => {
-        environment.location = { pathname: path, state: null };
-      }),
-    };
-    store = mockStore({ data: {}, view: { systemConfig: { events: true }, userPreferences: {} } });
+    state = createAtlasToolsState();
     warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
   });
 
@@ -30,156 +26,264 @@ describe('AtlasTools - utils - createToolContext', () => {
     document.body.innerHTML = '';
   });
 
-  const createContext = () => createToolContext({
-    batch: 'reply-1',
-    cameraHistory,
-    getEnvironment: () => environment,
-    name: 'open-event',
-    signal: controller.signal,
-    store,
-  });
+  const createMock = (environment) => createToolContextMock(state, { environment, signal: controller.signal });
 
   test('dispatches to the store until the call is given up on', () => {
-    const context = createContext();
+    const toolContextMock = createMock();
 
-    context.dispatch({ type: 'FIRST' });
+    toolContextMock.context.dispatch({ type: 'FIRST' });
     controller.abort();
 
-    expect(() => context.dispatch({ type: 'SECOND' })).toThrow(StepAbortedError);
-    expect(() => context.guardedStore.dispatch({ type: 'THIRD' })).toThrow(StepAbortedError);
-    expect(store.getActions()).toEqual([{ type: 'FIRST' }]);
+    expect(() => toolContextMock.context.dispatch({ type: 'SECOND' })).toThrow(StepAbortedError);
+    expect(() => toolContextMock.context.guardedStore.dispatch({ type: 'THIRD' })).toThrow(StepAbortedError);
+    expect(toolContextMock.store.getActions()).toEqual([{ type: 'FIRST' }]);
   });
 
   test('refuses with a sentence saying nothing changed', () => {
-    const result = createContext().refuse('events are turned off on this site');
+    const result = createMock().context.refuse('events are turned off on this site');
 
     expect(result._meta[STATUS_META_KEY]).toBe(TOOL_STATUSES.REFUSED);
     expect(result.content[0].text).toBe('Nothing changed: events are turned off on this site.');
   });
 
   test('reads flags from the site configuration', () => {
-    const context = createContext();
+    state.view.systemConfig.patrol_enabled = false;
+    const context = createMock().context;
 
-    expect(context.isFlagOn('events')).toBe(true);
-    expect(context.isFlagOn('patrol_management')).toBe(false);
+    expect(context.isFlagOn('events_enabled')).toBe(true);
+    expect(context.isFlagOn('patrol_enabled')).toBe(false);
   });
 
-  test('begins camera moves in its batch', () => {
-    expect(createContext().beginCameraMove()).toBe('the session');
-    expect(cameraHistory.begin).toHaveBeenCalledWith('reply-1');
+  describe('closeTimeSlider', () => {
+    test('says nothing when the slider is closed', () => {
+      expect(createMock().context.closeTimeSlider()).toBe('');
+    });
+
+    test('closes the slider and says so', () => {
+      state.view.timeSliderState = { active: true, virtualDate: '2026-11-10T00:00:00.000Z' };
+      const toolContextMock = createMock();
+
+      expect(toolContextMock.context.closeTimeSlider()).toBe(' Closed the time slider first.');
+      expect(toolContextMock.store.getState().view.timeSliderState.active).toBe(false);
+    });
+
+    test('says it put back the user\'s own settings when Atlas had set them for the session', () => {
+      state.view.timeSliderState = { active: true, virtualDate: '2026-11-10T00:00:00.000Z' };
+      const toolContextMock = createMock();
+      toolContextMock.store.dispatch(updateGlobalDateRangeForSession({ lower: '2026-11-09T00:00:00.000Z', upper: null }));
+      toolContextMock.store.dispatch(setTrackSettingsForSession({ length: 3 }));
+
+      const text = toolContextMock.context.closeTimeSlider();
+
+      expect(text).toBe(' Closed the time slider first, which put back the user\'s own date range and track length.');
+      expect(toolContextMock.store.getState().data.eventFilter.filter.date_range).toEqual(USER_DATE_RANGE);
+      expect(toolContextMock.store.getState().view.trackSettings.length).toBe(21);
+    });
   });
 
-  test('fits a bbox with an area without zooming past the fit limit', () => {
-    createContext().fitBounds([36.1, -1.5, 36.9, -1.1]);
+  describe('camera moves', () => {
+    test('fits a bbox with an area', async () => {
+      const toolContextMock = createMock();
 
-    expect(environment.jumpToLocation)
-      .toHaveBeenCalledWith([[36.1, -1.5], [36.9, -1.1]], undefined, { maxZoom: FIT_MAX_ZOOM });
-  });
+      await toolContextMock.context.moveCamera(() => toolContextMock.context.fitBounds([36, -2, 37, -1]));
+      const view = readMapView(toolContextMock.environment.map);
 
-  test('flies to a bbox without an area', () => {
-    createContext().fitBounds([36.1, -1.5, 36.1, -1.5]);
+      expect(view.center[0]).toBeCloseTo(36.5);
+      expect(view.center[1]).toBeCloseTo(-1.5);
+    });
 
-    expect(environment.jumpToLocation).toHaveBeenCalledWith([36.1, -1.5], undefined, { isFlight: true });
-  });
+    test('flies to a bbox without an area', async () => {
+      const toolContextMock = createMock();
 
-  test('frames a subject a third of the way down the map, clear of the panel', () => {
-    environment.location.pathname = '/events';
-    environment.map.getContainer = () => ({ getBoundingClientRect: () => ({ height: 900, width: 1440 }) });
+      await toolContextMock.context.moveCamera(() => toolContextMock.context.fitBounds([36.1, -1.5, 36.1, -1.5]));
 
-    createContext().frameSubject([36.8, -1.3]);
+      expect(readMapView(toolContextMock.environment.map)).toEqual({ center: [36.1, -1.5], zoom: 15 });
+    });
 
-    expect(environment.map.flyTo).toHaveBeenCalledWith(expect.objectContaining({
-      center: [36.8, -1.3],
-      padding: { bottom: 0, left: SIDEBAR_WIDTH_PIXELS + VERTICAL_NAV_RAIL_WIDTH_PIXELS, right: 90, top: 300 },
-      zoom: 14,
-    }));
+    test('leaves one history entry for the moves of one call, with the camera from before it', async () => {
+      const toolContextMock = createMock();
+      const viewBefore = readMapView(toolContextMock.environment.map);
+
+      await toolContextMock.context.moveCamera(() => toolContextMock.context.flyTo([36, -1], 12));
+      await toolContextMock.context.moveCamera(() => toolContextMock.context.flyTo([37, -2], 13));
+      const history = toolContextMock.environment.history;
+
+      expect(history.entries).toHaveLength(2);
+      expect(history.entries[0].state.atlasCamera).toEqual(viewBefore);
+      expect(history.entries[1].state.atlasCamera.zoom).toBe(13);
+    });
+
+    test('frames a subject a third of the way up the map, leaving the map\'s padding as it was', async () => {
+      const toolContextMock = createMock({ location: { hash: '', pathname: '/events', search: '', state: null } });
+      const map = toolContextMock.environment.map;
+      const paddingBefore = map.getPadding();
+
+      await toolContextMock.context.moveCamera(() => toolContextMock.context.frameSubject([36.8, -1.3]));
+
+      expect(map.project([36.8, -1.3]).y).toBeCloseTo(400);
+      expect(map.getZoom()).toBe(14);
+      expect(map.getPadding()).toEqual(paddingBefore);
+    });
+
+    test('stops moving the map once the call is given up on', async () => {
+      const toolContextMock = createMock();
+      controller.abort();
+
+      await expect(toolContextMock.context.moveCamera(() => toolContextMock.context.flyTo([36, -1])))
+        .rejects.toThrow(StepAbortedError);
+      expect(readMapView(toolContextMock.environment.map)).toEqual({ center: [0, 0], zoom: 10 });
+    });
   });
 
   describe('navigateTo', () => {
-    test('opens the path and reports it opened', async () => {
-      const outcome = await createContext().navigateTo('/events', { navigationData: { from: 'atlas' } });
+    test('opens the path with its navigation data and reports it opened', async () => {
+      const toolContextMock = createMock();
+
+      const outcome = await toolContextMock.context.navigateTo('/layers', { navigationData: { mapLayersTab: 'features' } });
 
       expect(outcome).toBe(NAVIGATION_OUTCOMES.OPENED);
-      expect(environment.navigate).toHaveBeenCalledWith('/events', undefined, { from: 'atlas' });
+      expect(toolContextMock.environment.location.pathname).toBe('/layers');
+      expect(toolContextMock.environment.navigationData).toEqual({ mapLayersTab: 'features' });
     });
 
-    test('replaces a path already open, keeping its history state', async () => {
-      environment.location = { pathname: '/events', state: { atlasCamera: { center: [1, 2], zoom: 3 } } };
+    test('leaves the camera from before it on the entry it leaves, and moves after it on the new one', async () => {
+      const toolContextMock = createMock();
+      const viewBefore = readMapView(toolContextMock.environment.map);
 
-      await createContext().navigateTo('/events');
+      await toolContextMock.context.navigateTo('/events/1');
+      await toolContextMock.context.moveCamera(() => toolContextMock.context.flyTo([36, -1], 12));
+      const history = toolContextMock.environment.history;
 
-      expect(environment.navigate).toHaveBeenCalledWith(
-        '/events',
-        { replace: true, state: { atlasCamera: { center: [1, 2], zoom: 3 } } },
-        undefined
-      );
+      expect(history.entries.map((entry) => entry.pathname)).toEqual(['/', '/events/1']);
+      expect(history.entries[0].state.atlasCamera).toEqual(viewBefore);
+      expect(history.entries[1].state.atlasCamera.zoom).toBe(12);
+    });
+
+    test('does not navigate to a path already open, but hands it the navigation data', async () => {
+      const toolContextMock = createMock({ location: { hash: '', pathname: '/layers', search: '', state: null } });
+
+      const outcome = await toolContextMock.context.navigateTo('/layers', { navigationData: { mapLayersTab: 'subjects' } });
+
+      expect(outcome).toBe(NAVIGATION_OUTCOMES.OPENED);
+      expect(toolContextMock.environment.history.entries).toHaveLength(1);
+      expect(toolContextMock.environment.navigationData).toEqual({ mapLayersTab: 'subjects' });
     });
 
     test('does not leave a record with unsaved edits unless asked to prompt', async () => {
-      environment.isNavigationBlocked = true;
+      const toolContextMock = createMock({ isNavigationBlocked: true });
 
-      const outcome = await createContext().navigateTo('/events');
+      const outcome = await toolContextMock.context.navigateTo('/events');
 
       expect(outcome).toBe(NAVIGATION_OUTCOMES.BLOCKED);
-      expect(environment.navigate).not.toHaveBeenCalled();
+      expect(toolContextMock.environment.navigate).not.toHaveBeenCalled();
     });
 
-    test('lets the app ask the user about unsaved edits when asked to prompt', async () => {
-      environment.isNavigationBlocked = true;
+    test('lets the app ask the user about unsaved edits when asked to prompt, writing no camera', async () => {
+      const toolContextMock = createMock({ isNavigationBlocked: true });
 
-      const outcome = await createContext().navigateTo('/events/1', { shouldPromptIfBlocked: true });
+      const outcome = await toolContextMock.context.navigateTo('/events/1', { shouldPromptIfBlocked: true });
 
       expect(outcome).toBe(NAVIGATION_OUTCOMES.PROMPTED);
-      expect(environment.navigate).toHaveBeenCalledWith('/events/1', undefined, undefined);
+      expect(toolContextMock.environment.navigate).toHaveBeenCalledWith('/events/1', undefined, undefined);
+      expect(toolContextMock.environment.history.entries[0].state).toBeNull();
     });
 
     test('reports a redirection when the route does not open', async () => {
-      environment.navigate = jest.fn();
+      const toolContextMock = createMock();
+      toolContextMock.environment.navigate = jest.fn();
 
-      const outcome = await createContext().navigateTo('/patrols');
+      const outcome = await toolContextMock.context.navigateTo('/patrols');
 
       expect(outcome).toBe(NAVIGATION_OUTCOMES.REDIRECTED);
     });
 
-    test('moves focus from the Otus frame to the heading of the panel that opened', async () => {
-      const frame = document.createElement('iframe');
-      document.body.appendChild(frame);
-      frame.focus();
-      environment.navigate = jest.fn((path) => {
-        environment.location = { pathname: path, state: null };
-        const heading = document.createElement('h3');
-        heading.id = SIDEBAR_PANEL_HEADING_ID;
-        heading.tabIndex = -1;
-        document.body.appendChild(heading);
-      });
-
-      await createContext().navigateTo('/events');
-
-      expect(document.getElementById(SIDEBAR_PANEL_HEADING_ID)).toHaveFocus();
-    });
-
-    test('leaves focus alone when it was not in the Otus frame', async () => {
-      const button = document.createElement('button');
-      document.body.appendChild(button);
-      button.focus();
-      environment.navigate = jest.fn((path) => {
-        environment.location = { pathname: path, state: null };
-        const heading = document.createElement('h3');
-        heading.id = SIDEBAR_PANEL_HEADING_ID;
-        heading.tabIndex = -1;
-        document.body.appendChild(heading);
-      });
-
-      await createContext().navigateTo('/events');
-
-      expect(button).toHaveFocus();
-    });
-
     test('does not navigate once the call is given up on', async () => {
+      const toolContextMock = createMock();
       controller.abort();
 
-      await expect(createContext().navigateTo('/events')).rejects.toThrow(StepAbortedError);
-      expect(environment.navigate).not.toHaveBeenCalled();
+      await expect(toolContextMock.context.navigateTo('/events')).rejects.toThrow(StepAbortedError);
+      expect(toolContextMock.environment.navigate).not.toHaveBeenCalled();
     });
+
+    describe('focus', () => {
+      let frame, panel;
+      beforeEach(() => {
+        panel = document.createElement('div');
+        panel.id = SIDEBAR_PANEL_ID;
+        panel.tabIndex = -1;
+        frame = document.createElement('iframe');
+        panel.appendChild(frame);
+        document.body.appendChild(panel);
+      });
+
+      const renderTitle = () => {
+        const title = document.createElement('h3');
+        title.id = SIDEBAR_PANEL_TITLE_ID;
+        title.tabIndex = -1;
+        panel.appendChild(title);
+
+        return title;
+      };
+
+      const waitFor = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
+
+      test('moves focus from the Otus frame to the panel at once, then to its title once it renders', async () => {
+        const toolContextMock = createMock({ location: { hash: '', pathname: '/atlas', search: '', state: null } });
+        frame.focus();
+
+        await toolContextMock.context.navigateTo('/events/1');
+
+        expect(panel).toHaveFocus();
+
+        const title = renderTitle();
+        await waitFor(100);
+
+        expect(title).toHaveFocus();
+      });
+
+      test('leaves focus alone when it was not in the Otus frame', async () => {
+        const toolContextMock = createMock({ location: { hash: '', pathname: '/atlas', search: '', state: null } });
+        const button = document.createElement('button');
+        document.body.appendChild(button);
+        button.focus();
+
+        await toolContextMock.context.navigateTo('/events/1');
+        renderTitle();
+        await waitFor(100);
+
+        expect(button).toHaveFocus();
+      });
+
+      test('leaves focus where the user moved it before the title rendered', async () => {
+        const toolContextMock = createMock({ location: { hash: '', pathname: '/atlas', search: '', state: null } });
+        const button = document.createElement('button');
+        panel.appendChild(button);
+        frame.focus();
+
+        await toolContextMock.context.navigateTo('/events/1');
+        button.focus();
+        renderTitle();
+        await waitFor(100);
+
+        expect(button).toHaveFocus();
+      });
+    });
+  });
+
+  test('shares one history entry with the other calls of its batch', async () => {
+    const toolContextMock = createMock();
+    const otherContext = createToolContext({
+      batch: 'reply-1',
+      cameraHistory: toolContextMock.environment.cameraHistory,
+      getEnvironment: () => toolContextMock.environment,
+      name: 'another-tool',
+      signal: controller.signal,
+      store: toolContextMock.store,
+    });
+
+    await toolContextMock.context.moveCamera(() => toolContextMock.context.flyTo([36, -1], 12));
+    await otherContext.moveCamera(() => otherContext.flyTo([37, -2], 13));
+
+    expect(toolContextMock.environment.history.entries).toHaveLength(2);
   });
 });

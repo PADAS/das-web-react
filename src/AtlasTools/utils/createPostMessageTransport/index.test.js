@@ -10,7 +10,7 @@ describe('AtlasTools - utils - createPostMessageTransport', () => {
     onmessage = jest.fn();
     targetWindow = { postMessage: jest.fn() };
 
-    transport = createPostMessageTransport({ origin: ORIGIN, targetWindow });
+    transport = createPostMessageTransport(ORIGIN, targetWindow);
     transport.onmessage = onmessage;
     await transport.start();
   });

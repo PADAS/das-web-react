@@ -1,9 +1,10 @@
 import toolResult from '../../utils/toolResult';
 
 const fitBounds = async (params, context) => {
-  await context.moveCamera(context.beginCameraMove(), () => context.fitBounds(params.bbox));
+  const closedText = context.closeTimeSlider();
+  await context.moveCamera(() => context.fitBounds(params.bbox));
 
-  return toolResult(`Fitted the map to ${params.bbox.join(', ')}.`);
+  return toolResult(`Fitted the map to ${params.bbox.join(', ')}.${closedText}`);
 };
 
 export default fitBounds;

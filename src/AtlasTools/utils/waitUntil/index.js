@@ -8,7 +8,8 @@ const isTrue = (predicate) => {
   }
 };
 
-const waitUntil = (predicate, { store, timeoutMs }) => new Promise((resolve) => {
+// Checked on each change of the store when given one, and polled otherwise.
+const waitUntil = (predicate, timeoutMs, store) => new Promise((resolve) => {
   if (isTrue(predicate)) {
     resolve(true);
   } else {

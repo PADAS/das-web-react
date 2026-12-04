@@ -7,7 +7,7 @@ import {
 } from '../../../__test-helpers/atlasTools';
 import { fetchSubject } from '../../../ducks/subjects';
 
-import loadSubjects, { canShowSubjectTrack } from './';
+import loadSubjects from './';
 
 jest.mock('../../../ducks/subjects', () => ({
   ...jest.requireActual('../../../ducks/subjects'),
@@ -73,13 +73,4 @@ describe('AtlasTools - utils - loadSubjects', () => {
     expect(withoutTrack.subjects).toEqual([sensor, trackless]);
   });
 
-  describe('canShowSubjectTrack', () => {
-    test('is true for a moving subject with tracks', () => {
-      expect(canShowSubjectTrack(createAtlasSubject())).toBe(true);
-    });
-
-    test('is false for a static sensor', () => {
-      expect(canShowSubjectTrack(createAtlasSubject({ is_static: true }))).toBe(false);
-    });
-  });
 });

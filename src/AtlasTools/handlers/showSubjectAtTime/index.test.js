@@ -4,11 +4,13 @@ import {
   createAtlasToolsState,
   createAtlasTrack,
   createToolContextMock,
+  mountTimeSliderMock,
 } from '../../../__test-helpers/atlasTools';
 import { fetchTracksIfNecessary } from '../../../utils/tracks';
-import setTimeSliderAt from '../../utils/setTimeSliderAt';
-import { showPopup } from '../../../ducks/popup';
+import { MAP_CANVAS_SIZE } from '../../../__test-helpers/mocks';
+import { MAP_CONTROLS_PADDING_PIXELS } from '../../../hooks/useJumpToLocation';
 import { STATUS_META_KEY, TOOL_STATUSES } from '../../utils/constants';
+import { VERTICAL_NAV_RAIL_WIDTH_PIXELS } from '../../../constants';
 
 import showSubjectAtTime from './';
 
@@ -17,15 +19,16 @@ jest.mock('../../../utils/tracks', () => ({
   fetchTracksIfNecessary: jest.fn(),
 }));
 
-jest.mock('../../utils/setTimeSliderAt', () => jest.fn());
-
 const TIME = '2026-11-20T10:00:00.000Z';
-const RANGE = { lower: '2026-11-19T10:00:00.000Z', upper: '2026-11-21T10:00:00.000Z' };
+const USER_DATE_RANGE = { lower: '2026-11-01T00:00:00.000Z', upper: null };
 
-describe('AtlasTools - tools - showSubjectAtTime', () => {
-  let state, toolContextMock, warn;
+describe('AtlasTools - handlers - showSubjectAtTime', () => {
+  let state, toolContextMock, unmountTimeSlider, warn;
   beforeEach(() => {
-    jest.useFakeTimers({ doNotFake: ['setTimeout', 'setInterval', 'clearTimeout', 'clearInterval'], now: new Date('2026-12-03T00:00:00Z') });
+    jest.useFakeTimers({
+      doNotFake: ['clearInterval', 'clearTimeout', 'setInterval', 'setTimeout'],
+      now: new Date('2026-12-03T00:00:00.000Z'),
+    });
     warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
     state = createAtlasToolsState({
       data: {
@@ -39,64 +42,102 @@ describe('AtlasTools - tools - showSubjectAtTime', () => {
         },
       },
     });
-    toolContextMock = createToolContextMock(state);
-    setTimeSliderAt.mockImplementation(async (store, { dateRange, virtualDate }) => {
-      toolContextMock.setState({
-        ...state,
-        data: { ...state.data, eventFilter: { filter: { date_range: dateRange } } },
-        view: { ...state.view, timeSliderState: { active: true, virtualDate } },
-      });
-    });
   });
 
   afterEach(() => {
+    unmountTimeSlider();
     jest.useRealTimers();
     warn.mockRestore();
   });
 
+  const createMock = () => {
+    toolContextMock = createToolContextMock(state);
+    unmountTimeSlider = mountTimeSliderMock(toolContextMock.store);
+  };
+
+  const getState = () => toolContextMock.store.getState();
+
   test('opens the subject popup where the subject was at the time, not at its last position', async () => {
+    createMock();
+
     const result = await showSubjectAtTime({ id: ATLAS_SUBJECT_ID, time: TIME }, toolContextMock.context);
 
     expect(result._meta[STATUS_META_KEY]).toBe(TOOL_STATUSES.APPLIED);
-    expect(toolContextMock.store.getActions()).toContainEqual(showPopup('subject', {
-      coordinates: [37.0, -1.0],
-      geometry: { coordinates: [37.0, -1.0], type: 'Point' },
-      properties: expect.objectContaining({ id: ATLAS_SUBJECT_ID, title: 'Elephant 1' }),
+    expect(getState().view.popup).toEqual(expect.objectContaining({
+      data: expect.objectContaining({
+        coordinates: [37.0, -1.0],
+        properties: expect.objectContaining({ id: ATLAS_SUBJECT_ID, title: 'Elephant 1' }),
+      }),
+      type: 'subject',
     }));
-    expect(toolContextMock.environment.map.flyTo).toHaveBeenCalledWith(expect.objectContaining({ center: [37.0, -1.0] }));
   });
 
-  test('opens the time slider at the time, over a day either side', async () => {
-    await showSubjectAtTime({ id: ATLAS_SUBJECT_ID, time: TIME }, toolContextMock.context);
+  test('frames the subject a third of the way up the visible map, for this move only', async () => {
+    createMock();
+    const map = toolContextMock.environment.map;
+    const paddingBefore = map.getPadding();
 
-    expect(setTimeSliderAt).toHaveBeenCalledWith(expect.anything(), { dateRange: RANGE, virtualDate: TIME });
+    await showSubjectAtTime({ id: ATLAS_SUBJECT_ID, time: TIME }, toolContextMock.context);
+    const subjectPixel = map.project([37.0, -1.0]);
+
+    expect(subjectPixel.x)
+      .toBeCloseTo((MAP_CANVAS_SIZE.width + VERTICAL_NAV_RAIL_WIDTH_PIXELS - MAP_CONTROLS_PADDING_PIXELS) / 2);
+    expect(subjectPixel.y).toBeCloseTo(MAP_CANVAS_SIZE.height * 2 / 3);
+    expect(map.getPadding()).toEqual(paddingBefore);
+  });
+
+  test('opens the time slider at the time, over a day either side, for the session only', async () => {
+    createMock();
+
+    const result = await showSubjectAtTime({ id: ATLAS_SUBJECT_ID, time: TIME }, toolContextMock.context);
+
+    expect(getState().view.timeSliderState).toMatchObject({ active: true, virtualDate: TIME });
+    expect(getState().data.eventFilter.filter.date_range)
+      .toMatchObject({ lower: '2026-11-19T10:00:00.000Z', upper: '2026-11-21T10:00:00.000Z' });
+    expect(result.content[0].text).toBe(`Showed subject ${ATLAS_SUBJECT_ID} where it was at ${TIME}, with the time `
+      + 'slider there. The date range the Events and Patrols filters share is 2026-11-19T10:00:00.000Z to '
+      + '2026-11-21T10:00:00.000Z until the time slider closes or the page reloads.');
     expect(fetchTracksIfNecessary).toHaveBeenCalledWith([ATLAS_SUBJECT_ID]);
   });
 
-  test('reads a time in the future as now, with a range that ends now', async () => {
-    await showSubjectAtTime({ id: ATLAS_SUBJECT_ID, time: '2027-01-01T00:00:00.000Z' }, toolContextMock.context);
+  test('restores the user\'s date range when the slider closes', async () => {
+    createMock();
 
-    expect(setTimeSliderAt).toHaveBeenCalledWith(expect.anything(), {
-      dateRange: { lower: '2026-12-02T00:00:00.000Z', upper: '2026-12-03T00:00:00.000Z' },
-      virtualDate: '2026-12-03T00:00:00.000Z',
-    });
+    await showSubjectAtTime({ id: ATLAS_SUBJECT_ID, time: TIME }, toolContextMock.context);
+    toolContextMock.context.closeTimeSlider();
+
+    expect(getState().data.eventFilter.filter.date_range).toEqual(USER_DATE_RANGE);
   });
 
-  test('says so, without a popup, when the subject has no position before the time', async () => {
-    const result = await showSubjectAtTime({ id: ATLAS_SUBJECT_ID, time: '2026-11-19T11:00:00.000Z' }, toolContextMock.context);
+  test('reads a time in the future as now, with a range that ends now', async () => {
+    createMock();
 
-    expect(result.content[0].text).toMatch(/has no recorded position at or before it/);
-    expect(toolContextMock.store.getActions().map((action) => action.type)).not.toContain(showPopup().type);
+    await showSubjectAtTime({ id: ATLAS_SUBJECT_ID, time: '2027-01-01T00:00:00.000Z' }, toolContextMock.context);
+
+    expect(getState().view.timeSliderState.virtualDate).toBe('2026-12-03T00:00:00.000Z');
+    expect(getState().data.eventFilter.filter.date_range)
+      .toMatchObject({ lower: '2026-12-02T00:00:00.000Z', upper: '2026-12-03T00:00:00.000Z' });
+  });
+
+  test('says so, without a popup, when the subject has no position in the day before the time', async () => {
+    createMock();
+
+    const result = await showSubjectAtTime(
+      { id: ATLAS_SUBJECT_ID, time: '2026-11-19T11:00:00.000Z' },
+      toolContextMock.context
+    );
+
+    expect(result.content[0].text).toMatch(/has no recorded position in the day up to it/);
+    expect(getState().view.popup).toBeNull();
   });
 
   test('refuses a static sensor, as it has no track', async () => {
-    toolContextMock = createToolContextMock(createAtlasToolsState({
-      data: { subjectStore: { [ATLAS_SUBJECT_ID]: createAtlasSubject({ is_static: true }) } },
-    }));
+    state.data.subjectStore[ATLAS_SUBJECT_ID] = createAtlasSubject({ is_static: true });
+    createMock();
 
     const result = await showSubjectAtTime({ id: ATLAS_SUBJECT_ID, time: TIME }, toolContextMock.context);
 
     expect(result._meta[STATUS_META_KEY]).toBe(TOOL_STATUSES.REFUSED);
-    expect(setTimeSliderAt).not.toHaveBeenCalled();
+    expect(getState().view.timeSliderState.active).toBe(false);
   });
 });

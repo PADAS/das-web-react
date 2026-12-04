@@ -1,16 +1,15 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef } from 'react';
-import { useLocation } from 'react-router';
+import { useLocation, useNavigate as useRouterNavigate } from 'react-router';
 import { useStore } from 'react-redux';
 
-import { ATLAS_STEP_TIMEOUT_MS, ATLAS_TOOL_NAMES, LOG_PREFIX, TOOL_STATUSES } from './utils/constants';
+import { ATLAS_STEP_TIMEOUT_MS, ATLAS_TOOLS_BY_NAME, LOG_PREFIX, TOOL_STATUSES } from './utils/constants';
 import { BREAKPOINTS } from '../constants';
+import createCameraHistory from './utils/createCameraHistory';
 import createToolContext from './utils/createToolContext';
+import HANDLERS_BY_TOOL_NAME from './handlers';
 import StepAbortedError from './utils/StepAbortedError';
 import toolResult from './utils/toolResult';
-// Without index, the bundler and Jest resolve tools.json instead.
-import TOOLS_BY_NAME from './tools/index';
 import UnknownToolError from './utils/UnknownToolError';
-import useCameraHistory from './utils/useCameraHistory';
 import useJumpToCameraOnHistoryPop from './utils/useJumpToCameraOnHistoryPop';
 import useJumpToLocation from '../hooks/useJumpToLocation';
 import { useMatchMedia } from '../hooks';
@@ -30,13 +29,23 @@ export const AtlasToolsContext = createContext(null);
 
 const isOfOlderBatch = (call, batch) => call.batch !== undefined && call.batch !== batch;
 
+// Reported without letting a failing listener stop the call.
+const reportProgress = (call, progress, message) => {
+  try {
+    call.onProgress?.(progress, message);
+  } catch (error) {
+    console.warn(`${LOG_PREFIX} ${call.name}: could not report its progress`, error);
+  }
+};
+
 // Tools await routes and data, so calls run one at a time; a newer batch,
-// one Atlas reply, drops the calls of older ones.
+// one Atlas reply, drops the calls of older ones, and Atlas's calls go ahead
+// of those waiting from WebMCP.
 const AtlasToolsProvider = ({ children }) => {
   const location = useLocation();
+  const routerNavigate = useRouterNavigate();
   const store = useStore();
 
-  const cameraHistory = useCameraHistory();
   const isMediumLayoutOrLarger = useMatchMedia(BREAKPOINTS.screenIsMediumLayoutOrLarger);
   const jumpToLocation = useJumpToLocation();
   const navigate = useNavigate();
@@ -46,6 +55,7 @@ const AtlasToolsProvider = ({ children }) => {
   const map = useContext(MapContext);
   const navigationContext = useContext(NavigationContext);
 
+  const cameraHistoryRef = useRef(null);
   const currentBatchRef = useRef(null);
   // Tools await routes and data, so they read the values of the latest render.
   const environmentRef = useRef({});
@@ -81,16 +91,13 @@ const AtlasToolsProvider = ({ children }) => {
       stop(toolResult(TIMEOUT_TEXT, TOOL_STATUSES.TIMEOUT));
     }, ATLAS_STEP_TIMEOUT_MS);
 
-    try {
-      call.onStart?.();
-    } catch (error) {
-      console.warn(`${LOG_PREFIX} ${call.name}: could not report its start`, error);
-    }
+    reportProgress(call, 1, 'started');
 
     (async () => {
+      cameraHistoryRef.current ??= createCameraHistory(() => environmentRef.current);
       const context = createToolContext({
         batch: call.batch,
-        cameraHistory,
+        cameraHistory: cameraHistoryRef.current,
         getEnvironment: () => environmentRef.current,
         name: call.name,
         signal: controller.signal,
@@ -98,7 +105,7 @@ const AtlasToolsProvider = ({ children }) => {
       });
 
       try {
-        finish(await TOOLS_BY_NAME[call.name](call.params, context));
+        finish(await HANDLERS_BY_TOOL_NAME[call.name](call.params, context));
       } catch (error) {
         if (error instanceof StepAbortedError) {
           console.warn(`${LOG_PREFIX} ${call.name}: stopped, the call was given up on`);
@@ -111,7 +118,7 @@ const AtlasToolsProvider = ({ children }) => {
         }
       }
     })();
-  }), [cameraHistory, store]);
+  }), [store]);
 
   const runWaitingCalls = useCallback(async () => {
     if (!isRunningRef.current) {
@@ -138,8 +145,10 @@ const AtlasToolsProvider = ({ children }) => {
     }
   }, []);
 
-  const callTool = useCallback(async (name, args, { batch, onStart, signal } = {}) => {
-    if (!ATLAS_TOOL_NAMES.includes(name)) throw new UnknownToolError(name);
+  const callTool = useCallback(async (name, args, options = {}) => {
+    const batch = options.batch;
+    const signal = options.signal;
+    if (!ATLAS_TOOLS_BY_NAME[name]) throw new UnknownToolError(name);
 
     const validation = validateToolCall(name, args ?? {});
     if (!validation.isValid) {
@@ -163,7 +172,7 @@ const AtlasToolsProvider = ({ children }) => {
     }
 
     return new Promise((resolve) => {
-      const call = { batch, name, onStart, params: validation.params };
+      const call = { batch, name, onProgress: options.onProgress, params: validation.params };
       const onAbort = () => dropCall(call, toolResult(CANCELLED_TEXT, TOOL_STATUSES.CANCELLED));
 
       call.resolve = (result) => {
@@ -172,7 +181,14 @@ const AtlasToolsProvider = ({ children }) => {
       };
 
       signal?.addEventListener('abort', onAbort, { once: true });
-      waitingCallsRef.current.push(call);
+
+      const firstUnbatchedIndex = waitingCallsRef.current.findIndex((waitingCall) => waitingCall.batch === undefined);
+      if (batch !== undefined && firstUnbatchedIndex !== -1) {
+        waitingCallsRef.current.splice(firstUnbatchedIndex, 0, call);
+      } else {
+        waitingCallsRef.current.push(call);
+      }
+      reportProgress(call, 0, 'queued');
 
       runWaitingCalls();
     });
@@ -189,6 +205,8 @@ const AtlasToolsProvider = ({ children }) => {
       location,
       map,
       navigate,
+      routerNavigate,
+      setNavigationData: navigationContext.setNavigationData,
     };
   });
 

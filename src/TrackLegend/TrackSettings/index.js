@@ -4,7 +4,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 
 import { MAP_INTERACTION_CATEGORY, trackEventFactory } from '../../utils/analytics';
-import { setTrackLength, setTrackLengthOrigin, TRACK_LENGTH_ORIGINS } from '../../ducks/tracks';
+import { MAX_TRACK_LENGTH, setTrackLength, setTrackLengthOrigin, TRACK_LENGTH_ORIGINS } from '../../ducks/tracks';
 
 import NumericInput from '../../NumericInput';
 
@@ -12,7 +12,6 @@ import * as styles from './styles.module.scss';
 
 const mapInteractionTracker = trackEventFactory(MAP_INTERACTION_CATEGORY);
 
-const MAX_NUMBER_INPUT_TRACK_LENGTH = 365;
 const MAX_RANGE_INPUT_TRACK_LENGTH = 60;
 const MIN_TRACK_LENGTH = 1;
 
@@ -34,7 +33,7 @@ const TrackSettings = () => {
   const lengthFromEventFilterLowerRangeToToday = differenceInCalendarDays(new Date(), lowerEventFilterDateRange);
 
   const applyCustomLength = (length) => {
-    if ((length >= MIN_TRACK_LENGTH) && (length <= MAX_NUMBER_INPUT_TRACK_LENGTH)) {
+    if ((length >= MIN_TRACK_LENGTH) && (length <= MAX_TRACK_LENGTH)) {
       dispatch(setTrackLength(length));
 
       mapInteractionTracker.debouncedTrack('Set Track Length To Custom Length', `${length} days`);
@@ -67,7 +66,7 @@ const TrackSettings = () => {
   // The inputs only drive the track length while the custom length is what it
   // follows, so a disabled pair of them is never the one in error.
   const isCustomLengthValid = trackSettings.origin !== TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH
-    || ((customLength >= MIN_TRACK_LENGTH) && (customLength <= MAX_NUMBER_INPUT_TRACK_LENGTH));
+    || ((customLength >= MIN_TRACK_LENGTH) && (customLength <= MAX_TRACK_LENGTH));
 
   return <div className={styles.trackSettings}>
     <div className={styles.header}>
@@ -132,7 +131,7 @@ const TrackSettings = () => {
           'aria-invalid': isCustomLengthValid ? 'false' : 'true',
           'aria-label': t('customLengthInputLabel'),
         }}
-        max={MAX_NUMBER_INPUT_TRACK_LENGTH}
+        max={MAX_TRACK_LENGTH}
         min={MIN_TRACK_LENGTH}
         onChange={(number) => onCustomLengthChange(number)}
         title={t('customLengthInputLabel')}
@@ -144,7 +143,7 @@ const TrackSettings = () => {
       className={styles.customLengthErrorMessage}
       id={customLengthErrorMessageId}
     >
-      {t('customLengthErrorMessage', { max: MAX_NUMBER_INPUT_TRACK_LENGTH, min: MIN_TRACK_LENGTH })}
+      {t('customLengthErrorMessage', { max: MAX_TRACK_LENGTH, min: MIN_TRACK_LENGTH })}
     </p>}
   </div>;
 };

@@ -4,10 +4,10 @@ import { useContext } from 'react';
 import { act, render, waitFor } from '../test-utils';
 import { ATLAS_STEP_TIMEOUT_MS, STATUS_META_KEY, TOOL_STATUSES } from './utils/constants';
 import { createMapMock } from '../__test-helpers/mocks';
+import HANDLERS_BY_TOOL_NAME from './handlers';
 import { mockStore } from '../__test-helpers/MockStore';
 import StepAbortedError from './utils/StepAbortedError';
 import toolResult from './utils/toolResult';
-import TOOLS_BY_NAME from './tools/index';
 import UnknownToolError from './utils/UnknownToolError';
 import { usePatrolsPermissions } from '../hooks/usePermissions';
 import useWebMcpTools from './utils/useWebMcpTools';
@@ -15,9 +15,10 @@ import useWebMcpTools from './utils/useWebMcpTools';
 import AtlasToolsProvider, { AtlasToolsContext } from './';
 import { MapContext } from '../MapContext';
 
-jest.mock('./tools/index', () => ({
+jest.mock('./handlers', () => ({
   'fit-bounds': jest.fn(),
   'jump-to': jest.fn(),
+  'set-events-heatmap': jest.fn(),
   'show-subject': jest.fn(),
 }));
 
@@ -49,7 +50,7 @@ describe('AtlasTools', () => {
     store = mockStore({ data: {}, view: { systemConfig: {}, userPreferences: {} } });
     warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
     usePatrolsPermissions.mockImplementation(() => ({ hasPatrolsReadPermission: true }));
-    Object.values(TOOLS_BY_NAME).forEach((tool) => tool.mockImplementation(async () => toolResult('Done.')));
+    Object.values(HANDLERS_BY_TOOL_NAME).forEach((handler) => handler.mockImplementation(async () => toolResult('Done.')));
   });
 
   afterEach(() => {
@@ -75,7 +76,7 @@ describe('AtlasTools', () => {
 
     const result = await atlasTools.callTool('show-subject', { id: SUBJECT_ID.toUpperCase() });
 
-    expect(TOOLS_BY_NAME['show-subject']).toHaveBeenCalledWith({ id: SUBJECT_ID }, expect.anything());
+    expect(HANDLERS_BY_TOOL_NAME['show-subject']).toHaveBeenCalledWith({ id: SUBJECT_ID }, expect.anything());
     expect(result).toEqual(toolResult('Done.'));
   });
 
@@ -84,7 +85,7 @@ describe('AtlasTools', () => {
 
     const result = await atlasTools.callTool('jump-to', { coordinates: [200, 0] });
 
-    expect(TOOLS_BY_NAME['jump-to']).not.toHaveBeenCalled();
+    expect(HANDLERS_BY_TOOL_NAME['jump-to']).not.toHaveBeenCalled();
     expect(result).toEqual(toolResult(
       'Invalid arguments for jump-to: coordinates[0] must be <= 180.',
       TOOL_STATUSES.INVALID
@@ -105,14 +106,14 @@ describe('AtlasTools', () => {
 
   test('runs calls one at a time, in the order they arrive', async () => {
     const firstCall = createDeferred();
-    TOOLS_BY_NAME['jump-to'].mockImplementation(() => firstCall.promise);
+    HANDLERS_BY_TOOL_NAME['jump-to'].mockImplementation(() => firstCall.promise);
     renderAtlasToolsProvider();
 
     const firstResult = atlasTools.callTool('jump-to', JUMP_TO_ARGUMENTS);
     const secondResult = atlasTools.callTool('fit-bounds', { bbox: [1, 1, 2, 2] });
     await act(async () => {});
 
-    expect(TOOLS_BY_NAME['fit-bounds']).not.toHaveBeenCalled();
+    expect(HANDLERS_BY_TOOL_NAME['fit-bounds']).not.toHaveBeenCalled();
 
     firstCall.resolve(toolResult('Moved.'));
 
@@ -120,28 +121,58 @@ describe('AtlasTools', () => {
     await expect(secondResult).resolves.toEqual(toolResult('Done.'));
   });
 
-  test('reports when a call leaves the queue', async () => {
+  test('reports a call as queued when it arrives, and as started when it leaves the queue', async () => {
     const firstCall = createDeferred();
-    const onStart = jest.fn();
-    TOOLS_BY_NAME['jump-to'].mockImplementation(() => firstCall.promise);
+    const onProgress = jest.fn();
+    HANDLERS_BY_TOOL_NAME['jump-to'].mockImplementation(() => firstCall.promise);
     renderAtlasToolsProvider();
 
     atlasTools.callTool('jump-to', JUMP_TO_ARGUMENTS);
-    const secondResult = atlasTools.callTool('fit-bounds', { bbox: [1, 1, 2, 2] }, { onStart });
+    const secondResult = atlasTools.callTool('fit-bounds', { bbox: [1, 1, 2, 2] }, { onProgress });
     await act(async () => {});
 
-    expect(onStart).not.toHaveBeenCalled();
+    expect(onProgress.mock.calls).toEqual([[0, 'queued']]);
 
     firstCall.resolve(toolResult('Moved.'));
     await secondResult;
 
-    expect(onStart).toHaveBeenCalledTimes(1);
+    expect(onProgress.mock.calls).toEqual([[0, 'queued'], [1, 'started']]);
+  });
+
+  test('runs a batched call ahead of the unbatched calls waiting', async () => {
+    const firstCall = createDeferred();
+    const handledToolNames = [];
+    HANDLERS_BY_TOOL_NAME['jump-to'].mockImplementation(() => {
+      handledToolNames.push('jump-to');
+
+      return firstCall.promise;
+    });
+    HANDLERS_BY_TOOL_NAME['fit-bounds'].mockImplementation(async () => {
+      handledToolNames.push('fit-bounds');
+
+      return toolResult('Fitted.');
+    });
+    HANDLERS_BY_TOOL_NAME['set-events-heatmap'].mockImplementation(async () => {
+      handledToolNames.push('set-events-heatmap');
+
+      return toolResult('Turned on.');
+    });
+    renderAtlasToolsProvider();
+
+    atlasTools.callTool('jump-to', JUMP_TO_ARGUMENTS);
+    const unbatchedResult = atlasTools.callTool('fit-bounds', { bbox: [1, 1, 2, 2] });
+    const batchedResult = atlasTools.callTool('set-events-heatmap', { on: true }, { batch: 'reply-1' });
+    await act(async () => {});
+    firstCall.resolve(toolResult('Moved.'));
+    await Promise.all([unbatchedResult, batchedResult]);
+
+    expect(handledToolNames).toEqual(['jump-to', 'set-events-heatmap', 'fit-bounds']);
   });
 
   test('drops the running and waiting calls of an older batch when a newer batch arrives', async () => {
     let runningContext;
     const runningCall = createDeferred();
-    TOOLS_BY_NAME['jump-to'].mockImplementation((params, context) => {
+    HANDLERS_BY_TOOL_NAME['jump-to'].mockImplementation((params, context) => {
       runningContext = context;
 
       return runningCall.promise;
@@ -156,14 +187,14 @@ describe('AtlasTools', () => {
     expect(readStatus(await runningResult)).toBe(TOOL_STATUSES.SUPERSEDED);
     expect(readStatus(await waitingResult)).toBe(TOOL_STATUSES.SUPERSEDED);
     expect(readStatus(await newerResult)).toBe(TOOL_STATUSES.APPLIED);
-    expect(TOOLS_BY_NAME['show-subject']).not.toHaveBeenCalled();
+    expect(HANDLERS_BY_TOOL_NAME['show-subject']).not.toHaveBeenCalled();
     expect(() => runningContext.dispatch({ type: 'ANYTHING' })).toThrow(StepAbortedError);
     expect(store.getActions()).toEqual([]);
   });
 
   test('never drops a call without a batch', async () => {
     const runningCall = createDeferred();
-    TOOLS_BY_NAME['jump-to'].mockImplementation(() => runningCall.promise);
+    HANDLERS_BY_TOOL_NAME['jump-to'].mockImplementation(() => runningCall.promise);
     renderAtlasToolsProvider();
 
     const runningResult = atlasTools.callTool('jump-to', JUMP_TO_ARGUMENTS);
@@ -177,7 +208,7 @@ describe('AtlasTools', () => {
 
   test('cancels a running call when its signal aborts', async () => {
     const controller = new AbortController();
-    TOOLS_BY_NAME['jump-to'].mockImplementation(() => new Promise(() => {}));
+    HANDLERS_BY_TOOL_NAME['jump-to'].mockImplementation(() => new Promise(() => {}));
     renderAtlasToolsProvider();
 
     const result = atlasTools.callTool('jump-to', JUMP_TO_ARGUMENTS, { signal: controller.signal });
@@ -190,7 +221,7 @@ describe('AtlasTools', () => {
   test('cancels a waiting call when its signal aborts, without running it', async () => {
     const controller = new AbortController();
     const firstCall = createDeferred();
-    TOOLS_BY_NAME['jump-to'].mockImplementation(() => firstCall.promise);
+    HANDLERS_BY_TOOL_NAME['jump-to'].mockImplementation(() => firstCall.promise);
     renderAtlasToolsProvider();
 
     atlasTools.callTool('jump-to', JUMP_TO_ARGUMENTS);
@@ -199,7 +230,7 @@ describe('AtlasTools', () => {
     firstCall.resolve(toolResult('Moved.'));
 
     expect(readStatus(await waitingResult)).toBe(TOOL_STATUSES.CANCELLED);
-    expect(TOOLS_BY_NAME['fit-bounds']).not.toHaveBeenCalled();
+    expect(HANDLERS_BY_TOOL_NAME['fit-bounds']).not.toHaveBeenCalled();
   });
 
   test('cancels a call whose signal already aborted', async () => {
@@ -210,12 +241,12 @@ describe('AtlasTools', () => {
     const result = await atlasTools.callTool('jump-to', JUMP_TO_ARGUMENTS, { signal: controller.signal });
 
     expect(readStatus(result)).toBe(TOOL_STATUSES.CANCELLED);
-    expect(TOOLS_BY_NAME['jump-to']).not.toHaveBeenCalled();
+    expect(HANDLERS_BY_TOOL_NAME['jump-to']).not.toHaveBeenCalled();
   });
 
   test('moves on from a call that does not finish in time', async () => {
     jest.useFakeTimers();
-    TOOLS_BY_NAME['jump-to'].mockImplementation(() => new Promise(() => {}));
+    HANDLERS_BY_TOOL_NAME['jump-to'].mockImplementation(() => new Promise(() => {}));
     renderAtlasToolsProvider();
 
     const result = atlasTools.callTool('jump-to', JUMP_TO_ARGUMENTS);
@@ -228,7 +259,7 @@ describe('AtlasTools', () => {
   });
 
   test('resolves a call that throws to a failed result', async () => {
-    TOOLS_BY_NAME['jump-to'].mockImplementation(async () => {
+    HANDLERS_BY_TOOL_NAME['jump-to'].mockImplementation(async () => {
       throw new Error('The map is gone');
     });
     renderAtlasToolsProvider();
@@ -239,7 +270,7 @@ describe('AtlasTools', () => {
   });
 
   test('cancels the running and waiting calls once unmounted', async () => {
-    TOOLS_BY_NAME['jump-to'].mockImplementation(() => new Promise(() => {}));
+    HANDLERS_BY_TOOL_NAME['jump-to'].mockImplementation(() => new Promise(() => {}));
     const { unmount } = renderAtlasToolsProvider();
 
     const runningResult = atlasTools.callTool('jump-to', JUMP_TO_ARGUMENTS);
@@ -249,6 +280,6 @@ describe('AtlasTools', () => {
 
     expect(readStatus(await runningResult)).toBe(TOOL_STATUSES.CANCELLED);
     expect(readStatus(await waitingResult)).toBe(TOOL_STATUSES.CANCELLED);
-    await waitFor(() => expect(TOOLS_BY_NAME['fit-bounds']).not.toHaveBeenCalled());
+    await waitFor(() => expect(HANDLERS_BY_TOOL_NAME['fit-bounds']).not.toHaveBeenCalled());
   });
 });

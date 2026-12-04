@@ -32,10 +32,11 @@ const showSubjectAtTime = async (params, context) => {
     lower: new Date(momentTime - DAY_MS).toISOString(),
     upper: new Date(Math.min(now, momentTime + DAY_MS)).toISOString(),
   };
-  const rangeText = ` The Events filter's date range is now ${dateRange.lower} to ${dateRange.upper}.`;
+  const rangeText = ` The date range the Events and Patrols filters share is ${dateRange.lower} to ${dateRange.upper}`
+    + ' until the time slider closes or the page reloads.';
 
   context.dispatch(showSubjectsFromAtlas(params.id));
-  await setTimeSliderAt(context.guardedStore, { dateRange, virtualDate: moment });
+  await setTimeSliderAt(context.guardedStore, dateRange, moment);
 
   context.checkNotAborted();
   fetchTracksIfNecessary([params.id]);
@@ -43,16 +44,16 @@ const showSubjectAtTime = async (params, context) => {
 
   const position = isTrackLoaded ? findSubjectPositionAt(context.getState().data.tracks[params.id], moment) : null;
   if (!position) {
-    context.warn(`subject ${params.id} has no position at or before ${moment}`);
+    context.warn(`subject ${params.id} has no position in the day up to ${moment}`);
 
     return toolResult(
-      `Opened the time slider at ${moment}, but subject ${params.id} has no recorded position at or before it.`
+      `Opened the time slider at ${moment}, but subject ${params.id} has no recorded position in the day up to it.`
         + rangeText
     );
   }
 
   const properties = addPropsToGeoJsonByKey(loadedSubjects.subjects[0], 'last_position').last_position?.properties;
-  const moved = context.moveCamera(context.beginCameraMove(), () => context.frameSubject(position));
+  const moved = context.moveCamera(() => context.frameSubject(position));
   context.dispatch(showPopup('subject', {
     coordinates: position,
     geometry: { coordinates: position, type: 'Point' },

@@ -2,7 +2,7 @@ import omit from 'lodash/omit';
 
 import { OTUS_MCP_MESSAGE_TYPE } from '../constants';
 
-const createPostMessageTransport = ({ origin, targetWindow }) => {
+const createPostMessageTransport = (origin, targetWindow) => {
   let isClosed = false;
 
   const onMessage = (event) => {

@@ -3,11 +3,7 @@ import isEqual from 'react-fast-compare';
 import { DEFAULT_EVENT_SORT, EVENT_STATE_CHOICES, REACT_APP_DEFAULT_EVENT_FILTER_FROM_DAYS } from '../../constants';
 import { generateOptionalStorageConfig } from '../../reducers/storage-config';
 import { generateDaysAgoDate } from '../../utils/datetime';
-import globalDateRangeReducerWithDefaultConfig, {
-  RESET_DATE_RANGE,
-  UPDATE_DATE_RANGE,
-  withDefaultDateRangePersistence,
-} from '../global-date-range';
+import { filterDateRangeReducer, withDefaultDateRangePersistence } from '../global-date-range';
 import globallyResettableReducer from '../../reducers/global-resettable';
 
 const defaultDateRange = {
@@ -40,8 +36,6 @@ export const persistenceConfig = withDefaultDateRangePersistence(
   generateOptionalStorageConfig(EVENT_FILTER_STORAGE_KEY, INITIAL_FILTER_STATE),
   INITIAL_FILTER_STATE
 );
-
-const dateRangeReducer = globalDateRangeReducerWithDefaultConfig(defaultDateRange);
 
 // ACTIONS
 export const UPDATE_EVENT_FILTER = 'UPDATE_EVENT_FILTER';
@@ -83,18 +77,8 @@ const eventFilterReducer = (state, action) => {
       },
     };
 
-  case UPDATE_DATE_RANGE:
-  case RESET_DATE_RANGE:
-    return {
-      ...state,
-      filter: {
-        ...state.filter,
-        date_range: dateRangeReducer(state, action),
-      },
-    };
-
   default:
-    return state;
+    return filterDateRangeReducer(state, action, defaultDateRange);
   }
 };
 

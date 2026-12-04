@@ -159,6 +159,7 @@ const OtusTab = ({ isActive, url }) => {
     let latestAtlasTokenRequest = null;
 
     const connect = async () => {
+      otusMcpServer.preloadMcpServer();
       const atlasTokenRequest = dispatch(fetchAtlasToken());
       latestAtlasTokenRequest = atlasTokenRequest;
 
@@ -175,7 +176,7 @@ const OtusTab = ({ isActive, url }) => {
       // The tools are served before Otus hears of them, as it may call at once.
       const isMcpSessionOpen = atlasTokenRequest === latestAtlasTokenRequest
         && !!atlasToken?.token
-        && await otusMcpServer.openMcpSession({ origin: otusOrigin, targetWindow: iframeRef.current?.contentWindow });
+        && await otusMcpServer.openMcpSession(otusOrigin, iframeRef.current?.contentWindow);
 
       // A newer ready message, a reload or an unmount makes this result stale.
       if (atlasTokenRequest === latestAtlasTokenRequest) {

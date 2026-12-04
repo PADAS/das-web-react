@@ -158,6 +158,11 @@
     transform: translateX(0);
   }
 
+  &:focus-visible {
+    outline: 2px solid var(--er-ui-cta-primary);
+    outline-offset: -2px;
+  }
+
   .printLogo {
     background-color: var(--er-ui-background-primary-background);
     display: none;
@@ -237,6 +242,11 @@
     h3 {
       font-size: 1.375rem;
       margin: 0;
+
+      &:focus-visible {
+        outline: 2px solid var(--er-ui-cta-primary);
+        outline-offset: 2px;
+      }
     }
   }
 

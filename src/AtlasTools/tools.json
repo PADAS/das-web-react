@@ -5,7 +5,7 @@
     {
       "name": "filter-events",
       "title": "Filter events",
-      "description": "Set the Events filter in EarthRanger, which the Events feed and the map's event markers follow, and open the Events feed unless open is false. Fields left out keep the user's current value. The filter stays as set, as if the user had set it, and changing its date range moves an open time slider to the range's end. If the open event has unsaved edits, the filter is still set but the feed is not opened.",
+      "description": "Set the Events filter in EarthRanger, which the Events feed and the map's event markers follow. The feed updates behind the Atlas panel; open: true also opens it. Fields left out keep the user's current value. A date range set here is shared with the Patrols filter and lasts until the page reloads, the time slider closes or the user sets a range, when the user's own range comes back; changing it moves an open time slider to the range's end. The other fields stay as set, as if the user had set them. If the open record has unsaved edits, the filter is still set but the feed is not opened.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -99,8 +99,8 @@
           },
           "open": {
             "type": "boolean",
-            "default": true,
-            "description": "Whether to open the Events feed. Defaults to true."
+            "default": false,
+            "description": "Whether to also open the Events feed. Defaults to false."
           }
         },
         "additionalProperties": false
@@ -115,7 +115,7 @@
     {
       "name": "filter-patrols",
       "title": "Filter patrols",
-      "description": "Set the Patrols filter in EarthRanger and open the Patrols feed unless open is false. Fields left out keep the user's current value. The filter stays as set, as if the user had set it. If the open record has unsaved edits, the filter is still set but the feed is not opened.",
+      "description": "Set the Patrols filter in EarthRanger. The Patrols feed updates behind the Atlas panel; open: true also opens it. Fields left out keep the user's current value. A date range set here is shared with the Events filter and lasts until the page reloads, the time slider closes or the user sets a range, when the user's own range comes back. The other fields stay as set, as if the user had set them. If the open record has unsaved edits, the filter is still set but the feed is not opened.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -170,8 +170,8 @@
           },
           "open": {
             "type": "boolean",
-            "default": true,
-            "description": "Whether to open the Patrols feed. Defaults to true."
+            "default": false,
+            "description": "Whether to also open the Patrols feed. Defaults to false."
           }
         },
         "additionalProperties": false
@@ -186,7 +186,7 @@
     {
       "name": "open-event",
       "title": "Open an event",
-      "description": "Open an event in EarthRanger's Event Overview and move the map to it, as a link to the event would; an incident collection moves the map to its events. If the open record has unsaved edits, the user is asked whether to leave it first, and the map does not move.",
+      "description": "Open an event in EarthRanger's Event Overview and move the map to it, as a link to the event would; an incident collection moves the map to its events. If the open record has unsaved edits, the user is asked whether to leave it first, and the map does not move. If the time slider is open, it closes first, so the map shows the present, and the result says so.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -229,7 +229,7 @@
     {
       "name": "open-patrol",
       "title": "Open a patrol",
-      "description": "Open a patrol in EarthRanger's Patrol Overview, pin its track on the map and fit the map to it, as a link to the patrol would. The pinned track stays until the user unpins it. If the open record has unsaved edits, the user is asked whether to leave it first, and the map does not move.",
+      "description": "Open a patrol in EarthRanger's Patrol Overview, pin its track on the map and fit the map to it, as a link to the patrol would. The pinned track stays until the user unpins it. If the open record has unsaved edits, the user is asked whether to leave it first, and the map does not move. If the time slider is open, it closes first, so the map shows the present, and the result says so.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -272,7 +272,7 @@
     {
       "name": "show-subject",
       "title": "Show a subject",
-      "description": "Move the EarthRanger map to a subject's last known position and open its popup, showing it on the map if the user had hidden it. Fishing gear is refused, as it shows in the Gear tab. With track, the subject's track is also pinned, and stays until the user unpins it; fixed sensors and subjects without tracks have none to pin.",
+      "description": "Move the EarthRanger map to a subject's last known position and open its popup, showing it on the map if the user had hidden it. Fishing gear is refused, as it shows in the Gear tab. With track, the subject's track is also pinned, and stays until the user unpins it; fixed sensors and subjects without tracks have none to pin. If the time slider is open, it closes first, so the map shows the present, and the result says so.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -302,7 +302,7 @@
     {
       "name": "show-subject-tracks",
       "title": "Show subject tracks",
-      "description": "Pin the tracks of up to 20 subjects on the EarthRanger map, showing the subjects if the user had hidden them, and move the map to the tracks. Fishing gear, fixed sensors and subjects without tracks are left out, and the result names them. The pinned tracks stay until the user unpins them. With since, the window changes what the map draws, and the result says how. A window that ends now, or within the last hour, sets the user's track length to the whole days since since, a lasting Track Settings change, and closes the time slider if it is open. A window that ends earlier sets the Events filter's date range to the window and opens the time slider at its end; while the slider stays open, the tracks span the whole window, and the user's Track Settings come back as they were once it closes.",
+      "description": "Pin the tracks of up to 20 subjects on the EarthRanger map, showing the subjects if the user had hidden them, and move the map to the tracks. Fishing gear, fixed sensors and subjects without tracks are left out, and the result names them. The pinned tracks stay until the user unpins them. Without since, or with a window that ends now or within the last hour and reaches back at most 365 days, the time slider closes if it is open, so the map shows the present; such a window draws that many whole days of track until the page reloads, leaving the user's Track Settings as they were. Any other window sets the date range shared by the Events and Patrols filters to it and opens the time slider at its end; while the slider stays open, the tracks span the whole window, and the user's own date range and Track Settings come back when it closes or the page reloads. The result says what the window changed.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -345,7 +345,7 @@
     {
       "name": "show-subject-at-time",
       "title": "Show a subject at a time",
-      "description": "Show where a subject was at a given time: open the EarthRanger time slider at that time, move the map to the subject's position then and open its popup there. This sets the user's Events filter date range to a day either side of the time, ending no later than now, and the result says the range. Fishing gear, fixed sensors and subjects without tracks are refused.",
+      "description": "Show where a subject was at a given time: open the EarthRanger time slider at that time, move the map to the subject's position then and open its popup there. This sets the date range shared by the Events and Patrols filters to the day before the time and the day after it, ending no later than now, until the time slider closes or the page reloads, when the user's own range comes back; the result says the range. Fishing gear, fixed sensors and subjects without tracks are refused.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -376,7 +376,7 @@
     {
       "name": "show-subjects-heatmap",
       "title": "Show a subjects heatmap",
-      "description": "Show a heatmap of the track points of up to 200 subjects on the EarthRanger map, replacing the subjects of any heatmap already shown and turning the events heatmap off, and move the map to it. Fishing gear, fixed sensors and subjects without tracks are left out, and the result names them. With since, the window changes what the map draws, and the result says how. A window that ends now, or within the last hour, sets the user's track length to the whole days since since, a lasting Track Settings change, and closes the time slider if it is open. A window that ends earlier sets the Events filter's date range to the window and opens the time slider at its end; while the slider stays open, the tracks span the whole window, and the user's Track Settings come back as they were once it closes.",
+      "description": "Show a heatmap of the track points of up to 200 subjects on the EarthRanger map, replacing the subjects of any heatmap already shown and turning the events heatmap off, and move the map to it. Fishing gear, fixed sensors and subjects without tracks are left out, and the result names them. Without since, or with a window that ends now or within the last hour and reaches back at most 365 days, the time slider closes if it is open, so the map shows the present; such a window draws that many whole days of track until the page reloads, leaving the user's Track Settings as they were. Any other window sets the date range shared by the Events and Patrols filters to it and opens the time slider at its end; while the slider stays open, the tracks span the whole window, and the user's own date range and Track Settings come back when it closes or the page reloads. The result says what the window changed.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -419,7 +419,7 @@
     {
       "name": "set-events-heatmap",
       "title": "Set the events heatmap",
-      "description": "Turn the heatmap of the event markers on the EarthRanger map on or off. Turning it on clears any subjects heatmap, as the map shows one heatmap at a time.",
+      "description": "Turn the heatmap of the event markers on the EarthRanger map on or off. Turning it on clears any subjects heatmap, as the map shows one heatmap at a time. If the time slider is open, it closes first, so the map shows the present, and the result says so.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -443,7 +443,7 @@
     {
       "name": "set-subjects-visibility",
       "title": "Set subjects visibility",
-      "description": "Show or hide subjects on the EarthRanger map, giving exactly one of only, hide or show. Lasts until the page reloads: the subjects the user had hidden or shown before come back as they were then.",
+      "description": "Show or hide subjects on the EarthRanger map, giving exactly one of only, hide or show. Lasts until the page reloads: the subjects the user had hidden or shown before come back as they were then. Ids that are not among the user's subjects are named in the result and left out; if none is found, nothing changes.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -507,7 +507,7 @@
     {
       "name": "show-feature",
       "title": "Show a spatial feature",
-      "description": "Show a spatial feature, such as a boundary, road or water point, on the EarthRanger map, fit the map to it and open its popup. The feature is highlighted until its popup closes, and stays shown in Map Layers.",
+      "description": "Show a spatial feature, such as a boundary, road or water point, on the EarthRanger map, fit the map to it and open its popup. The feature is highlighted until its popup closes, and stays shown in Map Layers. If the time slider is open, it closes first, so the map shows the present, and the result says so.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -532,7 +532,7 @@
     {
       "name": "show-analyzer",
       "title": "Show an analyzer",
-      "description": "Show an active spatial analyzer's outline, a geofence or a proximity area, on the EarthRanger map and fit the map to it. It stays shown in Map Layers.",
+      "description": "Show an active spatial analyzer's outline, a geofence or a proximity area, on the EarthRanger map and fit the map to it. It stays shown in Map Layers. If the time slider is open, it closes first, so the map shows the present, and the result says so.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -591,7 +591,7 @@
     {
       "name": "jump-to",
       "title": "Move the map to a point",
-      "description": "Move the EarthRanger map camera to a point. The browser's Back button returns the map to where it was.",
+      "description": "Move the EarthRanger map camera to a point. The browser's Back button returns the map to where it was. If the time slider is open, it closes first, so the map shows the present, and the result says so.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -636,7 +636,7 @@
     {
       "name": "fit-bounds",
       "title": "Fit the map to a box",
-      "description": "Fit the EarthRanger map camera to a box. The browser's Back button returns the map to where it was.",
+      "description": "Fit the EarthRanger map camera to a box. The browser's Back button returns the map to where it was. If the time slider is open, it closes first, so the map shows the present, and the result says so.",
       "inputSchema": {
         "type": "object",
         "properties": {

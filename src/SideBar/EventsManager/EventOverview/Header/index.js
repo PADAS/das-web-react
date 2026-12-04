@@ -1,11 +1,11 @@
-import { memo, useContext } from 'react';
+import { memo, useContext, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ReactComponent as MarkerFeedIcon } from '../../../../common/images/icons/marker-feed.svg';
 
 import { collectionHasMultipleValidLocations } from '../../../../utils/events';
 import { PRIORITY_COLOR_MAP } from '../../../../utils/colors';
-import { SIDEBAR_PANEL_HEADING_ID } from '../../../../constants';
+import { SIDEBAR_PANEL_TITLE_ID } from '../../../../constants';
 import { TrackerContext } from '../../../../utils/analytics';
 import useJumpToLocation from '../../../../hooks/useJumpToLocation';
 import useReport from '../../../../hooks/useReport';
@@ -43,6 +43,8 @@ const Header = ({
   const { coordinates, displayPriority, displaySubtitle, displayTitle, eventTypeTitle } = useReport(report);
 
   const tracker = useContext(TrackerContext);
+
+  const headingId = useId();
 
   const title = report.title ?? displayTitle;
 
@@ -106,9 +108,15 @@ const Header = ({
   </>;
 
   const renderTitleBar = () => <>
-    <h2 className="sr-only" id={SIDEBAR_PANEL_HEADING_ID} tabIndex={-1}>{displayTitle}</h2>
+    <h2 className="sr-only" id={headingId}>{displayTitle}</h2>
 
-    <div className={styles.titleBarMain}>
+    <div
+      aria-labelledby={headingId}
+      className={styles.titleBarMain}
+      id={SIDEBAR_PANEL_TITLE_ID}
+      role="group"
+      tabIndex={-1}
+    >
       <div className={`${styles.icon} ${styles[priorityKey]}`} data-testid="eventOverviewHeader-icon">
         <EventIcon report={report} />
 

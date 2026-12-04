@@ -1,12 +1,18 @@
-import { BOUNCE_DELAY_MS, FIT_MAX_ZOOM, RECORD_LINK_ZOOM, TOOL_STATUSES } from '../../utils/constants';
+import {
+  BOUNCE_DELAY_MS,
+  FIT_MAX_ZOOM,
+  NAVIGATION_OUTCOMES,
+  RECORD_LINK_ZOOM,
+  TOOL_STATUSES,
+} from '../../utils/constants';
 import { fetchEvent } from '../../../ducks/events';
 import {
   getCoordinatesForCollection,
   getCoordinatesForEvent,
   getEventIdsForCollection,
+  getIsEventFullyLoaded,
 } from '../../../utils/events';
 import { getPreviewFeatureValue } from '../../../utils/feature-flags';
-import { NAVIGATION_OUTCOMES } from '../../utils/createToolContext';
 import { PREVIEW_FEATURES, SYSTEM_CONFIG_FLAGS, TAB_KEYS } from '../../../constants';
 import { setBounceEventIDs } from '../../../ducks/map-ui';
 import toolResult from '../../utils/toolResult';
@@ -17,13 +23,12 @@ const calcEventCoordinates = (event) => event.is_collection
   ? getCoordinatesForCollection(event)
   : getCoordinatesForEvent(event);
 
-// Opened first, so that one the user may not read changes nothing.
+// Loaded first, so that one the user may not read changes nothing, and in
+// full, so Event Overview shows it without fetching it again.
 const loadEvent = async (context, id) => {
   const storedEvent = context.getState().data.eventStore[id];
 
-  return storedEvent?.geojson || storedEvent?.contains
-    ? storedEvent
-    : (await context.store.dispatch(fetchEvent(id))).data.data;
+  return getIsEventFullyLoaded(storedEvent) ? storedEvent : (await context.store.dispatch(fetchEvent(id))).data.data;
 };
 
 // As a link to the event would: unsaved edits ask the user before leaving,
@@ -38,7 +43,6 @@ const openEvent = async (params, context) => {
     return context.refuse(`event ${params.id} could not be loaded (${error?.response?.status ?? error?.message})`);
   }
 
-  const cameraSession = context.beginCameraMove();
   const navigationOutcome = await context.navigateTo(
     `/${TAB_KEYS.EVENTS}/${params.id}`,
     { shouldPromptIfBlocked: true }
@@ -55,14 +59,16 @@ const openEvent = async (params, context) => {
     return toolResult(`Tried to open event ${params.id}, but its Event Overview did not open.`, TOOL_STATUSES.FAILED);
   }
 
+  const closedText = context.closeTimeSlider();
+
   let text;
   const coordinates = params.lnglat ?? calcEventCoordinates(event);
   if (params.lnglat) {
-    await context.moveCamera(cameraSession, () => context.flyTo(params.lnglat, RECORD_LINK_ZOOM));
+    await context.moveCamera(() => context.flyTo(params.lnglat, RECORD_LINK_ZOOM));
 
     text = `Opened event ${params.id} and moved the map to ${params.lnglat[0]}, ${params.lnglat[1]}.`;
   } else if (coordinates?.length) {
-    await context.moveCamera(cameraSession, () => Array.isArray(coordinates[0])
+    await context.moveCamera(() => Array.isArray(coordinates[0])
       ? context.jumpTo(coordinates, undefined, { maxZoom: FIT_MAX_ZOOM })
       : context.flyTo(coordinates));
 
@@ -80,7 +86,7 @@ const openEvent = async (params, context) => {
     context.dispatch(setBounceEventIDs(event.is_collection ? getEventIdsForCollection(event) ?? [] : [params.id]));
   }
 
-  return toolResult(text);
+  return toolResult(`${text}${closedText}`);
 };
 
 export default openEvent;

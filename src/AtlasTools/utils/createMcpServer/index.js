@@ -39,16 +39,17 @@ const createMcpServer = (callTool) => {
       throw new McpError(ErrorCode.InvalidParams, `_meta.${BATCH_META_KEY} must be a string`);
     }
 
-    // Told when a call leaves the queue, Atlas can tell waiting from stuck.
+    // Told when a call is queued and when it starts, Atlas can tell waiting
+    // from stuck.
     const progressToken = request.params._meta?.progressToken;
-    const onStart = progressToken !== undefined
-      ? () => extra.sendNotification({
+    const onProgress = progressToken !== undefined
+      ? (progress, message) => extra.sendNotification({
         method: 'notifications/progress',
-        params: { message: 'started', progress: 0, progressToken },
-      }).catch((error) => console.warn(`${LOG_PREFIX} could not report the start of a call`, error))
+        params: { message, progress, progressToken },
+      }).catch((error) => console.warn(`${LOG_PREFIX} could not report the progress of a call`, error))
       : undefined;
 
-    return callTool(request.params.name, request.params.arguments, { batch, onStart, signal: extra.signal });
+    return callTool(request.params.name, request.params.arguments, { batch, onProgress, signal: extra.signal });
   });
 
   return server;

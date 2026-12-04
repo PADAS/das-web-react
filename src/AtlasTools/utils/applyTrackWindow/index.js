@@ -1,53 +1,40 @@
 import { DAY_MS, HOUR_MS } from '../constants';
+import { MAX_TRACK_LENGTH, setTrackSettingsForSession, TRACK_LENGTH_ORIGINS } from '../../../ducks/tracks';
 import setTimeSliderAt from '../setTimeSliderAt';
-import { setTimeSliderState } from '../../../ducks/timeslider';
-import {
-  setTrackLength,
-  setTrackLengthOrigin,
-  setTrackLengthOriginWhileTimeSliderIsOpen,
-  TRACK_LENGTH_ORIGINS,
-} from '../../../ducks/tracks';
 
 const pluralizeDays = (days) => `${days} ${days === 1 ? 'day' : 'days'}`;
 
-// Track length only reaches back from now, so an earlier window needs the
-// time slider; each change outlasts the call, so it is described.
+// Track length reaches back from now, up to its cap, so an earlier or longer
+// window needs the time slider. Neither outlasts a reload, and both are said.
 const applyTrackWindow = async (context, params) => {
-  if (!params.since) return '';
+  if (!params.since) return context.closeTimeSlider();
 
-  const state = context.getState();
+  const now = Date.now();
   const sinceTime = new Date(params.since).getTime();
-  const untilTime = params.until ? new Date(params.until).getTime() : Date.now();
+  const untilTime = params.until ? new Date(params.until).getTime() : now;
+  const days = Math.max(1, Math.ceil((now - sinceTime) / DAY_MS));
 
-  if (Date.now() - untilTime <= HOUR_MS) {
-    const days = Math.max(1, Math.ceil((Date.now() - sinceTime) / DAY_MS));
-    const wasTimeSliderActive = state.view.timeSliderState.active;
+  if (now - untilTime <= HOUR_MS && days <= MAX_TRACK_LENGTH) {
+    const closedText = context.closeTimeSlider();
+    context.dispatch(setTrackSettingsForSession({ length: days, origin: TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH }));
 
-    if (wasTimeSliderActive) context.dispatch(setTimeSliderState(false));
-    context.dispatch(setTrackLengthOrigin(TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH));
-    context.dispatch(setTrackLength(days));
-
-    return ` Track Settings now show ${pluralizeDays(days)} of track`
-      + `${wasTimeSliderActive ? ', and the time slider is closed' : ''}.`;
+    return `${closedText} Tracks reach back ${pluralizeDays(days)} until the page reloads; `
+      + 'the user\'s Track Settings stay as they were.';
   }
 
-  const trackSettings = state.view.trackSettings;
+  const until = params.until ?? new Date(now).toISOString();
+  const trackSettings = context.getState().view.trackSettings;
   const shouldSpanWindow = trackSettings.origin === TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH
     && untilTime - sinceTime > trackSettings.length * DAY_MS;
 
   if (shouldSpanWindow) {
-    context.dispatch(setTrackLengthOriginWhileTimeSliderIsOpen(TRACK_LENGTH_ORIGINS.EVENT_FILTER));
+    context.dispatch(setTrackSettingsForSession({ origin: TRACK_LENGTH_ORIGINS.EVENT_FILTER }));
   }
-  await setTimeSliderAt(context.guardedStore, {
-    dateRange: { lower: params.since, upper: params.until },
-    virtualDate: params.until,
-  });
+  await setTimeSliderAt(context.guardedStore, { lower: params.since, upper: until }, until);
 
-  return ` The Events filter's date range is now ${params.since} to ${params.until}, with the time slider at its end`
-    + (shouldSpanWindow
-      ? '; while the slider is open, tracks span that range rather than the '
-        + `${pluralizeDays(trackSettings.length)} of Track Settings.`
-      : '.');
+  return ` Opened the time slider at ${until}, with the Events and Patrols date range at ${params.since} to ${until}`
+    + (shouldSpanWindow ? ' and tracks spanning it' : '')
+    + '; the user\'s own date range and Track Settings come back when the slider closes.';
 };
 
 export default applyTrackWindow;

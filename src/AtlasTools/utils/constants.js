@@ -2,6 +2,7 @@ import toolsDocument from '../tools.json';
 
 export const ATLAS_TOOLS = toolsDocument.tools;
 export const ATLAS_TOOL_NAMES = ATLAS_TOOLS.map((tool) => tool.name);
+export const ATLAS_TOOLS_BY_NAME = Object.fromEntries(ATLAS_TOOLS.map((tool) => [tool.name, tool]));
 export const ATLAS_TOOLS_VERSION = toolsDocument.version;
 
 export const BATCH_META_KEY = 'com.earthranger/batch';
@@ -24,10 +25,19 @@ export const TOOL_STATUSES = {
 
 export const LOG_PREFIX = '[atlas-tools]';
 
+export const NAVIGATION_OUTCOMES = {
+  BLOCKED: 'blocked',
+  OPENED: 'opened',
+  PROMPTED: 'prompted',
+  REDIRECTED: 'redirected',
+};
+
 // Longer than the slowest tool's own waits, about 10 seconds in all.
 export const ATLAS_STEP_TIMEOUT_MS = 15_000;
 export const BOUNCE_DELAY_MS = 100;
 export const MOVE_END_TIMEOUT_MS = 3000;
+// A record's overview shows its title only once it has loaded.
+export const PANEL_TITLE_TIMEOUT_MS = 30_000;
 export const ROUTE_CHANGE_TIMEOUT_MS = 1000;
 export const TRACK_LOAD_TIMEOUT_MS = 5000;
 

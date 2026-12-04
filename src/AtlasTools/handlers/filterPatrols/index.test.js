@@ -1,12 +1,11 @@
 import { createAtlasToolsState, createToolContextMock } from '../../../__test-helpers/atlasTools';
 import { STATUS_META_KEY, TOOL_STATUSES } from '../../utils/constants';
-import { UPDATE_PATROL_FILTER } from '../../../ducks/patrol-filter';
 
 import filterPatrols from './';
 
 const LEADER_ID = '2cc59835-ac53-4b78-b40a-2aa4ab93fe18';
 
-describe('AtlasTools - tools - filterPatrols', () => {
+describe('AtlasTools - handlers - filterPatrols', () => {
   let state, toolContextMock, warn;
   beforeEach(() => {
     warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
@@ -18,27 +17,22 @@ describe('AtlasTools - tools - filterPatrols', () => {
     warn.mockRestore();
   });
 
-  const getFilterUpdate = () => toolContextMock.store.getActions()
-    .find((action) => action.type === UPDATE_PATROL_FILTER)?.payload;
+  const getPatrolFilter = () => toolContextMock.store.getState().data.patrolFilter;
 
-  test('sets the filter and opens the Patrols feed', async () => {
-    const result = await filterPatrols({
-      leaders: [LEADER_ID],
-      status: ['active'],
-      text: 'north',
-      until: null,
-    }, toolContextMock.context);
+  test('sets the filter without opening the Patrols feed', async () => {
+    const result = await filterPatrols({ leaders: [LEADER_ID], status: ['active'], text: 'north' }, toolContextMock.context);
 
-    expect(getFilterUpdate()).toEqual({
-      filter: {
-        date_range: { lower: '2026-11-01T00:00:00.000Z', upper: null },
-        text: 'north',
-        tracked_by: [LEADER_ID],
-      },
-      status: ['active'],
-    });
-    expect(result.content[0].text).toBe('Set the Patrols filter and opened the Patrols feed.');
-    expect(toolContextMock.environment.navigate).toHaveBeenCalledWith('/patrols', undefined, undefined);
+    expect(getPatrolFilter().filter).toEqual(expect.objectContaining({ text: 'north', tracked_by: [LEADER_ID] }));
+    expect(getPatrolFilter().status).toEqual(['active']);
+    expect(result.content[0].text).toBe('Set the Patrols filter.');
+    expect(toolContextMock.environment.history.entries).toHaveLength(1);
+  });
+
+  test('opens the Patrols feed when asked to', async () => {
+    const result = await filterPatrols({ open: true, text: 'north' }, toolContextMock.context);
+
+    expect(result.content[0].text).toBe('Set the Patrols filter, and opened the Patrols feed.');
+    expect(toolContextMock.environment.location.pathname).toBe('/patrols');
   });
 
   test('refuses a user who may not read patrols', async () => {
@@ -47,7 +41,7 @@ describe('AtlasTools - tools - filterPatrols', () => {
     const result = await filterPatrols({ text: 'north' }, toolContextMock.context);
 
     expect(result._meta[STATUS_META_KEY]).toBe(TOOL_STATUSES.REFUSED);
-    expect(getFilterUpdate()).toBeUndefined();
+    expect(getPatrolFilter().filter.text).toBeUndefined();
   });
 
   test('refuses on a site without patrols', async () => {
@@ -61,7 +55,7 @@ describe('AtlasTools - tools - filterPatrols', () => {
   test('fails when the Patrols feed does not open', async () => {
     toolContextMock.environment.navigate = jest.fn();
 
-    const result = await filterPatrols({ text: 'north' }, toolContextMock.context);
+    const result = await filterPatrols({ open: true, text: 'north' }, toolContextMock.context);
 
     expect(result._meta[STATUS_META_KEY]).toBe(TOOL_STATUSES.FAILED);
   });

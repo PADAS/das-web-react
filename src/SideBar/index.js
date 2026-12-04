@@ -16,7 +16,7 @@ import { ReactComponent as TableIcon } from '../common/images/icons/table.svg';
 
 import { detailViewPattern, getCurrentIdFromURL, getCurrentTabFromURL, tabPath } from '../utils/navigation';
 import { FEED_CATEGORY } from '../utils/analytics';
-import { PREVIEW_FEATURES, SIDEBAR_PANEL_HEADING_ID, SYSTEM_CONFIG_FLAGS, TAB_KEYS } from '../constants';
+import { PREVIEW_FEATURES, SIDEBAR_PANEL_ID, SIDEBAR_PANEL_TITLE_ID, SYSTEM_CONFIG_FLAGS, TAB_KEYS } from '../constants';
 import { SocketContext } from '../withSocketConnection';
 import useNavigate from '../hooks/useNavigate';
 import { usePatrolsPermissions } from '../hooks/usePermissions';
@@ -273,8 +273,10 @@ const SideBar = () => {
       <div
         className={`${styles.tab} ${isSideBarOpen ? 'open' : ''}`}
         data-testid="sideBar-tab"
+        id={SIDEBAR_PANEL_ID}
         inert={isSideBarClosing}
         onTransitionEnd={onTabTransitionEnd}
+        tabIndex={-1}
       >
         <div className={styles.printLogo}>
           <EarthRangerLogo alt="" type="horizontal" />
@@ -306,7 +308,7 @@ const SideBar = () => {
                 />}
             </div>}
 
-            <h3 id={SIDEBAR_PANEL_HEADING_ID} tabIndex={-1}>{t(`${displayedTab}Link`)}</h3>
+            <h3 id={SIDEBAR_PANEL_TITLE_ID} tabIndex={-1}>{t(`${displayedTab}Link`)}</h3>
           </div>
 
           <div className={styles.headerActions}>

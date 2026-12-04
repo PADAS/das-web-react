@@ -43,7 +43,7 @@ describe('AtlasTools - utils - useOtusMcpServer', () => {
 
     let isOpen;
     await act(async () => {
-      isOpen = await result.current.openMcpSession({ origin: ORIGIN, targetWindow: frameWindow });
+      isOpen = await result.current.openMcpSession(ORIGIN, frameWindow);
     });
     await initialize();
     await postFromFrame({ method: 'notifications/initialized' });
@@ -60,7 +60,7 @@ describe('AtlasTools - utils - useOtusMcpServer', () => {
   });
 
   const openSession = (result, targetWindow = frameWindow) => act(async () => {
-    await result.current.openMcpSession({ origin: ORIGIN, targetWindow });
+    await result.current.openMcpSession(ORIGIN, targetWindow);
   });
 
   test('answers the handshake with protocol version 2025-11-25', async () => {
@@ -99,7 +99,7 @@ describe('AtlasTools - utils - useOtusMcpServer', () => {
     let signal;
     callTool.mockImplementation((name, args, options) => {
       signal = options.signal;
-      options.onStart();
+      options.onProgress(1, 'started');
 
       return new Promise(() => {});
     });
@@ -117,7 +117,7 @@ describe('AtlasTools - utils - useOtusMcpServer', () => {
     expect(frameWindow.postMessage).toHaveBeenCalledWith({
       jsonrpc: '2.0',
       method: 'notifications/progress',
-      params: { message: 'started', progress: 0, progressToken: 'atlas-1-1' },
+      params: { message: 'started', progress: 1, progressToken: 'atlas-1-1' },
       type: OTUS_MCP_MESSAGE_TYPE,
     }, ORIGIN);
     expect(signal.aborted).toBe(true);
@@ -144,8 +144,8 @@ describe('AtlasTools - utils - useOtusMcpServer', () => {
     const { result } = renderUseOtusMcpServer();
 
     await act(async () => {
-      await result.current.openMcpSession({ origin: ORIGIN, targetWindow: frameWindow });
-      await result.current.openMcpSession({ origin: ORIGIN, targetWindow: otherFrameWindow });
+      await result.current.openMcpSession(ORIGIN, frameWindow);
+      await result.current.openMcpSession(ORIGIN, otherFrameWindow);
     });
     await initialize(1);
     await initialize(2, otherFrameWindow);
@@ -159,7 +159,7 @@ describe('AtlasTools - utils - useOtusMcpServer', () => {
 
     let isOpen;
     await act(async () => {
-      const opening = result.current.openMcpSession({ origin: ORIGIN, targetWindow: frameWindow });
+      const opening = result.current.openMcpSession(ORIGIN, frameWindow);
       result.current.closeMcpSession();
       isOpen = await opening;
     });
@@ -173,7 +173,7 @@ describe('AtlasTools - utils - useOtusMcpServer', () => {
     const { result, unmount } = renderUseOtusMcpServer();
 
     await act(async () => {
-      await result.current.openMcpSession({ origin: ORIGIN, targetWindow: frameWindow });
+      await result.current.openMcpSession(ORIGIN, frameWindow);
     });
     unmount();
     await initialize();

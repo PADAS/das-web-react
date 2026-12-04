@@ -1,7 +1,6 @@
-import { NAVIGATION_OUTCOMES } from '../../utils/createToolContext';
+import { NAVIGATION_OUTCOMES, TOOL_STATUSES } from '../../utils/constants';
 import { setMapLayersFilterTextFromAtlas } from '../../../ducks/map-layer-filter';
 import { SYSTEM_CONFIG_FLAGS, TAB_KEYS } from '../../../constants';
-import { TOOL_STATUSES } from '../../utils/constants';
 import toolResult from '../../utils/toolResult';
 
 const FLAGS_BY_MAP_LAYERS_TAB = {

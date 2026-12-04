@@ -11,15 +11,16 @@ const showAnalyzer = async (params, context) => {
     .find((analyzerFeature) => analyzerFeature.id === params.id);
   if (!analyzer) return context.refuse(`analyzer ${params.id} is not active`);
 
+  const closedText = context.closeTimeSlider();
   context.dispatch(showAnalyzers(params.id));
 
   if (!analyzer.geojson?.features?.length) {
-    return toolResult(`Showed analyzer ${params.id}; it has no outline to fit the map to.`);
+    return toolResult(`Showed analyzer ${params.id}; it has no outline to fit the map to.${closedText}`);
   }
 
-  await context.moveCamera(context.beginCameraMove(), () => context.fitBounds(bbox(analyzer.geojson)));
+  await context.moveCamera(() => context.fitBounds(bbox(analyzer.geojson)));
 
-  return toolResult(`Showed analyzer ${params.id} and fitted the map to it.`);
+  return toolResult(`Showed analyzer ${params.id} and fitted the map to it.${closedText}`);
 };
 
 export default showAnalyzer;

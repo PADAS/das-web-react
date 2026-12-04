@@ -1,0 +1,69 @@
+import { createAtlasToolsState, createToolContextMock } from '../../../__test-helpers/atlasTools';
+import { STATUS_META_KEY, TOOL_STATUSES } from '../constants';
+import { setTimeSliderState } from '../../../ducks/timeslider';
+import { updateEventFilter } from '../../../ducks/event-filter';
+
+import applyFeedFilter from './';
+
+const USER_DATE_RANGE = { lower: '2026-11-01T00:00:00.000Z', upper: null };
+
+describe('AtlasTools - utils - applyFeedFilter', () => {
+  let feed, state, toolContextMock, warn;
+  beforeEach(() => {
+    warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    feed = {
+      filterUpdate: updateEventFilter({ filter: { text: 'snare' } }),
+      name: 'Events',
+      otherName: 'Patrols',
+      selectFilter: (storeState) => storeState.data.eventFilter,
+      tab: 'events',
+    };
+    state = createAtlasToolsState();
+    toolContextMock = createToolContextMock(state);
+  });
+
+  afterEach(() => {
+    warn.mockRestore();
+  });
+
+  const getState = () => toolContextMock.store.getState();
+
+  test('sets the date range both feeds share, keeping its end when only since is given', async () => {
+    const result = await applyFeedFilter(toolContextMock.context, { since: '2026-11-20T00:00:00.000Z' }, feed);
+
+    expect(getState().data.eventFilter.filter.date_range).toMatchObject({ lower: '2026-11-20T00:00:00.000Z', upper: null });
+    expect(getState().data.patrolFilter.filter.date_range).toMatchObject({ lower: '2026-11-20T00:00:00.000Z', upper: null });
+    expect(getState().data.eventFilter.filter.text).toBe('snare');
+    expect(result.content[0].text).toBe(
+      'Set the Events filter, with the date range it shares with Patrols at 2026-11-20T00:00:00.000Z to now until '
+        + 'the page reloads, the time slider closes or the user sets a range.'
+    );
+  });
+
+  test('sets the date range for the session only', async () => {
+    await applyFeedFilter(
+      toolContextMock.context,
+      { since: '2026-11-20T00:00:00.000Z', until: '2026-11-21T00:00:00.000Z' },
+      feed
+    );
+    toolContextMock.store.dispatch(setTimeSliderState(false));
+
+    expect(getState().data.eventFilter.filter.date_range).toEqual(USER_DATE_RANGE);
+    expect(getState().data.patrolFilter.filter.date_range).toEqual(USER_DATE_RANGE);
+  });
+
+  test('refuses a date range that ends before it starts, changing nothing', async () => {
+    const result = await applyFeedFilter(toolContextMock.context, { until: '2026-10-01T00:00:00.000Z' }, feed);
+
+    expect(result._meta[STATUS_META_KEY]).toBe(TOOL_STATUSES.REFUSED);
+    expect(getState().data.eventFilter.filter.date_range).toEqual(USER_DATE_RANGE);
+    expect(getState().data.eventFilter.filter.text).toBeUndefined();
+  });
+
+  test('leaves the date range alone when neither since nor until is given', async () => {
+    const result = await applyFeedFilter(toolContextMock.context, {}, feed);
+
+    expect(getState().data.eventFilter.filter.date_range).toEqual(USER_DATE_RANGE);
+    expect(result.content[0].text).toBe('Set the Events filter.');
+  });
+});

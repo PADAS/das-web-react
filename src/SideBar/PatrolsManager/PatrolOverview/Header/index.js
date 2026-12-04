@@ -1,4 +1,4 @@
-import { memo, useContext, useMemo } from 'react';
+import { memo, useContext, useId, useMemo } from 'react';
 import { toast } from 'react-toastify';
 import { useDispatch, useSelector } from 'react-redux';
 import { useReactToPrint } from 'react-to-print';
@@ -22,7 +22,7 @@ import {
   iconIdForPatrolSegment,
   patrolHasTrackData,
 } from '../../../../utils/patrols';
-import { DAS_HOST, SIDEBAR_PANEL_HEADING_ID, TAB_KEYS } from '../../../../constants';
+import { DAS_HOST, SIDEBAR_PANEL_TITLE_ID, TAB_KEYS } from '../../../../constants';
 import { downloadJsonAsFile } from '../../../../utils/download';
 import { selectPatrolTrackData } from '../../../../selectors/patrols';
 import { togglePatrolTrackState } from '../../../../ducks/patrols';
@@ -56,6 +56,8 @@ const Header = ({
   const { t: tHeader } = useTranslation('patrols', { keyPrefix: 'header' });
 
   const tracker = useContext(TrackerContext);
+
+  const headingId = useId();
 
   const { hasPatrolsUpdatePermission } = usePatrolsPermissions();
   const jumpToLocation = useJumpToLocation();
@@ -229,9 +231,15 @@ const Header = ({
   </>;
 
   const renderTitleBar = () => <>
-    <h2 className="sr-only" id={SIDEBAR_PANEL_HEADING_ID} tabIndex={-1}>{titles.title}</h2>
+    <h2 className="sr-only" id={headingId}>{titles.title}</h2>
 
-    <div className={styles.titleBarMain}>
+    <div
+      aria-labelledby={headingId}
+      className={styles.titleBarMain}
+      id={SIDEBAR_PANEL_TITLE_ID}
+      role="group"
+      tabIndex={-1}
+    >
       <div className={`${styles.icon} ${styles[state.key]}`} data-testid="patrolOverviewHeader-icon">
         <SvgIcon iconId={patrolIconId} title={patrolTypeName} type="patrols" />
       </div>
