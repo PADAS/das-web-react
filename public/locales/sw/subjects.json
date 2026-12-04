@@ -33,6 +33,7 @@
       "loadingLabel": "Inapakia kikundi cha mada",
       "noMatchingSubjectsMessage": "Hakuna mada inayolingana na utafutaji wako.",
       "noSubjectsMessage": "Hakuna mada katika kikundi hiki.",
+      "subjectGroupCrumbLabel": "{{name}} (Kikundi cha mada)",
       "subjectGroupTable": {
         "actionsColumnTitle": "Vitendo",
         "lastUpdateColumnTitle": "Sasisho la Mwisho",
@@ -44,7 +45,8 @@
         "visibilityCheckboxLabel": "Onyesha {{name}} kwenye ramani",
         "visibilityColumnTitle": "Inaonyeshwa kwenye ramani"
       },
-      "subjectsCrumbLabel": "Mada"
+      "subjectsCrumbLabel": "Mada",
+      "subtitle": "Kikundi cha mada"
     },
     "subjectListFilters": {
       "searchBarLabel": "Tafuta mada",

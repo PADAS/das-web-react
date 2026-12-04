@@ -33,6 +33,7 @@
       "loadingLabel": "Chargement du groupe d'appareils suivis",
       "noMatchingSubjectsMessage": "Aucun appareil suivi ne correspond à votre recherche.",
       "noSubjectsMessage": "Il n'y a aucun appareil suivi dans ce groupe.",
+      "subjectGroupCrumbLabel": "{{name}} (Groupe d'appareils suivis)",
       "subjectGroupTable": {
         "actionsColumnTitle": "Actions",
         "lastUpdateColumnTitle": "Dernière mise à jour",
@@ -44,7 +45,8 @@
         "visibilityCheckboxLabel": "Afficher {{name}} sur la carte",
         "visibilityColumnTitle": "Affiché sur la carte"
       },
-      "subjectsCrumbLabel": "Appareils Suivis"
+      "subjectsCrumbLabel": "Appareils Suivis",
+      "subtitle": "Groupe d'appareils suivis"
     },
     "subjectListFilters": {
       "searchBarLabel": "Rechercher des appareils suivis",

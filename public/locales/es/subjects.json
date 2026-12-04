@@ -33,6 +33,7 @@
       "loadingLabel": "Cargando el grupo de sujetos",
       "noMatchingSubjectsMessage": "Ningún sujeto coincide con tu búsqueda.",
       "noSubjectsMessage": "No hay sujetos en este grupo.",
+      "subjectGroupCrumbLabel": "{{name}} (Grupo de sujetos)",
       "subjectGroupTable": {
         "actionsColumnTitle": "Acciones",
         "lastUpdateColumnTitle": "Última actualización",
@@ -44,7 +45,8 @@
         "visibilityCheckboxLabel": "Mostrar {{name}} en el mapa",
         "visibilityColumnTitle": "Visible en el mapa"
       },
-      "subjectsCrumbLabel": "Sujetos"
+      "subjectsCrumbLabel": "Sujetos",
+      "subtitle": "Grupo de sujetos"
     },
     "subjectListFilters": {
       "searchBarLabel": "Buscar sujetos",

@@ -33,6 +33,7 @@
             "loadingLabel": "Carregando o grupo de indivíduos rastreados",
             "noMatchingSubjectsMessage": "Nenhum indivíduo rastreado corresponde à sua pesquisa.",
             "noSubjectsMessage": "Não há indivíduos rastreados neste grupo.",
+            "subjectGroupCrumbLabel": "{{name}} (Grupo de indivíduos rastreados)",
             "subjectGroupTable": {
                 "actionsColumnTitle": "Ações",
                 "lastUpdateColumnTitle": "Última atualização",
@@ -44,7 +45,8 @@
                 "visibilityCheckboxLabel": "Mostrar {{name}} no mapa",
                 "visibilityColumnTitle": "Visível no mapa"
             },
-            "subjectsCrumbLabel": "Indivíduos rastreados"
+            "subjectsCrumbLabel": "Indivíduos rastreados",
+            "subtitle": "Grupo de indivíduos rastreados"
         },
         "subjectListFilters": {
             "searchBarLabel": "Pesquisar indivíduos rastreados",

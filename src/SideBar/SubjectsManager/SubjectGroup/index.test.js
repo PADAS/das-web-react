@@ -180,10 +180,22 @@ describe('SideBar - SubjectsManager - SubjectGroup', () => {
     expect(getSubjectsCrumb()).toHaveAttribute('href', '/subjects');
   });
 
+  test('says in its breadcrumb that the page is a subject group, not a subject', () => {
+    renderSubjectGroup();
+
+    expect(screen.getByRole('navigation', { name: 'Subject navigation' })).toHaveTextContent('Rangers (Subject Group)');
+  });
+
   test('titles the page with the subject group', () => {
     renderSubjectGroup();
 
     expect(screen.getByRole('heading', { level: 2, name: 'Rangers' })).toBeVisible();
+  });
+
+  test('says below its title that the page is a subject group, not a subject', () => {
+    renderSubjectGroup();
+
+    expect(screen.getByText('Subject Group')).toBeVisible();
   });
 
   test('moves the focus to its title when it opens, and when it opens another group', async () => {

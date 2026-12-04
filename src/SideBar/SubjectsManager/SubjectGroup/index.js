@@ -91,12 +91,16 @@ const SubjectGroup = () => {
       breadcrumbLabel={t('breadcrumbLabel')}
       crumbs={[
         { label: t('subjectsCrumbLabel'), to: `/${TAB_KEYS.SUBJECTS}` },
-        { label: subjectGroup.name },
+        { label: t('subjectGroupCrumbLabel', { name: subjectGroup.name }) },
       ]}
       renderActions={() => <SubjectsMapActions name={subjectGroup.name} subjects={subjects} />}
       renderTitleBar={() => <>
         <div className={styles.titleBarMain}>
-          <h2 className={styles.title} ref={titleRef} tabIndex={-1}>{subjectGroup.name}</h2>
+          <div className={styles.titleStack}>
+            <h2 className={styles.title} ref={titleRef} tabIndex={-1}>{subjectGroup.name}</h2>
+
+            <p className={styles.subtitle}>{t('subtitle')}</p>
+          </div>
         </div>
 
         <SubjectListFilters className={styles.filters} />

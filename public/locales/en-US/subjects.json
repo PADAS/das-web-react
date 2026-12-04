@@ -33,6 +33,7 @@
       "loadingLabel": "Loading the subject group",
       "noMatchingSubjectsMessage": "No subjects match your search.",
       "noSubjectsMessage": "There are no subjects in this group.",
+      "subjectGroupCrumbLabel": "{{name}} (Subject Group)",
       "subjectGroupTable": {
         "actionsColumnTitle": "Actions",
         "lastUpdateColumnTitle": "Last Update",
@@ -44,7 +45,8 @@
         "visibilityCheckboxLabel": "Show {{name}} on the map",
         "visibilityColumnTitle": "Shown on the map"
       },
-      "subjectsCrumbLabel": "Subjects"
+      "subjectsCrumbLabel": "Subjects",
+      "subtitle": "Subject Group"
     },
     "subjectListFilters": {
       "searchBarLabel": "Search subjects",

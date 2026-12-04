@@ -33,6 +33,7 @@
             "loadingLabel": "विषय समूह लोड हुँदै",
             "noMatchingSubjectsMessage": "तपाईंको खोजसँग कुनै विषय मेल खाँदैन।",
             "noSubjectsMessage": "यो समूहमा कुनै विषयहरु छैनन्।",
+            "subjectGroupCrumbLabel": "{{name}} (विषय समूह)",
             "subjectGroupTable": {
                 "actionsColumnTitle": "कार्यहरू",
                 "lastUpdateColumnTitle": "अन्तिम अद्यावधिक",
@@ -44,7 +45,8 @@
                 "visibilityCheckboxLabel": "{{name}} नक्सामा देखाउनुहोस्",
                 "visibilityColumnTitle": "नक्सामा देखाइएको"
             },
-            "subjectsCrumbLabel": "विषयहरु"
+            "subjectsCrumbLabel": "विषयहरु",
+            "subtitle": "विषय समूह"
         },
         "subjectListFilters": {
             "searchBarLabel": "विषयहरु खोज्नुहोस्",

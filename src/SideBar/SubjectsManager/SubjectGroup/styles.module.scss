@@ -12,8 +12,16 @@
 
     flex: 1 1 auto;
 
-    .title {
-      @include shared.header-title;
+    .titleStack {
+      @include shared.header-title-stack;
+
+      .title {
+        @include shared.header-title;
+
+        &:focus {
+          outline: none;
+        }
+      }
     }
   }
 
