@@ -1,9 +1,8 @@
-import { useContext } from 'react';
 import { CanceledError } from 'axios';
 import { Provider } from 'react-redux';
 import ReactGA4 from 'react-ga4';
 import { toast } from 'react-toastify';
-import { useLocation, useParams } from 'react-router';
+import { Route, Routes, useLocation, useNavigate as useRouterNavigate, useParams } from 'react-router';
 import userEvent from '@testing-library/user-event';
 
 import { act, render, screen, waitFor } from '../../../test-utils';
@@ -20,16 +19,7 @@ import * as trackUtils from '../../../utils/tracks';
 import { TRACK_LENGTH_ORIGINS } from '../../../ducks/tracks';
 import useNavigate from '../../../hooks/useNavigate';
 
-import { NavigationContext } from '../../../NavigationContextProvider';
 import PatrolOverview from './';
-
-const NavigationDataProvider = ({ children, navigationData }) => {
-  const navigationContext = useContext(NavigationContext);
-
-  return <NavigationContext.Provider value={{ ...navigationContext, navigationData }}>
-    {children}
-  </NavigationContext.Provider>;
-};
 
 const LocationDisplay = () => <div data-testid="test-location">{useLocation().pathname}</div>;
 
@@ -120,15 +110,13 @@ describe('SideBar - PatrolsManager - PatrolOverview', () => {
 
   const renderPatrolOverview = async (
     patrolId,
-    { navigationData = {}, withLocationDisplay = false, withNavigateAwayButton = false } = {}
+    { withLocationDisplay = false, withNavigateAwayButton = false } = {}
   ) => {
     useParams.mockReturnValue({ patrolId });
 
     const renderResult = render(
       <Provider store={mockStore(store)}>
-        <NavigationDataProvider navigationData={navigationData}>
-          <PatrolOverview />
-        </NavigationDataProvider>
+        <PatrolOverview />
 
         {withLocationDisplay && <LocationDisplay />}
 
@@ -204,21 +192,97 @@ describe('SideBar - PatrolsManager - PatrolOverview', () => {
     expect(screen.queryByTestId('patrolOverview-title')).not.toBeInTheDocument();
   });
 
-  test('shows a patrol the navigation just fetched without fetching it again', async () => {
-    fetchPatrol.mockImplementation(() => () => new Promise(() => {}));
-    store.data.patrolStore[patrolWithoutLeader.id] = patrolWithoutLeader;
+  describe('opened by a navigation that just fetched the patrol', () => {
+    const Navigator = () => {
+      const navigate = useNavigate();
+      const routerNavigate = useRouterNavigate();
 
-    await renderPatrolOverview(patrolWithoutLeader.id, { navigationData: { fetchedPatrolId: patrolWithoutLeader.id } });
+      const openFetchedPatrol = () => navigate(
+        `/patrols/${patrolWithLeader.id}`,
+        undefined,
+        { fetchedPatrolId: patrolWithLeader.id }
+      );
 
-    expect(fetchPatrol).not.toHaveBeenCalled();
-    expect(screen.queryByRole('status')).not.toBeInTheDocument();
-    expect(screen.getByTestId('patrolOverview-title')).toBeInTheDocument();
-  });
+      return <>
+        <button onClick={openFetchedPatrol} type="button">
+          Open fetched patrol
+        </button>
 
-  test('fetches a patrol the navigation fetched once it is no longer in the store', async () => {
-    await renderPatrolOverview(patrolWithoutLeader.id, { navigationData: { fetchedPatrolId: patrolWithoutLeader.id } });
+        <button onClick={() => routerNavigate('/patrols')} type="button">Open feed</button>
 
-    expect(fetchPatrol).toHaveBeenCalledWith(patrolWithoutLeader.id);
+        <button onClick={() => routerNavigate(-1)} type="button">Go back</button>
+      </>;
+    };
+
+    const renderRoutes = async (initialPatrolId) => {
+      useParams.mockImplementation(jest.requireActual('react-router').useParams);
+
+      render(<Provider store={mockStore(store)}>
+        <Routes>
+          <Route element={<PatrolOverview />} path="/patrols/:patrolId" />
+
+          <Route element={null} path="*" />
+        </Routes>
+
+        <LocationDisplay />
+
+        <Navigator />
+      </Provider>, { initialEntries: [initialPatrolId ? `/patrols/${initialPatrolId}` : '/'] });
+      await act(async () => {});
+    };
+
+    beforeEach(() => {
+      store.data.patrolStore[patrolWithLeader.id] = patrolWithLeader;
+    });
+
+    test('shows the patrol without fetching it again', async () => {
+      await renderRoutes();
+
+      await userEvent.click(screen.getByRole('button', { name: 'Open fetched patrol' }));
+
+      expect(fetchPatrol).not.toHaveBeenCalled();
+      expect(screen.queryByRole('status')).not.toBeInTheDocument();
+      expect(screen.getByTestId('patrolOverview-title')).toBeInTheDocument();
+    });
+
+    test('fetches the patrol again when history returns to it', async () => {
+      await renderRoutes();
+
+      await userEvent.click(screen.getByRole('button', { name: 'Open fetched patrol' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Open feed' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Go back' }));
+
+      expect(screen.getByTestId('test-location')).toHaveTextContent(`/patrols/${patrolWithLeader.id}`);
+      expect(fetchPatrol).toHaveBeenCalledWith(patrolWithLeader.id);
+    });
+
+    test('shows it while another patrol is still loading, and stays when that one fails', async () => {
+      let rejectFirstPatrol;
+      fetchPatrol.mockImplementation(() => () => new Promise((resolve, reject) => {
+        rejectFirstPatrol = reject;
+      }));
+      await renderRoutes(patrolWithoutLeader.id);
+
+      await userEvent.click(screen.getByRole('button', { name: 'Open fetched patrol' }));
+      await act(async () => rejectFirstPatrol(Object.assign(new Error('Not found'), { response: { status: 404 } })));
+
+      expect(screen.getByTestId('test-location')).toHaveTextContent(`/patrols/${patrolWithLeader.id}`);
+      expect(screen.getByTestId('patrolOverview-title')).toBeInTheDocument();
+    });
+
+    test('keeps showing it when another patrol that was still loading arrives', async () => {
+      let resolveFirstPatrol;
+      fetchPatrol.mockImplementation(() => () => new Promise((resolve) => {
+        resolveFirstPatrol = resolve;
+      }));
+      await renderRoutes(patrolWithoutLeader.id);
+
+      await userEvent.click(screen.getByRole('button', { name: 'Open fetched patrol' }));
+      await act(async () => resolveFirstPatrol({ data: { data: patrolWithoutLeader } }));
+
+      expect(screen.queryByRole('status')).not.toBeInTheDocument();
+      expect(screen.getByTestId('patrolOverview-title')).toBeInTheDocument();
+    });
   });
 
   test('shows a loader until the patrol detail arrives, even when the store already lists the patrol', async () => {
@@ -408,9 +472,7 @@ describe('SideBar - PatrolsManager - PatrolOverview', () => {
 
   const rerenderWithStore = (rerender) => rerender(
     <Provider store={mockStore(store)}>
-      <NavigationDataProvider navigationData={{}}>
-        <PatrolOverview />
-      </NavigationDataProvider>
+      <PatrolOverview />
     </Provider>
   );
 
