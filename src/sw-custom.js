@@ -46,17 +46,20 @@ if ('function' === typeof importScripts) {
     workbox.core.clientsClaim();
 
     // Ahead of precacheAndRoute: a cache-first index.html boots a build whose chunks are gone.
-    const pages = new workbox.strategies.NetworkFirst({ cacheName: 'pages' });
+    // Only the client's own paths, as nginx routes them; other apps' pages pass through.
+    const CLIENT_NAVIGATION_PATTERN =
+      /^\/(?:(?:login|reports|events|gear|patrols|layers|atlas|settings|eula|community)(?:\/[^?]*)?)?(?:\?.*)?$/;
+    const networkOnly = new workbox.strategies.NetworkOnly();
     workbox.routing.registerRoute(
       new workbox.routing.NavigationRoute(
         async (options) => {
           try {
-            return await pages.handle(options);
+            return await networkOnly.handle(options);
           } catch {
             return workbox.precaching.matchPrecache('index.html');
           }
         },
-        { denylist: [/\/admin\//] }
+        { allowlist: [CLIENT_NAVIGATION_PATTERN] }
       )
     );
 
@@ -91,6 +94,12 @@ if ('function' === typeof importScripts) {
           }),
         ],
       })
+    );
+
+    // Fresh on every load, since it holds the per-environment Auth0 config.
+    workbox.routing.registerRoute(
+      ({ url }) => url.origin === self.location.origin && url.pathname === '/config.js',
+      new workbox.strategies.NetworkFirst({ cacheName: 'config' })
     );
 
     // JS, CSS caching
