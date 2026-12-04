@@ -8,6 +8,7 @@ import mapSubjectsReducer, {
   cancelMapSubjectsFetch,
   COVERED_SCAN_MAX_AGE_MS,
   FETCH_MAP_SUBJECTS_SUCCESS,
+  FETCH_SUBJECT_SUCCESS,
   fetchMapSubjects,
   fetchSubject,
   INITIAL_MAP_SUBJECT_STATE,
@@ -708,6 +709,25 @@ describe('fetchSubject thunk', () => {
     server.use(http.get(SUBJECT_API_URL(SUBJECT_A_ID), () => HttpResponse.json({ data: subjectA })));
 
     await expect(mockStore({}).dispatch(fetchSubject(SUBJECT_A_ID))).resolves.toEqual(subjectA);
+  });
+
+  test('stores the subject it fetched, named by its title', async () => {
+    const store = mockStore({});
+    const subject = makeSubjectWithPosition(SUBJECT_A_ID);
+    server.use(http.get(SUBJECT_API_URL(SUBJECT_A_ID), () => HttpResponse.json({ data: subject })));
+
+    await store.dispatch(fetchSubject(SUBJECT_A_ID));
+    const subjectStore = store.getActions().reduce(subjectStoreReducer, {});
+
+    expect(store.getActions()).toEqual([{ payload: subject, type: FETCH_SUBJECT_SUCCESS }]);
+    expect(subjectStore[SUBJECT_A_ID].name).toBe(subject.name);
+    expect(subjectStore[SUBJECT_A_ID].last_position.properties.name).toBe(`Title for ${SUBJECT_A_ID}`);
+  });
+
+  test('stores a subject without a position as it is', () => {
+    const subjectStore = subjectStoreReducer({}, { payload: subjectA, type: FETCH_SUBJECT_SUCCESS });
+
+    expect(subjectStore[SUBJECT_A_ID]).toEqual(subjectA);
   });
 
   test('warns and rejects when the request fails', async () => {

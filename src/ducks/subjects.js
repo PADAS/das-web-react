@@ -23,6 +23,7 @@ const FETCH_MAP_SUBJECTS_START = 'FETCH_MAP_SUBJECTS_START';
 export const FETCH_MAP_SUBJECTS_SUCCESS = 'FETCH_MAP_SUBJECTS_SUCCESS';
 // const FETCH_MAP_SUBJECTS_ERROR = 'FETCH_MAP_SUBJECTS_ERROR';
 const CLEAR_SUBJECT_DATA = 'CLEAR_SUBJECT_DATA';
+export const FETCH_SUBJECT_SUCCESS = 'FETCH_SUBJECT_SUCCESS';
 export const SOCKET_SUBJECT_STATUS = 'SOCKET_SUBJECT_STATUS';
 export const SOCKET_NEW_SUBJECT = 'SOCKET_NEW_SUBJECT';
 export const SOCKET_DELETE_SUBJECT = 'SOCKET_DELETE_SUBJECT';
@@ -98,10 +99,12 @@ const cancelableMapSubjectsFetch = () => {
 
 export const [fetchMapSubjects, cancelMapSubjectsFetch] = cancelableMapSubjectsFetch();
 
-// The subject as the API returns it, whether or not it is on the map.
-export const fetchSubject = (id) => async () => {
+// Stored whether or not the subject is on the map.
+export const fetchSubject = (id) => async (dispatch) => {
   try {
     const response = await axios.get(SUBJECT_API_URL(id));
+
+    dispatch({ payload: response.data.data, type: FETCH_SUBJECT_SUCCESS });
 
     return response.data.data;
   } catch (error) {
@@ -309,6 +312,18 @@ export const subjectStoreReducer = globallyResettableReducer((state = SUBJECT_ST
     const asObject = newSubjects.reduce((accumulator, item) => ({ ...accumulator, [item.id]: item }), {});
 
     return merge({}, state, asObject);
+  }
+
+  if (type === FETCH_SUBJECT_SUCCESS) {
+    const lastPosition = payload.last_position && {
+      ...payload.last_position,
+      properties: {
+        ...payload.last_position.properties,
+        name: payload.last_position.properties.title || payload.last_position.properties.name,
+      },
+    };
+
+    return merge({}, state, { [payload.id]: { ...payload, ...(lastPosition && { last_position: lastPosition }) } });
   }
 
   if (type === FETCH_SUBJECT_GROUPS_SUCCESS) {
