@@ -15,13 +15,14 @@ const KebabMenu = ({
   children,
   className = '',
   defaultShow = false,
+  disabled = false,
   dotColor,
   isLoading = false,
   size,
   title,
   ...otherProps
 }) => {
-  const menuToggle = useMenuToggle({ defaultShow, isDisabled: isLoading });
+  const menuToggle = useMenuToggle({ defaultShow, isDisabled: disabled || isLoading });
 
   return <div className={`${styles.kebabMenu} ${className}`} {...otherProps}>
     <button
@@ -29,6 +30,7 @@ const KebabMenu = ({
       aria-disabled={isLoading}
       aria-label={ariaLabel}
       className={styles.toggle}
+      disabled={disabled}
       style={{
         '--kebab-menu-background-color': backgroundColor,
         '--kebab-menu-dot-color': dotColor,

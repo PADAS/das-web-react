@@ -26,5 +26,66 @@
     "micActivityHeader": "Shughuli ya Mic",
     "noHistoricalDataSpan": "Hakuna data ya zamani",
     "subjectIconAlt": "Icon ya Mada kwa {{name}}"
+  },
+  "subjectsManager": {
+    "subjectGroup": {
+      "breadcrumbLabel": "Urambazaji wa mada",
+      "loadingLabel": "Inapakia kikundi cha mada",
+      "noMatchingSubjectsMessage": "Hakuna mada inayolingana na utafutaji wako.",
+      "noSubjectsMessage": "Hakuna mada katika kikundi hiki.",
+      "subjectGroupTable": {
+        "actionsColumnTitle": "Vitendo",
+        "lastUpdateColumnTitle": "Sasisho la Mwisho",
+        "nameColumnTitle": "Jina",
+        "tableCaption": "Mada",
+        "updatedByColumnTitle": "Imesasishwa na",
+        "viewSubjectButtonLabel": "Angalia {{name}}",
+        "viewSubjectGroupButtonLabel": "Angalia {{name}}",
+        "visibilityCheckboxLabel": "Onyesha {{name}} kwenye ramani",
+        "visibilityColumnTitle": "Inaonyeshwa kwenye ramani"
+      },
+      "subjectsCrumbLabel": "Mada"
+    },
+    "subjectListFilters": {
+      "searchBarLabel": "Tafuta mada",
+      "searchBarPlaceholder": "Tafuta mada...",
+      "searchLandmarkLabel": "Mada"
+    },
+    "subjectsMapActions": {
+      "fitToBoundsButtonLabel": "Rekebisha kwenye mipaka ya {{name}}",
+      "heatmapButtonLabel": {
+        "mixed": "Ongeza {{name}} zote kwenye mchoro",
+        "off": "Ongeza {{name}} kwenye mchoro",
+        "on": "Ondoa {{name}} kwenye mchoro"
+      },
+      "jumpToLocationButtonLabel": "Enda kwa {{name}}",
+      "moreOptionsButtonLabel": "Chaguo zaidi za {{name}}",
+      "trackButtonLabel": {
+        "hidden_one": "Onyesha kidokezo cha {{name}}",
+        "hidden_other": "Onyesha vidokezo vya {{name}}",
+        "mixed_one": "Onyesha vidokezo vyote vya {{name}}",
+        "mixed_other": "Onyesha vidokezo vyote vya {{name}}",
+        "pinned_one": "Ficha kidokezo cha {{name}}",
+        "pinned_other": "Ficha vidokezo vya {{name}}",
+        "visible_one": "Funga kidokezo cha {{name}}",
+        "visible_other": "Funga vidokezo vya {{name}}"
+      }
+    },
+    "subjectsTab": {
+      "loadErrorMessage": "Mada hazikuweza kupakiwa.",
+      "loadingLabel": "Inapakia mada",
+      "noMatchingSubjectsMessage": "Hakuna mada inayolingana na utafutaji wako.",
+      "noSubjectsMessage": "Hakuna mada za aina hii.",
+      "noSubjectTypesMessage": "Hakuna aina za mada.",
+      "otherSubjectTypesTabTitle": "Nyingine",
+      "retryButtonLabel": "Jaribu tena",
+      "subjectTree": {
+        "allSubjectsOfTypeLabel": "{{subjectType}} zote",
+        "expandButtonLabel": "Yaliyomo ya {{name}}",
+        "listLabel": "Mada",
+        "visibilityCheckboxLabel": "Onyesha {{name}} kwenye ramani"
+      },
+      "tabsLabel": "Aina za mada"
+    }
   }
 }

@@ -26,5 +26,66 @@
     "micActivityHeader": "Actividad con micrófono",
     "noHistoricalDataSpan": "No hay histórico de datos",
     "subjectIconAlt": "Ícono del sujeto {{name}}"
+  },
+  "subjectsManager": {
+    "subjectGroup": {
+      "breadcrumbLabel": "Navegación de sujetos",
+      "loadingLabel": "Cargando el grupo de sujetos",
+      "noMatchingSubjectsMessage": "Ningún sujeto coincide con tu búsqueda.",
+      "noSubjectsMessage": "No hay sujetos en este grupo.",
+      "subjectGroupTable": {
+        "actionsColumnTitle": "Acciones",
+        "lastUpdateColumnTitle": "Última actualización",
+        "nameColumnTitle": "Nombre",
+        "tableCaption": "Sujetos",
+        "updatedByColumnTitle": "Actualizado por",
+        "viewSubjectButtonLabel": "Ver {{name}}",
+        "viewSubjectGroupButtonLabel": "Ver {{name}}",
+        "visibilityCheckboxLabel": "Mostrar {{name}} en el mapa",
+        "visibilityColumnTitle": "Visible en el mapa"
+      },
+      "subjectsCrumbLabel": "Sujetos"
+    },
+    "subjectListFilters": {
+      "searchBarLabel": "Buscar sujetos",
+      "searchBarPlaceholder": "Buscar sujetos...",
+      "searchLandmarkLabel": "Sujetos"
+    },
+    "subjectsMapActions": {
+      "fitToBoundsButtonLabel": "Ajustar a los límites de {{name}}",
+      "heatmapButtonLabel": {
+        "mixed": "Agregar todo {{name}} al mapa de calor",
+        "off": "Agregar {{name}} al mapa de calor",
+        "on": "Quitar {{name}} del mapa de calor"
+      },
+      "jumpToLocationButtonLabel": "Ir a {{name}}",
+      "moreOptionsButtonLabel": "Más opciones de {{name}}",
+      "trackButtonLabel": {
+        "hidden_one": "Mostrar la ruta de {{name}}",
+        "hidden_other": "Mostrar las rutas de {{name}}",
+        "mixed_one": "Mostrar todas las rutas de {{name}}",
+        "mixed_other": "Mostrar todas las rutas de {{name}}",
+        "pinned_one": "Ocultar la ruta de {{name}}",
+        "pinned_other": "Ocultar las rutas de {{name}}",
+        "visible_one": "Fijar la ruta de {{name}}",
+        "visible_other": "Fijar las rutas de {{name}}"
+      }
+    },
+    "subjectsTab": {
+      "loadErrorMessage": "No se pudieron cargar los sujetos.",
+      "loadingLabel": "Cargando sujetos",
+      "noMatchingSubjectsMessage": "Ningún sujeto coincide con tu búsqueda.",
+      "noSubjectsMessage": "No hay sujetos de este tipo.",
+      "noSubjectTypesMessage": "No hay tipos de sujeto.",
+      "otherSubjectTypesTabTitle": "Otros",
+      "retryButtonLabel": "Intentar de nuevo",
+      "subjectTree": {
+        "allSubjectsOfTypeLabel": "Todos: {{subjectType}}",
+        "expandButtonLabel": "Contenido de {{name}}",
+        "listLabel": "Sujetos",
+        "visibilityCheckboxLabel": "Mostrar {{name}} en el mapa"
+      },
+      "tabsLabel": "Tipos de sujeto"
+    }
   }
 }

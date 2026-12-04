@@ -26,5 +26,66 @@
         "micActivityHeader": "माइक गतिविधि",
         "noHistoricalDataSpan": "कुनै ऐतिहासिक डाटा छैन",
         "subjectIconAlt": "{{name}}का लागि विषयगत आइकन"
+    },
+    "subjectsManager": {
+        "subjectGroup": {
+            "breadcrumbLabel": "विषय नेभिगेशन",
+            "loadingLabel": "विषय समूह लोड हुँदै",
+            "noMatchingSubjectsMessage": "तपाईंको खोजसँग कुनै विषय मेल खाँदैन।",
+            "noSubjectsMessage": "यो समूहमा कुनै विषयहरु छैनन्।",
+            "subjectGroupTable": {
+                "actionsColumnTitle": "कार्यहरू",
+                "lastUpdateColumnTitle": "अन्तिम अद्यावधिक",
+                "nameColumnTitle": "नाम",
+                "tableCaption": "विषयहरु",
+                "updatedByColumnTitle": "अद्यावधिक गर्ने",
+                "viewSubjectButtonLabel": "{{name}} हेर्नुहोस्",
+                "viewSubjectGroupButtonLabel": "{{name}} हेर्नुहोस्",
+                "visibilityCheckboxLabel": "{{name}} नक्सामा देखाउनुहोस्",
+                "visibilityColumnTitle": "नक्सामा देखाइएको"
+            },
+            "subjectsCrumbLabel": "विषयहरु"
+        },
+        "subjectListFilters": {
+            "searchBarLabel": "विषयहरु खोज्नुहोस्",
+            "searchBarPlaceholder": "विषयहरु खोज्नुहोस्...",
+            "searchLandmarkLabel": "विषयहरु"
+        },
+        "subjectsMapActions": {
+            "fitToBoundsButtonLabel": "{{name}} को सीमामा मिलाउनुहोस्",
+            "heatmapButtonLabel": {
+                "mixed": "सबै {{name}} तापनक्सामा थप्नुहोस्",
+                "off": "{{name}} तापनक्सामा थप्नुहोस्",
+                "on": "{{name}} तापनक्साबाट हटाउनुहोस्"
+            },
+            "jumpToLocationButtonLabel": "{{name}} मा जानुहोस्",
+            "moreOptionsButtonLabel": "{{name}} का लागि थप विकल्पहरू",
+            "trackButtonLabel": {
+                "hidden_one": "{{name}} को ट्रयाक देखाउनुहोस्",
+                "hidden_other": "{{name}} का ट्रयाकहरु देखाउनुहोस्",
+                "mixed_one": "{{name}} का सबै ट्रयाकहरु देखाउनुहोस्",
+                "mixed_other": "{{name}} का सबै ट्रयाकहरु देखाउनुहोस्",
+                "pinned_one": "{{name}} को ट्रयाक लुकाउनुहोस्",
+                "pinned_other": "{{name}} का ट्रयाकहरु लुकाउनुहोस्",
+                "visible_one": "{{name}} को ट्रयाक पिन गर्नुहोस्",
+                "visible_other": "{{name}} का ट्रयाकहरु पिन गर्नुहोस्"
+            }
+        },
+        "subjectsTab": {
+            "loadErrorMessage": "विषयहरु लोड गर्न सकिएन।",
+            "loadingLabel": "विषयहरु लोड हुँदै",
+            "noMatchingSubjectsMessage": "तपाईंको खोजसँग कुनै विषय मेल खाँदैन।",
+            "noSubjectsMessage": "यो प्रकारका कुनै विषयहरु छैनन्।",
+            "noSubjectTypesMessage": "कुनै विषयका प्रकारहरू छैनन्।",
+            "otherSubjectTypesTabTitle": "अन्य",
+            "retryButtonLabel": "फेरी प्रयास गर्नुहोस्",
+            "subjectTree": {
+                "allSubjectsOfTypeLabel": "सबै {{subjectType}}",
+                "expandButtonLabel": "{{name}} का सामग्री",
+                "listLabel": "विषयहरु",
+                "visibilityCheckboxLabel": "{{name}} नक्सामा देखाउनुहोस्"
+            },
+            "tabsLabel": "विषयका प्रकारहरू"
+        }
     }
 }

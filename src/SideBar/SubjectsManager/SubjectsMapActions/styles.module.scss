@@ -1,0 +1,78 @@
+@use '../../../common/styles/colors';
+@use '../../../common/styles/layout';
+@use '../../shared';
+
+.subjectsMapActions {
+  align-items: center;
+  display: flex;
+  flex-shrink: 0;
+  gap: 0.5rem;
+
+  .buttons {
+    align-items: center;
+    display: none;
+    gap: 0.5rem;
+
+    @media (min-width: layout.$md-layout-width-min) {
+      display: flex;
+    }
+
+    .iconButton {
+      @include shared.chip-icon-button;
+
+      &[aria-busy='true'] {
+        cursor: progress;
+      }
+
+      &:hover:not(:disabled) .heatmapIcon {
+        filter: var(--heatmap-icon-state-filter) brightness(100% - colors.$active-shade);
+      }
+
+      .heatmapIcon {
+        height: 100%;
+        width: 100%;
+      }
+    }
+
+    .trackButton {
+      @include shared.track-toggle-button;
+
+      &.mixed {
+        background-color: var(--er-ui-background-selected-background);
+        border-color: var(--er-ui-cta-primary);
+        color: var(--er-ui-cta-primary);
+
+        &:hover {
+          background-color: colors.deepen(
+            var(--er-ui-background-selected-background),
+            var(--er-ui-cta-primary),
+            colors.$tint-hover-deepen
+          );
+        }
+      }
+    }
+  }
+
+  .kebabMenu {
+    @include shared.header-mobile-only-option;
+  }
+}
+
+.heatmapIcon {
+  --heatmap-icon-state-filter: grayscale(0%);
+
+  border-radius: 0.25rem;
+  filter: var(--heatmap-icon-state-filter);
+  height: 1.125rem;
+  width: 1.125rem;
+
+  &.off {
+    --heatmap-icon-state-filter: grayscale(100%);
+  }
+
+  &.mixed {
+    --heatmap-icon-state-filter: grayscale(50%);
+
+    opacity: 0.75;
+  }
+}

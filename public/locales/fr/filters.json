@@ -111,8 +111,8 @@
       "ungrouped": "Non groupées"
     },
     "groupButtonLabel": {
-      "grouped": "Dégrouper les couches",
-      "ungrouped": "Grouper les couches"
+      "grouped": "Dégrouper la liste",
+      "ungrouped": "Grouper la liste"
     },
     "searchBarLabel": "Rechercher des couches",
     "searchBarPlaceholder": "Rechercher des couches...",
@@ -120,19 +120,19 @@
       "alphabetical": "Alphabétique",
       "last_update": "Dernière mise à jour"
     },
-    "setSortByButtonLabel": "Ouvrir les options de tri des couches",
+    "setSortByButtonLabel": "Ouvrir les options de tri",
     "sortDirectionButtonLabel": {
-      "down": "Trier les couches par ordre croissant",
-      "up": "Trier les couches par ordre décroissant"
+      "down": "Trier par ordre croissant",
+      "up": "Trier par ordre décroissant"
     },
-    "sortByMenuLabel": "Options de tri des couches",
+    "sortByMenuLabel": "Options de tri",
     "sortByMenuOption": {
       "alphabetical": "Alphabétique",
       "lastUpdate": "Dernière mise à jour"
     },
     "sortByMenuOptionLabel": {
-      "alphabetical": "Trier les couches par ordre alphabétique",
-      "lastUpdate": "Trier les couches par date de mise à jour"
+      "alphabetical": "Trier par ordre alphabétique",
+      "lastUpdate": "Trier par date de mise à jour"
     }
   },
   "patrolFilters": {

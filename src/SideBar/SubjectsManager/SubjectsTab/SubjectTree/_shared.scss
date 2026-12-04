@@ -1,0 +1,64 @@
+$level-indent: 0.75rem;
+
+// Rows span the whole list and indent their content, and each one draws the
+// line above it from its own indentation.
+@mixin row {
+  --subject-tree-indent: calc(var(--subject-tree-level, 0) * #{$level-indent});
+
+  align-items: center;
+  background-color: var(--er-ui-background-primary-background);
+  display: flex;
+  gap: 0.5rem;
+  min-height: 3rem;
+  padding: 0.25rem 0.5rem 0.25rem calc(0.5rem + var(--subject-tree-indent));
+  position: relative;
+
+  &::before {
+    border-top: 1px solid var(--er-ui-divider-lines);
+    content: '';
+    inset: 0 0 auto var(--subject-tree-indent);
+    position: absolute;
+  }
+}
+
+// The row's own line, drawn over the top of the first row under it, so the
+// line between the two starts where the shallower one does.
+@mixin expanded-row {
+  &::after {
+    border-top: 1px solid var(--er-ui-divider-lines);
+    content: '';
+    inset: auto 0 -1px var(--subject-tree-indent);
+    position: absolute;
+    z-index: 1;
+  }
+}
+
+@mixin navigable-row {
+  cursor: pointer;
+
+  &:hover:not(:has(button:hover, input:hover)) {
+    background-color: var(--er-ui-background-hover-background);
+  }
+}
+
+@mixin name {
+  color: var(--er-ui-text-primary-text);
+  font-size: 1rem;
+  font-weight: 500;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@mixin name-link {
+  border-radius: 0.125rem;
+  text-decoration: none;
+
+  &:focus-visible {
+    color: var(--er-ui-cta-primary);
+    outline: 2px solid var(--er-ui-cta-primary);
+    outline-offset: 2px;
+    text-decoration: underline;
+  }
+}

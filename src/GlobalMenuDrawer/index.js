@@ -22,6 +22,7 @@ import { ReactComponent as PatrolIcon } from '../common/images/icons/patrol.svg'
 import { ReactComponent as PersonIcon } from '../common/images/icons/person-icon.svg';
 import { ReactComponent as PlayCircleIcon } from '../common/images/icons/play-circle.svg';
 import { ReactComponent as StarIcon } from '../common/images/icons/star.svg';
+import { ReactComponent as SubjectsIcon } from '../common/images/icons/subjects.svg';
 import { ReactComponent as TriangleExclamationIcon } from '../common/images/icons/triangle-exclamation.svg';
 
 import { addModal } from '../ducks/modals';
@@ -33,7 +34,14 @@ import {
   trackEvent,
   trackEventFactory,
 } from '../utils/analytics';
-import { BREAKPOINTS, CLIENT_BUILD_VERSION, DAS_HOST, SYSTEM_CONFIG_FLAGS, TAB_KEYS } from '../constants';
+import {
+  BREAKPOINTS,
+  CLIENT_BUILD_VERSION,
+  DAS_HOST,
+  PREVIEW_FEATURES,
+  SYSTEM_CONFIG_FLAGS,
+  TAB_KEYS,
+} from '../constants';
 import { calcEventFilterForRequest } from '../utils/event-filter';
 import { fetchTableauDashboard } from '../ducks/external-reporting';
 import { hideDrawer } from '../ducks/drawer';
@@ -45,7 +53,7 @@ import {
   selectSupportFormFieldByLabelText,
 } from '../JiraSupportWidget';
 import { useObservationsPermissions, usePatrolsPermissions } from '../hooks/usePermissions';
-import { useMatchMedia } from '../hooks';
+import { useMatchMedia, usePreviewFeature } from '../hooks';
 
 import EarthRangerLogo from '../EarthRangerLogo';
 import Link from '../Link';
@@ -115,6 +123,7 @@ const GlobalMenuDrawer = () => {
   const { hasObservationsExportPermission } = useObservationsPermissions();
   const { hasPatrolsReadPermission } = usePatrolsPermissions();
   const isMediumLayoutOrLarger = useMatchMedia(BREAKPOINTS.screenIsMediumLayoutOrLarger);
+  const subjectSchemasEnabled = usePreviewFeature(PREVIEW_FEATURES.SUBJECT_SCHEMAS);
 
   const accessToken = useSelector((state) => state.data.token.access_token);
   const activeUser = useSelector(selectActiveUser);
@@ -210,6 +219,9 @@ const GlobalMenuDrawer = () => {
     ...(canReadPatrols
       ? [{ Icon: PatrolIcon, sidebarTab: TAB_KEYS.PATROLS, title: t('navigationButton.patrols') }]
       : []),
+    ...(subjectsEnabled && subjectSchemasEnabled
+      ? [{ Icon: SubjectsIcon, sidebarTab: TAB_KEYS.SUBJECTS, title: t('navigationButton.subjects') }]
+      : []),
     ...(hasGear
       ? [{ Icon: MarkerFeedIcon, sidebarTab: TAB_KEYS.GEAR, title: t('navigationButton.gear') }]
       : []),
@@ -218,7 +230,17 @@ const GlobalMenuDrawer = () => {
       : []),
     ...(otusUrl ? [{ Icon: OtusIcon, sidebarTab: TAB_KEYS.OTUS, title: t('navigationButton.otus') }] : []),
     { Icon: GearIcon, sidebarTab: TAB_KEYS.SETTINGS, title: t('navigationButton.settings') },
-  ], [analyzersEnabled, canReadPatrols, eventsEnabled, hasGear, otusUrl, spatialFeaturesEnabled, subjectsEnabled, t]);
+  ], [
+    analyzersEnabled,
+    canReadPatrols,
+    eventsEnabled,
+    hasGear,
+    otusUrl,
+    spatialFeaturesEnabled,
+    subjectSchemasEnabled,
+    subjectsEnabled,
+    t,
+  ]);
 
   const openTableauReport = async () => {
     tableauAnalysisTracker.track('Click Analysis (via Tableau) menu item');

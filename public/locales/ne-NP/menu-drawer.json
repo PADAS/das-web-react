@@ -58,7 +58,8 @@
       "otus": "Atlas",
       "patrols": "गस्तीहरु",
       "reports": "घटनाहरु",
-      "settings": "सेटिङ"
+      "settings": "सेटिङ",
+      "subjects": "विषयहरु"
     },
     "subjectInformationModal": {
       "title": "विषय सारांश"

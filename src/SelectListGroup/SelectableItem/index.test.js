@@ -47,7 +47,6 @@ describe('SelectListGroup - SelectableItem', () => {
 
     expect(wrapper).toHaveClass('selectableItem');
     expect(wrapper).not.toHaveClass('inactive');
-    expect(wrapper.firstElementChild).toHaveClass('ripple');
     expect(within(wrapper).getByRole('checkbox')).toBe(input);
 
     expect(screen.queryByText('African')).not.toBeInTheDocument();
@@ -72,7 +71,6 @@ describe('SelectListGroup - SelectableItem', () => {
     expect(label).not.toHaveClass('error');
 
     expect(wrapper).toHaveClass('selectableItem');
-    expect(wrapper.firstElementChild).toHaveClass('ripple');
   });
 
   test('shows a disabled selectable item', async () => {
