@@ -4,8 +4,6 @@
 .subjectTreeBranch {
   @include shared.row;
 
-  box-shadow: inset var(--subject-tree-indent) 0 var(--er-ui-background-tertiary-background);
-
   &.expanded {
     @include shared.expanded-row;
   }
@@ -49,6 +47,7 @@
 }
 
 .childList {
+  background-color: var(--er-ui-background-tertiary-background);
   list-style: none;
   margin: 0;
   padding: 0;
