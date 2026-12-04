@@ -59,7 +59,10 @@ const openEvent = async (params, context) => {
     return toolResult(`Tried to open event ${params.id}, but its Event Overview did not open.`, TOOL_STATUSES.FAILED);
   }
 
-  const closedText = context.closeTimeSlider();
+  const timeSliderDate = context.getTimeSliderDate();
+  const hiddenText = timeSliderDate && event.time && new Date(event.time) > new Date(timeSliderDate)
+    ? ` The time slider is open at ${timeSliderDate}, so the map hides the event, reported after it.`
+    : '';
 
   let text;
   const coordinates = params.lnglat ?? calcEventCoordinates(event);
@@ -86,7 +89,7 @@ const openEvent = async (params, context) => {
     context.dispatch(setBounceEventIDs(event.is_collection ? getEventIdsForCollection(event) ?? [] : [params.id]));
   }
 
-  return toolResult(`${text}${closedText}`);
+  return toolResult(`${text}${hiddenText}`);
 };
 
 export default openEvent;

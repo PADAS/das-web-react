@@ -8,7 +8,7 @@ import { createMapMock } from '../../../../__test-helpers/mocks';
 import { downloadJsonAsFile } from '../../../../utils/download';
 import { MapContext } from '../../../../MapContext';
 import { mockStore } from '../../../../__test-helpers/MockStore';
-import { PATROL_UI_STATES, PERMISSION_KEYS, PERMISSIONS, SIDEBAR_PANEL_TITLE_ID } from '../../../../constants';
+import { PATROL_UI_STATES, PERMISSION_KEYS, PERMISSIONS } from '../../../../constants';
 import patrols from '../../../../__test-helpers/fixtures/patrols';
 import * as patrolSelectors from '../../../../selectors/patrols';
 import * as patrolUtils from '../../../../utils/patrols';
@@ -156,13 +156,13 @@ describe('SideBar - PatrolsManager - PatrolOverview - Header', () => {
     await userEvent.click(screen.getByRole('button', { name: /Change patrol status/ }));
   };
 
-  test('gives the visible title bar, named by the panel heading, the shared id focus can move to', () => {
+  test('marks the visible title bar, named by the panel heading, as the panel title focus can move to', () => {
     renderHeader();
 
     const heading = screen.getByRole('heading', { level: 2 });
     const titleBar = screen.getByRole('group', { name: heading.textContent });
 
-    expect(titleBar).toHaveAttribute('id', SIDEBAR_PANEL_TITLE_ID);
+    expect(titleBar).toHaveAttribute('data-sidebar-panel-title', 'true');
     expect(titleBar).toHaveAttribute('tabindex', '-1');
     expect(titleBar).toBeVisible();
   });

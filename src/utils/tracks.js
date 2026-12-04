@@ -256,14 +256,18 @@ export const calcTrackFetchDateRange = (state, optionalDateBoundaries) => {
     });
   }
 
-  /* use optional date boundaries to further expand the lower and upper limits of the track request, if necessary, to have maximum necessary data coverage */
+  // Optional boundaries only widen the request, so it covers them too.
   if (optionalDateBoundaries) {
     if (!!optionalDateBoundaries.since && !!dateRange.since) {
-      dateRange.since = new Date(Math.min(new Date(optionalDateBoundaries.since).getTime(), new Date(dateRange.since).getTime())).toISOString();
+      dateRange.since = new Date(
+        Math.min(new Date(optionalDateBoundaries.since).getTime(), new Date(dateRange.since).getTime())
+      ).toISOString();
     }
 
     if (!!optionalDateBoundaries.until && !!dateRange.until) {
-      dateRange.until = new Date(Math.max(new Date(optionalDateBoundaries.until).getTime(), new Date(dateRange.until).getTime())).toISOString();
+      dateRange.until = new Date(
+        Math.max(new Date(optionalDateBoundaries.until).getTime(), new Date(dateRange.until).getTime())
+      ).toISOString();
     }
   }
 

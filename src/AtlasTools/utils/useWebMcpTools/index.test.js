@@ -63,7 +63,8 @@ describe('AtlasTools - utils - useWebMcpTools', () => {
     renderUseWebMcpTools();
     await waitFor(() => expect(registrations.has('jump-to')).toBe(true));
 
-    const result = await registrations.get('jump-to').tool.execute({ coordinates: [1, 2] }, { signal: controller.signal });
+    const result = await registrations.get('jump-to').tool
+      .execute({ coordinates: [1, 2] }, { signal: controller.signal });
 
     expect(result).toBe('the result');
     expect(callTool).toHaveBeenCalledWith('jump-to', { coordinates: [1, 2] }, { signal: controller.signal });
@@ -97,7 +98,8 @@ describe('AtlasTools - utils - useWebMcpTools', () => {
     renderUseWebMcpTools();
 
     await waitFor(() => expect(warn).toHaveBeenCalledTimes(1));
-    expect(warn).toHaveBeenCalledWith('[atlas-tools] WebMCP already has the tools from before, and cannot replace them');
+    expect(warn)
+      .toHaveBeenCalledWith('[atlas-tools] WebMCP already has the tools from before, and cannot replace them');
     warn.mockRestore();
   });
 });

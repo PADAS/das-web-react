@@ -48,12 +48,14 @@ describe('AtlasTools - utils - applyTrackWindow', () => {
     expect(getState().view.trackSettings).toMatchObject(USER_TRACK_SETTINGS);
   });
 
-  test('closes the time slider without a since, and says so', async () => {
+  test('leaves the time slider and the track length alone without a since', async () => {
     state.view.timeSliderState = { active: true, virtualDate: '2026-11-10T00:00:00.000Z' };
     createMock();
+    const trackSettingsBefore = getState().view.trackSettings;
 
-    expect(await applyTrackWindow(toolContextMock.context, {})).toBe(' Closed the time slider first.');
-    expect(getState().view.timeSliderState.active).toBe(false);
+    expect(await applyTrackWindow(toolContextMock.context, {})).toBe('');
+    expect(getState().view.timeSliderState.active).toBe(true);
+    expect(getState().view.trackSettings).toBe(trackSettingsBefore);
   });
 
   test('reaches tracks back to since for a window that ends now, until the page reloads', async () => {
@@ -64,7 +66,8 @@ describe('AtlasTools - utils - applyTrackWindow', () => {
     expect(getState().view.trackSettings).toMatchObject({ length: 4, origin: TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH });
     expect(readStoredTrackSettings()).toEqual(USER_TRACK_SETTINGS);
     expect(getState().view.timeSliderState.active).toBe(false);
-    expect(text).toBe(' Tracks reach back 4 days until the page reloads; the user\'s Track Settings stay as they were.');
+    expect(text)
+      .toBe(' Tracks reach back 4 days until the page reloads; the user\'s Track Settings stay as they were.');
   });
 
   test('closes the time slider for a window that ends within the last hour, and says so', async () => {

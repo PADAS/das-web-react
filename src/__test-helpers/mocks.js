@@ -135,12 +135,18 @@ const calcPaddingOffset = (padding, zoom) => [
 
 // Moves as Mapbox does: padding shifts getCenter, and an animation passes a
 // middle camera before its moveend, where stop ends it.
-export const createAnimatedMapMock = ({ center = [0, 0], padding = ZERO_PADDING, zoom = 10 } = {}) => {
+export const createAnimatedMapMock = ({
+  bearing = 0,
+  center = [0, 0],
+  padding = ZERO_PADDING,
+  pitch = 0,
+  zoom = 10,
+} = {}) => {
   const initialOffset = calcPaddingOffset(padding, zoom);
 
   let animationTimeoutId = null;
   let mapPadding = { ...padding };
-  let view = { center: [center[0] - initialOffset[0], center[1] - initialOffset[1]], zoom };
+  let view = { bearing, center: [center[0] - initialOffset[0], center[1] - initialOffset[1]], pitch, zoom };
 
   const map = createMapMock();
 
@@ -158,7 +164,12 @@ export const createAnimatedMapMock = ({ center = [0, 0], padding = ZERO_PADDING,
 
     return {
       padding: options.retainPadding === false ? mapPadding : movePadding,
-      view: { center: [targetCenter[0] - offset[0], targetCenter[1] - offset[1]], zoom: targetZoom },
+      view: {
+        bearing: options.bearing ?? view.bearing,
+        center: [targetCenter[0] - offset[0], targetCenter[1] - offset[1]],
+        pitch: options.pitch ?? view.pitch,
+        zoom: targetZoom,
+      },
     };
   };
 
@@ -183,7 +194,9 @@ export const createAnimatedMapMock = ({ center = [0, 0], padding = ZERO_PADDING,
 
     const startView = view;
     view = {
+      bearing: (startView.bearing + target.view.bearing) / 2,
       center: [(startView.center[0] + target.view.center[0]) / 2, (startView.center[1] + target.view.center[1]) / 2],
+      pitch: (startView.pitch + target.view.pitch) / 2,
       zoom: (startView.zoom + target.view.zoom) / 2,
     };
     animationTimeoutId = setTimeout(() => {
@@ -203,10 +216,12 @@ export const createAnimatedMapMock = ({ center = [0, 0], padding = ZERO_PADDING,
       animateTo(calcTarget(options, camera.center, camera.zoom));
     }),
     flyTo: jest.fn((options) => animateTo(calcTargetForOptions(options))),
+    getBearing: jest.fn(() => view.bearing),
     getCanvas: jest.fn(() => ({ clientHeight: MAP_CANVAS_SIZE.height, clientWidth: MAP_CANVAS_SIZE.width })),
     getCenter: jest.fn(() => ({ lat: readCenter()[1], lng: readCenter()[0] })),
     getContainer: jest.fn(() => ({ getBoundingClientRect: () => ({ ...MAP_CANVAS_SIZE }) })),
     getPadding: jest.fn(() => mapPadding),
+    getPitch: jest.fn(() => view.pitch),
     getZoom: jest.fn(() => view.zoom),
     isMoving: jest.fn(() => animationTimeoutId !== null),
     jumpTo: jest.fn((options) => {

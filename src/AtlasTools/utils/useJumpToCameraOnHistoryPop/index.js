@@ -1,5 +1,6 @@
 import { useContext, useEffect, useRef } from 'react';
 import { NavigationType, useLocation, useNavigationType } from 'react-router';
+import pick from 'lodash/pick';
 
 import { ATLAS_CAMERA_STATE_KEY } from '../constants';
 
@@ -26,7 +27,11 @@ const useJumpToCameraOnHistoryPop = () => {
       if (navigationType === NavigationType.Pop && leftCamera && camera) {
         // The camera was read at the middle of the canvas, so no padding the
         // map holds may shift it.
-        map.jumpTo({ center: camera.center, padding: ZERO_PADDING, retainPadding: false, zoom: camera.zoom });
+        map.jumpTo({
+          ...pick(camera, ['bearing', 'center', 'pitch', 'zoom']),
+          padding: ZERO_PADDING,
+          retainPadding: false,
+        });
       }
     }
   }, [location, map, navigationType]);

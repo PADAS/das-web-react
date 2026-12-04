@@ -17,12 +17,19 @@ const showSubjectTrackData = async (context, params, layer) => {
 
   layer.show(context, ids);
 
-  await context.waitForTracks(ids);
+  const areTracksLoaded = await context.waitForTracks(ids);
   const isMoved = await fitMapToTracks(context, ids, { shouldFrameSingleSubject: layer.shouldFrameSingleSubject });
 
-  const text = isMoved
-    ? `${layer.describe(ids)}, and moved the map to ${ids.length === 1 ? 'it' : 'them'}.`
-    : `${layer.describe(ids)}; it has no positions in the window to move the map to.`;
+  let text;
+  if (!areTracksLoaded) {
+    text = isMoved
+      ? `${layer.describe(ids)}, and moved the map to the tracks that loaded; the others did not load in time.`
+      : `${layer.describe(ids)}; the tracks did not load in time, so the map did not move.`;
+  } else {
+    text = isMoved
+      ? `${layer.describe(ids)}, and moved the map to ${ids.length === 1 ? 'it' : 'them'}.`
+      : `${layer.describe(ids)}; it has no positions in the window to move the map to.`;
+  }
   const leftOutText = loadedSubjects.leftOutReasons.length
     ? ` Left out: ${loadedSubjects.leftOutReasons.join('; ')}.`
     : '';

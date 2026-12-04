@@ -84,7 +84,8 @@ describe('AtlasTools - handlers - showSubject', () => {
 
     const result = await showSubject({ id: ATLAS_SUBJECT_ID }, toolContextMock.context);
 
-    expect(result.content[0].text).toBe(`Nothing changed: subject ${ATLAS_SUBJECT_ID} is fishing gear, shown in the Gear tab.`);
+    expect(result.content[0].text)
+      .toBe(`Nothing changed: subject ${ATLAS_SUBJECT_ID} is fishing gear, shown in the Gear tab.`);
     expect(getState(toolContextMock).view.popup).toBeNull();
   });
 });

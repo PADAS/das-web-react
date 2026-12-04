@@ -20,7 +20,10 @@ describe('AtlasTools - handlers - filterPatrols', () => {
   const getPatrolFilter = () => toolContextMock.store.getState().data.patrolFilter;
 
   test('sets the filter without opening the Patrols feed', async () => {
-    const result = await filterPatrols({ leaders: [LEADER_ID], status: ['active'], text: 'north' }, toolContextMock.context);
+    const result = await filterPatrols(
+      { leaders: [LEADER_ID], status: ['active'], text: 'north' },
+      toolContextMock.context
+    );
 
     expect(getPatrolFilter().filter).toEqual(expect.objectContaining({ text: 'north', tracked_by: [LEADER_ID] }));
     expect(getPatrolFilter().status).toEqual(['active']);
@@ -53,7 +56,7 @@ describe('AtlasTools - handlers - filterPatrols', () => {
   });
 
   test('fails when the Patrols feed does not open', async () => {
-    toolContextMock.environment.navigate = jest.fn();
+    toolContextMock.environment.navigate = jest.fn(() => toolContextMock.environment.routerNavigate('/settings'));
 
     const result = await filterPatrols({ open: true, text: 'north' }, toolContextMock.context);
 

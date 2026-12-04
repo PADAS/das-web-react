@@ -73,14 +73,14 @@ describe('AtlasTools - handlers - showFeature', () => {
     expect(getState(toolContextMock).view.mapFeatureHighlightIDs).toEqual(['another-feature']);
   });
 
-  test('closes the time slider first, and says so', async () => {
+  test('leaves the time slider open', async () => {
     state.view.timeSliderState = { active: true, virtualDate: '2026-11-10T00:00:00.000Z' };
     const toolContextMock = createToolContextMock(state);
 
     const result = await showFeature({ id: FEATURE_ID }, toolContextMock.context);
 
-    expect(getState(toolContextMock).view.timeSliderState.active).toBe(false);
-    expect(result.content[0].text).toMatch(/ Closed the time slider first\.$/);
+    expect(getState(toolContextMock).view.timeSliderState.active).toBe(true);
+    expect(result.content[0].text).not.toMatch(/time slider/);
   });
 
   test('shows a feature of unknown extent without moving the map', async () => {
@@ -90,7 +90,8 @@ describe('AtlasTools - handlers - showFeature', () => {
 
     const result = await showFeature({ id: FEATURE_ID }, toolContextMock.context);
 
-    expect(result.content[0].text).toBe(`Showed feature ${FEATURE_ID}; its extent is unknown, so the map did not move.`);
+    expect(result.content[0].text)
+      .toBe(`Showed feature ${FEATURE_ID}; its extent is unknown, so the map did not move.`);
     expect(readMapView(toolContextMock.environment.map)).toEqual(viewBefore);
   });
 

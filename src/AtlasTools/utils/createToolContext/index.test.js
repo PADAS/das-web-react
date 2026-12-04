@@ -3,9 +3,9 @@ import {
   createToolContextMock,
   readMapView,
 } from '../../../__test-helpers/atlasTools';
-import { NAVIGATION_OUTCOMES, STATUS_META_KEY, TOOL_STATUSES } from '../constants';
+import { NAVIGATION_OUTCOMES, ROUTE_CHANGE_TIMEOUT_MS, STATUS_META_KEY, TOOL_STATUSES } from '../constants';
 import { setTrackSettingsForSession } from '../../../ducks/tracks';
-import { SIDEBAR_PANEL_ID, SIDEBAR_PANEL_TITLE_ID } from '../../../constants';
+import { SIDEBAR_PANEL_ID } from '../../../constants';
 import StepAbortedError from '../StepAbortedError';
 import { updateGlobalDateRangeForSession } from '../../../ducks/global-date-range';
 
@@ -70,7 +70,9 @@ describe('AtlasTools - utils - createToolContext', () => {
     test('says it put back the user\'s own settings when Atlas had set them for the session', () => {
       state.view.timeSliderState = { active: true, virtualDate: '2026-11-10T00:00:00.000Z' };
       const toolContextMock = createMock();
-      toolContextMock.store.dispatch(updateGlobalDateRangeForSession({ lower: '2026-11-09T00:00:00.000Z', upper: null }));
+      toolContextMock.store.dispatch(
+        updateGlobalDateRangeForSession({ lower: '2026-11-09T00:00:00.000Z', upper: null })
+      );
       toolContextMock.store.dispatch(setTrackSettingsForSession({ length: 3 }));
 
       const text = toolContextMock.context.closeTimeSlider();
@@ -78,6 +80,28 @@ describe('AtlasTools - utils - createToolContext', () => {
       expect(text).toBe(' Closed the time slider first, which put back the user\'s own date range and track length.');
       expect(toolContextMock.store.getState().data.eventFilter.filter.date_range).toEqual(USER_DATE_RANGE);
       expect(toolContextMock.store.getState().view.trackSettings.length).toBe(21);
+    });
+  });
+
+  describe('getTimeSliderDate', () => {
+    test('is null while the slider is closed', () => {
+      expect(createMock().context.getTimeSliderDate()).toBeNull();
+    });
+
+    test('is the date the user moved the slider to', () => {
+      state.view.timeSliderState = { active: true, virtualDate: '2026-11-10T00:00:00.000Z' };
+
+      expect(createMock().context.getTimeSliderDate()).toBe('2026-11-10T00:00:00.000Z');
+    });
+
+    test('is the end of the date range before the user moves the slider', () => {
+      state.view.timeSliderState = { active: true, virtualDate: null };
+      state.data.eventFilter.filter.date_range = {
+        lower: '2026-11-01T00:00:00.000Z',
+        upper: '2026-11-15T00:00:00.000Z',
+      };
+
+      expect(createMock().context.getTimeSliderDate()).toBe('2026-11-15T00:00:00.000Z');
     });
   });
 
@@ -109,7 +133,7 @@ describe('AtlasTools - utils - createToolContext', () => {
       const history = toolContextMock.environment.history;
 
       expect(history.entries).toHaveLength(2);
-      expect(history.entries[0].state.atlasCamera).toEqual(viewBefore);
+      expect(history.entries[0].state.atlasCamera).toEqual({ ...viewBefore, bearing: 0, pitch: 0 });
       expect(history.entries[1].state.atlasCamera.zoom).toBe(13);
     });
 
@@ -139,7 +163,10 @@ describe('AtlasTools - utils - createToolContext', () => {
     test('opens the path with its navigation data and reports it opened', async () => {
       const toolContextMock = createMock();
 
-      const outcome = await toolContextMock.context.navigateTo('/layers', { navigationData: { mapLayersTab: 'features' } });
+      const outcome = await toolContextMock.context.navigateTo(
+        '/layers',
+        { navigationData: { mapLayersTab: 'features' } }
+      );
 
       expect(outcome).toBe(NAVIGATION_OUTCOMES.OPENED);
       expect(toolContextMock.environment.location.pathname).toBe('/layers');
@@ -155,14 +182,17 @@ describe('AtlasTools - utils - createToolContext', () => {
       const history = toolContextMock.environment.history;
 
       expect(history.entries.map((entry) => entry.pathname)).toEqual(['/', '/events/1']);
-      expect(history.entries[0].state.atlasCamera).toEqual(viewBefore);
+      expect(history.entries[0].state.atlasCamera).toEqual({ ...viewBefore, bearing: 0, pitch: 0 });
       expect(history.entries[1].state.atlasCamera.zoom).toBe(12);
     });
 
     test('does not navigate to a path already open, but hands it the navigation data', async () => {
       const toolContextMock = createMock({ location: { hash: '', pathname: '/layers', search: '', state: null } });
 
-      const outcome = await toolContextMock.context.navigateTo('/layers', { navigationData: { mapLayersTab: 'subjects' } });
+      const outcome = await toolContextMock.context.navigateTo(
+        '/layers',
+        { navigationData: { mapLayersTab: 'subjects' } }
+      );
 
       expect(outcome).toBe(NAVIGATION_OUTCOMES.OPENED);
       expect(toolContextMock.environment.history.entries).toHaveLength(1);
@@ -189,12 +219,26 @@ describe('AtlasTools - utils - createToolContext', () => {
     });
 
     test('reports a redirection when the route does not open', async () => {
+      jest.useFakeTimers({ doNotFake: ['nextTick', 'queueMicrotask', 'setImmediate'] });
       const toolContextMock = createMock();
       toolContextMock.environment.navigate = jest.fn();
+
+      const outcome = toolContextMock.context.navigateTo('/patrols');
+      await jest.advanceTimersByTimeAsync(ROUTE_CHANGE_TIMEOUT_MS);
+      jest.useRealTimers();
+
+      expect(await outcome).toBe(NAVIGATION_OUTCOMES.REDIRECTED);
+    });
+
+    test('reports a redirection to another route at once', async () => {
+      const toolContextMock = createMock();
+      toolContextMock.environment.navigate = jest.fn(() => toolContextMock.environment.routerNavigate('/layers'));
+      const startTime = Date.now();
 
       const outcome = await toolContextMock.context.navigateTo('/patrols');
 
       expect(outcome).toBe(NAVIGATION_OUTCOMES.REDIRECTED);
+      expect(Date.now() - startTime).toBeLessThan(ROUTE_CHANGE_TIMEOUT_MS / 2);
     });
 
     test('does not navigate once the call is given up on', async () => {
@@ -218,7 +262,7 @@ describe('AtlasTools - utils - createToolContext', () => {
 
       const renderTitle = () => {
         const title = document.createElement('h3');
-        title.id = SIDEBAR_PANEL_TITLE_ID;
+        title.setAttribute('data-sidebar-panel-title', '');
         title.tabIndex = -1;
         panel.appendChild(title);
 
@@ -234,11 +278,28 @@ describe('AtlasTools - utils - createToolContext', () => {
         await toolContextMock.context.navigateTo('/events/1');
 
         expect(panel).toHaveFocus();
+        expect(panel).toHaveAttribute('data-focused-by-atlas');
 
         const title = renderTitle();
         await waitFor(100);
 
         expect(title).toHaveFocus();
+        expect(title).toHaveAttribute('data-focused-by-atlas');
+        expect(panel).not.toHaveAttribute('data-focused-by-atlas');
+      });
+
+      test('ignores a title outside the panel', async () => {
+        const toolContextMock = createMock({ location: { hash: '', pathname: '/atlas', search: '', state: null } });
+        const otherTitle = document.createElement('h2');
+        otherTitle.setAttribute('data-sidebar-panel-title', '');
+        otherTitle.tabIndex = -1;
+        document.body.appendChild(otherTitle);
+        frame.focus();
+
+        await toolContextMock.context.navigateTo('/events/1');
+        await waitFor(100);
+
+        expect(panel).toHaveFocus();
       });
 
       test('leaves focus alone when it was not in the Otus frame', async () => {

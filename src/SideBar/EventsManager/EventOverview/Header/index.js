@@ -5,7 +5,6 @@ import { ReactComponent as MarkerFeedIcon } from '../../../../common/images/icon
 
 import { collectionHasMultipleValidLocations } from '../../../../utils/events';
 import { PRIORITY_COLOR_MAP } from '../../../../utils/colors';
-import { SIDEBAR_PANEL_TITLE_ID } from '../../../../constants';
 import { TrackerContext } from '../../../../utils/analytics';
 import useJumpToLocation from '../../../../hooks/useJumpToLocation';
 import useReport from '../../../../hooks/useReport';
@@ -22,6 +21,7 @@ const Header = ({
   canLinkReport = false,
   isChangingLinks = false,
   isCommunity = false,
+  isPanelTitle = false,
   isReadOnly = false,
   isStateDirty = false,
   isTitleDirty = false,
@@ -113,7 +113,7 @@ const Header = ({
     <div
       aria-labelledby={headingId}
       className={styles.titleBarMain}
-      id={SIDEBAR_PANEL_TITLE_ID}
+      data-sidebar-panel-title={isPanelTitle || undefined}
       role="group"
       tabIndex={-1}
     >

@@ -331,6 +331,7 @@
       "retryButtonLabel": "Réessayer",
       "sessionExpiringMessage": "Votre session expire bientôt. Reconnectez-vous pour utiliser Atlas."
     },
+    "panelLabel": "Barre latérale",
     "patrolsLink": "Patrouilles",
     "settingsLink": "Réglages",
     "settingsPane": {

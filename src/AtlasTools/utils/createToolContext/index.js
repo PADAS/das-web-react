@@ -16,7 +16,7 @@ import { selectOtusTabWidth } from '../../../selectors/otus';
 import { setTimeSliderState } from '../../../ducks/timeslider';
 import {
   SIDEBAR_PANEL_ID,
-  SIDEBAR_PANEL_TITLE_ID,
+  SIDEBAR_PANEL_TITLE_SELECTOR,
   TAB_KEYS,
   VERTICAL_NAV_RAIL_WIDTH_PIXELS,
 } from '../../../constants';
@@ -37,7 +37,15 @@ const isFocusLost = () => !document.activeElement
   || document.activeElement === document.body
   || document.activeElement.tagName === 'IFRAME';
 
-const focusVisibly = (element) => element.focus({ focusVisible: true });
+// Browsers that ignore focusVisible draw no ring for a programmatic focus, so
+// the attribute is styled as :focus-visible is until focus moves on.
+const focusVisibly = (element) => {
+  element.setAttribute('data-focused-by-atlas', '');
+  element.addEventListener('blur', () => element.removeAttribute('data-focused-by-atlas'), { once: true });
+  element.focus({ focusVisible: true });
+};
+
+const findPanelTitle = () => document.getElementById(SIDEBAR_PANEL_ID)?.querySelector(SIDEBAR_PANEL_TITLE_SELECTOR);
 
 // The Otus panel hides once the route changes, which drops focus to the body,
 // so the panel takes it, and hands it to its title once a record has loaded.
@@ -45,10 +53,8 @@ const focusOpenedPanel = async () => {
   const panel = document.getElementById(SIDEBAR_PANEL_ID);
   if (panel && isFocusLost()) focusVisibly(panel);
 
-  const isTitleShown = await waitUntil(() => document.getElementById(SIDEBAR_PANEL_TITLE_ID), PANEL_TITLE_TIMEOUT_MS);
-  if (isTitleShown && (isFocusLost() || document.activeElement === panel)) {
-    focusVisibly(document.getElementById(SIDEBAR_PANEL_TITLE_ID));
-  }
+  const isTitleShown = await waitUntil(findPanelTitle, PANEL_TITLE_TIMEOUT_MS);
+  if (isTitleShown && (isFocusLost() || document.activeElement === panel)) focusVisibly(findPanelTitle());
 };
 
 // A call given up on may still be awaiting, so its changes throw once aborted.
@@ -92,6 +98,17 @@ const createToolContext = (options) => {
     return hasSessionSettings
       ? ' Closed the time slider first, which put back the user\'s own date range and track length.'
       : ' Closed the time slider first.';
+  };
+
+  // The date an open time slider shows the map at, which is the end of its
+  // range until the user moves it.
+  const getTimeSliderDate = () => {
+    const state = getState();
+    if (!state.view.timeSliderState.active) return null;
+
+    return state.view.timeSliderState.virtualDate
+      ?? state.data.eventFilter.filter.date_range.upper
+      ?? new Date().toISOString();
   };
 
   // Read before the call navigates or moves, so Back returns to it.
@@ -173,14 +190,16 @@ const createToolContext = (options) => {
     if (environment.isNavigationBlocked && !navigationOptions.shouldPromptIfBlocked) return NAVIGATION_OUTCOMES.BLOCKED;
 
     checkNotAborted();
-    const wasFocusInOtusFrame = isFocusInOtusFrame(environment.location.pathname);
+    const pathnameBefore = environment.location.pathname;
+    const wasFocusInOtusFrame = isFocusInOtusFrame(pathnameBefore);
     if (!environment.isNavigationBlocked) options.cameraHistory.recordNavigation(options.batch, getCameraSession());
     environment.navigate(path, undefined, navigationOptions.navigationData);
 
     if (environment.isNavigationBlocked) return NAVIGATION_OUTCOMES.PROMPTED;
 
-    const isRouteOpen = await waitUntil(() => getEnvironment().location.pathname === path, ROUTE_CHANGE_TIMEOUT_MS);
-    if (!isRouteOpen) return NAVIGATION_OUTCOMES.REDIRECTED;
+    // A route redirected elsewhere, such as a hidden tab's, is known at once.
+    await waitUntil(() => getEnvironment().location.pathname !== pathnameBefore, ROUTE_CHANGE_TIMEOUT_MS);
+    if (getEnvironment().location.pathname !== path) return NAVIGATION_OUTCOMES.REDIRECTED;
 
     if (wasFocusInOtusFrame) focusOpenedPanel();
 
@@ -197,6 +216,7 @@ const createToolContext = (options) => {
     frameSubject,
     getEnvironment,
     getState,
+    getTimeSliderDate,
     // For helpers that dispatch themselves, so they stop with the call too.
     guardedStore: { ...store, dispatch },
     isFlagOn,

@@ -336,6 +336,7 @@
       "retryButtonLabel": "Try again",
       "sessionExpiringMessage": "Your session ends soon. Log in again to use Atlas."
     },
+    "panelLabel": "Sidebar",
     "patrolsLink": "Patrols",
     "settingsLink": "Settings",
     "settingsPane": {

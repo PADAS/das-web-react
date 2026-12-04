@@ -58,7 +58,7 @@ describe('AtlasTools - handlers - openEvent', () => {
     const history = toolContextMock.environment.history;
 
     expect(history.entries.map((entry) => entry.pathname)).toEqual(['/', `/events/${EVENT_ID}`]);
-    expect(history.entries[0].state.atlasCamera).toEqual(viewBefore);
+    expect(history.entries[0].state.atlasCamera).toEqual({ ...viewBefore, bearing: 0, pitch: 0 });
     expect(history.entries[1].state.atlasCamera.center[0]).toBeCloseTo(36.8);
   });
 
@@ -133,14 +133,26 @@ describe('AtlasTools - handlers - openEvent', () => {
     expect(toolContextMock.store.getState().view.bounceEventIDs).toEqual(['child-1', 'child-2']);
   });
 
-  test('closes the time slider once the event is open, and says so', async () => {
+  test('leaves the time slider open, and says the map hides an event reported after it', async () => {
     state.view.timeSliderState = { active: true, virtualDate: '2026-11-10T00:00:00.000Z' };
+    event.time = '2026-11-20T00:00:00.000Z';
     const toolContextMock = createToolContextMock(state);
 
     const result = await openEvent({ id: EVENT_ID }, toolContextMock.context);
 
-    expect(toolContextMock.store.getState().view.timeSliderState.active).toBe(false);
-    expect(result.content[0].text).toBe(`Opened event ${EVENT_ID} and moved the map to it. Closed the time slider first.`);
+    expect(toolContextMock.store.getState().view.timeSliderState.active).toBe(true);
+    expect(result.content[0].text).toBe(`Opened event ${EVENT_ID} and moved the map to it. The time slider is open at `
+      + '2026-11-10T00:00:00.000Z, so the map hides the event, reported after it.');
+  });
+
+  test('says nothing of a time slider open after the event was reported', async () => {
+    state.view.timeSliderState = { active: true, virtualDate: '2026-11-10T00:00:00.000Z' };
+    event.time = '2026-11-01T00:00:00.000Z';
+    const toolContextMock = createToolContextMock(state);
+
+    const result = await openEvent({ id: EVENT_ID }, toolContextMock.context);
+
+    expect(result.content[0].text).toBe(`Opened event ${EVENT_ID} and moved the map to it.`);
   });
 
   test('leaves the map and the time slider alone while the user is asked about unsaved edits', async () => {
@@ -157,7 +169,7 @@ describe('AtlasTools - handlers - openEvent', () => {
 
   test('fails, leaving the map alone, when the Event Overview does not open', async () => {
     const toolContextMock = createToolContextMock(state);
-    toolContextMock.environment.navigate = jest.fn();
+    toolContextMock.environment.navigate = jest.fn(() => toolContextMock.environment.routerNavigate('/settings'));
     const viewBefore = getMapView(toolContextMock);
 
     const result = await openEvent({ id: EVENT_ID }, toolContextMock.context);

@@ -126,7 +126,10 @@ describe('SideBar - OtusTab', () => {
     ...overrides,
   })));
 
-  const dispatchThreadsMessage = (data, overrides = {}) => dispatchFrameMessage({ type: 'otus:threads', ...data }, overrides);
+  const dispatchThreadsMessage = (data, overrides = {}) => dispatchFrameMessage(
+    { type: 'otus:threads', ...data },
+    overrides
+  );
 
   const connectMessage = (atlasToken = ATLAS_TOKEN) => [
     {
@@ -262,7 +265,7 @@ describe('SideBar - OtusTab', () => {
     expect(postMessage).toHaveBeenCalledWith({ command: 'toggle-threads', type: 'otus:command' }, OTUS_URL);
   });
 
-  test('marks the new conversation button disabled, saying why, while the frame reports Atlas is starting', async () => {
+  test('disables the new conversation button, saying why, while the frame reports Atlas is starting', async () => {
     renderOtusTab();
     const postMessage = mockFramePostMessage();
 
@@ -735,7 +738,8 @@ describe('SideBar - OtusTab', () => {
 
       await dispatchReadyMessage();
 
-      expect(postMessage).toHaveBeenCalledWith(expect.not.objectContaining({ atlas_tools: expect.anything() }), OTUS_URL);
+      expect(postMessage)
+        .toHaveBeenCalledWith(expect.not.objectContaining({ atlas_tools: expect.anything() }), OTUS_URL);
     });
 
     test('closes the session when the frame changes', async () => {

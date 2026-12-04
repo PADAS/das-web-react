@@ -91,13 +91,13 @@ const OtusTab = ({ isActive, url }) => {
   const isLoading = loadedFrameKey !== frameKey;
   // A reloaded frame starts with Recent closed, so only its own message counts.
   const isRecentOpen = recentOpenFrameKey === frameKey;
-  // Atlas's sandbox is starting, so a new conversation has no session to start in.
+  // While Atlas's sandbox starts, a new conversation has no session to use.
   const isBooting = bootingFrameKey === frameKey;
   const isSessionExpiring = sessionExpiringFrameKey === frameKey;
   // A frame Otus refuses still fires load, so only a connection proves it.
   const isWaitingForConnection = !isLoading && connectedFrameKey !== frameKey;
   const otusOrigin = embedUrl.origin;
-  // A late connection still clears the error, as the frame stays mounted behind it.
+  // A late connection still clears the error, as the frame stays mounted.
   const shouldShowConnectionError = isWaitingForConnection && failedFrameKey === frameKey;
   const shouldShowLoadError = shouldShowConnectionError && !isSessionExpiring;
   const shouldShowLogInPrompt = shouldShowConnectionError && isSessionExpiring;
@@ -185,7 +185,7 @@ const OtusTab = ({ isActive, url }) => {
             {
               // Without a session, Atlas cannot drive this client.
               ...(isMcpSessionOpen && { atlas_tools: ATLAS_TOOLS_SUMMARY }),
-              // This build's version, so Atlas only offers to drive what this client can do.
+              // So Atlas offers to drive only what this build can do.
               client_version: CLIENT_BUILD_VERSION,
               expires_at: atlasToken.expiresAt,
               site_url: DAS_HOST,

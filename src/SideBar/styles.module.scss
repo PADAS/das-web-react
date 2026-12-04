@@ -158,7 +158,8 @@
     transform: translateX(0);
   }
 
-  &:focus-visible {
+  &:focus-visible,
+  &[data-focused-by-atlas] {
     outline: 2px solid var(--er-ui-cta-primary);
     outline-offset: -2px;
   }
@@ -243,7 +244,8 @@
       font-size: 1.375rem;
       margin: 0;
 
-      &:focus-visible {
+      &:focus-visible,
+      &[data-focused-by-atlas] {
         outline: 2px solid var(--er-ui-cta-primary);
         outline-offset: 2px;
       }

@@ -1,7 +1,8 @@
 import { createAtlasToolsState, createToolContextMock } from '../../../__test-helpers/atlasTools';
-import { STATUS_META_KEY, TOOL_STATUSES } from '../constants';
 import { setTimeSliderState } from '../../../ducks/timeslider';
+import { STATUS_META_KEY, TOOL_STATUSES } from '../constants';
 import { updateEventFilter } from '../../../ducks/event-filter';
+import { updateGlobalDateRangeForSession } from '../../../ducks/global-date-range';
 
 import applyFeedFilter from './';
 
@@ -31,16 +32,19 @@ describe('AtlasTools - utils - applyFeedFilter', () => {
   test('sets the date range both feeds share, keeping its end when only since is given', async () => {
     const result = await applyFeedFilter(toolContextMock.context, { since: '2026-11-20T00:00:00.000Z' }, feed);
 
-    expect(getState().data.eventFilter.filter.date_range).toMatchObject({ lower: '2026-11-20T00:00:00.000Z', upper: null });
-    expect(getState().data.patrolFilter.filter.date_range).toMatchObject({ lower: '2026-11-20T00:00:00.000Z', upper: null });
+    expect(getState().data.eventFilter.filter.date_range).toEqual({ lower: '2026-11-20T00:00:00.000Z', upper: null });
+    expect(getState().data.patrolFilter.filter.date_range).toEqual({ lower: '2026-11-20T00:00:00.000Z', upper: null });
     expect(getState().data.eventFilter.filter.text).toBe('snare');
     expect(result.content[0].text).toBe(
-      'Set the Events filter, with the date range it shares with Patrols at 2026-11-20T00:00:00.000Z to now until '
-        + 'the page reloads, the time slider closes or the user sets a range.'
+      'Set the Events filter, with the date range it shares with Patrols at 2026-11-20T00:00:00.000Z to now.'
     );
   });
 
-  test('sets the date range for the session only', async () => {
+  test('sets the date range as the user\'s own, which closing the time slider leaves', async () => {
+    toolContextMock.store.dispatch(setTimeSliderState(true));
+    toolContextMock.store.dispatch(updateGlobalDateRangeForSession({ lower: '2026-10-01T00:00:00.000Z', upper: null }));
+    const dateRange = { lower: '2026-11-20T00:00:00.000Z', upper: '2026-11-21T00:00:00.000Z' };
+
     await applyFeedFilter(
       toolContextMock.context,
       { since: '2026-11-20T00:00:00.000Z', until: '2026-11-21T00:00:00.000Z' },
@@ -48,8 +52,8 @@ describe('AtlasTools - utils - applyFeedFilter', () => {
     );
     toolContextMock.store.dispatch(setTimeSliderState(false));
 
-    expect(getState().data.eventFilter.filter.date_range).toEqual(USER_DATE_RANGE);
-    expect(getState().data.patrolFilter.filter.date_range).toEqual(USER_DATE_RANGE);
+    expect(getState().data.eventFilter.filter.date_range).toEqual(dateRange);
+    expect(getState().data.patrolFilter.filter.date_range).toEqual(dateRange);
   });
 
   test('refuses a date range that ends before it starts, changing nothing', async () => {

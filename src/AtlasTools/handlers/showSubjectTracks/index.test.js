@@ -78,11 +78,17 @@ describe('AtlasTools - handlers - showSubjectTracks', () => {
   });
 
   test('leaves out gear and static sensors, and says so', async () => {
-    state.data.subjectStore[ATLAS_OTHER_SUBJECT_ID] = createAtlasSubject({ id: ATLAS_OTHER_SUBJECT_ID, is_static: true });
+    state.data.subjectStore[ATLAS_OTHER_SUBJECT_ID] = createAtlasSubject({
+      id: ATLAS_OTHER_SUBJECT_ID,
+      is_static: true,
+    });
     const toolContextMock = createToolContextMock(state);
     storeTrack(toolContextMock, ATLAS_SUBJECT_ID, [{ coordinates: [37, -2], time: '2026-12-02T00:00:00.000Z' }]);
 
-    const result = await showSubjectTracks({ ids: [ATLAS_SUBJECT_ID, ATLAS_OTHER_SUBJECT_ID] }, toolContextMock.context);
+    const result = await showSubjectTracks(
+      { ids: [ATLAS_SUBJECT_ID, ATLAS_OTHER_SUBJECT_ID] },
+      toolContextMock.context
+    );
 
     expect(result.content[0].text).toBe(`Pinned the track of subject ${ATLAS_SUBJECT_ID}, and moved the map to it. `
       + `Left out: subject ${ATLAS_OTHER_SUBJECT_ID} has no track to show.`);

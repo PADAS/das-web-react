@@ -93,8 +93,8 @@ describe('AtlasTools - handlers - openPatrol', () => {
 
     const result = await openPatrol({ id: scheduledPatrol.id }, toolContextMock.context);
 
-    expect(result.content[0].text).toBe(`Opened patrol ${scheduledPatrol.id}, pinned its track, which shows once it begins, `
-      + 'and fitted the map to it.');
+    expect(result.content[0].text).toBe(`Opened patrol ${scheduledPatrol.id}, pinned its track, `
+      + 'which shows once it begins, and fitted the map to it.');
     expect(toolContextMock.environment.location.pathname).toBe(`/patrols/${scheduledPatrol.id}`);
     expect(toolContextMock.environment.navigationData).toEqual({ fetchedPatrolId: scheduledPatrol.id });
     expect(toolContextMock.store.getState().view.patrolTrackState.pinned).toEqual([scheduledPatrol.id]);
@@ -127,14 +127,17 @@ describe('AtlasTools - handlers - openPatrol', () => {
     expect(readMapView(toolContextMock.environment.map)).toEqual({ center: [35, -2], zoom: RECORD_LINK_ZOOM });
   });
 
-  test('closes the time slider once the patrol is open, and says so', async () => {
+  test('leaves the time slider open, and says the map does not draw a track that began after it', async () => {
     state.view.timeSliderState = { active: true, virtualDate: '2026-11-10T00:00:00.000Z' };
+    patrolResponse = () => HttpResponse.json({ data: ACTIVE_PATROL });
     const toolContextMock = createToolContextMock(state);
 
-    const result = await openPatrol({ id: scheduledPatrol.id }, toolContextMock.context);
+    const result = await openPatrol({ id: PATROL_ID, lnglat: [35, -2] }, toolContextMock.context);
 
-    expect(toolContextMock.store.getState().view.timeSliderState.active).toBe(false);
-    expect(result.content[0].text).toMatch(/Closed the time slider first\.$/);
+    expect(toolContextMock.store.getState().view.timeSliderState.active).toBe(true);
+    expect(result.content[0].text).toBe(`Opened patrol ${PATROL_ID}, pinned its track, and moved the map to 35, -2. `
+      + 'The time slider is open at 2026-11-10T00:00:00.000Z, so the map does not draw its track, '
+      + 'which began after it.');
   });
 
   test('refuses, without opening anything, a patrol that cannot be loaded', async () => {

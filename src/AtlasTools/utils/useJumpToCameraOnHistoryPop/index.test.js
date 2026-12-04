@@ -57,6 +57,31 @@ describe('AtlasTools - utils - useJumpToCameraOnHistoryPop', () => {
     expect(readCanvasCamera()).toEqual({ center: [37, -2], zoom: 14 });
   });
 
+  test('puts the bearing and pitch an entry stored back on Back', async () => {
+    renderUseJumpToCameraOnHistoryPop([{
+      pathname: '/events',
+      state: { [ATLAS_CAMERA_STATE_KEY]: { bearing: 30, center: [36, -1], pitch: 45, zoom: 10 } },
+    }]);
+
+    await act(async () => routerNavigate('/events/1', { state: cameraState([37, -2], 14) }));
+    await act(async () => routerNavigate(-1));
+
+    expect(map.getBearing()).toBe(30);
+    expect(map.getPitch()).toBe(45);
+  });
+
+  test('returns to the pre-reply camera on Back from a record Atlas opened, even after the user panned', async () => {
+    renderUseJumpToCameraOnHistoryPop([entry('/events', [36, -1], 10)]);
+
+    await act(async () => routerNavigate('/events/1', { state: cameraState([37, -2], 14) }));
+    await act(async () => {
+      map.jumpTo({ center: [20, 5], zoom: 8 });
+    });
+    await act(async () => routerNavigate(-1));
+
+    expect(readCanvasCamera()).toEqual({ center: [36, -1], zoom: 10 });
+  });
+
   test('leaves the camera alone for the entry the app opened on', () => {
     const cameraBefore = readCanvasCamera();
 

@@ -7,7 +7,7 @@ const pluralizeDays = (days) => `${days} ${days === 1 ? 'day' : 'days'}`;
 // Track length reaches back from now, up to its cap, so an earlier or longer
 // window needs the time slider. Neither outlasts a reload, and both are said.
 const applyTrackWindow = async (context, params) => {
-  if (!params.since) return context.closeTimeSlider();
+  if (!params.since) return '';
 
   const now = Date.now();
   const sinceTime = new Date(params.since).getTime();

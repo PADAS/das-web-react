@@ -30,7 +30,8 @@ describe('AtlasTools - handlers - searchMapLayers', () => {
 
     expect(toolContextMock.environment.location.pathname).toBe('/layers');
     expect(toolContextMock.environment.navigationData).toEqual({ mapLayersTab: 'features' });
-    expect(result.content[0].text).toBe('Searched Map Layers for "fence" until the page reloads, and opened its features tab.');
+    expect(result.content[0].text)
+      .toBe('Searched Map Layers for "fence" until the page reloads, and opened its features tab.');
   });
 
   test('switches the tab of a Map Layers panel already open', async () => {
@@ -40,7 +41,8 @@ describe('AtlasTools - handlers - searchMapLayers', () => {
 
     expect(toolContextMock.environment.navigationData).toEqual({ mapLayersTab: 'features' });
     expect(toolContextMock.environment.navigate).not.toHaveBeenCalled();
-    expect(result.content[0].text).toBe('Searched Map Layers for "fence" until the page reloads, and opened its features tab.');
+    expect(result.content[0].text)
+      .toBe('Searched Map Layers for "fence" until the page reloads, and opened its features tab.');
   });
 
   test('refuses a tab the site turned off', async () => {

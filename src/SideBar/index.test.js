@@ -9,6 +9,7 @@ import { act, createEvent, fireEvent, render, screen, waitFor } from '../test-ut
 import AtlasToolsProvider, { AtlasToolsContext } from '../AtlasTools';
 import {
   BREAKPOINTS,
+  FIRST_HISTORY_ENTRY_STATE_KEY,
   PERMISSION_KEYS,
   PERMISSIONS,
   PREVIEW_FEATURES,
@@ -56,7 +57,6 @@ jest.mock('../PatrolDetailView', () => {
 let mockRecordTitleDelayMs = null;
 jest.mock('./EventsManager', () => {
   const { useEffect, useState } = jest.requireActual('react');
-  const { SIDEBAR_PANEL_TITLE_ID: TITLE_ID } = jest.requireActual('../constants');
 
   const MockEventsManager = () => {
     const [isRecordLoaded, setIsRecordLoaded] = useState(false);
@@ -70,7 +70,7 @@ jest.mock('./EventsManager', () => {
     }, []);
 
     return <div data-testid="eventsManager">
-      {isRecordLoaded && <h2 id={TITLE_ID} tabIndex={-1}>Record title</h2>}
+      {isRecordLoaded && <h2 data-sidebar-panel-title tabIndex={-1}>Record title</h2>}
     </div>;
   };
 
@@ -557,6 +557,20 @@ describe('SideBar', () => {
     expect(screen.queryByRole('button', { name: 'Go Back' })).toBeNull();
   });
 
+  test('navigates to current tab from the back button of the first entry, after Atlas replaced it', async () => {
+    useLocationMock = jest.fn((() => ({
+      key: 'a1b2c3',
+      pathname: '/patrols/123',
+      state: { [FIRST_HISTORY_ENTRY_STATE_KEY]: true },
+    })));
+    useLocation.mockImplementation(useLocationMock);
+    renderSideBar();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Go Back' }));
+
+    expect(navigate).toHaveBeenCalledWith('/patrols');
+  });
+
   test('navigates to current tab when user clicks the back button in the patrol detail view and location.key is default', async () => {
     useLocationMock = jest.fn((() => ({
       pathname: '/patrols/123',
@@ -643,10 +657,17 @@ describe('SideBar', () => {
     expect(screen.getByRole('heading')).toHaveTextContent('Patrols');
   });
 
+  test('names the panel focus can move to', async () => {
+    renderSideBar();
+
+    expect(screen.getByRole('region', { name: 'Sidebar' })).toHaveAttribute('tabindex', '-1');
+  });
+
   test('lets focus move to the tab title, by its shared id', async () => {
     renderSideBar();
 
     expect(screen.getByRole('heading', { name: 'Events' })).toHaveAttribute('id', SIDEBAR_PANEL_TITLE_ID);
+    expect(screen.getByRole('heading', { name: 'Events' })).toHaveAttribute('data-sidebar-panel-title', 'true');
     expect(screen.getByRole('heading', { name: 'Events' })).toHaveAttribute('tabindex', '-1');
   });
 

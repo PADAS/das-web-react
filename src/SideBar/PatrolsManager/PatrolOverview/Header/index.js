@@ -22,7 +22,7 @@ import {
   iconIdForPatrolSegment,
   patrolHasTrackData,
 } from '../../../../utils/patrols';
-import { DAS_HOST, SIDEBAR_PANEL_TITLE_ID, TAB_KEYS } from '../../../../constants';
+import { DAS_HOST, TAB_KEYS } from '../../../../constants';
 import { downloadJsonAsFile } from '../../../../utils/download';
 import { selectPatrolTrackData } from '../../../../selectors/patrols';
 import { togglePatrolTrackState } from '../../../../ducks/patrols';
@@ -236,7 +236,7 @@ const Header = ({
     <div
       aria-labelledby={headingId}
       className={styles.titleBarMain}
-      id={SIDEBAR_PANEL_TITLE_ID}
+      data-sidebar-panel-title
       role="group"
       tabIndex={-1}
     >

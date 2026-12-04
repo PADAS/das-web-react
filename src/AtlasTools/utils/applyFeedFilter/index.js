@@ -1,11 +1,11 @@
 import { NAVIGATION_OUTCOMES, TOOL_STATUSES } from '../constants';
 import toolResult from '../toolResult';
-import { updateGlobalDateRangeForSession } from '../../../ducks/global-date-range';
+import { updateGlobalDateRange } from '../../../ducks/global-date-range';
 
 const describeDateRange = (dateRange) => `${dateRange.lower} to ${dateRange.upper ?? 'now'}`;
 
-// The Events and Patrols filters share their date range, which Atlas sets for
-// the session only; the feed opens only when asked, as it covers the map.
+// What Atlas sets is the user's filter, as if they had set it. The Events and
+// Patrols filters share their date range; the feed opens only when asked.
 const applyFeedFilter = async (context, params, feed) => {
   const currentDateRange = feed.selectFilter(context.getState()).filter.date_range;
   const hasDateRange = params.since !== undefined || params.until !== undefined;
@@ -20,12 +20,11 @@ const applyFeedFilter = async (context, params, feed) => {
     );
   }
 
-  if (hasDateRange) context.dispatch(updateGlobalDateRangeForSession(dateRange));
+  if (hasDateRange) context.dispatch(updateGlobalDateRange(dateRange));
   if (feed.filterUpdate) context.dispatch(feed.filterUpdate);
 
   const dateRangeText = hasDateRange
-    ? `, with the date range it shares with ${feed.otherName} at ${describeDateRange(dateRange)} until the page`
-      + ' reloads, the time slider closes or the user sets a range'
+    ? `, with the date range it shares with ${feed.otherName} at ${describeDateRange(dateRange)}`
     : '';
   const text = `Set the ${feed.name} filter${dateRangeText}`;
 

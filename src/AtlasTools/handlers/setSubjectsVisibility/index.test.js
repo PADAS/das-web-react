@@ -36,7 +36,8 @@ describe('AtlasTools - handlers - setSubjectsVisibility', () => {
     warn.mockRestore();
   });
 
-  const getHiddenSubjectIds = (toolContextMock) => toolContextMock.store.getState().data.mapLayerFilter.hiddenSubjectIDs;
+  const getHiddenSubjectIds = (toolContextMock) => toolContextMock.store.getState()
+    .data.mapLayerFilter.hiddenSubjectIDs;
 
   test('hides the subjects until the page reloads', () => {
     const toolContextMock = createToolContextMock(state);

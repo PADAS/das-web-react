@@ -73,8 +73,8 @@ const EventFilter = ({ children, className = '', isSortable = false, summaryActi
     [dispatch, tracker]
   );
 
-  // The box keeps its own copy of the text. A text set from outside it (an
-  // Atlas action, a restore) replaces that copy; its own debounced echo does not.
+  // The box keeps its own copy of the text, which a text set from outside it,
+  // such as by Atlas, replaces, while its own debounced echo does not.
   if (eventFilter.filter.text !== lastSeenText) {
     setLastSeenText(eventFilter.filter.text);
 

@@ -2,12 +2,13 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 
 import { act, render, waitFor } from '../../../test-utils';
-import { ATLAS_CAMERA_STATE_KEY } from '../constants';
-import { createAnimatedMapMock, MAP_CANVAS_SIZE } from '../../../__test-helpers/mocks';
+import { ATLAS_CAMERA_STATE_KEY, MOVE_END_TIMEOUT_MS } from '../constants';
+import { FIRST_HISTORY_ENTRY_STATE_KEY } from '../../../constants';
+import { createAnimatedMapMock, MAP_ANIMATION_DURATION_MS, MAP_CANVAS_SIZE } from '../../../__test-helpers/mocks';
 
 import createCameraHistory from './';
 
-const START_CAMERA = { center: [36, -1], zoom: 10 };
+const START_CAMERA = { bearing: 0, center: [36, -1], pitch: 0, zoom: 10 };
 
 describe('AtlasTools - utils - createCameraHistory', () => {
   let cameraHistory, location, map, routerNavigate;
@@ -34,6 +35,8 @@ describe('AtlasTools - utils - createCameraHistory', () => {
     initialEntries,
   });
 
+  const toCamera = (center, zoom) => ({ bearing: 0, center, pitch: 0, zoom });
+
   const flyTo = (center, zoom) => () => map.flyTo({ center, zoom });
 
   const moveInBatch = async (batch, performMove) => {
@@ -53,7 +56,7 @@ describe('AtlasTools - utils - createCameraHistory', () => {
 
     await moveInBatch('reply-1', flyTo([37, -2], 14));
 
-    expect(readCamera()).toEqual({ center: [37, -2], zoom: 14 });
+    expect(readCamera()).toEqual(toCamera([37, -2], 14));
     expect(location.pathname).toBe('/events');
     expect(location.search).toBe('?search=1');
     expect(location.hash).toBe('#top');
@@ -70,7 +73,7 @@ describe('AtlasTools - utils - createCameraHistory', () => {
     await moveInBatch('reply-1', flyTo([37, -2], 14));
 
     expect(location.state).toEqual({
-      [ATLAS_CAMERA_STATE_KEY]: { center: [37, -2], zoom: 14 },
+      [ATLAS_CAMERA_STATE_KEY]: toCamera([37, -2], 14),
       comesFromLngLatRedirection: true,
     });
   });
@@ -81,7 +84,7 @@ describe('AtlasTools - utils - createCameraHistory', () => {
     await moveInBatch('reply-1', flyTo([37, -2], 14));
     await moveInBatch('reply-1', flyTo([38, -3], 12));
 
-    expect(readCamera()).toEqual({ center: [38, -3], zoom: 12 });
+    expect(readCamera()).toEqual(toCamera([38, -3], 12));
 
     await goBack();
 
@@ -95,11 +98,11 @@ describe('AtlasTools - utils - createCameraHistory', () => {
     await moveInBatch('reply-2', flyTo([38, -3], 12));
     await goBack();
 
-    expect(readCamera()).toEqual({ center: [37, -2], zoom: 14 });
+    expect(readCamera()).toEqual(toCamera([37, -2], 14));
 
     await goForward();
 
-    expect(readCamera()).toEqual({ center: [38, -3], zoom: 12 });
+    expect(readCamera()).toEqual(toCamera([38, -3], 12));
   });
 
   test('stores where the user left the map before a new batch moves it', async () => {
@@ -112,7 +115,7 @@ describe('AtlasTools - utils - createCameraHistory', () => {
     await moveInBatch('reply-2', flyTo([38, -3], 12));
     await goBack();
 
-    expect(readCamera()).toEqual({ center: [30, 0], zoom: 6 });
+    expect(readCamera()).toEqual(toCamera([30, 0], 6));
   });
 
   test('stores the camera on the entry a navigation leaves, and replaces the entry it opens', async () => {
@@ -129,7 +132,7 @@ describe('AtlasTools - utils - createCameraHistory', () => {
     });
 
     expect(location.pathname).toBe('/events/1');
-    expect(readCamera()).toEqual({ center: [37, -2], zoom: 14 });
+    expect(readCamera()).toEqual(toCamera([37, -2], 14));
 
     await goBack();
 
@@ -144,7 +147,71 @@ describe('AtlasTools - utils - createCameraHistory', () => {
     await moveInBatch('reply-1', flyTo([37, -2], 14));
 
     expect(map.stop).toHaveBeenCalled();
-    expect(readCamera()).toEqual({ center: [37, -2], zoom: 14 });
+    expect(readCamera()).toEqual(toCamera([37, -2], 14));
+  });
+
+  test('stores the camera on the middle entry of a batch that navigates twice', async () => {
+    renderCameraHistory();
+
+    await act(async () => {
+      const session = cameraHistory.begin('reply-1');
+      cameraHistory.recordNavigation('reply-1', session);
+      routerNavigate('/events/1');
+    });
+    await act(async () => {
+      cameraHistory.recordNavigation('reply-1', null);
+      routerNavigate('/events/2');
+    });
+    await goBack();
+
+    expect(location.pathname).toBe('/events/1');
+    expect(readCamera()).toEqual(START_CAMERA);
+  });
+
+  test('waits for the moveend of a flight longer than its timeout, so it stores where the flight ends', async () => {
+    jest.useFakeTimers({ doNotFake: ['nextTick', 'queueMicrotask', 'setImmediate'] });
+    renderCameraHistory();
+    const flyLongerThanTimeout = () => {
+      map.isMoving.mockReturnValue(true);
+      setTimeout(() => {
+        map.isMoving.mockReturnValue(false);
+        map.jumpTo({ center: [37, -2], zoom: 14 });
+      }, MOVE_END_TIMEOUT_MS * 2);
+    };
+
+    await act(async () => {
+      const moving = cameraHistory.move(cameraHistory.begin('reply-1'), flyLongerThanTimeout);
+      await jest.advanceTimersByTimeAsync(MOVE_END_TIMEOUT_MS * 2);
+      await moving;
+    });
+    jest.useRealTimers();
+
+    expect(readCamera()).toEqual(toCamera([37, -2], 14));
+  });
+
+  test('stores and restores the bearing and pitch', async () => {
+    map = createAnimatedMapMock({ ...START_CAMERA, bearing: 30, pitch: 45 });
+    renderCameraHistory();
+
+    await moveInBatch('reply-1', () => map.flyTo({ bearing: 0, center: [37, -2], pitch: 0, zoom: 14 }));
+    await goBack();
+
+    expect(readCamera()).toEqual({ ...START_CAMERA, bearing: 30, pitch: 45 });
+  });
+
+  test('stops the flight of a call given up on, so the map does not keep flying to it', async () => {
+    const controller = new AbortController();
+    renderCameraHistory();
+
+    await act(async () => {
+      const moving = cameraHistory.move(cameraHistory.begin('reply-1'), flyTo([37, -2], 14), controller.signal);
+      controller.abort();
+      await moving;
+    });
+    await act(() => new Promise((resolve) => setTimeout(resolve, MAP_ANIMATION_DURATION_MS * 2)));
+
+    expect(map.isMoving()).toBe(false);
+    expect(map.getZoom()).toBe(12);
   });
 
   test('writes nothing once a move\'s call is given up on', async () => {
@@ -160,18 +227,55 @@ describe('AtlasTools - utils - createCameraHistory', () => {
     expect(location.state).toBeNull();
   });
 
-  test('gives a batch begun while a given-up move still runs the camera from before that move', async () => {
+  test('gives a batch begun as soon as a move is given up on the camera from before that move', async () => {
     const controller = new AbortController();
     renderCameraHistory();
 
     await act(async () => {
       cameraHistory.move(cameraHistory.begin('reply-1'), flyTo([37, -2], 14), controller.signal);
       controller.abort();
+      await cameraHistory.move(cameraHistory.begin('reply-2'), flyTo([38, -3], 12));
+    });
+    await goBack();
+
+    expect(readCamera()).toEqual(START_CAMERA);
+  });
+
+  test('marks the entry the app opened on as the first when it replaces it', async () => {
+    renderCameraHistory();
+
+    await moveInBatch('reply-1', flyTo([37, -2], 14));
+    await goBack();
+
+    expect(location.state[FIRST_HISTORY_ENTRY_STATE_KEY]).toBe(true);
+    expect(readCamera()).toEqual(START_CAMERA);
+  });
+
+  test('does not mark an entry the user navigated to as the first', async () => {
+    renderCameraHistory(['/events', '/patrols']);
+
+    await moveInBatch('reply-1', flyTo([37, -2], 14));
+    await goBack();
+
+    expect(location.state[FIRST_HISTORY_ENTRY_STATE_KEY]).toBeUndefined();
+  });
+
+  test('stores where the user left the map after a given-up move, rather than the camera from before it', async () => {
+    const controller = new AbortController();
+    renderCameraHistory();
+
+    await act(async () => {
+      const moving = cameraHistory.move(cameraHistory.begin('reply-1'), flyTo([37, -2], 14), controller.signal);
+      controller.abort();
+      await moving;
+    });
+    await act(async () => {
+      map.jumpTo({ center: [30, 0], zoom: 6 });
     });
     await moveInBatch('reply-2', flyTo([38, -3], 12));
     await goBack();
 
-    expect(readCamera()).toEqual(START_CAMERA);
+    expect(readCamera()).toEqual(toCamera([30, 0], 6));
   });
 
   test('writes nothing when a batch begins but does not move the map', async () => {
@@ -189,7 +293,7 @@ describe('AtlasTools - utils - createCameraHistory', () => {
 
     await moveInBatch('reply-1', flyTo([37, -2], 14));
 
-    expect(readCamera()).toEqual({ center: [37, -2], zoom: 14 });
+    expect(readCamera()).toEqual(toCamera([37, -2], 14));
 
     await goBack();
 
@@ -204,7 +308,7 @@ describe('AtlasTools - utils - createCameraHistory', () => {
     await moveInBatch('reply-1', flyTo([37, -2], 14));
     await goBack();
 
-    expect(readCamera()).toEqual({ center: [canvasCenter.lng, canvasCenter.lat], zoom: START_CAMERA.zoom });
+    expect(readCamera()).toEqual(toCamera([canvasCenter.lng, canvasCenter.lat], START_CAMERA.zoom));
     expect(readCamera().center).not.toEqual(START_CAMERA.center);
   });
 

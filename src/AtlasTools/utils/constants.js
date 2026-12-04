@@ -38,7 +38,7 @@ export const BOUNCE_DELAY_MS = 100;
 export const MOVE_END_TIMEOUT_MS = 3000;
 // A record's overview shows its title only once it has loaded.
 export const PANEL_TITLE_TIMEOUT_MS = 30_000;
-export const ROUTE_CHANGE_TIMEOUT_MS = 1000;
+export const ROUTE_CHANGE_TIMEOUT_MS = 5000;
 export const TRACK_LOAD_TIMEOUT_MS = 5000;
 
 export const DAY_MS = 86_400_000;

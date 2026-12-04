@@ -62,7 +62,8 @@ describe('AtlasTools - utils - showSubjectTrackData', () => {
     const view = readMapView(toolContextMock.environment.map);
 
     expect(layer.show).toHaveBeenCalledWith(toolContextMock.context, [ATLAS_SUBJECT_ID, ATLAS_OTHER_SUBJECT_ID]);
-    expect(result.content[0].text).toBe(`Drew ${ATLAS_SUBJECT_ID} and ${ATLAS_OTHER_SUBJECT_ID}, and moved the map to them.`);
+    expect(result.content[0].text)
+      .toBe(`Drew ${ATLAS_SUBJECT_ID} and ${ATLAS_OTHER_SUBJECT_ID}, and moved the map to them.`);
     expect(view.center[0]).toBeCloseTo(37);
     expect(view.center[1]).toBeCloseTo(-2);
   });
@@ -74,7 +75,34 @@ describe('AtlasTools - utils - showSubjectTrackData', () => {
 
     const result = await showSubjectTrackData(toolContextMock.context, { ids: [ATLAS_SUBJECT_ID] }, layer);
 
-    expect(result.content[0].text).toBe(`Drew ${ATLAS_SUBJECT_ID}; it has no positions in the window to move the map to.`);
+    expect(result.content[0].text)
+      .toBe(`Drew ${ATLAS_SUBJECT_ID}; it has no positions in the window to move the map to.`);
+  });
+
+  test('says the tracks did not load, not that they have none, when their fetch fails or is slow', async () => {
+    state.data.tracks = {};
+    const toolContextMock = createToolContextMock(state);
+    jest.spyOn(toolContextMock.context, 'waitForTracks').mockResolvedValue(false);
+
+    const result = await showSubjectTrackData(toolContextMock.context, { ids: [ATLAS_SUBJECT_ID] }, layer);
+
+    expect(result.content[0].text)
+      .toBe(`Drew ${ATLAS_SUBJECT_ID}; the tracks did not load in time, so the map did not move.`);
+  });
+
+  test('moves the map to the tracks that loaded, and says the others did not', async () => {
+    delete state.data.tracks[ATLAS_OTHER_SUBJECT_ID];
+    const toolContextMock = createToolContextMock(state);
+    jest.spyOn(toolContextMock.context, 'waitForTracks').mockResolvedValue(false);
+
+    const result = await showSubjectTrackData(
+      toolContextMock.context,
+      { ids: [ATLAS_SUBJECT_ID, ATLAS_OTHER_SUBJECT_ID] },
+      layer
+    );
+
+    expect(result.content[0].text).toBe(`Drew ${ATLAS_SUBJECT_ID} and ${ATLAS_OTHER_SUBJECT_ID}, and moved the map `
+      + 'to the tracks that loaded; the others did not load in time.');
   });
 
   test('refuses, showing nothing, when no subject can show the layer', async () => {

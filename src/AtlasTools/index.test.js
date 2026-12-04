@@ -1,5 +1,5 @@
-import { Provider } from 'react-redux';
 import { useContext } from 'react';
+import { Provider } from 'react-redux';
 
 import { act, render, waitFor } from '../test-utils';
 import { ATLAS_STEP_TIMEOUT_MS, STATUS_META_KEY, TOOL_STATUSES } from './utils/constants';
@@ -50,7 +50,8 @@ describe('AtlasTools', () => {
     store = mockStore({ data: {}, view: { systemConfig: {}, userPreferences: {} } });
     warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
     usePatrolsPermissions.mockImplementation(() => ({ hasPatrolsReadPermission: true }));
-    Object.values(HANDLERS_BY_TOOL_NAME).forEach((handler) => handler.mockImplementation(async () => toolResult('Done.')));
+    Object.values(HANDLERS_BY_TOOL_NAME)
+      .forEach((handler) => handler.mockImplementation(async () => toolResult('Done.')));
   });
 
   afterEach(() => {

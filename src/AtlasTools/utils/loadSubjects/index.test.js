@@ -25,7 +25,9 @@ describe('AtlasTools - utils - loadSubjects', () => {
     });
   });
 
-  const createContext = (subjectStore) => createToolContextMock(createAtlasToolsState({ data: { subjectStore } })).context;
+  const createContext = (subjectStore) => createToolContextMock(
+    createAtlasToolsState({ data: { subjectStore } })
+  ).context;
 
   test('takes a subject the map holds from the store', async () => {
     const subject = createAtlasSubject();
@@ -73,4 +75,24 @@ describe('AtlasTools - utils - loadSubjects', () => {
     expect(withoutTrack.subjects).toEqual([sensor, trackless]);
   });
 
+  test('fetches no more than ten subjects at once, keeping their order', async () => {
+    const ids = Array.from({ length: 25 }, (_, index) => `subject-${index}`);
+    ids.forEach((id) => {
+      fetchedSubjects[id] = createAtlasSubject({ id });
+    });
+    let fetchesInFlight = 0, maxFetchesInFlight = 0;
+    fetchSubject.mockImplementation((id) => async () => {
+      fetchesInFlight += 1;
+      maxFetchesInFlight = Math.max(maxFetchesInFlight, fetchesInFlight);
+      await new Promise((resolve) => setTimeout(resolve, 1));
+      fetchesInFlight -= 1;
+
+      return fetchedSubjects[id];
+    });
+
+    const result = await loadSubjects(createContext({}), ids);
+
+    expect(maxFetchesInFlight).toBe(10);
+    expect(result.subjects.map((subject) => subject.id)).toEqual(ids);
+  });
 });

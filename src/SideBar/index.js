@@ -16,7 +16,14 @@ import { ReactComponent as TableIcon } from '../common/images/icons/table.svg';
 
 import { detailViewPattern, getCurrentIdFromURL, getCurrentTabFromURL, tabPath } from '../utils/navigation';
 import { FEED_CATEGORY } from '../utils/analytics';
-import { PREVIEW_FEATURES, SIDEBAR_PANEL_ID, SIDEBAR_PANEL_TITLE_ID, SYSTEM_CONFIG_FLAGS, TAB_KEYS } from '../constants';
+import {
+  FIRST_HISTORY_ENTRY_STATE_KEY,
+  PREVIEW_FEATURES,
+  SIDEBAR_PANEL_ID,
+  SIDEBAR_PANEL_TITLE_ID,
+  SYSTEM_CONFIG_FLAGS,
+  TAB_KEYS,
+} from '../constants';
 import { SocketContext } from '../withSocketConnection';
 import useNavigate from '../hooks/useNavigate';
 import { usePatrolsPermissions } from '../hooks/usePermissions';
@@ -135,7 +142,12 @@ const SideBar = () => {
     || (shouldShowOtusTab && displayedTab === TAB_KEYS.OTUS);
 
   const onBackButtonClick = () => {
-    if (location.key === 'default' || location.state?.comesFromLogin || location.state?.comesFromLngLatRedirection) {
+    if (
+      location.key === 'default'
+      || location.state?.[FIRST_HISTORY_ENTRY_STATE_KEY]
+      || location.state?.comesFromLogin
+      || location.state?.comesFromLngLatRedirection
+    ) {
       navigate(tabPath(currentTab));
     } else {
       navigate(-1);
@@ -271,11 +283,13 @@ const SideBar = () => {
 
     <div className={`${styles.tabsContainer} ${isSideBarOpen ? 'open' : ''} ${isFeedDisplayed && isTableView ? styles.tableView : ''}`}>
       <div
+        aria-label={t('panelLabel')}
         className={`${styles.tab} ${isSideBarOpen ? 'open' : ''}`}
         data-testid="sideBar-tab"
         id={SIDEBAR_PANEL_ID}
         inert={isSideBarClosing}
         onTransitionEnd={onTabTransitionEnd}
+        role="region"
         tabIndex={-1}
       >
         <div className={styles.printLogo}>
@@ -308,7 +322,7 @@ const SideBar = () => {
                 />}
             </div>}
 
-            <h3 id={SIDEBAR_PANEL_TITLE_ID} tabIndex={-1}>{t(`${displayedTab}Link`)}</h3>
+            <h3 data-sidebar-panel-title id={SIDEBAR_PANEL_TITLE_ID} tabIndex={-1}>{t(`${displayedTab}Link`)}</h3>
           </div>
 
           <div className={styles.headerActions}>

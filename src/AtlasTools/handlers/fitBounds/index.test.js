@@ -36,13 +36,13 @@ describe('AtlasTools - handlers - fitBounds', () => {
     expect(readMapView(toolContextMock.environment.map)).toEqual({ center: [36, -2], zoom: 15 });
   });
 
-  test('closes the time slider first, and says so', async () => {
+  test('leaves the time slider open', async () => {
     state.view.timeSliderState = { active: true, virtualDate: '2026-11-10T00:00:00.000Z' };
     const toolContextMock = createToolContextMock(state);
 
     const result = await fitBounds({ bbox: [36, -2, 37, -1] }, toolContextMock.context);
 
-    expect(toolContextMock.store.getState().view.timeSliderState.active).toBe(false);
-    expect(result.content[0].text).toBe('Fitted the map to 36, -2, 37, -1. Closed the time slider first.');
+    expect(toolContextMock.store.getState().view.timeSliderState.active).toBe(true);
+    expect(result.content[0].text).toBe('Fitted the map to 36, -2, 37, -1.');
   });
 });

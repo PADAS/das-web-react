@@ -30,7 +30,8 @@ describe('AtlasTools - utils - createMcpServer', () => {
   });
 
   test('introduces itself during initialization', () => {
-    expect(client.getServerVersion()).toEqual(expect.objectContaining({ name: 'earthranger-web', title: 'EarthRanger' }));
+    expect(client.getServerVersion())
+      .toEqual(expect.objectContaining({ name: 'earthranger-web', title: 'EarthRanger' }));
     expect(client.getServerCapabilities()).toEqual(expect.objectContaining({ tools: {} }));
   });
 
@@ -73,7 +74,10 @@ describe('AtlasTools - utils - createMcpServer', () => {
     });
 
     await expect(client.callTool({ arguments: {}, name: 'open-record' }))
-      .rejects.toMatchObject({ code: JSON_RPC_ERROR_CODES.INVALID_PARAMS, message: expect.stringContaining('open-record') });
+      .rejects.toMatchObject({
+        code: JSON_RPC_ERROR_CODES.INVALID_PARAMS,
+        message: expect.stringContaining('open-record'),
+      });
   });
 
   test('reports a call\'s queueing and start as progress when the call asks for it', async () => {

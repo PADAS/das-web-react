@@ -79,9 +79,15 @@ export const TAB_KEYS = {
   SETTINGS: 'settings',
 };
 
-// The open sidebar panel, and its title: a tab's heading, or a record's title.
+// Set on the entry the app opened on once its state is replaced, as that
+// drops the 'default' key that tells it apart.
+export const FIRST_HISTORY_ENTRY_STATE_KEY = 'isFirstHistoryEntry';
+
+// The open sidebar panel, and its title: a tab's heading, or a record's title,
+// marked with data-sidebar-panel-title.
 export const SIDEBAR_PANEL_ID = 'side-bar-panel';
 export const SIDEBAR_PANEL_TITLE_ID = 'side-bar-tab-header';
+export const SIDEBAR_PANEL_TITLE_SELECTOR = '[data-sidebar-panel-title]';
 
 export const MAP_ICON_SIZE = 30;
 export const MAP_ICON_SCALE = 2;

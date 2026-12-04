@@ -60,7 +60,7 @@ describe('AtlasTools - handlers - filterEvents', () => {
   });
 
   test('fails when the Events feed does not open', async () => {
-    toolContextMock.environment.navigate = jest.fn();
+    toolContextMock.environment.navigate = jest.fn(() => toolContextMock.environment.routerNavigate('/settings'));
 
     const result = await filterEvents({ open: true, text: 'snare' }, toolContextMock.context);
 

@@ -47,7 +47,11 @@ describe('AtlasTools - utils - useOtusMcpServer', () => {
     });
     await initialize();
     await postFromFrame({ method: 'notifications/initialized' });
-    await postFromFrame({ id: 2, method: 'tools/call', params: { arguments: { coordinates: [1, 2] }, name: 'jump-to' } });
+    await postFromFrame({
+      id: 2,
+      method: 'tools/call',
+      params: { arguments: { coordinates: [1, 2] }, name: 'jump-to' },
+    });
 
     expect(isOpen).toBe(true);
     await waitFor(() => expect(findReply(frameWindow, 2)).toEqual({
@@ -95,7 +99,7 @@ describe('AtlasTools - utils - useOtusMcpServer', () => {
     warn.mockRestore();
   });
 
-  test('reports a call\'s start under the frame\'s progress token and aborts it on the frame\'s cancellation', async () => {
+  test('reports a call\'s start under the frame\'s progress token and aborts it when the frame cancels', async () => {
     let signal;
     callTool.mockImplementation((name, args, options) => {
       signal = options.signal;

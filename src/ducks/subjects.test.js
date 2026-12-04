@@ -734,7 +734,8 @@ describe('fetchSubject thunk', () => {
     jest.spyOn(console, 'warn').mockImplementation(() => {});
     server.use(http.get(SUBJECT_API_URL(SUBJECT_A_ID), () => new HttpResponse(null, { status: 404 })));
 
-    await expect(mockStore({}).dispatch(fetchSubject(SUBJECT_A_ID))).rejects.toMatchObject({ response: { status: 404 } });
+    await expect(mockStore({}).dispatch(fetchSubject(SUBJECT_A_ID)))
+      .rejects.toMatchObject({ response: { status: 404 } });
     expect(console.warn).toHaveBeenCalledWith('error fetching subject', expect.anything());
   });
 });

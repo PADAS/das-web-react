@@ -2,7 +2,7 @@ import uniq from 'lodash/uniq';
 
 import { calcTrackFetchDateRange, isTrackFetchNeeded } from '../../../utils/tracks';
 import { fetchPatrol, updatePatrolTrackState } from '../../../ducks/patrols';
-import { getBoundsForPatrol, patrolStateAllowsTrackDisplay } from '../../../utils/patrols';
+import { actualStartTimeForPatrol, getBoundsForPatrol, patrolStateAllowsTrackDisplay } from '../../../utils/patrols';
 import { NAVIGATION_OUTCOMES, RECORD_LINK_ZOOM, TOOL_STATUSES, TRACK_LOAD_TIMEOUT_MS } from '../../utils/constants';
 import { selectPatrolsWithTracksTrackedSubjectRequests, selectPatrolTrackData } from '../../../selectors/patrols';
 import { SYSTEM_CONFIG_FLAGS, TAB_KEYS } from '../../../constants';
@@ -18,6 +18,15 @@ const arePatrolTracksLoaded = (state) => selectPatrolsWithTracksTrackedSubjectRe
     calcTrackFetchDateRange(state, { since: request.since, until: request.until })
   )
 );
+
+const describeTrackHiddenByTimeSlider = (context, id) => {
+  const timeSliderDate = context.getTimeSliderDate();
+  const startTime = actualStartTimeForPatrol(context.getState().data.patrolStore[id]);
+
+  return timeSliderDate && startTime && new Date(startTime) > new Date(timeSliderDate)
+    ? ` The time slider is open at ${timeSliderDate}, so the map does not draw its track, which began after it.`
+    : '';
+};
 
 // As a link to the patrol would: unsaved edits ask the user before leaving.
 const openPatrol = async (params, context) => {
@@ -47,7 +56,7 @@ const openPatrol = async (params, context) => {
     return toolResult(`Tried to open patrol ${params.id}, but its Patrol Overview did not open.`, TOOL_STATUSES.FAILED);
   }
 
-  const closedText = context.closeTimeSlider();
+  const hiddenText = describeTrackHiddenByTimeSlider(context, params.id);
   const patrolTrackState = context.getState().view.patrolTrackState;
   context.dispatch(updatePatrolTrackState({
     pinned: uniq([params.id, ...patrolTrackState.pinned]),
@@ -62,7 +71,7 @@ const openPatrol = async (params, context) => {
 
     return toolResult(
       `Opened patrol ${params.id}, ${pinnedText}, and moved the map to ${params.lnglat[0]}, ${params.lnglat[1]}.`
-        + closedText
+        + hiddenText
     );
   }
 
@@ -76,13 +85,13 @@ const openPatrol = async (params, context) => {
     context.warn(`patrol ${params.id} has no positions to fit the map to`);
 
     return toolResult(
-      `Opened patrol ${params.id} and ${pinnedText}; it has no positions to fit the map to.${closedText}`
+      `Opened patrol ${params.id} and ${pinnedText}; it has no positions to fit the map to.${hiddenText}`
     );
   }
 
   await context.moveCamera(() => context.fitBounds(bounds));
 
-  return toolResult(`Opened patrol ${params.id}, ${pinnedText}, and fitted the map to it.${closedText}`);
+  return toolResult(`Opened patrol ${params.id}, ${pinnedText}, and fitted the map to it.${hiddenText}`);
 };
 
 export default openPatrol;
