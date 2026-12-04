@@ -1,6 +1,6 @@
-import { memo, useContext, useEffect, useMemo, useState } from 'react';
+import { memo, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { matchPath, Route, Routes, useLocation } from 'react-router';
-import { useSelector } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 
 import { ReactComponent as ArrowLeftIcon } from '../common/images/icons/arrow-left.svg';
@@ -14,9 +14,11 @@ import { ReactComponent as OtusIcon } from '../common/images/icons/otus.svg';
 import { ReactComponent as PatrolIcon } from '../common/images/icons/patrol.svg';
 import { ReactComponent as TableIcon } from '../common/images/icons/table.svg';
 
+import { addOtusUnreadThread, clearOtusUnreadThreads } from '../ducks/otus-unread-threads';
 import { detailViewPattern, getCurrentIdFromURL, getCurrentTabFromURL, tabPath } from '../utils/navigation';
 import { FEED_CATEGORY } from '../utils/analytics';
 import { PREVIEW_FEATURES, SYSTEM_CONFIG_FLAGS, TAB_KEYS } from '../constants';
+import { selectOtusUnreadThreadIds } from '../selectors/otus';
 import { SocketContext } from '../withSocketConnection';
 import useNavigate from '../hooks/useNavigate';
 import { usePatrolsPermissions } from '../hooks/usePermissions';
@@ -49,6 +51,7 @@ const EMPTY_EVENT_IDS = new Set();
 const LEGACY_EVENTS_TAB_KEY = 'reports';
 
 const SideBar = () => {
+  const dispatch = useDispatch();
   const location = useLocation();
   const { t } = useTranslation('components', { keyPrefix: 'sideBar' });
 
@@ -64,6 +67,7 @@ const SideBar = () => {
   const isGearInitialLoadInProgress = useSelector((state) => state.data.gear.initialLoadInProgress);
   const isGearLoading = useSelector((state) => state.data.gear.loading);
   const isSideBarShown = useSelector((state) => state.view.sideBar.showSideBar);
+  const otusUnreadThreadIds = useSelector(selectOtusUnreadThreadIds);
   const otusUrl = useSelector((state) => state.view.systemConfig.otusUrl);
   const patrolManagementEnabled = useSelector((state) => state.view.systemConfig[SYSTEM_CONFIG_FLAGS.PATROL_MANAGEMENT]);
   const spatialFeaturesEnabled = useSelector((state) => state.view.systemConfig[SYSTEM_CONFIG_FLAGS.SPATIAL_FEATURES]);
@@ -112,6 +116,11 @@ const SideBar = () => {
       navigate('/');
     }
   };
+
+  // Decided by the URL, since the panel still shows Atlas while it slides out.
+  const onOtusReply = useCallback((threadId) => {
+    if (!isOtusTabActive) dispatch(addOtusUnreadThread(threadId));
+  }, [dispatch, isOtusTabActive]);
 
   // The tab keeps rendering its last open location while it slides out.
   if (isSideBarOpen && tabLocation?.key !== location.key) {
@@ -174,6 +183,11 @@ const SideBar = () => {
       setUpdatedEventIds(EMPTY_EVENT_IDS);
     }
   }, [currentTab, isEventDetailViewActive, updatedEventIds]);
+
+  // Opening Atlas shows the conversations that were answered while it was closed.
+  useEffect(() => {
+    if (isOtusTabActive && otusUnreadThreadIds.length) dispatch(clearOtusUnreadThreads());
+  }, [dispatch, isOtusTabActive, otusUnreadThreadIds]);
 
   useEffect(() => {
     if (socket) {
@@ -250,11 +264,20 @@ const SideBar = () => {
       </Link>}
 
       {shouldShowOtusTab && <Link
+        aria-label={otusUnreadThreadIds.length
+          ? t('otusLinkWithUnreadLabel', { count: otusUnreadThreadIds.length })
+          : undefined}
         className={`${styles.navItem} ${currentTab === TAB_KEYS.OTUS ? styles.active : ''}`}
         onClick={isOtusTabActive ? onActiveOtusLinkClick : undefined}
         to={tabPath(TAB_KEYS.OTUS)}
       >
         <OtusIcon aria-hidden="true" />
+
+        {!!otusUnreadThreadIds.length && <Badge
+          aria-hidden="true"
+          className={styles.badge}
+          count={otusUnreadThreadIds.length}
+        />}
 
         <span>{t('otusLink')}</span>
       </Link>}
@@ -336,7 +359,11 @@ const SideBar = () => {
 
         <div className={`${styles.tabBody} ${shouldHideDefaultHeader ? styles.noHeader : ''}`}>
           {/* Outside the routes so a tab switch keeps the frame mounted. */}
-          {shouldShowOtusTab && <OtusTab isActive={displayedTab === TAB_KEYS.OTUS} url={otusUrl} />}
+          {shouldShowOtusTab && <OtusTab
+            isActive={displayedTab === TAB_KEYS.OTUS}
+            onReply={onOtusReply}
+            url={otusUrl}
+          />}
 
           <Routes location={tabLocation ?? location}>
             {/* Gets rid of warning */}

@@ -24,6 +24,7 @@ export const OTUS_MESSAGE_TYPES = {
   COMMAND: 'otus:command',
   CONNECT: 'otus:connect',
   READY: 'otus:ready',
+  REPLY: 'otus:reply',
   THREADS: 'otus:threads',
 };
 // Longer than the 8 seconds Otus itself waits for the token.
@@ -36,7 +37,7 @@ const WIDTH_BY_RESIZE_KEY = {
   Home: () => SIDEBAR_WIDTH_PIXELS,
 };
 
-const OtusTab = ({ isActive, url }) => {
+const OtusTab = ({ isActive, onReply, url }) => {
   const dispatch = useDispatch();
   const { t } = useTranslation('components', { keyPrefix: 'sideBar.otusTab' });
 
@@ -47,6 +48,8 @@ const OtusTab = ({ isActive, url }) => {
 
   const frameWrapperRef = useRef(null);
   const iframeRef = useRef(null);
+  // Read when a reply arrives, so that a new handler does not reset the message listener and its token request.
+  const onReplyRef = useRef(onReply);
 
   const panelId = useId();
   const titleId = useId();
@@ -140,6 +143,10 @@ const OtusTab = ({ isActive, url }) => {
   const onToggleRecent = useCallback(() => postCommand(OTUS_COMMANDS.TOGGLE_THREADS), [postCommand]);
 
   useEffect(() => {
+    onReplyRef.current = onReply;
+  }, [onReply]);
+
+  useEffect(() => {
     let latestAtlasTokenRequest = null;
 
     const connect = async () => {
@@ -184,6 +191,10 @@ const OtusTab = ({ isActive, url }) => {
     const onMessage = (event) => {
       if (event.origin === otusOrigin && event.source === iframeRef.current?.contentWindow) {
         if (event.data?.type === OTUS_MESSAGE_TYPES.READY) connect();
+
+        if (event.data?.type === OTUS_MESSAGE_TYPES.REPLY && typeof event.data.thread_id === 'string') {
+          onReplyRef.current(event.data.thread_id);
+        }
 
         if (event.data?.type === OTUS_MESSAGE_TYPES.THREADS) {
           setRecentOpenFrameKey(event.data.open === true ? frameKey : null);
