@@ -2,6 +2,8 @@ import { memo, useCallback, useContext, useEffect, useMemo, useRef, useState } f
 import debounce from 'lodash/debounce';
 import noop from 'lodash/noop';
 import { useSelector } from 'react-redux';
+import { useTranslation } from 'react-i18next';
+import { addDays, startOfDay } from 'date-fns';
 
 import {
   API_URL,
@@ -13,6 +15,7 @@ import {
 } from '../constants';
 import {
   buildEventIconLayout,
+  buildEventLabelDateExpression,
   buildEventTimeSliderFadeColor,
   buildEventTimeSliderHideFilter,
   EVENT_GEOMETRY_FILL_PAINT,
@@ -66,16 +69,24 @@ const combineLayerFilters = (...filters) => {
   return ['all', ...applied];
 };
 
-// Build the tile source URL with the active event filter baked in.
+// Build the tile source URL with the active event filter baked in, plus the
+// date range it requests, so the label dates cover the same range.
 // sort_by/bbox are dropped: tile order is irrelevant and z/x/y is the bbox.
-export const buildEventTileUrl = () => {
+export const buildEventTileRequest = () => {
   const filterObject = calcEventFilterForRequest({ format: 'object' });
   delete filterObject.sort_by;
   delete filterObject.bbox;
 
   const paramString = objectToParamString(filterObject);
-  return paramString ? `${VECTOR_TILE_BASE}?${paramString}` : VECTOR_TILE_BASE;
+  const { lower = null, upper = null } = filterObject.filter?.date_range ?? {};
+  return {
+    url: paramString ? `${VECTOR_TILE_BASE}?${paramString}` : VECTOR_TILE_BASE,
+    lower,
+    upper,
+  };
 };
+
+export const buildEventTileUrl = () => buildEventTileRequest().url;
 
 const EventsVectorLayer = ({ mapUserLayoutConfig, mapUserLayoutConfigByLayerId, onEventClick }) => {
   const map = useContext(MapContext);
@@ -98,12 +109,41 @@ const EventsVectorLayer = ({ mapUserLayoutConfig, mapUserLayoutConfigByLayerId, 
     eventStoreRef.current = eventStore;
   }, [eventStore]);
 
-  const [tileUrl, setTileUrl] = useState(buildEventTileUrl);
+  const { i18n } = useTranslation();
+
+  const [tileRequest, setTileRequest] = useState(buildEventTileRequest);
+  const { url: tileUrl, lower: tileRangeLower, upper: tileRangeUpper } = tileRequest;
   const appliedTileUrl = useRef(tileUrl);
 
   const debouncedRebuildUrl = useMemo(
-    () => debounce(() => setTileUrl(buildEventTileUrl()), EVENT_TILE_FILTER_DEBOUNCE_MS),
+    () => debounce(() => setTileRequest(buildEventTileRequest()), EVENT_TILE_FILTER_DEBOUNCE_MS),
     []
+  );
+
+  // An open range ends a fixed number of days after today, so move that end
+  // at each local midnight.
+  const [dayKey, setDayKey] = useState(() => startOfDay(new Date()).getTime());
+  useEffect(() => {
+    if (tileRangeUpper) return undefined;
+
+    let timer;
+    const scheduleNextMidnight = () => {
+      const now = new Date();
+      timer = setTimeout(() => {
+        setDayKey(startOfDay(new Date()).getTime());
+        scheduleNextMidnight();
+      }, startOfDay(addDays(now, 1)).getTime() - now.getTime());
+    };
+    scheduleNextMidnight();
+
+    return () => clearTimeout(timer);
+  }, [tileRangeUpper]);
+
+  // The language only triggers a rebuild: the date format reads it globally.
+  const labelDateExpression = useMemo(
+    () => buildEventLabelDateExpression({ lower: tileRangeLower, upper: tileRangeUpper, now: new Date(dayKey) }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [tileRangeLower, tileRangeUpper, dayKey, i18n.language]
   );
 
   // Map each event type's value to its icon id, the tile only carries the
@@ -125,7 +165,7 @@ const EventsVectorLayer = ({ mapUserLayoutConfig, mapUserLayoutConfigByLayerId, 
     [iconIdExpression]
   );
 
-  // Label text: title + the server's preformatted UTC date.
+  // Label text: title + the event date in the browser's time zone.
   const labelTextExpression = useMemo(() => {
     const matchPairs = (eventTypes || [])
       .filter((eventType) => eventType.value && eventType.display)
@@ -140,13 +180,17 @@ const EventsVectorLayer = ({ mapUserLayoutConfig, mapUserLayoutConfigByLayerId, 
       eventTypeDisplay,
     ];
 
+    if (!labelDateExpression) {
+      return titleExpression;
+    }
+
     return [
       'case',
-      ['all', ['has', 'event_time_display'], ['!=', ['get', 'event_time_display'], '']],
-      ['concat', titleExpression, '\n', ['get', 'event_time_display']],
+      ['all', ['has', 'event_time_ms'], ['!=', labelDateExpression, '']],
+      ['concat', titleExpression, '\n', labelDateExpression],
       titleExpression,
     ];
-  }, [eventTypes]);
+  }, [eventTypes, labelDateExpression]);
 
   const iconLayout = useMemo(() => ({
     ...buildEventIconLayout({ iconIdExpression, ifIsGeneric }),

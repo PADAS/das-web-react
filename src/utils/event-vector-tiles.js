@@ -1,7 +1,9 @@
 import { point } from '@turf/turf';
+import { addDays, isValid, startOfDay } from 'date-fns';
 
 import { COLOR_TOKENS, PRIORITY_COLOR_MAP, withOpacity } from './colors';
 import { DEFAULT_SYMBOL_LAYOUT, MAP_ICON_SCALE } from '../constants';
+import { formatEventSymbolDate } from './datetime';
 
 export const TIME_SLIDER_DEFAULT_LABEL_COLOR = withOpacity(COLOR_TOKENS['greyscale-white'], 70);
 
@@ -189,9 +191,11 @@ export const normalizeTileEventFeature = (feature, eventTypeValueMap, { idField 
   const properties = feature?.properties ?? {};
   const eventType = eventTypeValueMap?.get?.(properties.event_type_value);
   const iconId = eventType?.icon_id || 'generic';
-  // Label text is the title over the event time.
+  // Label text is the title over the event date, in the browser's time zone.
   const baseTitle = (properties.title || eventType?.display) ?? '';
-  const displayTitle = [baseTitle, properties.event_time_display].filter(Boolean).join('\n');
+  const eventTime = properties.event_time_iso ? new Date(properties.event_time_iso) : null;
+  const eventDate = isValid(eventTime) ? formatEventSymbolDate(eventTime) : '';
+  const displayTitle = [baseTitle, eventDate].filter(Boolean).join('\n');
 
   return {
     type: 'Feature',
@@ -207,6 +211,34 @@ export const normalizeTileEventFeature = (feature, eventTypeValueMap, { idField 
       updated_at: properties.updated_at_iso,
     },
   };
+};
+
+export const EVENT_LABEL_DATE_MAX_STOPS = 4000;
+const OPEN_RANGE_FUTURE_DAYS = 366;
+
+// Mapbox expressions cannot format dates, so the tile label's date line is a
+// step lookup on event_time_ms: one stop per local calendar day, each at that
+// day's local midnight. A time outside the range shows no date line.
+export const buildEventLabelDateExpression = ({ lower, upper, now = new Date() } = {}) => {
+  const start = lower ? startOfDay(new Date(lower)) : null;
+  const end = upper ? new Date(upper) : addDays(new Date(now), OPEN_RANGE_FUTURE_DAYS);
+  if (!isValid(start) || !isValid(end) || start > end) {
+    return '';
+  }
+
+  const dayStarts = [];
+  for (let day = start; day <= end; day = addDays(day, 1)) {
+    dayStarts.push(day);
+  }
+  if (dayStarts.length > EVENT_LABEL_DATE_MAX_STOPS) {
+    console.warn(`Event label dates cover ${dayStarts.length} days; only the latest ${EVENT_LABEL_DATE_MAX_STOPS} get a date.`);
+    dayStarts.splice(0, dayStarts.length - EVENT_LABEL_DATE_MAX_STOPS);
+  }
+
+  const stops = dayStarts.flatMap((dayStart) => [dayStart.getTime(), formatEventSymbolDate(dayStart)]);
+  const closingStop = addDays(dayStarts[dayStarts.length - 1], 1).getTime();
+
+  return ['step', ['get', 'event_time_ms'], '', ...stops, closingStop, ''];
 };
 
 // Predicate form of the time-slider hide, for filtering features in JS rather
