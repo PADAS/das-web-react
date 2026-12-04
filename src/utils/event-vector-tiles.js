@@ -222,7 +222,8 @@ const OPEN_RANGE_FUTURE_DAYS = 366;
 // Mapbox expressions cannot format dates, so each local day is a step stop.
 export const buildEventLabelDateExpression = (dateRange, now = new Date()) => {
   const start = dateRange?.lower ? startOfDay(new Date(dateRange.lower)) : null;
-  const end = dateRange?.upper ? new Date(dateRange.upper) : addDays(now, OPEN_RANGE_FUTURE_DAYS);
+  const openRangeFrom = isValid(start) && start > now ? start : now;
+  const end = dateRange?.upper ? new Date(dateRange.upper) : addDays(openRangeFrom, OPEN_RANGE_FUTURE_DAYS);
   if (!isValid(start) || !isValid(end) || start > end) {
     return '';
   }

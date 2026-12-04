@@ -344,6 +344,15 @@ describe('utils - Event vector tiles', () => {
       expect(stops[stops.length - 1]).toEqual([Date.parse('2027-06-21T00:00:00.000Z'), '21 Jun 27']);
     });
 
+    test('with no upper and a start after now, covers 366 days from the start', () => {
+      const now = new Date('2026-12-03T08:00:00.000Z');
+      const expression = buildEventLabelDateExpression({ lower: '2028-01-01T00:00:00.000Z', upper: null }, now);
+      const stops = dayStops(expression);
+
+      expect(stops[0]).toEqual([Date.parse('2028-01-01T00:00:00.000Z'), '01 Jan 28']);
+      expect(stops[stops.length - 1]).toEqual([Date.parse('2029-01-01T00:00:00.000Z'), '01 Jan 29']);
+    });
+
     test('returns an empty string when lower is missing, invalid or after the end', () => {
       expect(buildEventLabelDateExpression({ lower: null, upper: '2026-06-12T00:00:00.000Z' })).toBe('');
       expect(buildEventLabelDateExpression({ lower: 'nope', upper: '2026-06-12T00:00:00.000Z' })).toBe('');
