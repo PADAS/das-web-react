@@ -139,6 +139,32 @@ describe('AtlasTools - utils - showSubjectTrackData', () => {
       + 'to the tracks that loaded; the others did not load in time.');
   });
 
+  test('moves the map only to the tracks whose window loaded, leaving out a shorter one stored earlier', async () => {
+    state.data.tracks = {
+      [ATLAS_OTHER_SUBJECT_ID]: createAtlasTrack(
+        [{ coordinates: [10, 40], time: '2026-12-02T00:00:00.000Z' }],
+        { since: '2026-11-30T00:00:00.000Z', until: '2026-12-03T00:00:00.000Z' }
+      ),
+      [ATLAS_SUBJECT_ID]: createAtlasTrack([
+        { coordinates: [36, -1], time: '2026-12-02T00:00:00.000Z' },
+        { coordinates: [36.2, -1.2], time: '2026-11-10T00:00:00.000Z' },
+      ], FETCHED_DATE_RANGE),
+    };
+    const toolContextMock = createToolContextMock(state);
+    jest.spyOn(toolContextMock.context, 'waitForTracks').mockResolvedValue(false);
+
+    const result = await showSubjectTrackData(
+      toolContextMock.context,
+      { ids: [ATLAS_SUBJECT_ID, ATLAS_OTHER_SUBJECT_ID], since: '2026-11-03T00:00:00.000Z' },
+      layer
+    );
+    const view = readMapView(toolContextMock.environment.map);
+
+    expect(result.content[0].text).toMatch(/and moved the map to the tracks that loaded; the others did not load/);
+    expect(view.center[0]).toBeCloseTo(36.1);
+    expect(view.center[1]).toBeCloseTo(-1.1);
+  });
+
   test('refuses, showing nothing, when no subject can show the layer', async () => {
     state.data.subjectStore[ATLAS_SUBJECT_ID] = createAtlasSubject({ is_static: true });
     const toolContextMock = createToolContextMock(state);

@@ -21,9 +21,10 @@ const showSubjectTrackData = async (context, params, layer) => {
 
   const areTracksLoaded = await context.waitForTracks(ids);
   // A track stored from an earlier, shorter fetch is not the one asked for.
-  const isNoneLoaded = !areTracksLoaded && ids.every((id) => isTrackFetchNeeded(context.getState(), id));
+  const loadedIds = ids.filter((id) => !isTrackFetchNeeded(context.getState(), id));
+  const isNoneLoaded = !loadedIds.length;
   const isMoved = !isNoneLoaded
-    && await fitMapToTracks(context, ids, { shouldFrameSingleSubject: layer.shouldFrameSingleSubject });
+    && await fitMapToTracks(context, loadedIds, { shouldFrameSingleSubject: layer.shouldFrameSingleSubject });
   const timeSliderDate = !params.since && context.getTimeSliderDate();
 
   let text;
