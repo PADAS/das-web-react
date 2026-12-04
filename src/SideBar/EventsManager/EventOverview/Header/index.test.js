@@ -7,6 +7,7 @@ import { mockStore } from '../../../../__test-helpers/MockStore';
 import patrolTypes from '../../../../__test-helpers/fixtures/patrol-types';
 import { render, screen, within } from '../../../../test-utils';
 import { report } from '../../../../__test-helpers/fixtures/reports';
+import { SIDEBAR_PANEL_HEADING_ID } from '../../../../constants';
 import { TrackerContext } from '../../../../utils/analytics';
 import useJumpToLocation from '../../../../hooks/useJumpToLocation';
 
@@ -69,6 +70,15 @@ describe('SideBar - EventsManager - EventOverview - Header', () => {
   const getTitleInput = () => screen.getByRole('textbox', { name: 'Event title' });
 
   const getStatusSelect = () => screen.getByRole('button', { name: /Change event state/ });
+
+  test('names the panel with a heading focus can move to, by its shared id', () => {
+    renderHeader();
+
+    const heading = screen.getByRole('heading', { level: 2 });
+
+    expect(heading).toHaveAttribute('id', SIDEBAR_PANEL_HEADING_ID);
+    expect(heading).toHaveAttribute('tabindex', '-1');
+  });
 
   test('shows the breadcrumb back to the events feed', () => {
     renderHeader();

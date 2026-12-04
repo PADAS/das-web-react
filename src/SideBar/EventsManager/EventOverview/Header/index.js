@@ -5,6 +5,7 @@ import { ReactComponent as MarkerFeedIcon } from '../../../../common/images/icon
 
 import { collectionHasMultipleValidLocations } from '../../../../utils/events';
 import { PRIORITY_COLOR_MAP } from '../../../../utils/colors';
+import { SIDEBAR_PANEL_HEADING_ID } from '../../../../constants';
 import { TrackerContext } from '../../../../utils/analytics';
 import useJumpToLocation from '../../../../hooks/useJumpToLocation';
 import useReport from '../../../../hooks/useReport';
@@ -105,7 +106,7 @@ const Header = ({
   </>;
 
   const renderTitleBar = () => <>
-    <h2 className="sr-only">{displayTitle}</h2>
+    <h2 className="sr-only" id={SIDEBAR_PANEL_HEADING_ID} tabIndex={-1}>{displayTitle}</h2>
 
     <div className={styles.titleBarMain}>
       <div className={`${styles.icon} ${styles[priorityKey]}`} data-testid="eventOverviewHeader-icon">

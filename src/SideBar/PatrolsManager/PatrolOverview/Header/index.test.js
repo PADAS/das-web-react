@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import { Provider } from 'react-redux';
 import { useLocation } from 'react-router';
-import userEvent from '@testing-library/user-event';
 import { useReactToPrint } from 'react-to-print';
+import userEvent from '@testing-library/user-event';
 
 import { createMapMock } from '../../../../__test-helpers/mocks';
 import { downloadJsonAsFile } from '../../../../utils/download';
 import { MapContext } from '../../../../MapContext';
 import { mockStore } from '../../../../__test-helpers/MockStore';
-import { PATROL_UI_STATES, PERMISSION_KEYS, PERMISSIONS } from '../../../../constants';
+import { PATROL_UI_STATES, PERMISSION_KEYS, PERMISSIONS, SIDEBAR_PANEL_HEADING_ID } from '../../../../constants';
 import patrols from '../../../../__test-helpers/fixtures/patrols';
 import * as patrolSelectors from '../../../../selectors/patrols';
 import * as patrolUtils from '../../../../utils/patrols';
@@ -155,6 +155,15 @@ describe('SideBar - PatrolsManager - PatrolOverview - Header', () => {
   const openStatusSelect = async () => {
     await userEvent.click(screen.getByRole('button', { name: /Change patrol status/ }));
   };
+
+  test('names the panel with a heading focus can move to, by its shared id', () => {
+    renderHeader();
+
+    const heading = screen.getByRole('heading', { level: 2 });
+
+    expect(heading).toHaveAttribute('id', SIDEBAR_PANEL_HEADING_ID);
+    expect(heading).toHaveAttribute('tabindex', '-1');
+  });
 
   test('shows the breadcrumbs', () => {
     renderHeader();

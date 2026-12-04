@@ -1,31 +1,39 @@
-import { Provider } from 'react-redux';
 import { http, HttpResponse } from 'msw/http';
+import { Provider } from 'react-redux';
 import { setupServer } from 'msw/node';
 import { useLocation } from 'react-router';
 import userEvent from '@testing-library/user-event';
 
+import { act, createEvent, fireEvent, render, screen, waitFor } from '../test-utils';
+import AtlasToolsProvider from '../AtlasTools';
+import {
+  BREAKPOINTS,
+  PERMISSION_KEYS,
+  PERMISSIONS,
+  PREVIEW_FEATURES,
+  SIDEBAR_PANEL_HEADING_ID,
+  SYSTEM_CONFIG_FLAGS,
+} from '../constants';
 import { createMapMock } from '../__test-helpers/mocks';
-import { events, eventWithPoint } from '../__test-helpers/fixtures/events';
-import { EVENTS_API_URL, EVENT_API_URL } from '../ducks/events';
+import { EVENT_API_URL, EVENTS_API_URL } from '../ducks/events';
 import eventCategories from '../__test-helpers/fixtures/event-categories';
+import { events, eventWithPoint } from '../__test-helpers/fixtures/events';
 import { eventTypes } from '../__test-helpers/fixtures/event-types';
 import { fetchPatrols, PATROLS_API_URL } from '../ducks/patrols';
 import { INITIAL_FILTER_STATE } from '../ducks/patrol-filter';
 import { INITIAL_GEAR_STATE } from '../ducks/gear';
 import { INITIAL_PATROLS_STATE } from '../ducks/patrols';
+import { MapContext } from '../MapContext';
 import mockPatrolData from '../__test-helpers/fixtures/patrols';
 import MockSocketProvider, { mockedSocket } from '../__test-helpers/MockSocketContext';
 import { mockStore } from '../__test-helpers/MockStore';
 import patrols from '../__test-helpers/fixtures/patrols';
 import patrolTypes from '../__test-helpers/fixtures/patrol-types';
-import { act, createEvent, fireEvent, render, screen, waitFor } from '../test-utils';
-import AtlasToolsProvider from '../AtlasTools';
-import SideBar from '.';
-import { BREAKPOINTS, PERMISSION_KEYS, PERMISSIONS, PREVIEW_FEATURES, SYSTEM_CONFIG_FLAGS } from '../constants';
+import { report } from '../__test-helpers/fixtures/reports';
 import { SET_FEED_TABLE_VIEW, setFeedTableView } from '../ducks/feed-table-view';
 import useNavigate from '../hooks/useNavigate';
-import { MapContext } from '../MapContext';
-import { report } from '../__test-helpers/fixtures/reports';
+
+import SideBar from './';
 
 jest.mock('react-router', () => ({
   ...jest.requireActual('react-router'),
@@ -614,6 +622,13 @@ describe('SideBar', () => {
     renderSideBar();
 
     expect(screen.getByRole('heading')).toHaveTextContent('Patrols');
+  });
+
+  test('lets focus move to the tab title, by its shared id', async () => {
+    renderSideBar();
+
+    expect(screen.getByRole('heading', { name: 'Events' })).toHaveAttribute('id', SIDEBAR_PANEL_HEADING_ID);
+    expect(screen.getByRole('heading', { name: 'Events' })).toHaveAttribute('tabindex', '-1');
   });
 
   test('sets the tab title for the Map Layers tab', async () => {

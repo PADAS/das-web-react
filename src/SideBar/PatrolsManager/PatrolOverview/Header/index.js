@@ -22,7 +22,7 @@ import {
   iconIdForPatrolSegment,
   patrolHasTrackData,
 } from '../../../../utils/patrols';
-import { DAS_HOST, TAB_KEYS } from '../../../../constants';
+import { DAS_HOST, SIDEBAR_PANEL_HEADING_ID, TAB_KEYS } from '../../../../constants';
 import { downloadJsonAsFile } from '../../../../utils/download';
 import { selectPatrolTrackData } from '../../../../selectors/patrols';
 import { togglePatrolTrackState } from '../../../../ducks/patrols';
@@ -229,7 +229,7 @@ const Header = ({
   </>;
 
   const renderTitleBar = () => <>
-    <h2 className="sr-only">{titles.title}</h2>
+    <h2 className="sr-only" id={SIDEBAR_PANEL_HEADING_ID} tabIndex={-1}>{titles.title}</h2>
 
     <div className={styles.titleBarMain}>
       <div className={`${styles.icon} ${styles[state.key]}`} data-testid="patrolOverviewHeader-icon">
