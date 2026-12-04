@@ -1,7 +1,11 @@
 import { booleanPointInPolygon, point, polygon } from '@turf/turf';
+import i18next from 'i18next';
+
+import '../i18nForTests';
 
 import {
   buildEventIconLayout,
+  buildEventLabelDateExpression,
   buildEventTimeSliderFadeColor,
   buildEventTimeSliderHideFilter,
   buildEventTypeValueMap,
@@ -9,9 +13,11 @@ import {
   isFeatureVisibleAtVirtualDate,
   normalizeTileEventFeature,
   resolveEventTimeSliderParameters,
+  EVENT_LABEL_DATE_MAX_STOPS,
   TIME_SLIDER_DEFAULT_LABEL_COLOR,
 } from './event-vector-tiles';
 import { COLOR_TOKENS } from './colors';
+import { addTitleWithDateToGeoJson } from './map';
 import { MAP_ICON_SCALE } from '../constants';
 
 describe('utils - Event vector tiles', () => {
@@ -136,13 +142,14 @@ describe('utils - Event vector tiles', () => {
         priority: 200,
         title: 'Burn',
         event_time_display: 'Jun 10, 00:00 UTC',
+        event_time_iso: '2026-06-10T00:00:00.000Z',
         updated_at_iso: '2026-06-10T00:00:00.000Z',
       });
 
       const { properties } = normalizeTileEventFeature(feature, valueMap);
 
       expect(properties.icon_id).toBe('fire-icon');
-      expect(properties.display_title).toBe('Burn\nJun 10, 00:00 UTC');
+      expect(properties.display_title).toBe('Burn\n10 Jun 26');
       expect(properties.event_type).toBe('fire');
       expect(properties.updated_at).toBe('2026-06-10T00:00:00.000Z');
     });
@@ -163,11 +170,33 @@ describe('utils - Event vector tiles', () => {
 
     test('does not prepend a blank line to display_title when there is no title or type display', () => {
       const { properties } = normalizeTileEventFeature(
-        point([0, 0], { id: 'a', event_type_value: 'mystery', event_time_display: 'Jun 10, 00:00 UTC' }),
+        point([0, 0], { id: 'a', event_type_value: 'mystery', event_time_iso: '2026-06-10T00:00:00.000Z' }),
         valueMap
       );
 
-      expect(properties.display_title).toBe('Jun 10, 00:00 UTC');
+      expect(properties.display_title).toBe('10 Jun 26');
+    });
+
+    test('adds no date line when event_time_iso is missing or not a valid date', () => {
+      ['not-a-date', '', undefined].forEach((eventTimeIso) => {
+        const { properties } = normalizeTileEventFeature(
+          point([0, 0], { id: 'a', event_type_value: 'fire', event_time_iso: eventTimeIso, event_time_display: 'x' }),
+          valueMap
+        );
+
+        expect(properties.display_title).toBe('Fire');
+      });
+    });
+
+    test('display_title matches the label of the same event with tiles off', () => {
+      const eventTime = '2026-06-10T18:45:00.000Z';
+      const tileFeature = normalizeTileEventFeature(
+        point([0, 0], { id: 'a', event_type_value: 'fire', title: 'Burn', event_time_iso: eventTime }),
+        valueMap
+      );
+      const nonTileFeature = addTitleWithDateToGeoJson(point([0, 0], { time: eventTime }), 'Burn');
+
+      expect(tileFeature.properties.display_title).toBe(nonTileFeature.properties.display_title);
     });
 
     test('display_title is just the title when there is no timestamp', () => {
@@ -282,6 +311,73 @@ describe('utils - Event vector tiles', () => {
         ],
         TIME_SLIDER_DEFAULT_LABEL_COLOR,
       ]);
+    });
+  });
+
+  describe('buildEventLabelDateExpression', () => {
+    // Pairs of [stop, label] from a step expression, without the leading base and closing stop.
+    const dayStops = (expression) => {
+      const stops = expression.slice(3, -2);
+      return Array.from({ length: stops.length / 2 }, (_, i) => [stops[2 * i], stops[2 * i + 1]]);
+    };
+
+    test('steps on event_time_ms with one stop per local day and blank outside the range', () => {
+      const expression = buildEventLabelDateExpression({
+        lower: '2026-06-10T10:00:00.000Z',
+        upper: '2026-06-12T05:00:00.000Z',
+      });
+
+      expect(expression.slice(0, 3)).toEqual(['step', ['get', 'event_time_ms'], '']);
+      expect(dayStops(expression)).toEqual([
+        [Date.parse('2026-06-10T00:00:00.000Z'), '10 Jun 26'],
+        [Date.parse('2026-06-11T00:00:00.000Z'), '11 Jun 26'],
+        [Date.parse('2026-06-12T00:00:00.000Z'), '12 Jun 26'],
+      ]);
+      expect(expression.slice(-2)).toEqual([Date.parse('2026-06-13T00:00:00.000Z'), '']);
+    });
+
+    test('with no upper, covers future events up to 366 days after now', () => {
+      const now = new Date('2026-06-20T08:00:00.000Z');
+      const expression = buildEventLabelDateExpression({ lower: '2026-06-19T00:00:00.000Z', upper: null, now });
+      const stops = dayStops(expression);
+
+      expect(stops[0]).toEqual([Date.parse('2026-06-19T00:00:00.000Z'), '19 Jun 26']);
+      expect(stops[stops.length - 1]).toEqual([Date.parse('2027-06-21T00:00:00.000Z'), '21 Jun 27']);
+    });
+
+    test('returns an empty string when lower is missing, invalid or after the end', () => {
+      expect(buildEventLabelDateExpression({ lower: null, upper: '2026-06-12T00:00:00.000Z' })).toBe('');
+      expect(buildEventLabelDateExpression({ lower: 'nope', upper: '2026-06-12T00:00:00.000Z' })).toBe('');
+      expect(buildEventLabelDateExpression({
+        lower: '2026-06-13T00:00:00.000Z', upper: '2026-06-12T00:00:00.000Z',
+      })).toBe('');
+      expect(buildEventLabelDateExpression({ lower: '2026-06-10T00:00:00.000Z', upper: 'nope' })).toBe('');
+    });
+
+    test('keeps the most recent days at the cap and warns once', () => {
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+      const upper = '2026-06-20T00:00:00.000Z';
+
+      const expression = buildEventLabelDateExpression({ lower: '2010-01-01T00:00:00.000Z', upper });
+      const stops = dayStops(expression);
+
+      expect(stops).toHaveLength(EVENT_LABEL_DATE_MAX_STOPS);
+      expect(stops[stops.length - 1]).toEqual([Date.parse(upper), '20 Jun 26']);
+      expect(warn).toHaveBeenCalledTimes(1);
+    });
+
+    test('uses the current language for month names, as the label with tiles off does', async () => {
+      await i18next.changeLanguage('es');
+      try {
+        const day = '2026-12-03T00:00:00.000Z';
+        const expression = buildEventLabelDateExpression({ lower: day, upper: day });
+        const nonTileFeature = addTitleWithDateToGeoJson(point([0, 0], { time: day }), 'Burn');
+
+        expect(dayStops(expression)).toEqual([[Date.parse(day), '03 dic 26']]);
+        expect(nonTileFeature.properties.display_title).toBe('Burn\n03 dic 26');
+      } finally {
+        await i18next.changeLanguage('en-US');
+      }
     });
   });
 });

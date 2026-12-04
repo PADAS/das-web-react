@@ -100,7 +100,7 @@ describe('TileEventFeaturesProvider', () => {
     expect(feature.properties.id).toBe('a');
     expect(feature.properties.icon_id).toBe('fire-icon');
     expect(feature.properties.event_type).toBe('fire');
-    expect(feature.properties.display_title).toBe('Event a\nJun 10, 00:00 UTC');
+    expect(feature.properties.display_title).toBe('Event a\n10 Jun 26');
     expect(feature.geometry.type).toBe('Point');
   });
 
