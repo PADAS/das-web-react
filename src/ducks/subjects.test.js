@@ -1,4 +1,6 @@
 import axios from 'axios';
+import { http, HttpResponse } from 'msw/http';
+import { setupServer } from 'msw/node';
 
 import { mockStore } from '../__test-helpers/MockStore';
 
@@ -22,11 +24,14 @@ import mapSubjectsReducer, {
   socketDeleteSubject,
   socketNewSubject,
   subjectGroupsReducer,
+  SUBJECT_GROUPS_API_URL,
   subjectGroupsStatusReducer,
   SUBJECTS_API_URL,
   subjectsStatusReducer,
   subjectStoreReducer,
 } from './subjects';
+
+const server = setupServer();
 
 // Plain action constructor for use in reducer tests (bypasses the thunk).
 const makeNewSubjectAction = (payload) => ({ type: SOCKET_NEW_SUBJECT, payload });
@@ -703,12 +708,17 @@ describe('fetchMapSubjects thunk', () => {
 });
 
 describe('fetchSubjectGroups thunk', () => {
+  beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+
   afterEach(() => {
     jest.restoreAllMocks();
+    server.resetHandlers();
   });
 
+  afterAll(() => server.close());
+
   test('dispatches the fetched subject groups', async () => {
-    jest.spyOn(axios, 'get').mockResolvedValue({ data: { data: makeGroupTree() } });
+    server.use(http.get(SUBJECT_GROUPS_API_URL, () => HttpResponse.json({ data: makeGroupTree() })));
     const store = mockStore({ data: { subjectGroups: [] } });
 
     await store.dispatch(fetchSubjectGroups());
@@ -717,15 +727,14 @@ describe('fetchSubjectGroups thunk', () => {
   });
 
   test('dispatches the failure when the request fails', async () => {
-    const error = new Error('Network error');
-    jest.spyOn(axios, 'get').mockRejectedValue(error);
+    server.use(http.get(SUBJECT_GROUPS_API_URL, () => new HttpResponse(null, { status: 500 })));
     jest.spyOn(console, 'warn').mockImplementation(() => {});
     const store = mockStore({ data: { subjectGroups: [] } });
 
     await store.dispatch(fetchSubjectGroups());
 
-    expect(store.getActions()).toEqual([{ payload: error, type: FETCH_SUBJECT_GROUPS_FAILURE }]);
-    expect(console.warn).toHaveBeenCalledWith('error fetching the subject groups', error);
+    expect(store.getActions()).toEqual([{ payload: expect.any(Error), type: FETCH_SUBJECT_GROUPS_FAILURE }]);
+    expect(console.warn).toHaveBeenCalledWith('error fetching the subject groups', expect.any(Error));
   });
 });
 
@@ -756,17 +765,27 @@ describe('subjectGroupsStatusReducer', () => {
 });
 
 describe('fetchSubjects thunk', () => {
+  beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+
   afterEach(() => {
     jest.restoreAllMocks();
+    server.resetHandlers();
   });
 
+  afterAll(() => server.close());
+
   test('fetches every subject the user can see, with no bounding box', async () => {
-    jest.spyOn(axios, 'get').mockResolvedValue({ data: { data: [subjectA, subjectB] } });
+    let requestUrl;
+    server.use(http.get(SUBJECTS_API_URL, ({ request }) => {
+      requestUrl = new URL(request.url);
+
+      return HttpResponse.json({ data: [subjectA, subjectB] });
+    }));
     const store = mockStore({});
 
     await store.dispatch(fetchSubjects());
 
-    expect(axios.get).toHaveBeenCalledWith(SUBJECTS_API_URL);
+    expect(requestUrl.search).toBe('');
     expect(store.getActions()).toEqual([
       { type: FETCH_SUBJECTS_START },
       { payload: [subjectA, subjectB], type: FETCH_SUBJECTS_SUCCESS },
@@ -774,8 +793,7 @@ describe('fetchSubjects thunk', () => {
   });
 
   test('dispatches the failure when the request fails', async () => {
-    const error = new Error('Network error');
-    jest.spyOn(axios, 'get').mockRejectedValue(error);
+    server.use(http.get(SUBJECTS_API_URL, () => new HttpResponse(null, { status: 500 })));
     jest.spyOn(console, 'warn').mockImplementation(() => {});
     const store = mockStore({});
 
@@ -783,9 +801,9 @@ describe('fetchSubjects thunk', () => {
 
     expect(store.getActions()).toEqual([
       { type: FETCH_SUBJECTS_START },
-      { payload: error, type: FETCH_SUBJECTS_FAILURE },
+      { payload: expect.any(Error), type: FETCH_SUBJECTS_FAILURE },
     ]);
-    expect(console.warn).toHaveBeenCalledWith('error fetching the subjects', error);
+    expect(console.warn).toHaveBeenCalledWith('error fetching the subjects', expect.any(Error));
   });
 });
 

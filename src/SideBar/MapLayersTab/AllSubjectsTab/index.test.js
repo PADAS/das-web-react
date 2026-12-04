@@ -9,6 +9,7 @@ import { fetchTracksIfNecessary } from '../../../utils/tracks';
 import { hideSubjects, showSubjects } from '../../../ducks/map-layer-filter';
 import { mockStore } from '../../../__test-helpers/MockStore';
 import { render, screen } from '../../../test-utils';
+import { TrackerContext } from '../../../utils/analytics';
 
 import AllSubjectsTab from './';
 
@@ -40,11 +41,13 @@ const makeSubject = (id, overrides = {}) => ({
 describe('SideBar - MapLayersTab - AllSubjectsTab', () => {
   let mockedStore;
   let store;
+  let track;
 
   beforeEach(() => {
     addHeatmapSubjects.mockImplementation(() => () => {});
     fetchTracksIfNecessary.mockResolvedValue();
     removeHeatmapSubjects.mockImplementation(() => () => {});
+    track = jest.fn();
 
     store = {
       data: {
@@ -65,7 +68,9 @@ describe('SideBar - MapLayersTab - AllSubjectsTab', () => {
 
     return render(
       <Provider store={mockedStore}>
-        <AllSubjectsTab />
+        <TrackerContext.Provider value={{ track }}>
+          <AllSubjectsTab />
+        </TrackerContext.Provider>
       </Provider>
     );
   };
@@ -73,31 +78,51 @@ describe('SideBar - MapLayersTab - AllSubjectsTab', () => {
   const getFetchSubjectsStartActions = () => mockedStore.getActions()
     .filter((action) => action.type === FETCH_SUBJECTS_START);
 
-  describe('the check mark', () => {
+  describe('the visibility button', () => {
+    const getVisibilityButton = () => screen.getByRole('button', { name: 'Show every subject on the map' });
+
     test('hides every subject but gear when all of them are visible', async () => {
       renderAllSubjectsTab();
 
-      await userEvent.click(screen.getByTitle('Visible'));
+      expect(getVisibilityButton()).toHaveAttribute('aria-pressed', 'true');
+
+      await userEvent.click(getVisibilityButton());
 
       expect(mockedStore.getActions()).toContainEqual(hideSubjects('elephant-1', 'radio-1'));
+      expect(track).toHaveBeenCalledWith('Hide all subjects on the map', '2');
     });
 
     test('shows every subject when some of them are hidden', async () => {
       store.data.mapLayerFilter.hiddenSubjectIDs = ['radio-1'];
       renderAllSubjectsTab();
 
-      await userEvent.click(screen.getByTitle('Partially visible'));
+      expect(getVisibilityButton()).toHaveAttribute('aria-pressed', 'mixed');
+
+      await userEvent.click(getVisibilityButton());
 
       expect(mockedStore.getActions()).toContainEqual(showSubjects('elephant-1', 'radio-1'));
+      expect(track).toHaveBeenCalledWith('Show all subjects on the map', '2');
     });
 
     test('shows every subject when all of them are hidden', async () => {
       store.data.mapLayerFilter.hiddenSubjectIDs = ['elephant-1', 'radio-1'];
       renderAllSubjectsTab();
 
-      await userEvent.click(screen.getByTitle('Hidden'));
+      expect(getVisibilityButton()).toHaveAttribute('aria-pressed', 'false');
+
+      await userEvent.click(getVisibilityButton());
 
       expect(mockedStore.getActions()).toContainEqual(showSubjects('elephant-1', 'radio-1'));
+    });
+
+    test('can be operated with the keyboard', async () => {
+      renderAllSubjectsTab();
+
+      await userEvent.tab();
+      await userEvent.keyboard('{Enter}');
+
+      expect(getVisibilityButton()).toHaveFocus();
+      expect(mockedStore.getActions()).toContainEqual(hideSubjects('elephant-1', 'radio-1'));
     });
   });
 

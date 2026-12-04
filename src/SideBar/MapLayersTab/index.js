@@ -8,7 +8,7 @@ import { displayReportsOnMapState, hideSubjects } from '../../ducks/map-layer-fi
 import { INITIAL_TRACK_STATE } from '../../ducks/map-ui';
 import { selectHydratedSubjectGroupsWithLastPositionTime, selectNonGearSubjects } from '../../selectors/subjects';
 import { getUniqueSubjectGroupSubjectIDs } from '../../utils/subjects';
-import { MAP_LAYERS_CATEGORY, trackEventFactory } from '../../utils/analytics';
+import { MAP_LAYERS_CATEGORY, TrackerContext, trackEventFactory } from '../../utils/analytics';
 import { PREVIEW_FEATURES, SYSTEM_CONFIG_FLAGS } from '../../constants';
 import { TAB_KEYS } from './utils/constants';
 import { updateHeatmapSubjects, updateTrackState } from '../../ducks/map-ui';
@@ -74,7 +74,7 @@ const MapLayersTab = () => {
   // The tabs that support filtering have mountOnEnter and unmountOnExit so
   // Bootstrap correctly calculates the dimension of the collapsibles that will
   // be open by default.
-  return <>
+  return <TrackerContext.Provider value={mapLayerTracker}>
     <Tabs
         aria-labelledby="side-bar-tab-header"
         className={styles.tabs}
@@ -151,7 +151,7 @@ const MapLayersTab = () => {
         {t('clearAllMapLayersButton')}
       </button>
     </footer>
-  </>;
+  </TrackerContext.Provider>;
 };
 
 export default MapLayersTab;

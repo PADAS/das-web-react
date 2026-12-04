@@ -217,6 +217,13 @@ describe('SideBar - SubjectsManager - SubjectsTab', () => {
     expect(screen.queryByText('Truck 1')).not.toBeInTheDocument();
   });
 
+  test('opens the Other tab when the URL names a type it holds', () => {
+    renderSubjectsTab('/subjects?type=wildlife');
+
+    expect(screen.getByRole('tab', { name: 'Other' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByTestId('subjectsTab-location')).toHaveTextContent('/subjects?type=other');
+  });
+
   test('reopens the tab the user was on last when the URL names none', () => {
     state.view.subjectsTab.subjectTypeTabKey = 'vehicle';
     renderSubjectsTab();

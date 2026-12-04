@@ -307,7 +307,8 @@
     "layersLink": "नक्साका तहहरु",
     "mapLayersTab": {
       "allSubjectsTab": {
-        "title": "विषयहरु"
+        "title": "विषयहरु",
+        "visibilityButtonLabel": "नक्सामा सबै विषयहरु देखाउनुहोस्"
       },
       "analyzersTabTitle": "विश्लेषकहरु",
       "clearAllMapLayersButton": "सबै हटाउनुहोस्",

@@ -48,7 +48,9 @@ const SubjectsTab = () => {
 
   const [isRetryingLoad, setIsRetryingLoad] = useState(false);
 
-  const findSubjectTypeTab = (key) => subjectTypeTabs.find((subjectTypeTab) => subjectTypeTab.key === key);
+  // A type in the Other tab opens that tab.
+  const findSubjectTypeTab = (key) => subjectTypeTabs.find((subjectTypeTab) => subjectTypeTab.key === key
+    || subjectTypeTab.subjectTypes.some((subjectType) => subjectType.value === key));
   // A link without a known type reopens the tab the user was on last.
   const activeSubjectTypeTab = findSubjectTypeTab(searchParams.get(SUBJECT_TYPE_TAB_SEARCH_PARAM))
     ?? findSubjectTypeTab(subjectTypeTabKey)

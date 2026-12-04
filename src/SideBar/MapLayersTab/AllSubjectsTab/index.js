@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 
@@ -7,16 +7,14 @@ import { canShowTrackForSubject } from '../../../utils/subjects';
 import { fetchSubjects } from '../../../ducks/subjects';
 import { fetchTracksIfNecessary } from '../../../utils/tracks';
 import { hideSubjects, showSubjects } from '../../../ducks/map-layer-filter';
-import { MAP_LAYERS_CATEGORY, trackEventFactory } from '../../../utils/analytics';
 import { selectHeatmapSubjectIDSet, selectHiddenSubjectIDSet, selectNonGearSubjects } from '../../../selectors/subjects';
+import { TrackerContext } from '../../../utils/analytics';
 
 import CheckMark from '../../../Checkmark';
 import HeatmapToggleButton from '../../../HeatmapToggleButton';
 
 import * as mapLayersStyles from '../styles.module.scss';
 import * as styles from './styles.module.scss';
-
-const mapLayerTracker = trackEventFactory(MAP_LAYERS_CATEGORY);
 
 const AllSubjectsTab = () => {
   const dispatch = useDispatch();
@@ -41,17 +39,20 @@ const AllSubjectsTab = () => {
     return subjectIds.filter((subjectId) => hiddenSubjectIDSet.has(subjectId)).length;
   });
 
+  const tracker = useContext(TrackerContext);
+
+  const areSubjectsPartiallyShown = hiddenSubjectCount > 0 && hiddenSubjectCount < subjectIds.length;
   const isHeatmapFullyShown = trackableSubjectIds.length > 0 && heatmapSubjectCount === trackableSubjectIds.length;
 
-  const onCheckMarkClick = () => {
+  const onVisibilityButtonClick = () => {
     if (hiddenSubjectCount === 0) {
       dispatch(hideSubjects(...subjectIds));
 
-      mapLayerTracker.track('Hide all subjects on the map', `${subjectIds.length}`);
+      tracker.track('Hide all subjects on the map', `${subjectIds.length}`);
     } else {
       dispatch(showSubjects(...subjectIds));
 
-      mapLayerTracker.track('Show all subjects on the map', `${subjectIds.length}`);
+      tracker.track('Show all subjects on the map', `${subjectIds.length}`);
     }
   };
 
@@ -60,7 +61,7 @@ const AllSubjectsTab = () => {
       if (isHeatmapFullyShown) {
         dispatch(removeHeatmapSubjects(...trackableSubjectIds));
 
-        mapLayerTracker.track('Remove all subjects from the heatmap', `${trackableSubjectIds.length}`);
+        tracker.track('Remove all subjects from the heatmap', `${trackableSubjectIds.length}`);
       } else {
         setIsFetchingTracks(true);
 
@@ -74,7 +75,7 @@ const AllSubjectsTab = () => {
 
         dispatch(addHeatmapSubjects(...trackableSubjectIds));
 
-        mapLayerTracker.track('Add all subjects to the heatmap', `${trackableSubjectIds.length}`);
+        tracker.track('Add all subjects to the heatmap', `${trackableSubjectIds.length}`);
       }
     }
   };
@@ -88,11 +89,19 @@ const AllSubjectsTab = () => {
 
   return <div className={styles.allSubjectsTab}>
     <div className={styles.title}>
-      <CheckMark
-        fullyChecked={hiddenSubjectCount === 0}
-        onClick={onCheckMarkClick}
-        partiallyChecked={hiddenSubjectCount > 0 && hiddenSubjectCount < subjectIds.length}
-      />
+      <button
+        aria-label={t('visibilityButtonLabel')}
+        aria-pressed={areSubjectsPartiallyShown ? 'mixed' : hiddenSubjectCount === 0}
+        className={styles.visibilityButton}
+        onClick={onVisibilityButtonClick}
+        type="button"
+      >
+        <CheckMark
+          aria-hidden="true"
+          fullyChecked={hiddenSubjectCount === 0}
+          partiallyChecked={areSubjectsPartiallyShown}
+        />
+      </button>
 
       <h5>{t('title')}</h5>
     </div>

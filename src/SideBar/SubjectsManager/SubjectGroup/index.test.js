@@ -144,6 +144,14 @@ describe('SideBar - SubjectsManager - SubjectGroup', () => {
     expect(screen.getByTestId('subjectGroup-location')).toHaveTextContent('/subjects/groups/rangers');
   });
 
+  test('shows a loader until the subject types load', () => {
+    state.data.subjectTypes = { error: null, isLoaded: false, types: [] };
+    renderSubjectGroup();
+
+    expect(screen.getByRole('status')).toHaveTextContent('Loading the subject group');
+    expect(screen.queryByText('There are no subjects in this group.')).not.toBeInTheDocument();
+  });
+
   test('goes back to the Subjects tab when the user cannot see the subject group', () => {
     renderSubjectGroup('unknown');
 
@@ -153,6 +161,13 @@ describe('SideBar - SubjectsManager - SubjectGroup', () => {
   test('goes back to the Subjects tab, which explains the error, when the subject groups fail to load', () => {
     state.data.subjectGroups = [];
     state.data.subjectGroupsStatus.error = new Error('Network error');
+    renderSubjectGroup();
+
+    expect(screen.getByTestId('subjectGroup-location')).toHaveTextContent(/^\/subjects$/);
+  });
+
+  test('goes back to the Subjects tab, which explains the error, when the subject types fail to load', () => {
+    state.data.subjectTypes = { error: new Error('Network error'), isLoaded: true, types: [] };
     renderSubjectGroup();
 
     expect(screen.getByTestId('subjectGroup-location')).toHaveTextContent(/^\/subjects$/);

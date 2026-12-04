@@ -312,7 +312,8 @@
     "layersLink": "Map Layers",
     "mapLayersTab": {
       "allSubjectsTab": {
-        "title": "Subjects"
+        "title": "Subjects",
+        "visibilityButtonLabel": "Show every subject on the map"
       },
       "analyzersTabTitle": "Analyzers",
       "clearAllMapLayersButton": "Clear All",

@@ -35,8 +35,11 @@ const SubjectGroup = () => {
   const subjectListText = useSelector((state) => state.view.subjectListFilter.text);
   const subjectSubtypeSchemas = useSelector((state) => state.data.subjectSubtypeSchemas);
   const subjectSubtypesByValue = useSelector(selectSubjectSubtypesByValue);
+  const subjectTypesStatus = useSelector((state) => state.data.subjectTypes);
 
   const titleRef = useRef(null);
+
+  const isLoaded = !!subjectGroup && subjectTypesStatus.isLoaded;
 
   const subjects = useMemo(
     () => uniqBy(subjectGroupTables.flatMap((subjectGroupTable) => subjectGroupTable.subjects), 'id'),
@@ -61,14 +64,14 @@ const SubjectGroup = () => {
   // The link that opened the page is gone, so its title takes the focus.
   useEffect(() => {
     titleRef.current?.focus();
-  }, [subjectGroup?.id]);
+  }, [isLoaded, subjectGroup?.id]);
 
-  // The tab explains a failure to load the groups.
+  // The tab explains a failure to load the groups or the types.
   useEffect(() => {
-    if (subjectGroupsStatus.isLoaded && !subjectGroup) {
+    if ((subjectGroupsStatus.isLoaded && !subjectGroup) || subjectTypesStatus.error) {
       navigate(`/${TAB_KEYS.SUBJECTS}`, { replace: true });
     }
-  }, [navigate, subjectGroup, subjectGroupsStatus.isLoaded]);
+  }, [navigate, subjectGroup, subjectGroupsStatus.isLoaded, subjectTypesStatus.error]);
 
   // A group can hold subjects of several subtypes, and its tables feature the
   // fields of each subject they list.
@@ -83,7 +86,8 @@ const SubjectGroup = () => {
     });
   }, [dispatch, subjectGroupTables, subjectSubtypeSchemas, subjectSubtypesByValue]);
 
-  if (!subjectGroup) {
+  // Until the types load, every subject reads as one of a disabled subtype.
+  if (!isLoaded) {
     return <DetailViewLoader label={t('loadingLabel')} />;
   }
   return <div className={styles.subjectGroup}>

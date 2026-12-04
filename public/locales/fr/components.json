@@ -307,7 +307,8 @@
     "layersLink": "Calques",
     "mapLayersTab": {
       "allSubjectsTab": {
-        "title": "Appareils Suivis"
+        "title": "Appareils Suivis",
+        "visibilityButtonLabel": "Afficher tous les appareils suivis sur la carte"
       },
       "analyzersTabTitle": "Barriere Virtuelle",
       "clearAllMapLayersButton": "Tout Désélectionner",

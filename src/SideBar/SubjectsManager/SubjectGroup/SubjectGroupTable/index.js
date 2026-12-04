@@ -64,9 +64,9 @@ const SubjectGroupTable = ({ featuredFieldsBySubjectSubtypeValue, hasHeader = fa
   // Subtypes featuring a field of the same name share its column, labeled as
   // the first subtype labels it.
   const featuredFieldColumns = uniqBy(
-    [...featuredFieldsBySubjectSubtypeValue]
-      .filter(([subjectSubtypeValue]) => subjectSubtypeValues.has(subjectSubtypeValue))
-      .flatMap(([, featuredFields]) => featuredFields),
+    [...featuredFieldsBySubjectSubtypeValue.keys()]
+      .filter((subjectSubtypeValue) => subjectSubtypeValues.has(subjectSubtypeValue))
+      .flatMap((subjectSubtypeValue) => featuredFieldsBySubjectSubtypeValue.get(subjectSubtypeValue)),
     (featuredField) => featuredField.field.id
   );
 

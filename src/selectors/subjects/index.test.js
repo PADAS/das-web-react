@@ -769,6 +769,13 @@ describe('Selectors - Subjects', () => {
         expect(getNames(subjectGroupTables[0].childSubjects)).toEqual(['Driver 1']);
       });
 
+      test('lists everything under the group when its own name contains the search text', () => {
+        const unfilteredSubjectGroupTables = selectSubjectGroupTables(state, 'rangers');
+        state.view.subjectListFilter = { ...state.view.subjectListFilter, text: 'rangers' };
+
+        expect(selectSubjectGroupTables(state, 'rangers')).toEqual(unfilteredSubjectGroupTables);
+      });
+
       test('gives one unnamed table of every subject under the group when the list is not grouped', () => {
         state.view.subjectListFilter.grouped = false;
 

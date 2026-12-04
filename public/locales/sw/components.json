@@ -312,7 +312,8 @@
     "layersLink": "Safu za Ramani",
     "mapLayersTab": {
       "allSubjectsTab": {
-        "title": "Mada"
+        "title": "Mada",
+        "visibilityButtonLabel": "Onyesha mada zote kwenye ramani"
       },
       "analyzersTabTitle": "Wachambuzi",
       "clearAllMapLayersButton": "Ondoa Yote",

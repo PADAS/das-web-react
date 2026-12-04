@@ -94,9 +94,7 @@ const sortSubjectGroups = (subjectGroups) => [...subjectGroups].sort(
   (subjectGroup, otherSubjectGroup) => NAME_COLLATOR.compare(subjectGroup.name, otherSubjectGroup.name)
 );
 
-// A group nested in several groups shows under each, so a row is identified by
-// its path through the tree. A group whose name matches the search lists
-// everything under it.
+// A group can sit under several others, so a row is identified by its path.
 const buildSubjectGroupNodes = (subjectGroups, isSubjectIncluded, nameMatchesText, subjectListFilter, parentNodeId) =>
   sortSubjectGroups(subjectGroups)
     .map((subjectGroup) => {
@@ -301,9 +299,6 @@ export const selectUngroupedSubjects = createSelector(
   }
 );
 
-// Takes the subject types of one Subjects tab and gives a tree per type: the
-// subject groups holding its subjects, nested as in DAS, then the subjects in
-// no group. An ungrouped list has no tree.
 export const selectSubjectTypeTrees = createSelector(
   [
     selectHydratedSubjectGroupsWithLastPositionTime,
@@ -347,8 +342,7 @@ export const selectSubjectTypeTrees = createSelector(
   }
 );
 
-// The subjects of the given types, sorted as one list. A grouped list holds
-// what its trees show, which a search naming a group widens.
+// Grouped, it holds what the trees show, so a search naming a group widens it.
 export const selectSubjectTypesSubjects = createSelector(
   [
     selectSubjectTypeTrees,
@@ -379,9 +373,6 @@ export const selectSubjectGroup = createSelector(
   (subjectGroups, subjectGroupId) => findSubjectGroup(subjectGroups, subjectGroupId)
 );
 
-// The tables of a group's page: one for its own subjects, then one for each
-// group right under it, listing its subjects and then the groups it holds.
-// An ungrouped list is a single table of every subject under the group.
 export const selectSubjectGroupTables = createSelector(
   [selectSubjectGroup, selectSubjectSubtypesByValue, selectSubjectListFilter],
   (subjectGroup, subjectSubtypesByValue, subjectListFilter) => {
@@ -389,7 +380,9 @@ export const selectSubjectGroupTables = createSelector(
       return EMPTY_SUBJECT_LIST_NODES;
     }
 
-    const nameMatchesText = createNameMatcher(subjectListFilter.text);
+    const nameMatchesSearch = createNameMatcher(subjectListFilter.text);
+    // As in the tab, a search naming the group lists everything under it.
+    const nameMatchesText = nameMatchesSearch(subjectGroup.name) ? matchEverything : nameMatchesSearch;
     const subjectMatchesSubtype = createSubjectSubtypeMatcher(subjectSubtypesByValue);
     const childGroups = buildSubjectGroupNodes(
       subjectGroup.subgroups,
