@@ -204,7 +204,7 @@ export const trackSettingsReducer = globallyResettableReducer((state, action) =>
   case SET_TRACK_SETTINGS_LENGTH:
     return state.origin === TRACK_LENGTH_ORIGINS.EVENT_FILTER
       ? { ...state, length: action.payload }
-      : { ...state, ...state.userLengthAndOrigin, length: action.payload, userLengthAndOrigin: null };
+      : { ...state, length: action.payload, userLengthAndOrigin: null };
 
   case SET_TRACK_SETTINGS_TIME_OF_DAY_TIME_ZONE:
     return { ...state, timeOfDayTimeZone: action.payload };

@@ -29,6 +29,13 @@ const TrackSettings = () => {
   const eventFilterOptionId = useId();
 
   const [customLength, setCustomLength] = useState(trackSettings.length);
+  const [syncedLength, setSyncedLength] = useState(trackSettings.length);
+
+  // A length set elsewhere, such as by Atlas or another legend, shows here.
+  if (trackSettings.origin === TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH && trackSettings.length !== syncedLength) {
+    setSyncedLength(trackSettings.length);
+    setCustomLength(trackSettings.length);
+  }
 
   const lengthFromEventFilterLowerRangeToToday = differenceInCalendarDays(new Date(), lowerEventFilterDateRange);
 

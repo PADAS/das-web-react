@@ -152,14 +152,18 @@ describe('Ducks - Tracks', () => {
       expect(state).toEqual(INITIAL_TRACK_SETTINGS_STATE);
     });
 
-    test('keeps the length the user sets during the session, restoring their own origin', () => {
+    test('keeps the custom length the user types during a session, as their own', () => {
       const state = [
-        setTrackSettingsForSession({ length: 400, origin: TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH }),
+        setTrackSettingsForSession({ length: 300, origin: TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH }),
         setTrackLength(30),
         setTimeSliderState(false),
       ].reduce(trackSettingsReducer, { ...INITIAL_TRACK_SETTINGS_STATE, origin: TRACK_LENGTH_ORIGINS.EVENT_FILTER });
 
-      expect(state).toEqual({ ...INITIAL_TRACK_SETTINGS_STATE, length: 30, origin: TRACK_LENGTH_ORIGINS.EVENT_FILTER });
+      expect(state).toEqual({
+        ...INITIAL_TRACK_SETTINGS_STATE,
+        length: 30,
+        origin: TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH,
+      });
     });
 
     test('keeps the origin the user picks during the session, restoring their own length', () => {

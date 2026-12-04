@@ -51,6 +51,17 @@ describe('TrackLegend - TrackSettings', () => {
     jest.restoreAllMocks();
   });
 
+  test('shows a custom length set while it is open', () => {
+    const { rerender } = renderTrackSettings();
+
+    const storeWithNewLength = { ...store, view: { trackSettings: { ...store.view.trackSettings, length: 7 } } };
+    rerender(<Provider store={mockStore(storeWithNewLength)}>
+      <TrackSettings />
+    </Provider>);
+
+    expect(screen.getByRole('slider', { name: 'Track length in days' })).toHaveValue('7');
+  });
+
   test('does not render a control to close the track settings', async () => {
     renderTrackSettings();
 
