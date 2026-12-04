@@ -1,4 +1,5 @@
 import axios, { CancelToken, isCancel } from 'axios';
+import { createTransform } from 'redux-persist';
 import isEqual from 'react-fast-compare';
 
 import {
@@ -8,7 +9,9 @@ import {
   trackHasDataWithinTimeRange,
 } from '../../utils/tracks';
 import { API_URL } from '../../constants';
+import { generateStorageConfig } from '../../reducers/storage-config';
 import globallyResettableReducer from '../../reducers/global-resettable';
+import { SET_TIME_SLIDER_ACTIVE_STATE } from '../timeslider';
 import { SOCKET_SUBJECT_STATUS } from '../subjects';
 
 export const TRACKS_API_URL = id => `${API_URL}subject/${id}/tracks/`;
@@ -129,6 +132,7 @@ export const SET_TRACK_SETTINGS_IS_TIME_OF_DAY_COLORING_ACTIVE = 'SET_TRACK_SETT
 export const SET_TRACK_SETTINGS_LENGTH = 'SET_TRACK_SETTINGS_LENGTH';
 export const SET_TRACK_SETTINGS_TIME_OF_DAY_TIME_ZONE = 'SET_TRACK_SETTINGS_TIME_OF_DAY_TIME_ZONE';
 export const SET_TRACK_SETTINGS_TRACK_LENGTH_ORIGIN = 'SET_TRACK_SETTINGS_TRACK_LENGTH_ORIGIN';
+export const SET_TRACK_SETTINGS_TRACK_LENGTH_ORIGIN_WHILE_TIME_SLIDER_IS_OPEN = 'SET_TRACK_SETTINGS_TRACK_LENGTH_ORIGIN_WHILE_TIME_SLIDER_IS_OPEN';
 
 // Action creators
 export const setDefaultCustomTrackLength = (defaultCustomTrackLength) => ({
@@ -153,13 +157,31 @@ export const setTrackLengthOrigin = (origin) => ({
   type: SET_TRACK_SETTINGS_TRACK_LENGTH_ORIGIN,
 });
 
+// The user's own origin comes back when the time slider closes.
+export const setTrackLengthOriginWhileTimeSliderIsOpen = (origin) => ({
+  payload: origin,
+  type: SET_TRACK_SETTINGS_TRACK_LENGTH_ORIGIN_WHILE_TIME_SLIDER_IS_OPEN,
+});
+
 // Reducer
 export const INITIAL_TRACK_SETTINGS_STATE = {
   defaultCustomTrackLength: undefined,
   isTimeOfDayColoringActive: false,
   length: 21,
   origin: TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH,
+  originBeforeTimeSlider: null,
   timeOfDayTimeZone: null,
+};
+
+// The slider closes on reload, so the stored origin is always the user's own.
+export const trackSettingsPersistenceConfig = {
+  ...generateStorageConfig('trackSettings'),
+  blacklist: ['originBeforeTimeSlider'],
+  transforms: [createTransform(
+    (origin, key, trackSettings) => trackSettings.originBeforeTimeSlider ?? origin,
+    (origin) => origin,
+    { whitelist: ['origin'] }
+  )],
 };
 
 export const trackSettingsReducer = globallyResettableReducer((state, action) => {
@@ -177,7 +199,15 @@ export const trackSettingsReducer = globallyResettableReducer((state, action) =>
     return { ...state, timeOfDayTimeZone: action.payload };
 
   case SET_TRACK_SETTINGS_TRACK_LENGTH_ORIGIN:
-    return { ...state, origin: action.payload };
+    return { ...state, origin: action.payload, originBeforeTimeSlider: null };
+
+  case SET_TRACK_SETTINGS_TRACK_LENGTH_ORIGIN_WHILE_TIME_SLIDER_IS_OPEN:
+    return { ...state, origin: action.payload, originBeforeTimeSlider: state.originBeforeTimeSlider ?? state.origin };
+
+  case SET_TIME_SLIDER_ACTIVE_STATE:
+    return action.payload || state.originBeforeTimeSlider === null
+      ? state
+      : { ...state, origin: state.originBeforeTimeSlider, originBeforeTimeSlider: null };
 
   default:
     return state;

@@ -1,0 +1,41 @@
+import toolsDocument from '../tools.json';
+
+export const ATLAS_TOOLS = toolsDocument.tools;
+export const ATLAS_TOOL_NAMES = ATLAS_TOOLS.map((tool) => tool.name);
+export const ATLAS_TOOLS_VERSION = toolsDocument.version;
+
+export const BATCH_META_KEY = 'com.earthranger/batch';
+export const CONTRACT_VERSION_META_KEY = 'com.earthranger/contractVersion';
+export const STATUS_META_KEY = 'com.earthranger/status';
+
+export const OTUS_MCP_MESSAGE_TYPE = 'otus:mcp';
+
+export const JSON_RPC_ERROR_CODES = { INVALID_PARAMS: -32602 };
+
+export const TOOL_STATUSES = {
+  APPLIED: 'applied',
+  CANCELLED: 'cancelled',
+  FAILED: 'failed',
+  INVALID: 'invalid',
+  REFUSED: 'refused',
+  SUPERSEDED: 'superseded',
+  TIMEOUT: 'timeout',
+};
+
+export const LOG_PREFIX = '[atlas-tools]';
+
+// Longer than the slowest tool's own waits, about 10 seconds in all.
+export const ATLAS_STEP_TIMEOUT_MS = 15_000;
+export const BOUNCE_DELAY_MS = 100;
+export const MOVE_END_TIMEOUT_MS = 3000;
+export const ROUTE_CHANGE_TIMEOUT_MS = 1000;
+export const TRACK_LOAD_TIMEOUT_MS = 5000;
+
+export const DAY_MS = 86_400_000;
+export const HOUR_MS = 3_600_000;
+
+export const FIT_MAX_ZOOM = 17;
+export const RECORD_LINK_ZOOM = 16;
+export const SUBJECT_ZOOM = 14;
+
+export const ATLAS_CAMERA_STATE_KEY = 'atlasCamera';

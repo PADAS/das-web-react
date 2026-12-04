@@ -1,4 +1,6 @@
 import axios from 'axios';
+import { http, HttpResponse } from 'msw/http';
+import { setupServer } from 'msw/node';
 
 import { mockStore } from '../__test-helpers/MockStore';
 
@@ -7,11 +9,13 @@ import mapSubjectsReducer, {
   COVERED_SCAN_MAX_AGE_MS,
   FETCH_MAP_SUBJECTS_SUCCESS,
   fetchMapSubjects,
+  fetchSubject,
   INITIAL_MAP_SUBJECT_STATE,
   SOCKET_DELETE_SUBJECT,
   SOCKET_NEW_SUBJECT,
   socketDeleteSubject,
   socketNewSubject,
+  SUBJECT_API_URL,
   subjectGroupsReducer,
   subjectStoreReducer,
 } from './subjects';
@@ -687,5 +691,30 @@ describe('fetchMapSubjects thunk', () => {
     await dispatchFetch(undefined);
 
     expect(getRequestParams().use_lkl).toBe(true);
+  });
+});
+
+describe('fetchSubject thunk', () => {
+  const server = setupServer();
+
+  beforeAll(() => server.listen());
+  afterEach(() => {
+    server.resetHandlers();
+    jest.restoreAllMocks();
+  });
+  afterAll(() => server.close());
+
+  test('resolves to the subject the API returns', async () => {
+    server.use(http.get(SUBJECT_API_URL(SUBJECT_A_ID), () => HttpResponse.json({ data: subjectA })));
+
+    await expect(mockStore({}).dispatch(fetchSubject(SUBJECT_A_ID))).resolves.toEqual(subjectA);
+  });
+
+  test('warns and rejects when the request fails', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    server.use(http.get(SUBJECT_API_URL(SUBJECT_A_ID), () => new HttpResponse(null, { status: 404 })));
+
+    await expect(mockStore({}).dispatch(fetchSubject(SUBJECT_A_ID))).rejects.toMatchObject({ response: { status: 404 } });
+    expect(console.warn).toHaveBeenCalledWith('error fetching subject', expect.anything());
   });
 });

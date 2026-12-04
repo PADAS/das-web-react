@@ -1,3 +1,4 @@
+import { setTimeSliderState } from '../timeslider';
 import { SOCKET_SUBJECT_STATUS } from '../subjects';
 
 import tracksReducer, {
@@ -7,12 +8,15 @@ import tracksReducer, {
   SET_TRACK_SETTINGS_LENGTH,
   SET_TRACK_SETTINGS_TIME_OF_DAY_TIME_ZONE,
   SET_TRACK_SETTINGS_TRACK_LENGTH_ORIGIN,
+  SET_TRACK_SETTINGS_TRACK_LENGTH_ORIGIN_WHILE_TIME_SLIDER_IS_OPEN,
   setDefaultCustomTrackLength,
   setIsTimeOfDayColoringActive,
   setTimeOfDayTimeZone,
   setTrackLength,
   setTrackLengthOrigin,
+  setTrackLengthOriginWhileTimeSliderIsOpen,
   TRACK_LENGTH_ORIGINS,
+  trackSettingsPersistenceConfig,
   trackSettingsReducer,
 } from './';
 
@@ -43,6 +47,13 @@ describe('Ducks - Tracks', () => {
       .toEqual({ payload: TRACK_LENGTH_ORIGINS.EVENT_FILTER, type: SET_TRACK_SETTINGS_TRACK_LENGTH_ORIGIN });
   });
 
+  test('setTrackLengthOriginWhileTimeSliderIsOpen dispatches its action', () => {
+    expect(setTrackLengthOriginWhileTimeSliderIsOpen(TRACK_LENGTH_ORIGINS.EVENT_FILTER)).toEqual({
+      payload: TRACK_LENGTH_ORIGINS.EVENT_FILTER,
+      type: SET_TRACK_SETTINGS_TRACK_LENGTH_ORIGIN_WHILE_TIME_SLIDER_IS_OPEN,
+    });
+  });
+
   describe('trackSettingsReducer', () => {
     test('returns the initial state', async () => {
       expect(trackSettingsReducer(undefined, {})).toEqual(INITIAL_TRACK_SETTINGS_STATE);
@@ -55,6 +66,7 @@ describe('Ducks - Tracks', () => {
         isTimeOfDayColoringActive: false,
         length: 21,
         origin: TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH,
+        originBeforeTimeSlider: null,
         timeOfDayTimeZone: null,
       };
 
@@ -68,6 +80,7 @@ describe('Ducks - Tracks', () => {
         isTimeOfDayColoringActive: true,
         length: 21,
         origin: TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH,
+        originBeforeTimeSlider: null,
         timeOfDayTimeZone: null,
       };
 
@@ -81,6 +94,7 @@ describe('Ducks - Tracks', () => {
         isTimeOfDayColoringActive: false,
         length: 21,
         origin: TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH,
+        originBeforeTimeSlider: null,
         timeOfDayTimeZone: 'America/Mexico_City',
       };
 
@@ -94,6 +108,7 @@ describe('Ducks - Tracks', () => {
         isTimeOfDayColoringActive: false,
         length: 60,
         origin: TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH,
+        originBeforeTimeSlider: null,
         timeOfDayTimeZone: null,
       };
 
@@ -107,10 +122,57 @@ describe('Ducks - Tracks', () => {
         isTimeOfDayColoringActive: false,
         length: 21,
         origin: TRACK_LENGTH_ORIGINS.EVENT_FILTER,
+        originBeforeTimeSlider: null,
         timeOfDayTimeZone: null,
       };
 
       expect(trackSettingsReducer(INITIAL_TRACK_SETTINGS_STATE, action)).toEqual(expectedState);
+    });
+    test('switches the origin while the time slider is open and restores it when the slider closes', () => {
+      const openState = [
+        setTimeSliderState(true),
+        setTrackLengthOriginWhileTimeSliderIsOpen(TRACK_LENGTH_ORIGINS.EVENT_FILTER),
+        setTrackLengthOriginWhileTimeSliderIsOpen(TRACK_LENGTH_ORIGINS.EVENT_FILTER),
+      ].reduce(trackSettingsReducer, INITIAL_TRACK_SETTINGS_STATE);
+
+      expect(openState.origin).toBe(TRACK_LENGTH_ORIGINS.EVENT_FILTER);
+      expect(trackSettingsReducer(openState, setTimeSliderState(false))).toEqual(INITIAL_TRACK_SETTINGS_STATE);
+    });
+
+    test('keeps the origin the user picks while the time slider is open after it closes', () => {
+      const state = [
+        setTrackLengthOriginWhileTimeSliderIsOpen(TRACK_LENGTH_ORIGINS.EVENT_FILTER),
+        setTrackLengthOrigin(TRACK_LENGTH_ORIGINS.EVENT_FILTER),
+        setTimeSliderState(false),
+      ].reduce(trackSettingsReducer, INITIAL_TRACK_SETTINGS_STATE);
+
+      expect(state).toEqual({ ...INITIAL_TRACK_SETTINGS_STATE, origin: TRACK_LENGTH_ORIGINS.EVENT_FILTER });
+    });
+
+    test('leaves the state alone when the time slider closes without a switched origin', () => {
+      const state = { ...INITIAL_TRACK_SETTINGS_STATE, origin: TRACK_LENGTH_ORIGINS.EVENT_FILTER };
+
+      expect(trackSettingsReducer(state, setTimeSliderState(false))).toBe(state);
+    });
+  });
+
+  describe('trackSettingsPersistenceConfig', () => {
+    test('stores the user\'s own origin while the time slider has switched it', () => {
+      const state = trackSettingsReducer(
+        INITIAL_TRACK_SETTINGS_STATE,
+        setTrackLengthOriginWhileTimeSliderIsOpen(TRACK_LENGTH_ORIGINS.EVENT_FILTER)
+      );
+      const transform = trackSettingsPersistenceConfig.transforms[0];
+
+      expect(transform.in(state.origin, 'origin', state)).toBe(TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH);
+      expect(trackSettingsPersistenceConfig.blacklist).toContain('originBeforeTimeSlider');
+    });
+
+    test('stores the origin as it is otherwise', () => {
+      const state = { ...INITIAL_TRACK_SETTINGS_STATE, origin: TRACK_LENGTH_ORIGINS.EVENT_FILTER };
+      const transform = trackSettingsPersistenceConfig.transforms[0];
+
+      expect(transform.in(state.origin, 'origin', state)).toBe(TRACK_LENGTH_ORIGINS.EVENT_FILTER);
     });
   });
 

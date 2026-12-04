@@ -9,6 +9,7 @@ import { getBboxParamsFromMap, isBboxContainedBy } from '../utils/query';
 import { getUniqueSubjectGroupSubjects, updateDeviceStatusProperties, updateSubjectLastPositionFromSocketStatusUpdate } from '../utils/subjects';
 import globallyResettableReducer from '../reducers/global-resettable';
 const SUBJECTS_API_URL = `${API_URL}subjects`;
+export const SUBJECT_API_URL = (id) => `${API_URL}subject/${id}`;
 export const SUBJECT_GROUPS_API_URL = `${API_URL}subjectgroups`;
 
 export const COVERED_SCAN_MAX_AGE_MS = 5 * 60 * 1000;
@@ -96,6 +97,19 @@ const cancelableMapSubjectsFetch = () => {
 };
 
 export const [fetchMapSubjects, cancelMapSubjectsFetch] = cancelableMapSubjectsFetch();
+
+// The subject as the API returns it, whether or not it is on the map.
+export const fetchSubject = (id) => async () => {
+  try {
+    const response = await axios.get(SUBJECT_API_URL(id));
+
+    return response.data.data;
+  } catch (error) {
+    console.warn('error fetching subject', error);
+
+    throw error;
+  }
+};
 
 export const clearSubjectData = () => ({
   type: CLEAR_SUBJECT_DATA,

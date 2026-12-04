@@ -14,7 +14,6 @@ export const REACT_APP_BASE_MAP_STYLES = import.meta.env.REACT_APP_BASE_MAP_STYL
 export const REACT_APP_DEFAULT_EVENT_FILTER_FROM_DAYS = import.meta.env.REACT_APP_DEFAULT_EVENT_FILTER_FROM_DAYS;
 export const REACT_APP_DEFAULT_PATROL_FILTER_FROM_DAYS = import.meta.env.REACT_APP_DEFAULT_PATROL_FILTER_FROM_DAYS;
 export const REACT_APP_OTUS_URL = import.meta.env.REACT_APP_OTUS_URL;
-export const REACT_APP_ENABLE_WEBMCP = import.meta.env.REACT_APP_ENABLE_WEBMCP;
 
 export const DAS_HOST = import.meta.env.REACT_APP_DAS_HOST
   || `${window.location.protocol}//${window.location.host}`;
@@ -79,6 +78,9 @@ export const TAB_KEYS = {
   PATROLS: 'patrols',
   SETTINGS: 'settings',
 };
+
+// The heading of the open sidebar panel: a tab's, or a record's in its overview.
+export const SIDEBAR_PANEL_HEADING_ID = 'side-bar-tab-header';
 
 export const MAP_ICON_SIZE = 30;
 export const MAP_ICON_SCALE = 2;
@@ -222,6 +224,7 @@ export const SYSTEM_CONFIG_FLAGS = {
 export const PREVIEW_FEATURES = {
   EVENTS_VECTOR_TILES: 'events_vector_tiles',
   PATROL_SCHEMAS: 'patrol_schemas',
+  WEBMCP: 'webmcp',
 };
 
 export const IF_IS_GENERIC = (ifGeneric, ifNonGeneric) => ['case',

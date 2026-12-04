@@ -15,7 +15,7 @@ const DEFAULT_LOCATION_JUMP_PADDING = {
   bottom: 12,
   right: 12,
 };
-const FLIGHT_SPEED = 4;
+export const FLIGHT_SPEED = 4;
 export const MAP_CONTROLS_PADDING_PIXELS = 90;
 const MIN_UNPADDED_MAP_WIDTH_PIXELS = 150;
 

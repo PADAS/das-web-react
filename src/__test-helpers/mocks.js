@@ -112,3 +112,61 @@ export const createMockMapInteractionEvent = (data) => ({
   originalEvent: createMockInteractionEvent(),
   ...data,
 });
+export const MAP_ANIMATION_DURATION_MS = 50;
+
+const calcZoomForBounds = ([[west, south], [east, north]]) => Math.log2(360 / Math.max(east - west, north - south, 1e-6));
+
+// A map whose camera moves as Mapbox's does: jumpTo ends at once, easeTo,
+// flyTo and fitBounds animate before their moveend, and stop ends an
+// animation where it is.
+export const createAnimatedMapMock = ({ center = [0, 0], zoom = 10 } = {}) => {
+  let animationTimeoutId = null;
+  let camera = { center, zoom };
+
+  const map = createMapMock();
+
+  const endMove = () => map.__test__.fireHandlers('moveend');
+
+  const animateTo = (nextCamera) => {
+    map.stop();
+    animationTimeoutId = setTimeout(() => {
+      animationTimeoutId = null;
+      camera = nextCamera;
+      endMove();
+    }, MAP_ANIMATION_DURATION_MS);
+  };
+
+  const toCenter = (lngLat) => Array.isArray(lngLat) ? lngLat : [lngLat.lng, lngLat.lat];
+
+  const calcCameraForBounds = (bounds, options = {}) => ({
+    center: [(bounds[0][0] + bounds[1][0]) / 2, (bounds[0][1] + bounds[1][1]) / 2],
+    zoom: Math.min(options.maxZoom ?? 22, calcZoomForBounds(bounds)),
+  });
+
+  Object.assign(map, {
+    cameraForBounds: jest.fn(calcCameraForBounds),
+    easeTo: jest.fn((options) => animateTo({ center: toCenter(options.center ?? camera.center), zoom: options.zoom ?? camera.zoom })),
+    fitBounds: jest.fn((bounds, options) => animateTo(calcCameraForBounds(bounds, options))),
+    flyTo: jest.fn((options) => animateTo({ center: toCenter(options.center ?? camera.center), zoom: options.zoom ?? camera.zoom })),
+    getCanvas: jest.fn(() => ({ clientHeight: 600, clientWidth: 800 })),
+    getCenter: jest.fn(() => ({ lat: camera.center[1], lng: camera.center[0] })),
+    getContainer: jest.fn(() => ({ getBoundingClientRect: () => ({ height: 600, width: 800 }) })),
+    getZoom: jest.fn(() => camera.zoom),
+    isMoving: jest.fn(() => animationTimeoutId !== null),
+    jumpTo: jest.fn((options) => {
+      map.stop();
+      camera = { center: toCenter(options.center ?? camera.center), zoom: options.zoom ?? camera.zoom };
+      endMove();
+    }),
+    stop: jest.fn(() => {
+      if (animationTimeoutId !== null) {
+        clearTimeout(animationTimeoutId);
+        animationTimeoutId = null;
+        endMove();
+      }
+    }),
+    unproject: jest.fn(() => ({ lat: camera.center[1], lng: camera.center[0] })),
+  });
+
+  return map;
+};

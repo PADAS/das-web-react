@@ -1,0 +1,685 @@
+{
+  "$comment": "The tools EarthRanger Web offers Atlas, and browser agents through WebMCP: the contract with otus, which fetches this file from das-web-react as its only source. Each inputSchema is JSON Schema 2020-12, as in MCP. The client checks a call against it, ids by format uuid and times by format date-time (RFC 3339 with an offset; a lowercase t or z is accepted), and then checks what a schema cannot say: since must not be after until, and a bbox needs west <= east and south <= north. It then lower-cases ids, converts times to UTC (YYYY-MM-DDTHH:mm:ss.sssZ) and drops duplicate items of lists of ids or of enum values. A call that fails a check changes nothing and answers with an isError result whose status is invalid.",
+  "version": 2,
+  "tools": [
+    {
+      "name": "filter-events",
+      "title": "Filter events",
+      "description": "Set the Events filter in EarthRanger, which the Events feed and the map's event markers follow, and open the Events feed unless open is false. Fields left out keep the user's current value. The filter stays as set, as if the user had set it, and changing its date range moves an open time slider to the range's end. If the open event has unsaved edits, the filter is still set but the feed is not opened.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "since": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Start of the date range, an RFC 3339 date-time with its offset, such as 2026-11-20T00:00:00+03:00."
+          },
+          "until": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "End of the date range, an RFC 3339 date-time with its offset, or null for a range that runs to now."
+          },
+          "event_types": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "maxItems": 500,
+            "description": "Event type ids to show, at most 500; an empty list shows every type. Duplicates are ignored."
+          },
+          "priority": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "enum": [
+                0,
+                100,
+                200,
+                300
+              ]
+            },
+            "maxItems": 4,
+            "description": "Priorities to show: 300 high (red), 200 medium (amber), 100 low (green), 0 none (gray). An empty list shows all. Duplicates are ignored."
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "active",
+              "review",
+              "resolved",
+              "all"
+            ],
+            "description": "Event state to show: active (new events included), review (community submissions awaiting moderation), resolved, or all."
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Search text, at most 100 characters; an empty string clears it."
+          },
+          "reported_by": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "maxItems": 500,
+            "description": "Reporter ids, users or subjects, at most 500; an empty list shows every reporter. Duplicates are ignored."
+          },
+          "sort": {
+            "type": "object",
+            "properties": {
+              "field": {
+                "type": "string",
+                "enum": [
+                  "updated_at",
+                  "created_at",
+                  "event_time"
+                ],
+                "description": "The time to sort by."
+              },
+              "dir": {
+                "type": "string",
+                "enum": [
+                  "up",
+                  "down"
+                ],
+                "description": "down for the most recent first, up for the oldest first."
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "field",
+              "dir"
+            ],
+            "description": "Sort order of the Events feed."
+          },
+          "open": {
+            "type": "boolean",
+            "default": true,
+            "description": "Whether to open the Events feed. Defaults to true."
+          }
+        },
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "filter-patrols",
+      "title": "Filter patrols",
+      "description": "Set the Patrols filter in EarthRanger and open the Patrols feed unless open is false. Fields left out keep the user's current value. The filter stays as set, as if the user had set it. If the open record has unsaved edits, the filter is still set but the feed is not opened.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "since": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Start of the date range, an RFC 3339 date-time with its offset."
+          },
+          "until": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "End of the date range, an RFC 3339 date-time with its offset, or null for a range that runs to the end of today."
+          },
+          "status": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "active",
+                "done",
+                "cancelled"
+              ]
+            },
+            "maxItems": 3,
+            "description": "Patrol statuses to show; an empty list shows all. Duplicates are ignored."
+          },
+          "patrol_types": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "maxItems": 500,
+            "description": "Patrol type ids to show, at most 500; an empty list shows every type. Duplicates are ignored."
+          },
+          "leaders": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "maxItems": 500,
+            "description": "Ids of the subjects leading the patrols (the team lead), at most 500; an empty list shows every leader. Duplicates are ignored."
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Search text, at most 100 characters; an empty string clears it."
+          },
+          "open": {
+            "type": "boolean",
+            "default": true,
+            "description": "Whether to open the Patrols feed. Defaults to true."
+          }
+        },
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "open-event",
+      "title": "Open an event",
+      "description": "Open an event in EarthRanger's Event Overview and move the map to it, as a link to the event would; an incident collection moves the map to its events. If the open record has unsaved edits, the user is asked whether to leave it first, and the map does not move.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The event's id."
+          },
+          "lnglat": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number",
+                "minimum": -180,
+                "maximum": 180
+              },
+              {
+                "type": "number",
+                "minimum": -90,
+                "maximum": 90
+              }
+            ],
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "[longitude, latitude] to centre the map on instead of the event's own location, as a record link's lnglat does."
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "id"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "open-patrol",
+      "title": "Open a patrol",
+      "description": "Open a patrol in EarthRanger's Patrol Overview, pin its track on the map and fit the map to it, as a link to the patrol would. The pinned track stays until the user unpins it. If the open record has unsaved edits, the user is asked whether to leave it first, and the map does not move.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The patrol's id."
+          },
+          "lnglat": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number",
+                "minimum": -180,
+                "maximum": 180
+              },
+              {
+                "type": "number",
+                "minimum": -90,
+                "maximum": 90
+              }
+            ],
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "[longitude, latitude] to centre the map on instead of fitting it to the patrol."
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "id"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "show-subject",
+      "title": "Show a subject",
+      "description": "Move the EarthRanger map to a subject's last known position and open its popup, showing it on the map if the user had hidden it. Fishing gear is refused, as it shows in the Gear tab. With track, the subject's track is also pinned, and stays until the user unpins it; fixed sensors and subjects without tracks have none to pin.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The subject's id."
+          },
+          "track": {
+            "type": "boolean",
+            "default": false,
+            "description": "Whether to also pin the subject's track. Defaults to false."
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "id"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "show-subject-tracks",
+      "title": "Show subject tracks",
+      "description": "Pin the tracks of up to 20 subjects on the EarthRanger map, showing the subjects if the user had hidden them, and move the map to the tracks. Fishing gear, fixed sensors and subjects without tracks are left out, and the result names them. The pinned tracks stay until the user unpins them. With since, the window changes what the map draws, and the result says how. A window that ends now, or within the last hour, sets the user's track length to the whole days since since, a lasting Track Settings change, and closes the time slider if it is open. A window that ends earlier sets the Events filter's date range to the window and opens the time slider at its end; while the slider stays open, the tracks span the whole window, and the user's Track Settings come back as they were once it closes.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "maxItems": 20,
+            "description": "Subject ids, at most 20. Duplicates are ignored."
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Start of the window, an RFC 3339 date-time with its offset, such as 2026-11-20T06:00:00+03:00. Left out, the tracks keep the user's track length."
+          },
+          "until": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "End of the window, an RFC 3339 date-time with its offset, or null for now (the default). Ignored without since."
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "ids"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "show-subject-at-time",
+      "title": "Show a subject at a time",
+      "description": "Show where a subject was at a given time: open the EarthRanger time slider at that time, move the map to the subject's position then and open its popup there. This sets the user's Events filter date range to a day either side of the time, ending no later than now, and the result says the range. Fishing gear, fixed sensors and subjects without tracks are refused.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The subject's id."
+          },
+          "time": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The time, an RFC 3339 date-time with its offset, such as 2026-11-20T14:30:00+03:00. A time in the future is read as now."
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "time"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "show-subjects-heatmap",
+      "title": "Show a subjects heatmap",
+      "description": "Show a heatmap of the track points of up to 200 subjects on the EarthRanger map, replacing the subjects of any heatmap already shown and turning the events heatmap off, and move the map to it. Fishing gear, fixed sensors and subjects without tracks are left out, and the result names them. With since, the window changes what the map draws, and the result says how. A window that ends now, or within the last hour, sets the user's track length to the whole days since since, a lasting Track Settings change, and closes the time slider if it is open. A window that ends earlier sets the Events filter's date range to the window and opens the time slider at its end; while the slider stays open, the tracks span the whole window, and the user's Track Settings come back as they were once it closes.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "maxItems": 200,
+            "description": "Subject ids, at most 200. Duplicates are ignored."
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Start of the window, an RFC 3339 date-time with its offset, such as 2026-11-20T06:00:00+03:00. Left out, the tracks keep the user's track length."
+          },
+          "until": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "End of the window, an RFC 3339 date-time with its offset, or null for now (the default). Ignored without since."
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "ids"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "set-events-heatmap",
+      "title": "Set the events heatmap",
+      "description": "Turn the heatmap of the event markers on the EarthRanger map on or off. Turning it on clears any subjects heatmap, as the map shows one heatmap at a time.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "on": {
+            "type": "boolean",
+            "description": "true to show the events heatmap, false to hide it."
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "on"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "set-subjects-visibility",
+      "title": "Set subjects visibility",
+      "description": "Show or hide subjects on the EarthRanger map, giving exactly one of only, hide or show. Lasts until the page reloads: the subjects the user had hidden or shown before come back as they were then.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "only": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "maxItems": 500,
+            "description": "Show these subjects and hide every other one, at most 500. Duplicates are ignored."
+          },
+          "hide": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "maxItems": 500,
+            "description": "Hide these subjects, at most 500. Duplicates are ignored."
+          },
+          "show": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "maxItems": 500,
+            "description": "Show these subjects, at most 500. Duplicates are ignored."
+          }
+        },
+        "additionalProperties": false,
+        "oneOf": [
+          {
+            "required": [
+              "only"
+            ]
+          },
+          {
+            "required": [
+              "hide"
+            ]
+          },
+          {
+            "required": [
+              "show"
+            ]
+          }
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "show-feature",
+      "title": "Show a spatial feature",
+      "description": "Show a spatial feature, such as a boundary, road or water point, on the EarthRanger map, fit the map to it and open its popup. The feature is highlighted until its popup closes, and stays shown in Map Layers.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The feature's id."
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "id"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "show-analyzer",
+      "title": "Show an analyzer",
+      "description": "Show an active spatial analyzer's outline, a geofence or a proximity area, on the EarthRanger map and fit the map to it. It stays shown in Map Layers.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The analyzer's id."
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "id"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "search-map-layers",
+      "title": "Search Map Layers",
+      "description": "Search EarthRanger's Map Layers panel, whose matching groups expand, and open it at one of its tabs when tab is given. The search lasts until the page reloads, then the user's own search comes back. If the open record has unsaved edits, the search is set but the panel is not opened.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Search text, at most 100 characters; an empty string clears the search."
+          },
+          "tab": {
+            "type": "string",
+            "enum": [
+              "subjects",
+              "features",
+              "analyzers"
+            ],
+            "description": "The Map Layers tab to open. Left out, the search is set without opening the panel."
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "text"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "jump-to",
+      "title": "Move the map to a point",
+      "description": "Move the EarthRanger map camera to a point. The browser's Back button returns the map to where it was.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "coordinates": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number",
+                "minimum": -180,
+                "maximum": 180
+              },
+              {
+                "type": "number",
+                "minimum": -90,
+                "maximum": 90
+              }
+            ],
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "[longitude, latitude] of the point."
+          },
+          "zoom": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 22,
+            "default": 15,
+            "description": "Zoom level, from 0 (the world) to 22. Defaults to 15."
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "coordinates"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "fit-bounds",
+      "title": "Fit the map to a box",
+      "description": "Fit the EarthRanger map camera to a box. The browser's Back button returns the map to where it was.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "bbox": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number",
+                "minimum": -180,
+                "maximum": 180
+              },
+              {
+                "type": "number",
+                "minimum": -90,
+                "maximum": 90
+              },
+              {
+                "type": "number",
+                "minimum": -180,
+                "maximum": 180
+              },
+              {
+                "type": "number",
+                "minimum": -90,
+                "maximum": 90
+              }
+            ],
+            "minItems": 4,
+            "maxItems": 4,
+            "description": "[west, south, east, north] in degrees, with west <= east and south <= north."
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "bbox"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    }
+  ]
+}
