@@ -26,33 +26,47 @@ const calcBbox = (coordinates) => coordinates.reduce(
   [Infinity, Infinity, -Infinity, -Infinity]
 );
 
-// A single subject is framed off its track's centre, so a step further out.
+// The newest position lands where a framed subject does, off the visible
+// map's centre, so the zoom fits the track into the room on each side of it.
+const calcFramedTrackZoom = (context, coordinates) => {
+  const map = context.getEnvironment().map;
+  const mapRect = map.getContainer().getBoundingClientRect();
+  const padding = context.calcFramingPadding();
+  const framedX = padding.left + (mapRect.width - padding.left - padding.right) / 2;
+  const framedY = padding.top + (mapRect.height - padding.top - padding.bottom) / 2;
+  const newestPixel = map.project(coordinates[0]);
+
+  const scale = coordinates.reduce((minScale, coordinate) => {
+    const pixel = map.project(coordinate);
+    const offsetX = pixel.x - newestPixel.x;
+    const offsetY = pixel.y - newestPixel.y;
+    const roomX = offsetX < 0
+      ? framedX - padding.left - FRAMED_TRACK_PADDING_PIXELS
+      : mapRect.width - padding.right - FRAMED_TRACK_PADDING_PIXELS - framedX;
+    const roomY = offsetY < 0
+      ? framedY - FRAMED_TRACK_PADDING_PIXELS
+      : mapRect.height - padding.bottom - FRAMED_TRACK_PADDING_PIXELS - framedY;
+
+    return Math.min(
+      minScale,
+      offsetX ? roomX / Math.abs(offsetX) : Infinity,
+      offsetY ? roomY / Math.abs(offsetY) : Infinity
+    );
+  }, Infinity);
+
+  return Math.min(SUBJECT_ZOOM, map.getZoom() + Math.log2(scale));
+};
+
 const fitMapToTracks = async (context, ids, options = {}) => {
   const state = context.getState();
   const trackTimeEnvelope = selectTrackTimeEnvelope(state);
   const coordinates = ids.flatMap((id) => calcDrawnTrackCoordinates(state.data.tracks[id], trackTimeEnvelope));
 
   if (coordinates.length) {
-    const bbox = calcBbox(coordinates);
-
     if (options.shouldFrameSingleSubject && ids.length === 1) {
-      const camera = coordinates.length > 1
-        ? context.getEnvironment().map.cameraForBounds(
-          [[bbox[0], bbox[1]], [bbox[2], bbox[3]]],
-          {
-            padding: {
-              ...context.calcFramingPadding(),
-              bottom: FRAMED_TRACK_PADDING_PIXELS,
-              top: FRAMED_TRACK_PADDING_PIXELS,
-            },
-          }
-        )
-        : null;
-      const zoom = camera ? Math.min(SUBJECT_ZOOM, camera.zoom - 1) : SUBJECT_ZOOM;
-
-      await context.moveCamera(() => context.frameSubject(coordinates[0], zoom));
+      await context.moveCamera(() => context.frameSubject(coordinates[0], calcFramedTrackZoom(context, coordinates)));
     } else {
-      await context.moveCamera(() => context.fitBounds(bbox));
+      await context.moveCamera(() => context.fitBounds(calcBbox(coordinates)));
     }
 
     return true;

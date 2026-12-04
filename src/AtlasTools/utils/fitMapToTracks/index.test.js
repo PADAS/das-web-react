@@ -52,17 +52,49 @@ describe('AtlasTools - utils - fitMapToTracks', () => {
     expect(view.center[1]).toBeCloseTo(-2);
   });
 
-  test('frames a single subject at its latest drawn position, a zoom step out from its track', async () => {
+  test('frames a single subject at its latest drawn position, below the visible map\'s centre', async () => {
     const map = toolContextMock.environment.map;
 
     await fitMapToTracks(toolContextMock.context, [ATLAS_SUBJECT_ID], { shouldFrameSingleSubject: true });
+    const framingPadding = toolContextMock.context.calcFramingPadding();
     const latestPixel = map.project([37, -2]);
-    const earliestPixel = map.project([36, -1]);
 
     expect(map.getZoom()).toBeLessThan(SUBJECT_ZOOM);
+    expect(latestPixel.x).toBeCloseTo(
+      framingPadding.left + (MAP_CANVAS_SIZE.width - framingPadding.left - framingPadding.right) / 2
+    );
     expect(latestPixel.y).toBeCloseTo(MAP_CANVAS_SIZE.height * 2 / 3);
-    expect(earliestPixel.x).toBeGreaterThan(0);
-    expect(earliestPixel.y).toBeGreaterThan(0);
+  });
+
+  test.each([
+    ['north', [[36, -1], [36.02, -1.25], [36, -1.5]]],
+    ['south', [[36, -1.5], [36.02, -1.25], [36, -1]]],
+  ])('shows every position of a single subject\'s track whose latest position is its %s end', async (_, positions) => {
+    toolContextMock = createToolContextMock(createAtlasToolsState({
+      data: {
+        tracks: {
+          [ATLAS_SUBJECT_ID]: createAtlasTrack(positions.map((coordinates, index) => ({
+            coordinates,
+            time: new Date(Date.UTC(2026, 11, 2 - index)).toISOString(),
+          })), FETCHED_DATE_RANGE),
+        },
+      },
+      view: { trackSettings: { length: 7, origin: 'CUSTOM_LENGTH', sessionLengthAndOrigin: null } },
+    }));
+    const map = toolContextMock.environment.map;
+
+    await fitMapToTracks(toolContextMock.context, [ATLAS_SUBJECT_ID], { shouldFrameSingleSubject: true });
+    const framingPadding = toolContextMock.context.calcFramingPadding();
+
+    expect(map.project(positions[0]).y).toBeCloseTo(MAP_CANVAS_SIZE.height * 2 / 3);
+    positions.forEach((position) => {
+      const pixel = map.project(position);
+
+      expect(pixel.x).toBeGreaterThanOrEqual(framingPadding.left);
+      expect(pixel.x).toBeLessThanOrEqual(MAP_CANVAS_SIZE.width - framingPadding.right);
+      expect(pixel.y).toBeGreaterThanOrEqual(0);
+      expect(pixel.y).toBeLessThanOrEqual(MAP_CANVAS_SIZE.height);
+    });
   });
 
   test('leaves the map alone when no drawn position is left', async () => {
