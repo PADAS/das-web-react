@@ -169,7 +169,6 @@ describe('EventsVectorLayer', () => {
   describe('label date line', () => {
     const labelTextField = () => mockMap.addLayer.mock.calls
       .find((c) => c[0].id === 'events-vector-symbols-labels')[0].layout['text-field'];
-    // The step expression inside ['case', <has date>, ['concat', title, '\n', <step>], title].
     const dateStepOf = (textField) => textField[2][3];
 
     test('builds the date lookup from the date range of the tile request', () => {

@@ -1,9 +1,10 @@
 import { memo, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { addDays } from 'date-fns/addDays';
 import debounce from 'lodash/debounce';
 import noop from 'lodash/noop';
+import { startOfDay } from 'date-fns/startOfDay';
 import { useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
-import { addDays, startOfDay } from 'date-fns';
 
 import {
   API_URL,
@@ -69,8 +70,7 @@ const combineLayerFilters = (...filters) => {
   return ['all', ...applied];
 };
 
-// Build the tile source URL with the active event filter baked in, plus the
-// date range it requests, so the label dates cover the same range.
+// Build the tile source URL with the active event filter baked in.
 // sort_by/bbox are dropped: tile order is irrelevant and z/x/y is the bbox.
 export const buildEventTileRequest = () => {
   const filterObject = calcEventFilterForRequest({ format: 'object' });
@@ -78,17 +78,18 @@ export const buildEventTileRequest = () => {
   delete filterObject.bbox;
 
   const paramString = objectToParamString(filterObject);
-  const { lower = null, upper = null } = filterObject.filter?.date_range ?? {};
   return {
+    lower: filterObject.filter?.date_range?.lower ?? null,
+    upper: filterObject.filter?.date_range?.upper ?? null,
     url: paramString ? `${VECTOR_TILE_BASE}?${paramString}` : VECTOR_TILE_BASE,
-    lower,
-    upper,
   };
 };
 
 export const buildEventTileUrl = () => buildEventTileRequest().url;
 
 const EventsVectorLayer = ({ mapUserLayoutConfig, mapUserLayoutConfigByLayerId, onEventClick }) => {
+  const { i18n } = useTranslation();
+
   const map = useContext(MapContext);
 
   const eventFilter = useSelector((state) => state.data.eventFilter);
@@ -109,41 +110,19 @@ const EventsVectorLayer = ({ mapUserLayoutConfig, mapUserLayoutConfigByLayerId, 
     eventStoreRef.current = eventStore;
   }, [eventStore]);
 
-  const { i18n } = useTranslation();
-
+  const [dayKey, setDayKey] = useState(() => startOfDay(new Date()).getTime());
   const [tileRequest, setTileRequest] = useState(buildEventTileRequest);
-  const { url: tileUrl, lower: tileRangeLower, upper: tileRangeUpper } = tileRequest;
-  const appliedTileUrl = useRef(tileUrl);
+  const appliedTileUrl = useRef(tileRequest.url);
 
   const debouncedRebuildUrl = useMemo(
     () => debounce(() => setTileRequest(buildEventTileRequest()), EVENT_TILE_FILTER_DEBOUNCE_MS),
     []
   );
 
-  // An open range ends a fixed number of days after today, so move that end
-  // at each local midnight.
-  const [dayKey, setDayKey] = useState(() => startOfDay(new Date()).getTime());
-  useEffect(() => {
-    if (tileRangeUpper) return undefined;
-
-    let timer;
-    const scheduleNextMidnight = () => {
-      const now = new Date();
-      timer = setTimeout(() => {
-        setDayKey(startOfDay(new Date()).getTime());
-        scheduleNextMidnight();
-      }, startOfDay(addDays(now, 1)).getTime() - now.getTime());
-    };
-    scheduleNextMidnight();
-
-    return () => clearTimeout(timer);
-  }, [tileRangeUpper]);
-
-  // The language only triggers a rebuild: the date format reads it globally.
   const labelDateExpression = useMemo(
-    () => buildEventLabelDateExpression({ lower: tileRangeLower, upper: tileRangeUpper, now: new Date(dayKey) }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [tileRangeLower, tileRangeUpper, dayKey, i18n.language]
+    () => buildEventLabelDateExpression(tileRequest, new Date(dayKey)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- The language only triggers a rebuild.
+    [dayKey, i18n.language, tileRequest.lower, tileRequest.upper]
   );
 
   // Map each event type's value to its icon id, the tile only carries the
@@ -305,7 +284,7 @@ const EventsVectorLayer = ({ mapUserLayoutConfig, mapUserLayoutConfigByLayerId, 
       if (!map.getSource(SOURCE_IDS.EVENTS_VECTOR_SOURCE)) {
         map.addSource(SOURCE_IDS.EVENTS_VECTOR_SOURCE, {
           type: 'vector',
-          tiles: [tileUrl],
+          tiles: [tileRequest.url],
           minzoom: MIN_TILE_ZOOM,
           maxzoom: MAX_TILE_ZOOM,
         });
@@ -382,12 +361,29 @@ const EventsVectorLayer = ({ mapUserLayoutConfig, mapUserLayoutConfigByLayerId, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map]);
 
+  // An open range ends days after today, so its end moves at local midnight.
+  useEffect(() => {
+    if (!tileRequest.upper) {
+      let timer;
+      const scheduleNextMidnight = () => {
+        const now = new Date();
+        timer = setTimeout(() => {
+          setDayKey(startOfDay(new Date()).getTime());
+          scheduleNextMidnight();
+        }, startOfDay(addDays(now, 1)).getTime() - now.getTime());
+      };
+      scheduleNextMidnight();
+
+      return () => clearTimeout(timer);
+    }
+  }, [tileRequest.upper]);
+
   useEffect(() => {
     // Apply filter changes by swapping the tile URLs in place — no teardown/blink.
-    if (appliedTileUrl.current === tileUrl) return;
-    appliedTileUrl.current = tileUrl;
-    map?.getSource?.(SOURCE_IDS.EVENTS_VECTOR_SOURCE)?.setTiles?.([tileUrl]);
-  }, [map, tileUrl]);
+    if (appliedTileUrl.current === tileRequest.url) return;
+    appliedTileUrl.current = tileRequest.url;
+    map?.getSource?.(SOURCE_IDS.EVENTS_VECTOR_SOURCE)?.setTiles?.([tileRequest.url]);
+  }, [map, tileRequest.url]);
 
   useEffect(() => {
     if (map) {

@@ -315,7 +315,6 @@ describe('utils - Event vector tiles', () => {
   });
 
   describe('buildEventLabelDateExpression', () => {
-    // Pairs of [stop, label] from a step expression, without the leading base and closing stop.
     const dayStops = (expression) => {
       const stops = expression.slice(3, -2);
       return Array.from({ length: stops.length / 2 }, (_, i) => [stops[2 * i], stops[2 * i + 1]]);
@@ -338,7 +337,7 @@ describe('utils - Event vector tiles', () => {
 
     test('with no upper, covers future events up to 366 days after now', () => {
       const now = new Date('2026-06-20T08:00:00.000Z');
-      const expression = buildEventLabelDateExpression({ lower: '2026-06-19T00:00:00.000Z', upper: null, now });
+      const expression = buildEventLabelDateExpression({ lower: '2026-06-19T00:00:00.000Z', upper: null }, now);
       const stops = dayStops(expression);
 
       expect(stops[0]).toEqual([Date.parse('2026-06-19T00:00:00.000Z'), '19 Jun 26']);

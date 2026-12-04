@@ -49,7 +49,6 @@ describe('utils - Event vector tiles in America/Los_Angeles', () => {
       [Date.parse('2026-03-08T00:00:00-08:00'), '08 Mar 26'],
       [Date.parse('2026-03-09T00:00:00-07:00'), '09 Mar 26'],
     ]);
-    // 8 March has 23 hours.
     expect(stops[2][0] - stops[1][0]).toBe(23 * HOUR_MS);
   });
 });

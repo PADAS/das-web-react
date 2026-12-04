@@ -1,5 +1,7 @@
+import { addDays } from 'date-fns/addDays';
+import { isValid } from 'date-fns/isValid';
 import { point } from '@turf/turf';
-import { addDays, isValid, startOfDay } from 'date-fns';
+import { startOfDay } from 'date-fns/startOfDay';
 
 import { COLOR_TOKENS, PRIORITY_COLOR_MAP, withOpacity } from './colors';
 import { DEFAULT_SYMBOL_LAYOUT, MAP_ICON_SCALE } from '../constants';
@@ -216,12 +218,10 @@ export const normalizeTileEventFeature = (feature, eventTypeValueMap, { idField 
 export const EVENT_LABEL_DATE_MAX_STOPS = 4000;
 const OPEN_RANGE_FUTURE_DAYS = 366;
 
-// Mapbox expressions cannot format dates, so the tile label's date line is a
-// step lookup on event_time_ms: one stop per local calendar day, each at that
-// day's local midnight. A time outside the range shows no date line.
-export const buildEventLabelDateExpression = ({ lower, upper, now = new Date() } = {}) => {
-  const start = lower ? startOfDay(new Date(lower)) : null;
-  const end = upper ? new Date(upper) : addDays(new Date(now), OPEN_RANGE_FUTURE_DAYS);
+// Mapbox expressions cannot format dates, so each local day is a step stop.
+export const buildEventLabelDateExpression = (dateRange, now = new Date()) => {
+  const start = dateRange?.lower ? startOfDay(new Date(dateRange.lower)) : null;
+  const end = dateRange?.upper ? new Date(dateRange.upper) : addDays(now, OPEN_RANGE_FUTURE_DAYS);
   if (!isValid(start) || !isValid(end) || start > end) {
     return '';
   }
