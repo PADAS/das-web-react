@@ -170,7 +170,7 @@ describe('EventsVectorLayer', () => {
   describe('label date line', () => {
     const labelTextField = () => mockMap.addLayer.mock.calls
       .find((c) => c[0].id === 'events-vector-symbols-labels')[0].layout['text-field'];
-    const dateStepOf = (textField) => textField[2][3];
+    const dateStepOf = (textField) => textField[2][2];
 
     test('builds the date lookup from the date range of the tile request', () => {
       calcEventFilterForRequest.mockReturnValue({
@@ -181,7 +181,8 @@ describe('EventsVectorLayer', () => {
       renderLayer({ map: mockMap, onEventClick: jest.fn() });
 
       const textField = labelTextField();
-      expect(textField[1]).toEqual(['all', ['has', 'event_time_ms'], ['!=', dateStepOf(textField), '']]);
+      expect(textField.slice(0, 2)).toEqual(['let', 'labelDate']);
+      expect(textField[2]).toEqual(['case', ['has', 'event_time_ms'], dateStepOf(textField), '']);
       expect(dateStepOf(textField)).toEqual([
         'step', ['get', 'event_time_ms'], '',
         Date.parse('2026-06-10T00:00:00.000Z'), '10 Jun 26',

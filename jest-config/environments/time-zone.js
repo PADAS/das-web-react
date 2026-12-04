@@ -1,11 +1,10 @@
-// Runs a test file in the America/Los_Angeles time zone. Setting process.env.TZ
-// inside a test changes only Jest's sandbox copy, not the Node process.
+// Setting process.env.TZ inside a test changes only Jest's sandbox copy.
 const FixedJSDOMEnvironment = require('jest-fixed-jsdom');
 
-class LosAngelesEnvironment extends FixedJSDOMEnvironment {
+class TimeZoneEnvironment extends FixedJSDOMEnvironment {
   constructor(config, context) {
     const previousTimeZone = process.env.TZ;
-    process.env.TZ = 'America/Los_Angeles';
+    process.env.TZ = config.projectConfig.testEnvironmentOptions.timeZone;
     super(config, context);
     this.previousTimeZone = previousTimeZone;
   }
@@ -20,4 +19,4 @@ class LosAngelesEnvironment extends FixedJSDOMEnvironment {
   }
 }
 
-module.exports = LosAngelesEnvironment;
+module.exports = TimeZoneEnvironment;

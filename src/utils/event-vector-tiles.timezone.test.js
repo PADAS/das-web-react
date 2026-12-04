@@ -1,5 +1,6 @@
 /**
- * @jest-environment ./jest-config/environments/america-los-angeles.js
+ * @jest-environment ./jest-config/environments/time-zone.js
+ * @jest-environment-options {"timeZone": "America/Los_Angeles"}
  */
 import { point } from '@turf/turf';
 

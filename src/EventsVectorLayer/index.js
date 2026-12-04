@@ -165,10 +165,10 @@ const EventsVectorLayer = ({ mapUserLayoutConfig, mapUserLayoutConfigByLayerId, 
     }
 
     return [
-      'case',
-      ['all', ['has', 'event_time_ms'], ['!=', labelDateExpression, '']],
-      ['concat', titleExpression, '\n', labelDateExpression],
-      titleExpression,
+      'let',
+      'labelDate',
+      ['case', ['has', 'event_time_ms'], labelDateExpression, ''],
+      ['case', ['!=', ['var', 'labelDate'], ''], ['concat', titleExpression, '\n', ['var', 'labelDate']], titleExpression],
     ];
   }, [eventTypes, labelDateExpression]);
 

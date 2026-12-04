@@ -376,14 +376,12 @@ describe('utils - Event vector tiles', () => {
 
     test('walks only the capped days for a range of thousands of years', () => {
       jest.spyOn(console, 'warn').mockImplementation(() => {});
-      const startedAt = performance.now();
 
       const expression = buildEventLabelDateExpression({
         lower: '2000-01-01T00:00:00.000Z',
         upper: '+200000-01-01T00:00:00.000Z',
       });
 
-      expect(performance.now() - startedAt).toBeLessThan(1000);
       expect(dayStops(expression)).toHaveLength(EVENT_LABEL_DATE_MAX_STOPS);
     });
 

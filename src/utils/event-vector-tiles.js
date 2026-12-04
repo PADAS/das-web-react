@@ -237,12 +237,13 @@ export const buildEventLabelDateExpression = (dateRange, now = new Date()) => {
   const firstDay = dayCount > EVENT_LABEL_DATE_MAX_STOPS
     ? startOfDay(addDays(end, 1 - EVENT_LABEL_DATE_MAX_STOPS))
     : start;
-  for (let day = firstDay; day <= end; day = addDays(day, 1)) {
+  // A day can start at 01:00 when a clock change skips midnight.
+  for (let day = firstDay; day <= end; day = startOfDay(addDays(day, 1))) {
     dayStarts.push(day);
   }
 
   const stops = dayStarts.flatMap((dayStart) => [dayStart.getTime(), formatEventSymbolDate(dayStart)]);
-  const closingStop = addDays(dayStarts[dayStarts.length - 1], 1).getTime();
+  const closingStop = startOfDay(addDays(dayStarts[dayStarts.length - 1], 1)).getTime();
 
   return ['step', ['get', 'event_time_ms'], '', ...stops, closingStop, ''];
 };
