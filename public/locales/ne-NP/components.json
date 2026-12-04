@@ -314,6 +314,8 @@
       "subjectsTabTitle": "विषयहरु"
     },
     "otusLink": "Atlas",
+    "otusLinkWithUnreadLabel_one": "Atlas, {{count}} नपढिएको कुराकानी",
+    "otusLinkWithUnreadLabel_other": "Atlas, {{count}} नपढिएका कुराकानीहरु",
     "otusTab": {
       "header": {
         "betaBadgeLabel": "बिटा",

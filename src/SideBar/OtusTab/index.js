@@ -23,6 +23,7 @@ export const OTUS_MESSAGE_TYPES = {
   COMMAND: 'otus:command',
   CONNECT: 'otus:connect',
   READY: 'otus:ready',
+  REPLY: 'otus:reply',
   THREADS: 'otus:threads',
 };
 // Longer than the 8 seconds Otus itself waits for the token.
@@ -35,7 +36,7 @@ const WIDTH_BY_RESIZE_KEY = {
   Home: () => SIDEBAR_WIDTH_PIXELS,
 };
 
-const OtusTab = ({ isActive, url }) => {
+const OtusTab = ({ isActive, onUnreadReply, url }) => {
   const dispatch = useDispatch();
   const { t } = useTranslation('components', { keyPrefix: 'sideBar.otusTab' });
 
@@ -153,6 +154,10 @@ const OtusTab = ({ isActive, url }) => {
           }
         }
 
+        if (event.data?.type === OTUS_MESSAGE_TYPES.REPLY && !isActive && typeof event.data.thread_id === 'string') {
+          onUnreadReply(event.data.thread_id);
+        }
+
         if (event.data?.type === OTUS_MESSAGE_TYPES.THREADS) {
           setRecentOpenFrameKey(event.data.open === true ? frameKey : null);
         }
@@ -163,7 +168,7 @@ const OtusTab = ({ isActive, url }) => {
     window.addEventListener('message', onMessage);
 
     return () => window.removeEventListener('message', onMessage);
-  }, [frameKey, otusOrigin, postConnect, token]);
+  }, [frameKey, isActive, onUnreadReply, otusOrigin, postConnect, token]);
 
   useEffect(() => {
     if (isWaitingForReady) {

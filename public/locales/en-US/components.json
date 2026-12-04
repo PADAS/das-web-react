@@ -319,6 +319,8 @@
       "subjectsTabTitle": "Subjects"
     },
     "otusLink": "Atlas",
+    "otusLinkWithUnreadLabel_one": "Atlas, {{count}} unread conversation",
+    "otusLinkWithUnreadLabel_other": "Atlas, {{count}} unread conversations",
     "otusTab": {
       "header": {
         "betaBadgeLabel": "Beta",

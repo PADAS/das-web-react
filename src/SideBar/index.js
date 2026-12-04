@@ -1,4 +1,4 @@
-import { memo, useContext, useEffect, useMemo, useState } from 'react';
+import { memo, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { matchPath, Route, Routes, useLocation } from 'react-router';
 import { useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
@@ -45,6 +45,7 @@ import * as styles from './styles.module.scss';
 const CLOSING_UNMOUNT_DELAY = 450;
 
 const EMPTY_EVENT_IDS = new Set();
+const EMPTY_OTUS_THREAD_IDS = new Set();
 
 const LEGACY_EVENTS_TAB_KEY = 'reports';
 
@@ -72,6 +73,7 @@ const SideBar = () => {
   const socket = useContext(SocketContext);
 
   const [tabLocation, setTabLocation] = useState(null);
+  const [unreadOtusThreadIds, setUnreadOtusThreadIds] = useState(EMPTY_OTUS_THREAD_IDS);
   const [updatedEventIds, setUpdatedEventIds] = useState(EMPTY_EVENT_IDS);
 
   const canReadPatrols = patrolManagementEnabled && hasPatrolsReadPermission;
@@ -87,6 +89,9 @@ const SideBar = () => {
   const shouldShowOtusTab = !!otusUrl;
 
   const isOtusTabActive = shouldShowOtusTab && currentTab === TAB_KEYS.OTUS;
+
+  // Opening Atlas shows the conversations that were answered while it was closed.
+  if (isOtusTabActive && unreadOtusThreadIds.size) setUnreadOtusThreadIds(EMPTY_OTUS_THREAD_IDS);
 
   const isGearStillResolving = !isGearEndpointUnavailable
     && (isGearInitialLoadInProgress || (isGearLoading && !hasGear));
@@ -109,6 +114,12 @@ const SideBar = () => {
       navigate('/');
     }
   };
+
+  const onOtusUnreadReply = useCallback((threadId) => {
+    setUnreadOtusThreadIds((currentUnreadOtusThreadIds) => currentUnreadOtusThreadIds.has(threadId)
+      ? currentUnreadOtusThreadIds
+      : new Set(currentUnreadOtusThreadIds).add(threadId));
+  }, []);
 
   // The tab keeps rendering its last open location while it slides out.
   if (isSideBarOpen && tabLocation?.key !== location.key) {
@@ -246,11 +257,20 @@ const SideBar = () => {
       </Link>}
 
       {shouldShowOtusTab && <Link
+        aria-label={unreadOtusThreadIds.size
+          ? t('otusLinkWithUnreadLabel', { count: unreadOtusThreadIds.size })
+          : undefined}
         className={`${styles.navItem} ${currentTab === TAB_KEYS.OTUS ? styles.active : ''}`}
         onClick={isOtusTabActive ? onActiveOtusLinkClick : undefined}
         to={tabPath(TAB_KEYS.OTUS)}
       >
         <OtusIcon aria-hidden="true" />
+
+        {!!unreadOtusThreadIds.size && <Badge
+          aria-hidden="true"
+          className={styles.badge}
+          count={unreadOtusThreadIds.size}
+        />}
 
         <span>{t('otusLink')}</span>
       </Link>}
@@ -332,7 +352,11 @@ const SideBar = () => {
 
         <div className={`${styles.tabBody} ${shouldHideDefaultHeader ? styles.noHeader : ''}`}>
           {/* Outside the routes so a tab switch keeps the frame mounted. */}
-          {shouldShowOtusTab && <OtusTab isActive={displayedTab === TAB_KEYS.OTUS} url={otusUrl} />}
+          {shouldShowOtusTab && <OtusTab
+            isActive={displayedTab === TAB_KEYS.OTUS}
+            onUnreadReply={onOtusUnreadReply}
+            url={otusUrl}
+          />}
 
           <Routes location={tabLocation ?? location}>
             {/* Gets rid of warning */}
