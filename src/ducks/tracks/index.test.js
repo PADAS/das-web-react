@@ -70,8 +70,8 @@ describe('Ducks - Tracks', () => {
         isTimeOfDayColoringActive: false,
         length: 21,
         origin: TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH,
-        timeOfDayTimeZone: null,
         sessionLengthAndOrigin: null,
+        timeOfDayTimeZone: null,
       };
 
       expect(trackSettingsReducer(INITIAL_TRACK_SETTINGS_STATE, action)).toEqual(expectedState);
@@ -84,8 +84,8 @@ describe('Ducks - Tracks', () => {
         isTimeOfDayColoringActive: true,
         length: 21,
         origin: TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH,
-        timeOfDayTimeZone: null,
         sessionLengthAndOrigin: null,
+        timeOfDayTimeZone: null,
       };
 
       expect(trackSettingsReducer(INITIAL_TRACK_SETTINGS_STATE, action)).toEqual(expectedState);
@@ -98,8 +98,8 @@ describe('Ducks - Tracks', () => {
         isTimeOfDayColoringActive: false,
         length: 21,
         origin: TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH,
-        timeOfDayTimeZone: 'America/Mexico_City',
         sessionLengthAndOrigin: null,
+        timeOfDayTimeZone: 'America/Mexico_City',
       };
 
       expect(trackSettingsReducer(INITIAL_TRACK_SETTINGS_STATE, action)).toEqual(expectedState);
@@ -112,8 +112,8 @@ describe('Ducks - Tracks', () => {
         isTimeOfDayColoringActive: false,
         length: 60,
         origin: TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH,
-        timeOfDayTimeZone: null,
         sessionLengthAndOrigin: null,
+        timeOfDayTimeZone: null,
       };
 
       expect(trackSettingsReducer(INITIAL_TRACK_SETTINGS_STATE, action)).toEqual(expectedState);
@@ -126,12 +126,13 @@ describe('Ducks - Tracks', () => {
         isTimeOfDayColoringActive: false,
         length: 21,
         origin: TRACK_LENGTH_ORIGINS.EVENT_FILTER,
-        timeOfDayTimeZone: null,
         sessionLengthAndOrigin: null,
+        timeOfDayTimeZone: null,
       };
 
       expect(trackSettingsReducer(INITIAL_TRACK_SETTINGS_STATE, action)).toEqual(expectedState);
     });
+
     test('sets the length and origin for the session, keeping the user\'s own', () => {
       const state = [
         setTrackSettingsForSession({ length: 7 }),
@@ -172,7 +173,6 @@ describe('Ducks - Tracks', () => {
       const state = [
         setTrackSettingsForSession({ length: 7, origin: TRACK_LENGTH_ORIGINS.EVENT_FILTER }),
         setTrackLengthOrigin(TRACK_LENGTH_ORIGINS.EVENT_FILTER),
-        setTimeSliderState(false),
       ].reduce(trackSettingsReducer, INITIAL_TRACK_SETTINGS_STATE);
 
       expect(state).toEqual({ ...INITIAL_TRACK_SETTINGS_STATE, origin: TRACK_LENGTH_ORIGINS.EVENT_FILTER });

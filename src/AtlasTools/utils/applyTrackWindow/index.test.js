@@ -106,6 +106,21 @@ describe('AtlasTools - utils - applyTrackWindow', () => {
       + 'back when the slider closes.');
   });
 
+  test('lets tracks span a past window longer than the track length set for the session', async () => {
+    state.view.trackSettings = {
+      ...state.view.trackSettings,
+      sessionLengthAndOrigin: { length: 3, origin: TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH },
+    };
+    createMock();
+
+    const text = await applyTrackWindow(toolContextMock.context, {
+      since: '2026-11-01T00:00:00.000Z',
+      until: '2026-11-11T00:00:00.000Z',
+    });
+
+    expect(text).toMatch(/ and tracks spanning it;/);
+  });
+
   test('lets tracks span a past window longer than the track length until the slider closes', async () => {
     state.view.trackSettings = { ...state.view.trackSettings, length: 3 };
     createMock();

@@ -77,6 +77,14 @@ describe('AtlasTools - utils - applyFeedFilter', () => {
       + '2026-11-20T00:00:00.000Z to now, moving the open time slider to the range\'s end.');
   });
 
+  test('does not say it moved an open time slider when the range stays as it was', async () => {
+    toolContextMock.store.dispatch(setTimeSliderState(true));
+
+    const result = await applyFeedFilter(toolContextMock.context, { since: USER_DATE_RANGE.lower }, feed);
+
+    expect(result.content[0].text).not.toMatch(/time slider/);
+  });
+
   test('refuses a date range that ends before it starts, changing nothing', async () => {
     const result = await applyFeedFilter(toolContextMock.context, { until: '2026-10-01T00:00:00.000Z' }, feed);
 

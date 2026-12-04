@@ -62,6 +62,31 @@ describe('TrackLegend - TrackSettings', () => {
     expect(screen.getByRole('slider', { name: 'Track length in days' })).toHaveValue('7');
   });
 
+  test('shows the length and origin set for the session over the user\'s own', () => {
+    store.view.trackSettings = {
+      length: 21,
+      origin: TRACK_LENGTH_ORIGINS.EVENT_FILTER,
+      sessionLengthAndOrigin: { length: 4, origin: TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH },
+    };
+    renderTrackSettings();
+
+    expect(screen.getByRole('slider', { name: 'Track length in days' })).toHaveValue('4');
+    expect(screen.getAllByRole('radio')[1]).toBeChecked();
+  });
+
+  test('applies the user\'s own length, not the session\'s, when the user picks the custom length', async () => {
+    store.view.trackSettings = {
+      length: 21,
+      origin: TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH,
+      sessionLengthAndOrigin: { length: 4, origin: TRACK_LENGTH_ORIGINS.EVENT_FILTER },
+    };
+    renderTrackSettings();
+
+    await userEvent.click(screen.getAllByRole('radio')[1]);
+
+    expect(setTrackLength).toHaveBeenLastCalledWith(21);
+  });
+
   test('does not render a control to close the track settings', async () => {
     renderTrackSettings();
 

@@ -322,6 +322,21 @@ describe('AtlasTools - utils - createToolContext', () => {
         expect(recordTitle).toHaveFocus();
       });
 
+      test('moves focus back to a title it focused that the next tab renames', async () => {
+        const toolContextMock = createMock({ location: { hash: '', pathname: '/atlas', search: '', state: null } });
+        frame.focus();
+        const tabTitle = renderTitle();
+        tabTitle.textContent = 'Events';
+        await toolContextMock.context.navigateTo('/events');
+        await waitFor(100);
+
+        await toolContextMock.context.navigateTo('/patrols');
+        tabTitle.textContent = 'Patrols';
+        await waitFor(100);
+
+        expect(tabTitle).toHaveFocus();
+      });
+
       test('leaves focus alone when it was not in the Otus frame', async () => {
         const toolContextMock = createMock({ location: { hash: '', pathname: '/atlas', search: '', state: null } });
         const button = document.createElement('button');

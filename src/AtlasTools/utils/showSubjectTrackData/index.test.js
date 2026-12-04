@@ -101,6 +101,28 @@ describe('AtlasTools - utils - showSubjectTrackData', () => {
       .toBe(`Drew ${ATLAS_SUBJECT_ID}, but the tracks did not load, so the map did not move.`);
   });
 
+  test('leaves the map alone when the window\'s track does not load, whatever shorter one is stored', async () => {
+    state.data.tracks = {
+      [ATLAS_SUBJECT_ID]: createAtlasTrack(
+        [{ coordinates: [36, -1], time: '2026-12-02T00:00:00.000Z' }],
+        { since: '2026-11-30T00:00:00.000Z', until: '2026-12-03T00:00:00.000Z' }
+      ),
+    };
+    const toolContextMock = createToolContextMock(state);
+    const viewBefore = readMapView(toolContextMock.environment.map);
+    jest.spyOn(toolContextMock.context, 'waitForTracks').mockResolvedValue(false);
+
+    const result = await showSubjectTrackData(
+      toolContextMock.context,
+      { ids: [ATLAS_SUBJECT_ID], since: '2026-11-03T00:00:00.000Z' },
+      layer
+    );
+
+    expect(result._meta[STATUS_META_KEY]).toBe(TOOL_STATUSES.FAILED);
+    expect(result.content[0].text).toMatch(/but the tracks did not load, so the map did not move/);
+    expect(readMapView(toolContextMock.environment.map)).toEqual(viewBefore);
+  });
+
   test('moves the map to the tracks that loaded, and says the others did not', async () => {
     delete state.data.tracks[ATLAS_OTHER_SUBJECT_ID];
     const toolContextMock = createToolContextMock(state);

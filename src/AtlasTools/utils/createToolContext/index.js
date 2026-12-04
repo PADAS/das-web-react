@@ -51,15 +51,13 @@ const isFocusHeldByAtlas = () => !!document.activeElement?.hasAttribute(FOCUSED_
 
 // The route change hides the Otus panel or the title Atlas focused, which
 // drops focus to the body, so the panel takes it until the new title shows.
-const focusOpenedPanel = async (elementFocusedBefore) => {
+const focusOpenedPanel = async (elementFocusedBefore, textFocusedBefore) => {
   const findPanel = () => document.getElementById(SIDEBAR_PANEL_ID);
   const isFocusLeftToAtlas = () => isFocusLost()
     || [elementFocusedBefore, findPanel()].includes(document.activeElement);
-  const findNewPanelTitle = () => {
-    const title = findPanel()?.querySelector(SIDEBAR_PANEL_TITLE_SELECTOR);
-
-    return title !== elementFocusedBefore ? title : null;
-  };
+  // A tab's own title stays mounted from one tab to the next, renamed.
+  const findNewPanelTitle = () => [...(findPanel()?.querySelectorAll(SIDEBAR_PANEL_TITLE_SELECTOR) ?? [])]
+    .find((title) => title !== elementFocusedBefore || title.textContent !== textFocusedBefore);
 
   if (findPanel() && isFocusLeftToAtlas()) focusVisibly(findPanel());
 
@@ -202,6 +200,7 @@ const createToolContext = (options) => {
     checkNotAborted();
     const pathnameBefore = environment.location.pathname;
     const elementFocusedBefore = document.activeElement;
+    const textFocusedBefore = elementFocusedBefore?.textContent;
     const shouldMoveFocus = isFocusInOtusFrame(pathnameBefore) || isFocusHeldByAtlas();
     if (!environment.isNavigationBlocked) options.cameraHistory.recordNavigation(options.batch, getCameraSession());
     environment.navigate(path, undefined, navigationOptions.navigationData);
@@ -212,7 +211,7 @@ const createToolContext = (options) => {
     await waitUntil(() => getEnvironment().location.pathname !== pathnameBefore, ROUTE_CHANGE_TIMEOUT_MS);
     if (getEnvironment().location.pathname !== path) return NAVIGATION_OUTCOMES.REDIRECTED;
 
-    if (shouldMoveFocus) focusOpenedPanel(elementFocusedBefore);
+    if (shouldMoveFocus) focusOpenedPanel(elementFocusedBefore, textFocusedBefore);
 
     return NAVIGATION_OUTCOMES.OPENED;
   };

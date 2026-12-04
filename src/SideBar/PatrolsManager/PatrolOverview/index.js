@@ -323,8 +323,8 @@ const PatrolOverview = () => {
             if (requestedPatrolIdRef.current === patrolId) setLoadedPatrolId(patrolId);
           })
           .catch((error) => {
-            // A cancelled request means the session is being torn down. Redirect
-            // if the component has not been unmounted yet.
+            // A cancelled request means the session is ending, so it only
+            // redirects an overview still mounted.
             if (isMountedRef.current && requestedPatrolIdRef.current === patrolId && !isCancel(error)) {
               navigate(`/${SIDEBAR_TAB_KEYS.PATROLS}`, { replace: true });
             }

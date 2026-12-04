@@ -23,9 +23,7 @@ const selectStoredTrackSettings = (state) => state.view.trackSettings;
 // A length or origin set for the session shows over the user's own.
 export const selectTrackSettings = createSelector(
   [selectStoredTrackSettings],
-  (trackSettings) => trackSettings.sessionLengthAndOrigin
-    ? { ...trackSettings, ...trackSettings.sessionLengthAndOrigin }
-    : trackSettings
+  (trackSettings) => ({ ...trackSettings, ...trackSettings.sessionLengthAndOrigin })
 );
 
 const selectTrackSettingsLength = (state) => selectTrackSettings(state).length;

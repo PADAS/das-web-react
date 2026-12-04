@@ -21,6 +21,7 @@ const TrackSettings = () => {
   const { t } = useTranslation('tracks', { keyPrefix: 'trackLegend.trackSettings' });
 
   const lowerEventFilterDateRange = useSelector((state) => state.data.eventFilter.filter.date_range.lower);
+  const ownTrackLength = useSelector((state) => state.view.trackSettings.length);
   const trackSettings = useSelector(selectTrackSettings);
 
   // Every track legend on the map holds a copy of these settings, so none of
@@ -55,12 +56,15 @@ const TrackSettings = () => {
   };
 
   const onTrackLengthChange = (event) => {
+    // Picking an origin ends the session's length, so the user's own returns.
+    const nextCustomLength = trackSettings.sessionLengthAndOrigin ? ownTrackLength : customLength;
+    setCustomLength(nextCustomLength);
     dispatch(setTrackLengthOrigin(event.target.value));
 
     if (event.target.value === TRACK_LENGTH_ORIGINS.EVENT_FILTER) {
       mapInteractionTracker.track('Set Track Length To Match Report Filter');
     } else {
-      applyCustomLength(customLength);
+      applyCustomLength(nextCustomLength);
     }
   };
 

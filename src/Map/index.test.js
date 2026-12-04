@@ -14,7 +14,7 @@ import {
 import { act, render, screen, waitFor } from '../test-utils';
 import { addMapImage } from '../utils/map';
 import { fetchTracksIfNecessary } from '../utils/tracks';
-import { setTrackLength } from '../ducks/tracks';
+import { setTrackLength, TRACK_LENGTH_ORIGINS } from '../ducks/tracks';
 import { updatePatrolTrackState } from '../ducks/patrols';
 
 import { createMapMock } from '../__test-helpers/mocks';
@@ -487,6 +487,40 @@ describe('Map', () => {
 
       await waitFor(() => expect(fetchTracksIfNecessary).toHaveBeenCalledWith([trackableSubject.id]));
     });
+  });
+
+  test('refetches the shown tracks when the track length set for the session changes', async () => {
+    store.view.subjectTrackState = { pinned: ['subject-1'], visible: [] };
+    store.view.trackSettings = { length: 21, origin: TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH };
+    const { rerender } = renderMap();
+    await waitFor(() => expect(fetchTracksIfNecessary).toHaveBeenCalledWith(['subject-1']));
+    fetchTracksIfNecessary.mockClear();
+
+    const sessionTrackSettings = {
+      ...store.view.trackSettings,
+      sessionLengthAndOrigin: { length: 3, origin: TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH },
+    };
+    rerender(<Provider store={mockStore({ ...store, view: { ...store.view, trackSettings: sessionTrackSettings } })}>
+      <MapDrawingToolsContextProvider>
+        <MapContext.Provider value={map}>
+          <Map map={map} socket={mockedSocket} />
+        </MapContext.Provider>
+      </MapDrawingToolsContextProvider>
+    </Provider>);
+
+    await waitFor(() => expect(fetchTracksIfNecessary).toHaveBeenCalledWith(['subject-1']));
+  });
+
+  test('sets the track length from the event filter when the session follows it', async () => {
+    store.view.trackSettings = {
+      length: 21,
+      origin: TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH,
+      sessionLengthAndOrigin: { length: 3, origin: TRACK_LENGTH_ORIGINS.EVENT_FILTER },
+    };
+    setTrackLength.mockImplementation(() => ({ type: 'SET_TRACK_SETTINGS_LENGTH' }));
+    renderMap();
+
+    await waitFor(() => expect(setTrackLength).toHaveBeenCalled());
   });
 
   test('translates the map text layers when i18n language changes', async () => {

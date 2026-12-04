@@ -28,7 +28,8 @@ const applyFeedFilter = async (context, params, feed) => {
   const dateRangeText = hasDateRange
     ? `, with the date range it shares with ${feed.otherName} at ${describeDateRange(dateRange)}`
     : '';
-  const timeSliderText = hasDateRange && context.getState().view.timeSliderState.active
+  const isDateRangeMoved = dateRange.lower !== dateRangeShown.lower || dateRange.upper !== dateRangeShown.upper;
+  const timeSliderText = hasDateRange && isDateRangeMoved && context.getState().view.timeSliderState.active
     ? ', moving the open time slider to the range\'s end'
     : '';
   const text = `Set the ${feed.name} filter${dateRangeText}${timeSliderText}`;
