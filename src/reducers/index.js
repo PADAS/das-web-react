@@ -67,6 +67,9 @@ import externalReportingReducer from '../ducks/external-reporting';
 import sideBarReducer from '../ducks/side-bar';
 import feedTableSortReducer from '../ducks/feed-table-sort';
 import feedTableViewReducer, { persistenceConfig as feedTableViewPersistenceConfig } from '../ducks/feed-table-view';
+import otusUnreadThreadsReducer, {
+  persistenceConfig as otusUnreadThreadsPersistenceConfig,
+} from '../ducks/otus-unread-threads';
 import locallyEditedEventReducer from '../ducks/locally-edited-event';
 import recentEventDataReceivedReducer from '../ducks/recent-event-data-received';
 import experimentalFeaturesReducer from '../ducks/experimental-features';
@@ -170,6 +173,7 @@ const rootReducer = combineReducers({
     sideBar: sideBarReducer,
     feedTableSort: feedTableSortReducer,
     feedTableView: persistReducer(feedTableViewPersistenceConfig, feedTableViewReducer),
+    otusUnreadThreads: persistReducer(otusUnreadThreadsPersistenceConfig, otusUnreadThreadsReducer),
   }),
 });
 

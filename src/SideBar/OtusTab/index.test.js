@@ -26,10 +26,10 @@ const OTUS_URL = 'https://otus.example.com';
 const MAX_WIDTH = 1440 - VERTICAL_NAV_RAIL_WIDTH_PIXELS - MIN_VISIBLE_MAP_WIDTH_PIXELS;
 
 describe('SideBar - OtusTab', () => {
-  let navigate, onUnreadReply, reduxStore, store, user;
+  let navigate, onReply, reduxStore, store, user;
   beforeEach(() => {
     navigate = jest.fn();
-    onUnreadReply = jest.fn();
+    onReply = jest.fn();
     useNavigate.mockImplementation(() => navigate);
     useMatchMedia.mockImplementation(() => true);
     Element.prototype.setPointerCapture = jest.fn();
@@ -43,7 +43,7 @@ describe('SideBar - OtusTab', () => {
   });
 
   const otusTabTree = (props = {}) => <Provider store={reduxStore}>
-    <OtusTab isActive onUnreadReply={onUnreadReply} url={OTUS_URL} {...props} />
+    <OtusTab isActive onReply={onReply} url={OTUS_URL} {...props} />
   </Provider>;
 
   const renderOtusTab = (props = {}) => {
@@ -240,49 +240,37 @@ describe('SideBar - OtusTab', () => {
     expect(screen.getByRole('button', { name: 'Recent' })).toHaveAttribute('aria-pressed', 'false');
   });
 
-  test('reports the thread of a reply that lands while the tab is not active', () => {
-    const { rerender } = renderOtusTab();
-
-    rerender(otusTabTree({ isActive: false }));
-    dispatchReplyMessage({ thread_id: 'thread-1' });
-
-    expect(onUnreadReply).toHaveBeenCalledTimes(1);
-    expect(onUnreadReply).toHaveBeenCalledWith('thread-1');
-  });
-
-  test('does not report a reply that lands while the tab is active', () => {
+  test('reports the thread of each reply the frame announces', () => {
     renderOtusTab();
 
     dispatchReplyMessage({ thread_id: 'thread-1' });
 
-    expect(onUnreadReply).not.toHaveBeenCalled();
+    expect(onReply).toHaveBeenCalledTimes(1);
+    expect(onReply).toHaveBeenCalledWith('thread-1');
   });
 
   test('ignores a reply message from another origin', () => {
-    const { rerender } = renderOtusTab();
+    renderOtusTab();
 
-    rerender(otusTabTree({ isActive: false }));
     dispatchReplyMessage({ thread_id: 'thread-1' }, { origin: 'https://evil.example.com' });
 
-    expect(onUnreadReply).not.toHaveBeenCalled();
+    expect(onReply).not.toHaveBeenCalled();
   });
 
   test('ignores a reply message that does not come from the frame window', () => {
-    const { rerender } = renderOtusTab();
+    renderOtusTab();
 
-    rerender(otusTabTree({ isActive: false }));
     dispatchReplyMessage({ thread_id: 'thread-1' }, { source: window });
 
-    expect(onUnreadReply).not.toHaveBeenCalled();
+    expect(onReply).not.toHaveBeenCalled();
   });
 
   test('ignores a reply message that names no thread', () => {
-    const { rerender } = renderOtusTab();
+    renderOtusTab();
 
-    rerender(otusTabTree({ isActive: false }));
     dispatchReplyMessage({});
 
-    expect(onUnreadReply).not.toHaveBeenCalled();
+    expect(onReply).not.toHaveBeenCalled();
   });
 
   test('posts the site and token to the frame when it announces it is ready', () => {

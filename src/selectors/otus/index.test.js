@@ -1,7 +1,7 @@
 import { SIDEBAR_DETAIL_VIEW_WIDTH_PIXELS, SIDEBAR_WIDTH_PIXELS } from '../../constants';
 import { calcMaxOtusTabWidth } from '../../utils/otus';
 
-import { selectOtusTabWidth } from './';
+import { selectOtusTabWidth, selectOtusUnreadThreadIds } from './';
 
 describe('selectors - otus', () => {
   let innerWidth;
@@ -28,6 +28,12 @@ describe('selectors - otus', () => {
     test('clamps a stored width to the panel bounds', () => {
       expect(selectOtusTabWidth(buildState(10))).toBe(SIDEBAR_WIDTH_PIXELS);
       expect(selectOtusTabWidth(buildState(5000))).toBe(calcMaxOtusTabWidth());
+    });
+  });
+
+  describe('selectOtusUnreadThreadIds', () => {
+    test('returns the threads answered while the Otus tab was closed', () => {
+      expect(selectOtusUnreadThreadIds({ view: { otusUnreadThreads: { threadIds: ['thread-1'] } } })).toEqual(['thread-1']);
     });
   });
 });

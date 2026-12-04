@@ -22,6 +22,7 @@ import { act, createEvent, fireEvent, render, screen, waitFor, within } from '..
 import SideBar from '.';
 import { BREAKPOINTS, PERMISSION_KEYS, PERMISSIONS, PREVIEW_FEATURES, SYSTEM_CONFIG_FLAGS } from '../constants';
 import { SET_FEED_TABLE_VIEW, setFeedTableView } from '../ducks/feed-table-view';
+import { addOtusUnreadThread, clearOtusUnreadThreads } from '../ducks/otus-unread-threads';
 import useNavigate from '../hooks/useNavigate';
 import { MapContext } from '../MapContext';
 import { report } from '../__test-helpers/fixtures/reports';
@@ -150,6 +151,7 @@ describe('SideBar', () => {
         },
       },
       view: {
+        otusUnreadThreads: { threadIds: [] },
         userPreferences: {},
         sideBar: {},
         systemConfig: {
@@ -429,7 +431,7 @@ describe('SideBar', () => {
     expect(navigate).not.toHaveBeenCalledWith('/');
   });
 
-  test('badges the Otus tab with the threads answered while it was closed, naming the link with the count', () => {
+  test('adds the thread of a reply that lands while the Otus tab is closed', () => {
     store.view.systemConfig.otusUrl = 'https://otus.example.com';
     useLocationMock = jest.fn((() => ({ pathname: '/atlas' })));
     useLocation.mockImplementation(useLocationMock);
@@ -440,43 +442,63 @@ describe('SideBar', () => {
 
     useLocationMock = jest.fn((() => ({ pathname: '/' })));
     useLocation.mockImplementation(useLocationMock);
+    const mockedStore = mockStore(store);
 
-    rerender(sideBarTree(mockStore(store)));
+    rerender(sideBarTree(mockedStore));
 
     dispatchOtusReplyMessage(otusFrameWindow, 'thread-1');
-    dispatchOtusReplyMessage(otusFrameWindow, 'thread-1');
-    dispatchOtusReplyMessage(otusFrameWindow, 'thread-2');
+
+    expect(mockedStore.getActions()).toContainEqual(addOtusUnreadThread('thread-1'));
+  });
+
+  test('does not add the thread of a reply that lands while the Otus tab is open', () => {
+    store.view.systemConfig.otusUrl = 'https://otus.example.com';
+    useLocationMock = jest.fn((() => ({ pathname: '/atlas' })));
+    useLocation.mockImplementation(useLocationMock);
+    const mockedStore = mockStore(store);
+
+    renderSideBar(mockedStore);
+
+    dispatchOtusReplyMessage(screen.getByTitle('Atlas chat').contentWindow, 'thread-1');
+
+    expect(mockedStore.getActions()).not.toContainEqual(addOtusUnreadThread('thread-1'));
+  });
+
+  test('badges the Otus tab with its unread threads, naming the link with the count', () => {
+    store.view.otusUnreadThreads = { threadIds: ['thread-1', 'thread-2'] };
+    store.view.systemConfig.otusUrl = 'https://otus.example.com';
+    useLocationMock = jest.fn((() => ({ pathname: '/' })));
+    useLocation.mockImplementation(useLocationMock);
+
+    renderSideBar();
 
     const otusLink = screen.getByRole('link', { name: 'Atlas, 2 unread conversations' });
 
     expect(within(otusLink).getByTestId('badgeIcon')).toHaveTextContent('2');
   });
 
-  test('clears the Otus badge when the Otus tab is opened', () => {
+  test('clears the Otus unread threads when the Otus tab is opened', () => {
+    store.view.otusUnreadThreads = { threadIds: ['thread-1'] };
     store.view.systemConfig.otusUrl = 'https://otus.example.com';
     useLocationMock = jest.fn((() => ({ pathname: '/atlas' })));
     useLocation.mockImplementation(useLocationMock);
+    const mockedStore = mockStore(store);
 
-    const { rerender } = renderSideBar();
+    renderSideBar(mockedStore);
 
-    const otusFrameWindow = screen.getByTitle('Atlas chat').contentWindow;
+    expect(mockedStore.getActions()).toContainEqual(clearOtusUnreadThreads());
+  });
 
+  test('does not clear the Otus unread threads while the Otus tab is closed', () => {
+    store.view.otusUnreadThreads = { threadIds: ['thread-1'] };
+    store.view.systemConfig.otusUrl = 'https://otus.example.com';
     useLocationMock = jest.fn((() => ({ pathname: '/' })));
     useLocation.mockImplementation(useLocationMock);
+    const mockedStore = mockStore(store);
 
-    rerender(sideBarTree(mockStore(store)));
+    renderSideBar(mockedStore);
 
-    dispatchOtusReplyMessage(otusFrameWindow, 'thread-1');
-
-    expect(screen.getByRole('link', { name: 'Atlas, 1 unread conversation' })).toBeInTheDocument();
-
-    useLocationMock = jest.fn((() => ({ pathname: '/atlas' })));
-    useLocation.mockImplementation(useLocationMock);
-
-    rerender(sideBarTree(mockStore(store)));
-
-    expect(screen.getByRole('link', { name: 'Atlas' })).toBeInTheDocument();
-    expect(screen.queryByTestId('badgeIcon')).toBeNull();
+    expect(mockedStore.getActions()).not.toContainEqual(clearOtusUnreadThreads());
   });
 
   test('does not navigate home when the user clicks the Events tab link from an event detail view', async () => {
