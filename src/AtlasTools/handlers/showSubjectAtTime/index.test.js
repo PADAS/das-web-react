@@ -131,6 +131,29 @@ describe('AtlasTools - handlers - showSubjectAtTime', () => {
     expect(getState().view.popup).toBeNull();
   });
 
+  test('says so when the subject\'s last position before the time is older than the range', async () => {
+    createMock();
+
+    const result = await showSubjectAtTime(
+      { id: ATLAS_SUBJECT_ID, time: '2026-11-21T13:00:00.000Z' },
+      toolContextMock.context
+    );
+
+    expect(result.content[0].text).toMatch(/has no recorded position in the day up to it/);
+    expect(getState().view.popup).toBeNull();
+  });
+
+  test('fails, saying so, when the subject\'s track does not load', async () => {
+    createMock();
+    jest.spyOn(toolContextMock.context, 'waitForTracks').mockResolvedValue(false);
+
+    const result = await showSubjectAtTime({ id: ATLAS_SUBJECT_ID, time: TIME }, toolContextMock.context);
+
+    expect(result._meta[STATUS_META_KEY]).toBe(TOOL_STATUSES.FAILED);
+    expect(result.content[0].text).toMatch(/the track of subject .* did not load, so it is not shown/);
+    expect(getState().view.popup).toBeNull();
+  });
+
   test('refuses a static sensor, as it has no track', async () => {
     state.data.subjectStore[ATLAS_SUBJECT_ID] = createAtlasSubject({ is_static: true });
     createMock();

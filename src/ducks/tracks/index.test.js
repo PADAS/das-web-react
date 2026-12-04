@@ -1,3 +1,7 @@
+import { combineReducers, legacy_createStore as createStore } from 'redux';
+import { persistReducer, persistStore } from 'redux-persist';
+
+import { selectTrackSettings } from '../../selectors/tracks';
 import { setTimeSliderState } from '../timeslider';
 import { SOCKET_SUBJECT_STATUS } from '../subjects';
 
@@ -67,7 +71,7 @@ describe('Ducks - Tracks', () => {
         length: 21,
         origin: TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH,
         timeOfDayTimeZone: null,
-        userLengthAndOrigin: null,
+        sessionLengthAndOrigin: null,
       };
 
       expect(trackSettingsReducer(INITIAL_TRACK_SETTINGS_STATE, action)).toEqual(expectedState);
@@ -81,7 +85,7 @@ describe('Ducks - Tracks', () => {
         length: 21,
         origin: TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH,
         timeOfDayTimeZone: null,
-        userLengthAndOrigin: null,
+        sessionLengthAndOrigin: null,
       };
 
       expect(trackSettingsReducer(INITIAL_TRACK_SETTINGS_STATE, action)).toEqual(expectedState);
@@ -95,7 +99,7 @@ describe('Ducks - Tracks', () => {
         length: 21,
         origin: TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH,
         timeOfDayTimeZone: 'America/Mexico_City',
-        userLengthAndOrigin: null,
+        sessionLengthAndOrigin: null,
       };
 
       expect(trackSettingsReducer(INITIAL_TRACK_SETTINGS_STATE, action)).toEqual(expectedState);
@@ -109,7 +113,7 @@ describe('Ducks - Tracks', () => {
         length: 60,
         origin: TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH,
         timeOfDayTimeZone: null,
-        userLengthAndOrigin: null,
+        sessionLengthAndOrigin: null,
       };
 
       expect(trackSettingsReducer(INITIAL_TRACK_SETTINGS_STATE, action)).toEqual(expectedState);
@@ -123,7 +127,7 @@ describe('Ducks - Tracks', () => {
         length: 21,
         origin: TRACK_LENGTH_ORIGINS.EVENT_FILTER,
         timeOfDayTimeZone: null,
-        userLengthAndOrigin: null,
+        sessionLengthAndOrigin: null,
       };
 
       expect(trackSettingsReducer(INITIAL_TRACK_SETTINGS_STATE, action)).toEqual(expectedState);
@@ -136,9 +140,7 @@ describe('Ducks - Tracks', () => {
 
       expect(state).toEqual({
         ...INITIAL_TRACK_SETTINGS_STATE,
-        length: 7,
-        origin: TRACK_LENGTH_ORIGINS.EVENT_FILTER,
-        userLengthAndOrigin: { length: 21, origin: TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH },
+        sessionLengthAndOrigin: { length: 7, origin: TRACK_LENGTH_ORIGINS.EVENT_FILTER },
       });
     });
 
@@ -184,9 +186,7 @@ describe('Ducks - Tracks', () => {
 
       expect(state).toEqual({
         ...INITIAL_TRACK_SETTINGS_STATE,
-        length: 90,
-        origin: TRACK_LENGTH_ORIGINS.EVENT_FILTER,
-        userLengthAndOrigin: { length: 21, origin: TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH },
+        sessionLengthAndOrigin: { length: 90, origin: TRACK_LENGTH_ORIGINS.EVENT_FILTER },
       });
     });
 
@@ -198,25 +198,66 @@ describe('Ducks - Tracks', () => {
   });
 
   describe('trackSettingsPersistenceConfig', () => {
-    const storeKey = (state, key) => trackSettingsPersistenceConfig.transforms
-      .reduce((value, transform) => transform.in(value, key, state), state[key]);
-
-    test('stores the user\'s own length and origin during a session', () => {
-      const state = trackSettingsReducer(
-        INITIAL_TRACK_SETTINGS_STATE,
-        setTrackSettingsForSession({ length: 7, origin: TRACK_LENGTH_ORIGINS.EVENT_FILTER })
-      );
-
-      expect(storeKey(state, 'length')).toBe(21);
-      expect(storeKey(state, 'origin')).toBe(TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH);
-      expect(trackSettingsPersistenceConfig.blacklist).toContain('userLengthAndOrigin');
+    let storedItems;
+    beforeEach(() => {
+      storedItems = {};
     });
 
-    test('stores the length and origin as they are otherwise', () => {
-      const state = { ...INITIAL_TRACK_SETTINGS_STATE, length: 9, origin: TRACK_LENGTH_ORIGINS.EVENT_FILTER };
+    const createPersistedStore = async () => {
+      const storage = {
+        getItem: (key) => Promise.resolve(storedItems[key] ?? null),
+        removeItem: (key) => Promise.resolve(delete storedItems[key]),
+        setItem: (key, value) => Promise.resolve(storedItems[key] = value),
+      };
+      const store = createStore(combineReducers({
+        view: combineReducers({
+          trackSettings: persistReducer({ ...trackSettingsPersistenceConfig, storage }, trackSettingsReducer),
+        }),
+      }));
+      const persistor = persistStore(store);
+      await new Promise((resolve) => {
+        const unsubscribe = persistor.subscribe(() => {
+          if (persistor.getState().bootstrapped) {
+            unsubscribe();
+            resolve();
+          }
+        });
+      });
 
-      expect(storeKey(state, 'length')).toBe(9);
-      expect(storeKey(state, 'origin')).toBe(TRACK_LENGTH_ORIGINS.EVENT_FILTER);
+      return { persistor, store };
+    };
+
+    const readStoredTrackSettings = () => {
+      const storedState = JSON.parse(storedItems[`persist:${trackSettingsPersistenceConfig.key}`]);
+
+      return { length: JSON.parse(storedState.length), origin: JSON.parse(storedState.origin) };
+    };
+
+    test('stores the user\'s own length and origin during a session, and shows the session\'s', async () => {
+      const { persistor, store } = await createPersistedStore();
+
+      store.dispatch(setTrackSettingsForSession({ length: 7, origin: TRACK_LENGTH_ORIGINS.EVENT_FILTER }));
+      await persistor.flush();
+
+      expect(readStoredTrackSettings()).toEqual({ length: 21, origin: TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH });
+      expect(JSON.parse(storedItems[`persist:${trackSettingsPersistenceConfig.key}`]))
+        .not.toHaveProperty('sessionLengthAndOrigin');
+      expect(selectTrackSettings(store.getState()))
+        .toMatchObject({ length: 7, origin: TRACK_LENGTH_ORIGINS.EVENT_FILTER });
+    });
+
+    test('stores the length and origin the user types during a session', async () => {
+      const { persistor, store } = await createPersistedStore();
+      store.dispatch(setTrackLengthOrigin(TRACK_LENGTH_ORIGINS.EVENT_FILTER));
+      store.dispatch(setTrackLength(30));
+      await persistor.flush();
+
+      store.dispatch(setTrackSettingsForSession({ length: 3, origin: TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH }));
+      await persistor.flush();
+      store.dispatch(setTrackLength(5));
+      await persistor.flush();
+
+      expect(readStoredTrackSettings()).toEqual({ length: 5, origin: TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH });
     });
   });
 

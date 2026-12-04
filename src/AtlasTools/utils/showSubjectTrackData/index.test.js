@@ -68,7 +68,7 @@ describe('AtlasTools - utils - showSubjectTrackData', () => {
     expect(view.center[1]).toBeCloseTo(-2);
   });
 
-  test('says so when no track has a position in the window', async () => {
+  test('says so when no track has a position within the track length', async () => {
     state.data.tracks = {};
     state.data.tracks[ATLAS_SUBJECT_ID] = createAtlasTrack([], FETCHED_DATE_RANGE);
     const toolContextMock = createToolContextMock(state);
@@ -76,18 +76,29 @@ describe('AtlasTools - utils - showSubjectTrackData', () => {
     const result = await showSubjectTrackData(toolContextMock.context, { ids: [ATLAS_SUBJECT_ID] }, layer);
 
     expect(result.content[0].text)
-      .toBe(`Drew ${ATLAS_SUBJECT_ID}; it has no positions in the window to move the map to.`);
+      .toBe(`Drew ${ATLAS_SUBJECT_ID}; it has no positions within the track length to move the map to.`);
   });
 
-  test('says the tracks did not load, not that they have none, when their fetch fails or is slow', async () => {
+  test('says the open time slider leaves out positions after it, when no window is given', async () => {
+    state.view.timeSliderState = { active: true, virtualDate: '2026-12-02T12:00:00.000Z' };
+    const toolContextMock = createToolContextMock(state);
+
+    const result = await showSubjectTrackData(toolContextMock.context, { ids: [ATLAS_SUBJECT_ID] }, layer);
+
+    expect(result.content[0].text).toBe(`Drew ${ATLAS_SUBJECT_ID}, and moved the map to it. The time slider is open `
+      + 'at 2026-12-02T12:00:00.000Z, so the map leaves out positions after it.');
+  });
+
+  test('fails, saying the tracks did not load, when none of their fetches succeeds in time', async () => {
     state.data.tracks = {};
     const toolContextMock = createToolContextMock(state);
     jest.spyOn(toolContextMock.context, 'waitForTracks').mockResolvedValue(false);
 
     const result = await showSubjectTrackData(toolContextMock.context, { ids: [ATLAS_SUBJECT_ID] }, layer);
 
+    expect(result._meta[STATUS_META_KEY]).toBe(TOOL_STATUSES.FAILED);
     expect(result.content[0].text)
-      .toBe(`Drew ${ATLAS_SUBJECT_ID}; the tracks did not load in time, so the map did not move.`);
+      .toBe(`Drew ${ATLAS_SUBJECT_ID}, but the tracks did not load, so the map did not move.`);
   });
 
   test('moves the map to the tracks that loaded, and says the others did not', async () => {
@@ -101,6 +112,7 @@ describe('AtlasTools - utils - showSubjectTrackData', () => {
       layer
     );
 
+    expect(result._meta[STATUS_META_KEY]).toBe(TOOL_STATUSES.APPLIED);
     expect(result.content[0].text).toBe(`Drew ${ATLAS_SUBJECT_ID} and ${ATLAS_OTHER_SUBJECT_ID}, and moved the map `
       + 'to the tracks that loaded; the others did not load in time.');
   });

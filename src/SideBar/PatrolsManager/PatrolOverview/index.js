@@ -312,12 +312,12 @@ const PatrolOverview = () => {
 
   // A request for a patrol left before it loaded neither shows nor redirects.
   useEffect(() => {
+    if (isPatrolFetched) setNavigationData(omit(navigationData, 'fetchedPatrolId'));
+
     if (patrolId && requestedPatrolIdRef.current !== patrolId) {
       requestedPatrolIdRef.current = patrolId;
 
-      if (isPatrolFetched) {
-        setNavigationData(omit(navigationData, 'fetchedPatrolId'));
-      } else {
+      if (!isPatrolFetched) {
         dispatch(fetchPatrol(patrolId))
           .then(() => {
             if (requestedPatrolIdRef.current === patrolId) setLoadedPatrolId(patrolId);

@@ -1,5 +1,6 @@
 import { DAY_MS, HOUR_MS } from '../constants';
 import { MAX_TRACK_LENGTH, setTrackSettingsForSession, TRACK_LENGTH_ORIGINS } from '../../../ducks/tracks';
+import { selectTrackSettings } from '../../../selectors/tracks';
 import setTimeSliderAt from '../setTimeSliderAt';
 
 const pluralizeDays = (days) => `${days} ${days === 1 ? 'day' : 'days'}`;
@@ -23,7 +24,7 @@ const applyTrackWindow = async (context, params) => {
   }
 
   const until = params.until ?? new Date(now).toISOString();
-  const trackSettings = context.getState().view.trackSettings;
+  const trackSettings = selectTrackSettings(context.getState());
   const shouldSpanWindow = trackSettings.origin === TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH
     && untilTime - sinceTime > trackSettings.length * DAY_MS;
 

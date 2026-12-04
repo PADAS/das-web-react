@@ -12,6 +12,7 @@ import merge from 'lodash/merge';
 
 import store from '../store';
 import { TRACK_LENGTH_ORIGINS, fetchTracks } from '../ducks/tracks';
+import { selectTrackSettings } from '../selectors/tracks';
 import { removeNullAndUndefinedValuesFromObject } from './objects';
 import { COLOR_TOKENS } from './colors';
 import { getTimeInTimezone } from './datetime';
@@ -237,12 +238,12 @@ export const trackHasDataWithinTimeRange = (trackData, since = null, until = nul
 
 // The window fetchTracksIfNecessary fetches tracks for, in the given state.
 export const calcTrackFetchDateRange = (state, optionalDateBoundaries) => {
-  const { data: { eventFilter }, view: { trackSettings, timeSliderState } } = state;
+  const { data: { eventFilter }, view: { timeSliderState } } = state;
   const { active: timeSliderActive } = timeSliderState;
 
   let dateRange;
 
-  const { length, origin: trackLengthOrigin } = trackSettings;
+  const { length, origin: trackLengthOrigin } = selectTrackSettings(state);
   const { lower: eventFilterSince, upper: eventFilterUntil } = eventFilter.filter.date_range;
 
   if (trackLengthOrigin === TRACK_LENGTH_ORIGINS.EVENT_FILTER) {

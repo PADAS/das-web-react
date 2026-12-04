@@ -3,7 +3,8 @@ import {
   createToolContextMock,
   mountTimeSliderMock,
 } from '../../../__test-helpers/atlasTools';
-import { MAX_TRACK_LENGTH, TRACK_LENGTH_ORIGINS, trackSettingsPersistenceConfig } from '../../../ducks/tracks';
+import { MAX_TRACK_LENGTH, TRACK_LENGTH_ORIGINS } from '../../../ducks/tracks';
+import { selectTrackSettings } from '../../../selectors/tracks';
 
 import applyTrackWindow from './';
 
@@ -31,31 +32,28 @@ describe('AtlasTools - utils - applyTrackWindow', () => {
 
   const getState = () => toolContextMock.store.getState();
 
-  const readStoredTrackSettings = () => {
-    const trackSettings = getState().view.trackSettings;
-    const transform = trackSettingsPersistenceConfig.transforms[0];
+  const readTrackSettings = () => selectTrackSettings(getState());
 
-    return {
-      length: transform.in(trackSettings.length, 'length', trackSettings),
-      origin: transform.in(trackSettings.origin, 'origin', trackSettings),
-    };
-  };
+  const readStoredTrackSettings = () => ({
+    length: getState().view.trackSettings.length,
+    origin: getState().view.trackSettings.origin,
+  });
 
   test('changes nothing without a since', async () => {
     createMock();
 
     expect(await applyTrackWindow(toolContextMock.context, {})).toBe('');
-    expect(getState().view.trackSettings).toMatchObject(USER_TRACK_SETTINGS);
+    expect(readTrackSettings()).toMatchObject(USER_TRACK_SETTINGS);
   });
 
   test('leaves the time slider and the track length alone without a since', async () => {
     state.view.timeSliderState = { active: true, virtualDate: '2026-11-10T00:00:00.000Z' };
     createMock();
-    const trackSettingsBefore = getState().view.trackSettings;
+    const trackSettingsBefore = readTrackSettings();
 
     expect(await applyTrackWindow(toolContextMock.context, {})).toBe('');
     expect(getState().view.timeSliderState.active).toBe(true);
-    expect(getState().view.trackSettings).toBe(trackSettingsBefore);
+    expect(readTrackSettings()).toBe(trackSettingsBefore);
   });
 
   test('reaches tracks back to since for a window that ends now, until the page reloads', async () => {
@@ -63,7 +61,7 @@ describe('AtlasTools - utils - applyTrackWindow', () => {
 
     const text = await applyTrackWindow(toolContextMock.context, { since: '2026-11-30T00:00:00.000Z', until: null });
 
-    expect(getState().view.trackSettings).toMatchObject({ length: 4, origin: TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH });
+    expect(readTrackSettings()).toMatchObject({ length: 4, origin: TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH });
     expect(readStoredTrackSettings()).toEqual(USER_TRACK_SETTINGS);
     expect(getState().view.timeSliderState.active).toBe(false);
     expect(text)
@@ -89,7 +87,7 @@ describe('AtlasTools - utils - applyTrackWindow', () => {
 
     await applyTrackWindow(toolContextMock.context, { since: '2025-06-01T00:00:00.000Z', until: null });
 
-    expect(getState().view.trackSettings.length).toBeLessThanOrEqual(MAX_TRACK_LENGTH);
+    expect(readTrackSettings().length).toBeLessThanOrEqual(MAX_TRACK_LENGTH);
     expect(getState().view.timeSliderState.active).toBe(true);
     expect(getState().data.eventFilter.filter.date_range.lower).toBe('2025-06-01T00:00:00.000Z');
   });
@@ -117,13 +115,13 @@ describe('AtlasTools - utils - applyTrackWindow', () => {
       until: '2026-11-22T00:00:00.000Z',
     });
 
-    expect(getState().view.trackSettings.origin).toBe(TRACK_LENGTH_ORIGINS.EVENT_FILTER);
+    expect(readTrackSettings().origin).toBe(TRACK_LENGTH_ORIGINS.EVENT_FILTER);
     expect(readStoredTrackSettings()).toEqual({ length: 3, origin: TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH });
     expect(text).toMatch(/ and tracks spanning it;/);
 
     toolContextMock.context.closeTimeSlider();
 
-    expect(getState().view.trackSettings).toMatchObject({ length: 3, origin: TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH });
+    expect(readTrackSettings()).toMatchObject({ length: 3, origin: TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH });
     expect(getState().data.eventFilter.filter.date_range).toEqual(state.data.eventFilter.filter.date_range);
   });
 });

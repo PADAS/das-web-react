@@ -241,10 +241,13 @@ describe('AtlasTools - utils - createCameraHistory', () => {
     expect(readCamera()).toEqual(START_CAMERA);
   });
 
-  test('marks the entry the app opened on as the first when it replaces it', async () => {
+  test('marks the entry the app opened on as the first when it replaces it, but not the one it pushes', async () => {
     renderCameraHistory();
 
     await moveInBatch('reply-1', flyTo([37, -2], 14));
+
+    expect(location.state[FIRST_HISTORY_ENTRY_STATE_KEY]).toBeUndefined();
+
     await goBack();
 
     expect(location.state[FIRST_HISTORY_ENTRY_STATE_KEY]).toBe(true);

@@ -1,13 +1,15 @@
 import { NAVIGATION_OUTCOMES, TOOL_STATUSES } from '../constants';
 import toolResult from '../toolResult';
-import { updateGlobalDateRange } from '../../../ducks/global-date-range';
+import { updateGlobalDateRange, USER_DATE_RANGE } from '../../../ducks/global-date-range';
 
 const describeDateRange = (dateRange) => `${dateRange.lower} to ${dateRange.upper ?? 'now'}`;
 
 // What Atlas sets is the user's filter, as if they had set it. The Events and
 // Patrols filters share their date range; the feed opens only when asked.
 const applyFeedFilter = async (context, params, feed) => {
-  const currentDateRange = feed.selectFilter(context.getState()).filter.date_range;
+  // A bound left out keeps the user's own, not one a slider tool set.
+  const dateRangeShown = feed.selectFilter(context.getState()).filter.date_range;
+  const currentDateRange = dateRangeShown[USER_DATE_RANGE] ?? dateRangeShown;
   const hasDateRange = params.since !== undefined || params.until !== undefined;
   const dateRange = {
     lower: params.since ?? currentDateRange.lower,
@@ -26,7 +28,10 @@ const applyFeedFilter = async (context, params, feed) => {
   const dateRangeText = hasDateRange
     ? `, with the date range it shares with ${feed.otherName} at ${describeDateRange(dateRange)}`
     : '';
-  const text = `Set the ${feed.name} filter${dateRangeText}`;
+  const timeSliderText = hasDateRange && context.getState().view.timeSliderState.active
+    ? ', moving the open time slider to the range\'s end'
+    : '';
+  const text = `Set the ${feed.name} filter${dateRangeText}${timeSliderText}`;
 
   if (!params.open) return toolResult(`${text}.`);
 

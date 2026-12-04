@@ -663,6 +663,16 @@ describe('SideBar', () => {
     expect(screen.getByRole('region', { name: 'Sidebar' })).toHaveAttribute('tabindex', '-1');
   });
 
+  test('does not name the panel as a landmark while the sidebar is closed', async () => {
+    useLocationMock = jest.fn((() => ({ pathname: '/' })));
+    useLocation.mockImplementation(useLocationMock);
+    renderSideBar();
+
+    expect(screen.queryByRole('region', { name: 'Sidebar' })).not.toBeInTheDocument();
+    expect(screen.getByTestId('sideBar-tab')).not.toHaveAttribute('aria-label');
+    expect(screen.getByTestId('sideBar-tab')).not.toHaveAttribute('role');
+  });
+
   test('lets focus move to the tab title, by its shared id', async () => {
     renderSideBar();
 

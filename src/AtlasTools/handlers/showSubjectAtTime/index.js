@@ -1,5 +1,5 @@
 import { addPropsToGeoJsonByKey } from '../../../utils/map';
-import { DAY_MS } from '../../utils/constants';
+import { DAY_MS, TOOL_STATUSES } from '../../utils/constants';
 import { fetchTracksIfNecessary } from '../../../utils/tracks';
 import loadSubjects from '../../utils/loadSubjects';
 import setTimeSliderAt from '../../utils/setTimeSliderAt';
@@ -9,12 +9,12 @@ import { SYSTEM_CONFIG_FLAGS } from '../../../constants';
 import toolResult from '../../utils/toolResult';
 
 // A track lists its positions most recent first.
-const findSubjectPositionAt = (trackData, time) => {
+const findSubjectPositionAt = (trackData, time, since) => {
   const feature = trackData?.track?.features?.[0];
   const times = feature?.properties?.coordinateProperties?.times ?? [];
   const index = times.findIndex((positionTime) => new Date(positionTime) <= new Date(time));
 
-  return index === -1 ? null : feature.geometry.coordinates[index];
+  return index !== -1 && new Date(times[index]) >= new Date(since) ? feature.geometry.coordinates[index] : null;
 };
 
 // The map moves an open subject popup only when the slider's date changes,
@@ -42,7 +42,17 @@ const showSubjectAtTime = async (params, context) => {
   fetchTracksIfNecessary([params.id]);
   const isTrackLoaded = await context.waitForTracks([params.id]);
 
-  const position = isTrackLoaded ? findSubjectPositionAt(context.getState().data.tracks[params.id], moment) : null;
+  if (!isTrackLoaded) {
+    context.warn(`the track of subject ${params.id} did not load`);
+
+    return toolResult(
+      `Opened the time slider at ${moment}, but the track of subject ${params.id} did not load, so it is not shown.`
+        + rangeText,
+      TOOL_STATUSES.FAILED
+    );
+  }
+
+  const position = findSubjectPositionAt(context.getState().data.tracks[params.id], moment, dateRange.lower);
   if (!position) {
     context.warn(`subject ${params.id} has no position in the day up to ${moment}`);
 

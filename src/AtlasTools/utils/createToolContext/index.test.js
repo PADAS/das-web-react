@@ -302,6 +302,26 @@ describe('AtlasTools - utils - createToolContext', () => {
         expect(panel).toHaveFocus();
       });
 
+      test('moves focus on from a title it focused when the reply navigates again', async () => {
+        const toolContextMock = createMock({ location: { hash: '', pathname: '/atlas', search: '', state: null } });
+        frame.focus();
+        const feedTitle = renderTitle();
+        await toolContextMock.context.navigateTo('/events');
+        await waitFor(100);
+
+        expect(feedTitle).toHaveFocus();
+
+        await toolContextMock.context.navigateTo('/events/1');
+
+        expect(panel).toHaveFocus();
+
+        feedTitle.remove();
+        const recordTitle = renderTitle();
+        await waitFor(100);
+
+        expect(recordTitle).toHaveFocus();
+      });
+
       test('leaves focus alone when it was not in the Otus frame', async () => {
         const toolContextMock = createMock({ location: { hash: '', pathname: '/atlas', search: '', state: null } });
         const button = document.createElement('button');

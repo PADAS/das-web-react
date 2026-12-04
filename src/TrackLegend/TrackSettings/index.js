@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 import { MAP_INTERACTION_CATEGORY, trackEventFactory } from '../../utils/analytics';
 import { MAX_TRACK_LENGTH, setTrackLength, setTrackLengthOrigin, TRACK_LENGTH_ORIGINS } from '../../ducks/tracks';
+import { selectTrackSettings } from '../../selectors/tracks';
 
 import NumericInput from '../../NumericInput';
 
@@ -20,7 +21,7 @@ const TrackSettings = () => {
   const { t } = useTranslation('tracks', { keyPrefix: 'trackLegend.trackSettings' });
 
   const lowerEventFilterDateRange = useSelector((state) => state.data.eventFilter.filter.date_range.lower);
-  const trackSettings = useSelector((state) => state.view.trackSettings);
+  const trackSettings = useSelector(selectTrackSettings);
 
   // Every track legend on the map holds a copy of these settings, so none of
   // them can name its own controls.

@@ -21,6 +21,7 @@ import { fetchTracksIfNecessary } from '../utils/tracks';
 import { canShowTrackForSubject, subjectIsStatic } from '../utils/subjects';
 import { withMultiLayerHandlerAwareness, queryMultiLayerClickFeatures } from '../utils/map-handlers';
 import { getMapSubjectFeatureCollectionWithVirtualPositioning } from '../selectors/subjects';
+import { selectTrackSettings } from '../selectors/tracks';
 import { EVENT_FILTER_CATEGORY, MAP_INTERACTION_CATEGORY, TrackerContext, trackEventFactory } from '../utils/analytics';
 import { findAnalyzerIdByChildFeatureId, getAnalyzerFeaturesAtPoint } from '../utils/analyzers';
 import { getCurrentTabFromURL } from '../utils/navigation';
@@ -152,8 +153,8 @@ const Map = ({ children, inert = false, onMapLoad, socket }) => {
   const subjectTrackState = useSelector(state => state.view.subjectTrackState);
   const subjectsEnabled = useSelector((state) => state.view.systemConfig[SYSTEM_CONFIG_FLAGS.SUBJECTS]);
   const timeSliderState = useSelector(state => state.view.timeSliderState);
-  const trackLength = useSelector(state => state.view.trackSettings.length);
-  const trackLengthOrigin = useSelector(state => state.view.trackSettings.origin);
+  const trackLength = useSelector((state) => selectTrackSettings(state).length);
+  const trackLengthOrigin = useSelector((state) => selectTrackSettings(state).origin);
 
   const messageableMapSubjects = mapSubjectFeatureCollection.features.filter(({ properties }) => !!properties?.messaging?.length);
 

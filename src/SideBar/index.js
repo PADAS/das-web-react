@@ -283,13 +283,13 @@ const SideBar = () => {
 
     <div className={`${styles.tabsContainer} ${isSideBarOpen ? 'open' : ''} ${isFeedDisplayed && isTableView ? styles.tableView : ''}`}>
       <div
-        aria-label={t('panelLabel')}
+        aria-label={isSideBarOpen ? t('panelLabel') : undefined}
         className={`${styles.tab} ${isSideBarOpen ? 'open' : ''}`}
         data-testid="sideBar-tab"
         id={SIDEBAR_PANEL_ID}
         inert={isSideBarClosing}
         onTransitionEnd={onTabTransitionEnd}
-        role="region"
+        role={isSideBarOpen ? 'region' : undefined}
         tabIndex={-1}
       >
         <div className={styles.printLogo}>

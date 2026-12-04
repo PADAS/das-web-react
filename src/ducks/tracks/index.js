@@ -1,5 +1,4 @@
 import axios, { CancelToken, isCancel } from 'axios';
-import { createTransform } from 'redux-persist';
 import isEqual from 'react-fast-compare';
 
 import {
@@ -158,8 +157,8 @@ export const setTrackLengthOrigin = (origin) => ({
   type: SET_TRACK_SETTINGS_TRACK_LENGTH_ORIGIN,
 });
 
-// The user's own length and origin stay stored, and come back when the time
-// slider closes, on reload, or once the user sets either themselves.
+// Shown over the user's own length and origin, which stay stored, until the
+// time slider closes, the page reloads or the user sets either themselves.
 export const setTrackSettingsForSession = (lengthAndOrigin) => ({
   payload: lengthAndOrigin,
   type: SET_TRACK_SETTINGS_FOR_SESSION,
@@ -171,18 +170,13 @@ export const INITIAL_TRACK_SETTINGS_STATE = {
   isTimeOfDayColoringActive: false,
   length: 21,
   origin: TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH,
+  sessionLengthAndOrigin: null,
   timeOfDayTimeZone: null,
-  userLengthAndOrigin: null,
 };
 
 export const trackSettingsPersistenceConfig = {
   ...generateStorageConfig('trackSettings'),
-  blacklist: ['userLengthAndOrigin'],
-  transforms: [createTransform(
-    (value, key, trackSettings) => trackSettings.userLengthAndOrigin?.[key] ?? value,
-    (value) => value,
-    { whitelist: ['length', 'origin'] }
-  )],
+  blacklist: ['sessionLengthAndOrigin'],
 };
 
 export const trackSettingsReducer = globallyResettableReducer((state, action) => {
@@ -196,26 +190,33 @@ export const trackSettingsReducer = globallyResettableReducer((state, action) =>
   case SET_TRACK_SETTINGS_FOR_SESSION:
     return {
       ...state,
-      ...action.payload,
-      userLengthAndOrigin: state.userLengthAndOrigin ?? { length: state.length, origin: state.origin },
+      sessionLengthAndOrigin: {
+        length: state.length,
+        origin: state.origin,
+        ...state.sessionLengthAndOrigin,
+        ...action.payload,
+      },
     };
 
   // Matching the event filter, the length follows its range, not the user.
   case SET_TRACK_SETTINGS_LENGTH:
-    return state.origin === TRACK_LENGTH_ORIGINS.EVENT_FILTER
-      ? { ...state, length: action.payload }
-      : { ...state, length: action.payload, userLengthAndOrigin: null };
+    return state.sessionLengthAndOrigin?.origin === TRACK_LENGTH_ORIGINS.EVENT_FILTER
+      ? { ...state, sessionLengthAndOrigin: { ...state.sessionLengthAndOrigin, length: action.payload } }
+      : {
+        ...state,
+        length: action.payload,
+        origin: state.sessionLengthAndOrigin?.origin ?? state.origin,
+        sessionLengthAndOrigin: null,
+      };
 
   case SET_TRACK_SETTINGS_TIME_OF_DAY_TIME_ZONE:
     return { ...state, timeOfDayTimeZone: action.payload };
 
   case SET_TRACK_SETTINGS_TRACK_LENGTH_ORIGIN:
-    return { ...state, ...state.userLengthAndOrigin, origin: action.payload, userLengthAndOrigin: null };
+    return { ...state, origin: action.payload, sessionLengthAndOrigin: null };
 
   case SET_TIME_SLIDER_ACTIVE_STATE:
-    return action.payload || !state.userLengthAndOrigin
-      ? state
-      : { ...state, ...state.userLengthAndOrigin, userLengthAndOrigin: null };
+    return action.payload || !state.sessionLengthAndOrigin ? state : { ...state, sessionLengthAndOrigin: null };
 
   default:
     return state;

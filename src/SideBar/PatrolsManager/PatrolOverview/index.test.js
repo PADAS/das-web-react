@@ -1,3 +1,4 @@
+import { useContext } from 'react';
 import { CanceledError } from 'axios';
 import { Provider } from 'react-redux';
 import ReactGA4 from 'react-ga4';
@@ -11,6 +12,7 @@ import { addEventToPatrol } from '../../../ducks/events';
 import { fetchPatrol, updatePatrol, uploadPatrolFile } from '../../../ducks/patrols';
 import { GA4_MAX_ACTION_LENGTH } from '../../../__test-helpers/analytics';
 import { mockStore } from '../../../__test-helpers/MockStore';
+import { NavigationContext } from '../../../NavigationContextProvider';
 import { PATROL_OVERVIEW_CATEGORY } from '../../../utils/analytics';
 import patrolTypes from '../../../__test-helpers/fixtures/patrol-types';
 import patrols from '../../../__test-helpers/fixtures/patrols';
@@ -197,6 +199,8 @@ describe('SideBar - PatrolsManager - PatrolOverview', () => {
       const navigate = useNavigate();
       const routerNavigate = useRouterNavigate();
 
+      const { navigationData } = useContext(NavigationContext);
+
       const openFetchedPatrol = () => navigate(
         `/patrols/${patrolWithLeader.id}`,
         undefined,
@@ -211,6 +215,8 @@ describe('SideBar - PatrolsManager - PatrolOverview', () => {
         <button onClick={() => routerNavigate('/patrols')} type="button">Open feed</button>
 
         <button onClick={() => routerNavigate(-1)} type="button">Go back</button>
+
+        <p data-testid="navigator-navigationData">{JSON.stringify(navigationData)}</p>
       </>;
     };
 
@@ -243,6 +249,14 @@ describe('SideBar - PatrolsManager - PatrolOverview', () => {
       expect(fetchPatrol).not.toHaveBeenCalled();
       expect(screen.queryByRole('status')).not.toBeInTheDocument();
       expect(screen.getByTestId('patrolOverview-title')).toBeInTheDocument();
+    });
+
+    test('clears the fetched patrol once a navigation hands it to the patrol already open', async () => {
+      await renderRoutes(patrolWithLeader.id);
+
+      await userEvent.click(screen.getByRole('button', { name: 'Open fetched patrol' }));
+
+      expect(screen.getByTestId('navigator-navigationData')).not.toHaveTextContent('fetchedPatrolId');
     });
 
     test('fetches the patrol again when history returns to it', async () => {

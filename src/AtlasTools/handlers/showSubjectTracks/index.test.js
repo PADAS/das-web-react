@@ -8,6 +8,7 @@ import {
   readMapView,
 } from '../../../__test-helpers/atlasTools';
 import { FETCH_TRACKS_SUCCESS, TRACK_LENGTH_ORIGINS } from '../../../ducks/tracks';
+import { selectTrackSettings } from '../../../selectors/tracks';
 import { STATUS_META_KEY, TOOL_STATUSES } from '../../utils/constants';
 
 import showSubjectTracks from './';
@@ -72,8 +73,9 @@ describe('AtlasTools - handlers - showSubjectTracks', () => {
     );
     const trackSettings = toolContextMock.store.getState().view.trackSettings;
 
-    expect(trackSettings).toMatchObject({ length: 7, origin: TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH });
-    expect(trackSettings.userLengthAndOrigin).toEqual({ length: 21, origin: TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH });
+    expect(selectTrackSettings(toolContextMock.store.getState()))
+      .toMatchObject({ length: 7, origin: TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH });
+    expect(trackSettings).toMatchObject({ length: 21, origin: TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH });
     expect(result.content[0].text).toMatch(/Tracks reach back 7 days until the page reloads/);
   });
 

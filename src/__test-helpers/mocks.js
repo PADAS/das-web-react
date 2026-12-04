@@ -118,7 +118,6 @@ export const MAP_CANVAS_SIZE = { height: 600, width: 800 };
 
 const ZERO_PADDING = { bottom: 0, left: 0, right: 0, top: 0 };
 
-// With 512-pixel tiles, and no Mercator stretch towards the poles.
 const calcDegreesPerPixel = (zoom) => 360 / (512 * 2 ** zoom);
 
 const calcZoomForBounds = ([[west, south], [east, north]], padding) => Math.log2(360 / (512 * Math.max(
@@ -127,14 +126,11 @@ const calcZoomForBounds = ([[west, south], [east, north]], padding) => Math.log2
   1e-9
 )));
 
-// From the middle of the canvas to the middle of the area its padding leaves.
 const calcPaddingOffset = (padding, zoom) => [
   ((padding.left - padding.right) / 2) * calcDegreesPerPixel(zoom),
   ((padding.bottom - padding.top) / 2) * calcDegreesPerPixel(zoom),
 ];
 
-// Moves as Mapbox does: padding shifts getCenter, and an animation passes a
-// middle camera before its moveend, where stop ends it.
 export const createAnimatedMapMock = ({
   bearing = 0,
   center = [0, 0],

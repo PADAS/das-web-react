@@ -99,7 +99,7 @@ While the time slider is active, each subject sits at its last track point befor
 - `ducks/subjects.js`: fetching map subjects and subject groups; the subject store; socket updates.
 - `selectors/subjects/`: the map's subject features, positioned for the time slider; the groups Map Layers renders.
 - `utils/subjects.js`: which subjects are static, radios or gear, which can show a track, and positions at the virtual date.
-- `ducks/tracks/`, `utils/tracks.js`, `selectors/tracks/`: fetching, caching and extending tracks, track settings, and trimming to the track length and the time slider.
+- `ducks/tracks/`, `utils/tracks.js`, `selectors/tracks/`: fetching, caching and extending tracks, track settings, and trimming to the track length and the time slider. The store keeps the user's own track length beside any set for the session, so read the one in effect through `selectTrackSettings`.
 - `ducks/map-ui/`: track state, heatmap subjects, and the map display toggles.
 - `ducks/observations.js`: observations for the history modal and timepoint popups.
 - `SubjectsLayer/`, `StaticSensorsLayer/`, `TracksLayer/`, `SubjectHeatLayer/`, `MessageBadgeLayer/`: the map layers.

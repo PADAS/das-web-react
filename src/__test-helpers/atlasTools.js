@@ -21,7 +21,6 @@ const toLocation = (to, state) => ({
   state: state ?? null,
 });
 
-// The real reducers, over a state a test can replace, recording each action.
 export const createAtlasToolsStore = (initialState) => {
   let actions = [];
 
@@ -51,8 +50,6 @@ export const createAtlasToolsStore = (initialState) => {
   };
 };
 
-// Like the time slider, which resets its date to the end of the range once it
-// renders open, and again whenever the range moves.
 export const mountTimeSliderMock = (store) => {
   let renderedState = null;
 
@@ -68,8 +65,6 @@ export const mountTimeSliderMock = (store) => {
   });
 };
 
-// Like the router, a navigation updates history at once and the location the
-// app renders on its next tick.
 export const createAtlasToolsEnvironment = (overrides = {}) => {
   const environment = {
     canReadPatrols: true,
@@ -172,7 +167,6 @@ export const createAtlasSubject = (overrides = {}) => ({
   ...overrides,
 });
 
-// A track fetched for the given window, its positions given newest first.
 export const createAtlasTrack = (positions, fetchedDateRange) => ({
   fetchedDateRange,
   points: { features: [], type: 'FeatureCollection' },
@@ -214,11 +208,10 @@ export const createAtlasToolsState = ({ data = {}, view = {} } = {}) => ({
       subjects_enabled: true,
     },
     timeSliderState: { active: false, virtualDate: null },
-    trackSettings: { length: 21, origin: 'CUSTOM_LENGTH', userLengthAndOrigin: null },
+    trackSettings: { length: 21, origin: 'CUSTOM_LENGTH', sessionLengthAndOrigin: null },
     userPreferences: {},
     ...view,
   },
 });
 
-// Where the map's padded view centres, as a user sees it.
 export const readMapView = (map) => ({ center: [map.getCenter().lng, map.getCenter().lat], zoom: map.getZoom() });

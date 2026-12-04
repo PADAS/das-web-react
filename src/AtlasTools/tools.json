@@ -5,7 +5,7 @@
     {
       "name": "filter-events",
       "title": "Filter events",
-      "description": "Set the Events filter in EarthRanger, which the Events feed and the map's event markers follow. The feed updates behind the Atlas panel; open: true also opens it. Fields left out keep the user's current value. A date range set here is shared with the Patrols filter, and changing it moves an open time slider to the range's end. Everything set here, the date range included, is the user's filter, as if they had set it themselves: it is restored after a reload under their own settings, and closing the time slider leaves it as it is. If the open record has unsaved edits, the filter is still set but the feed is not opened.",
+      "description": "Set the Events filter in EarthRanger, which the Events feed and the map's event markers follow. The feed updates behind the Atlas panel; open: true also opens it. Fields left out keep the user's current value. A date range set here is shared with the Patrols filter, and changing it moves an open time slider to the range's end, which the result says. Since or until left out keeps the user's own bound. Everything set here, the date range included, is the user's filter, as if they had set it themselves: it is restored after a reload under their own settings, and closing the time slider leaves it as it is. If the open record has unsaved edits, the filter is still set but the feed is not opened.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -115,7 +115,7 @@
     {
       "name": "filter-patrols",
       "title": "Filter patrols",
-      "description": "Set the Patrols filter in EarthRanger. The Patrols feed updates behind the Atlas panel; open: true also opens it. Fields left out keep the user's current value. A date range set here is shared with the Events filter. Everything set here, the date range included, is the user's filter, as if they had set it themselves: it is restored after a reload under their own settings, and closing the time slider leaves it as it is. If the open record has unsaved edits, the filter is still set but the feed is not opened.",
+      "description": "Set the Patrols filter in EarthRanger. The Patrols feed updates behind the Atlas panel; open: true also opens it. Fields left out keep the user's current value. A date range set here is shared with the Events filter, and changing it moves an open time slider to the range's end, which the result says. Since or until left out keeps the user's own bound. Everything set here, the date range included, is the user's filter, as if they had set it themselves: it is restored after a reload under their own settings, and closing the time slider leaves it as it is. If the open record has unsaved edits, the filter is still set but the feed is not opened.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -302,7 +302,7 @@
     {
       "name": "show-subject-tracks",
       "title": "Show subject tracks",
-      "description": "Pin the tracks of up to 20 subjects on the EarthRanger map, showing the subjects if the user had hidden them, and move the map to the tracks. Fishing gear, fixed sensors and subjects without tracks are left out, and the result names them. The pinned tracks stay until the user unpins them. Without since, the tracks keep the user's track length and the time slider stays as it is. A window that ends now or within the last hour and reaches back at most 365 days closes the time slider if it is open, so the map shows the present, and draws that many whole days of track until the page reloads, leaving the user's Track Settings as they were. Any other window sets the date range shared by the Events and Patrols filters to it and opens the time slider at its end; while the slider stays open, the tracks span the whole window, and the user's own date range and Track Settings come back when it closes or the page reloads. The result says what the window changed.",
+      "description": "Pin the tracks of up to 20 subjects on the EarthRanger map, showing the subjects if the user had hidden them, and move the map to the tracks. Fishing gear, fixed sensors and subjects without tracks are left out, and the result names them. The pinned tracks stay until the user unpins them. Without since, the tracks keep the user's track length and the time slider stays as it is; if it is open, the map leaves out positions after its date, and the result says so. A window that ends now or within the last hour and reaches back at most 365 days closes the time slider if it is open, so the map shows the present, and draws that many whole days of track until the page reloads, leaving the user's Track Settings as they were. Any other window sets the date range shared by the Events and Patrols filters to it and opens the time slider at its end; while the slider stays open, the tracks span the whole window, and the user's own date range and Track Settings come back when it closes or the page reloads. The result says what the window changed. If no track loads, the call fails and says so.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -345,7 +345,7 @@
     {
       "name": "show-subject-at-time",
       "title": "Show a subject at a time",
-      "description": "Show where a subject was at a given time: open the EarthRanger time slider at that time, move the map to the subject's position then and open its popup there. This sets the date range shared by the Events and Patrols filters to the day before the time and the day after it, ending no later than now, until the time slider closes or the page reloads, when the user's own range comes back; the result says the range. Fishing gear, fixed sensors and subjects without tracks are refused.",
+      "description": "Show where a subject was at a given time: open the EarthRanger time slider at that time, move the map to the subject's position then and open its popup there. This sets the date range shared by the Events and Patrols filters to the day before the time and the day after it, ending no later than now, until the time slider closes or the page reloads, when the user's own range comes back; the result says the range. Fishing gear, fixed sensors and subjects without tracks are refused. Only a position within that range counts, and if the subject's track does not load, the call fails and says so.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -376,7 +376,7 @@
     {
       "name": "show-subjects-heatmap",
       "title": "Show a subjects heatmap",
-      "description": "Show a heatmap of the track points of up to 200 subjects on the EarthRanger map, replacing the subjects of any heatmap already shown and turning the events heatmap off, and move the map to it. Fishing gear, fixed sensors and subjects without tracks are left out, and the result names them. Without since, the tracks keep the user's track length and the time slider stays as it is. A window that ends now or within the last hour and reaches back at most 365 days closes the time slider if it is open, so the map shows the present, and draws that many whole days of track until the page reloads, leaving the user's Track Settings as they were. Any other window sets the date range shared by the Events and Patrols filters to it and opens the time slider at its end; while the slider stays open, the tracks span the whole window, and the user's own date range and Track Settings come back when it closes or the page reloads. The result says what the window changed.",
+      "description": "Show a heatmap of the track points of up to 200 subjects on the EarthRanger map, replacing the subjects of any heatmap already shown and turning the events heatmap off, and move the map to it. Fishing gear, fixed sensors and subjects without tracks are left out, and the result names them. Without since, the tracks keep the user's track length and the time slider stays as it is; if it is open, the map leaves out positions after its date, and the result says so. A window that ends now or within the last hour and reaches back at most 365 days closes the time slider if it is open, so the map shows the present, and draws that many whole days of track until the page reloads, leaving the user's Track Settings as they were. Any other window sets the date range shared by the Events and Patrols filters to it and opens the time slider at its end; while the slider stays open, the tracks span the whole window, and the user's own date range and Track Settings come back when it closes or the page reloads. The result says what the window changed. If no track loads, the call fails and says so.",
       "inputSchema": {
         "type": "object",
         "properties": {

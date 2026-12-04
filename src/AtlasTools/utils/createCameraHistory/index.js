@@ -15,10 +15,8 @@ const readCamera = (map) => {
   return { bearing: map.getBearing(), center: [center.lng, center.lat], pitch: map.getPitch(), zoom: map.getZoom() };
 };
 
-// Stopping first ends a running animation, or drag inertia, whose moveend
-// would otherwise be taken for the end of this move. A move with no moveend
-// ends at the timeout unless the map is still moving, and a call given up on
-// stops its flight there.
+// Stopping first ends a running animation or drag inertia, whose moveend would
+// pass for this move's, and a call given up on stops the flight it started.
 const performMoveToEnd = (map, performMove, signal) => new Promise((resolve) => {
   let timeoutId;
 

@@ -56,6 +56,27 @@ describe('AtlasTools - utils - applyFeedFilter', () => {
     expect(getState().data.patrolFilter.filter.date_range).toEqual(dateRange);
   });
 
+  test('keeps the user\'s own end when only since is given while a slider tool has set a range', async () => {
+    toolContextMock.store.dispatch(setTimeSliderState(true));
+    toolContextMock.store.dispatch(
+      updateGlobalDateRangeForSession({ lower: '2026-11-10T00:00:00.000Z', upper: '2026-11-12T00:00:00.000Z' })
+    );
+
+    await applyFeedFilter(toolContextMock.context, { since: '2026-11-05T00:00:00.000Z' }, feed);
+    toolContextMock.store.dispatch(setTimeSliderState(false));
+
+    expect(getState().data.eventFilter.filter.date_range).toEqual({ lower: '2026-11-05T00:00:00.000Z', upper: null });
+  });
+
+  test('says it moved an open time slider to the end of the range it sets', async () => {
+    toolContextMock.store.dispatch(setTimeSliderState(true));
+
+    const result = await applyFeedFilter(toolContextMock.context, { since: '2026-11-20T00:00:00.000Z' }, feed);
+
+    expect(result.content[0].text).toBe('Set the Events filter, with the date range it shares with Patrols at '
+      + '2026-11-20T00:00:00.000Z to now, moving the open time slider to the range\'s end.');
+  });
+
   test('refuses a date range that ends before it starts, changing nothing', async () => {
     const result = await applyFeedFilter(toolContextMock.context, { until: '2026-10-01T00:00:00.000Z' }, feed);
 

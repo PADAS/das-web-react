@@ -38,9 +38,8 @@ const reportProgress = (call, progress, message) => {
   }
 };
 
-// Tools await routes and data, so calls run one at a time; a newer batch,
-// one Atlas reply, drops the calls of older ones, and Atlas's calls go ahead
-// of those waiting from WebMCP.
+// Tools await routes and data, so calls run one at a time. A newer Atlas reply
+// drops the calls of older ones, and goes ahead of calls waiting from WebMCP.
 const AtlasToolsProvider = ({ children }) => {
   const location = useLocation();
   const routerNavigate = useRouterNavigate();

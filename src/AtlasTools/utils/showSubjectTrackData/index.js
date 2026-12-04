@@ -1,7 +1,9 @@
 import applyTrackWindow from '../applyTrackWindow';
 import fitMapToTracks from '../fitMapToTracks';
+import { isTrackFetchNeeded } from '../../../utils/tracks';
 import loadSubjects from '../loadSubjects';
 import { SYSTEM_CONFIG_FLAGS } from '../../../constants';
+import { TOOL_STATUSES } from '../constants';
 import toolResult from '../toolResult';
 
 // Draws the subjects' tracks as the given layer, over the call's window, and
@@ -19,22 +21,33 @@ const showSubjectTrackData = async (context, params, layer) => {
 
   const areTracksLoaded = await context.waitForTracks(ids);
   const isMoved = await fitMapToTracks(context, ids, { shouldFrameSingleSubject: layer.shouldFrameSingleSubject });
+  const isNoneLoaded = !areTracksLoaded && ids.every((id) => isTrackFetchNeeded(context.getState(), id));
+  const timeSliderDate = !params.since && context.getTimeSliderDate();
 
   let text;
-  if (!areTracksLoaded) {
+  if (isNoneLoaded) {
+    text = `${layer.describe(ids)}, but the tracks did not load, so the map did not move.`;
+  } else if (!areTracksLoaded) {
     text = isMoved
       ? `${layer.describe(ids)}, and moved the map to the tracks that loaded; the others did not load in time.`
-      : `${layer.describe(ids)}; the tracks did not load in time, so the map did not move.`;
+      : `${layer.describe(ids)}; the tracks that loaded have no positions to move the map to.`;
+  } else if (isMoved) {
+    text = `${layer.describe(ids)}, and moved the map to ${ids.length === 1 ? 'it' : 'them'}.`;
   } else {
-    text = isMoved
-      ? `${layer.describe(ids)}, and moved the map to ${ids.length === 1 ? 'it' : 'them'}.`
-      : `${layer.describe(ids)}; it has no positions in the window to move the map to.`;
+    text = `${layer.describe(ids)}; ${ids.length === 1 ? 'it has' : 'they have'} no positions `
+      + `${params.since ? 'in the window' : 'within the track length'} to move the map to.`;
   }
+  const timeSliderText = timeSliderDate
+    ? ` The time slider is open at ${timeSliderDate}, so the map leaves out positions after it.`
+    : '';
   const leftOutText = loadedSubjects.leftOutReasons.length
     ? ` Left out: ${loadedSubjects.leftOutReasons.join('; ')}.`
     : '';
 
-  return toolResult(`${text}${windowText}${leftOutText}`);
+  return toolResult(
+    `${text}${windowText}${timeSliderText}${leftOutText}`,
+    isNoneLoaded ? TOOL_STATUSES.FAILED : TOOL_STATUSES.APPLIED
+  );
 };
 
 export default showSubjectTrackData;

@@ -34,7 +34,7 @@ describe('AtlasTools - utils - fitMapToTracks', () => {
           ], FETCHED_DATE_RANGE),
         },
       },
-      view: { trackSettings: { length: 7, origin: 'CUSTOM_LENGTH', userLengthAndOrigin: null } },
+      view: { trackSettings: { length: 7, origin: 'CUSTOM_LENGTH', sessionLengthAndOrigin: null } },
     }));
   });
 

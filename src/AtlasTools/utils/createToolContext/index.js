@@ -25,6 +25,8 @@ import toolResult from '../toolResult';
 import { USER_DATE_RANGE } from '../../../ducks/global-date-range';
 import waitUntil from '../waitUntil';
 
+const FOCUSED_BY_ATLAS_ATTRIBUTE = 'data-focused-by-atlas';
+
 // Narrower than this, a subject is centred across the map, panel included.
 const MIN_FRAMING_WIDTH_PIXELS = 150;
 const SMALL_LAYOUT_RIGHT_PADDING_PIXELS = 12;
@@ -40,21 +42,29 @@ const isFocusLost = () => !document.activeElement
 // Browsers that ignore focusVisible draw no ring for a programmatic focus, so
 // the attribute is styled as :focus-visible is until focus moves on.
 const focusVisibly = (element) => {
-  element.setAttribute('data-focused-by-atlas', '');
-  element.addEventListener('blur', () => element.removeAttribute('data-focused-by-atlas'), { once: true });
+  element.setAttribute(FOCUSED_BY_ATLAS_ATTRIBUTE, '');
+  element.addEventListener('blur', () => element.removeAttribute(FOCUSED_BY_ATLAS_ATTRIBUTE), { once: true });
   element.focus({ focusVisible: true });
 };
 
-const findPanelTitle = () => document.getElementById(SIDEBAR_PANEL_ID)?.querySelector(SIDEBAR_PANEL_TITLE_SELECTOR);
+const isFocusHeldByAtlas = () => !!document.activeElement?.hasAttribute(FOCUSED_BY_ATLAS_ATTRIBUTE);
 
-// The Otus panel hides once the route changes, which drops focus to the body,
-// so the panel takes it, and hands it to its title once a record has loaded.
-const focusOpenedPanel = async () => {
-  const panel = document.getElementById(SIDEBAR_PANEL_ID);
-  if (panel && isFocusLost()) focusVisibly(panel);
+// The route change hides the Otus panel or the title Atlas focused, which
+// drops focus to the body, so the panel takes it until the new title shows.
+const focusOpenedPanel = async (elementFocusedBefore) => {
+  const findPanel = () => document.getElementById(SIDEBAR_PANEL_ID);
+  const isFocusLeftToAtlas = () => isFocusLost()
+    || [elementFocusedBefore, findPanel()].includes(document.activeElement);
+  const findNewPanelTitle = () => {
+    const title = findPanel()?.querySelector(SIDEBAR_PANEL_TITLE_SELECTOR);
 
-  const isTitleShown = await waitUntil(findPanelTitle, PANEL_TITLE_TIMEOUT_MS);
-  if (isTitleShown && (isFocusLost() || document.activeElement === panel)) focusVisibly(findPanelTitle());
+    return title !== elementFocusedBefore ? title : null;
+  };
+
+  if (findPanel() && isFocusLeftToAtlas()) focusVisibly(findPanel());
+
+  const isTitleShown = await waitUntil(findNewPanelTitle, PANEL_TITLE_TIMEOUT_MS);
+  if (isTitleShown && isFocusLeftToAtlas()) focusVisibly(findNewPanelTitle());
 };
 
 // A call given up on may still be awaiting, so its changes throw once aborted.
@@ -92,7 +102,7 @@ const createToolContext = (options) => {
     if (!state.view.timeSliderState.active) return '';
 
     const hasSessionSettings = !!state.data.eventFilter.filter.date_range[USER_DATE_RANGE]
-      || !!state.view.trackSettings.userLengthAndOrigin;
+      || !!state.view.trackSettings.sessionLengthAndOrigin;
     dispatch(setTimeSliderState(false));
 
     return hasSessionSettings
@@ -191,7 +201,8 @@ const createToolContext = (options) => {
 
     checkNotAborted();
     const pathnameBefore = environment.location.pathname;
-    const wasFocusInOtusFrame = isFocusInOtusFrame(pathnameBefore);
+    const elementFocusedBefore = document.activeElement;
+    const shouldMoveFocus = isFocusInOtusFrame(pathnameBefore) || isFocusHeldByAtlas();
     if (!environment.isNavigationBlocked) options.cameraHistory.recordNavigation(options.batch, getCameraSession());
     environment.navigate(path, undefined, navigationOptions.navigationData);
 
@@ -201,7 +212,7 @@ const createToolContext = (options) => {
     await waitUntil(() => getEnvironment().location.pathname !== pathnameBefore, ROUTE_CHANGE_TIMEOUT_MS);
     if (getEnvironment().location.pathname !== path) return NAVIGATION_OUTCOMES.REDIRECTED;
 
-    if (wasFocusInOtusFrame) focusOpenedPanel();
+    if (shouldMoveFocus) focusOpenedPanel(elementFocusedBefore);
 
     return NAVIGATION_OUTCOMES.OPENED;
   };
