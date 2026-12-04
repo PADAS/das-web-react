@@ -306,6 +306,10 @@
     },
     "layersLink": "Capas de mapa",
     "mapLayersTab": {
+      "allSubjectsTab": {
+        "title": "Sujetos",
+        "visibilityButtonLabel": "Mostrar todos los sujetos en el mapa"
+      },
       "analyzersTabTitle": "Analizadores",
       "clearAllMapLayersButton": "Limpiar todo",
       "clearAllMapLayersButtonLabel": "Limpiar todas las capas del mapa",
@@ -442,6 +446,7 @@
     },
     "showListButtonLabel": "Mostrar como lista",
     "showTableButtonLabel": "Mostrar como tabla",
+    "subjectsLink": "Sujetos",
     "titleInput": {
       "editButtonLabel": "Editar título"
     }

@@ -21,13 +21,16 @@ import { fetchPatrolTeamAndTrackingOptions } from './ducks/patrols';
 import { fetchPatrolTypes } from './ducks/patrol-types';
 import { fetchAllGear, GEAR_LIST_POLL_INTERVAL_MS } from './ducks/gear';
 import { fetchSubjectGroups } from './ducks/subjects';
+import { fetchSubjectTypes } from './ducks/subject-types';
 import { fetchSystemStatus } from './ducks/system-status';
 import { getCurrentIdFromURL, getCurrentTabFromURL } from './utils/navigation';
+import { PREVIEW_FEATURES, SYSTEM_CONFIG_FLAGS } from './constants';
 import { selectActiveUser, selectIsGeoPermissionRestricted, selectIsSignedInUserLoaded } from './selectors/user';
 import { setDefaultCustomTrackLength, setTrackLength } from './ducks/tracks';
 import { showToast } from './utils/toast';
 import useFeedTableView from './FeedTable/useFeedTableView';
 import useNavigate from './hooks/useNavigate';
+import { usePreviewFeature } from './hooks';
 
 import Drawer from './Drawer';
 import Map from './Map';
@@ -53,12 +56,15 @@ export const App = () => {
 
   const { t } = useTranslation('errors');
 
+  const subjectSchemasEnabled = usePreviewFeature(PREVIEW_FEATURES.SUBJECT_SCHEMAS);
+
   const activeUser = useSelector(selectActiveUser);
   const homeMap = useSelector((state) => state.view.homeMap);
   const isSignedInUserLoaded = useSelector(selectIsSignedInUserLoaded);
   const mapLocationSelection = useSelector((state) => state.view.mapLocationSelection);
   const mapPosition = useSelector((state) => state.data.mapPosition);
   const serverVersion = useSelector((state) => state.data?.systemStatus?.server?.version);
+  const subjectsEnabled = useSelector((state) => state.view.systemConfig[SYSTEM_CONFIG_FLAGS.SUBJECTS]);
   const mapboxSupported = useMemo(() => !!mapboxgl.supported(), []);
 
   const showGeoPermWarningMessage = useSelector(
@@ -177,6 +183,12 @@ export const App = () => {
     loadProgressBar({}, axios);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    if (subjectsEnabled && subjectSchemasEnabled) {
+      dispatch(fetchSubjectTypes());
+    }
+  }, [dispatch, subjectSchemasEnabled, subjectsEnabled]);
 
   useEffect(() => {
     dispatch(fetchAllGear());

@@ -12,6 +12,7 @@ import { ReactComponent as LayersIcon } from '../common/images/icons/layers.svg'
 import { ReactComponent as MarkerFeedIcon } from '../common/images/icons/marker-feed.svg';
 import { ReactComponent as OtusIcon } from '../common/images/icons/otus.svg';
 import { ReactComponent as PatrolIcon } from '../common/images/icons/patrol.svg';
+import { ReactComponent as SubjectsIcon } from '../common/images/icons/subjects.svg';
 import { ReactComponent as TableIcon } from '../common/images/icons/table.svg';
 
 import { detailViewPattern, getCurrentIdFromURL, getCurrentTabFromURL, tabPath } from '../utils/navigation';
@@ -38,6 +39,7 @@ import OtusTab from './OtusTab';
 import PatrolsFeed from './PatrolsFeed';
 import PatrolsManager from './PatrolsManager';
 import SettingsPane from './SettingsPane';
+import SubjectsManager from './SubjectsManager';
 
 import * as styles from './styles.module.scss';
 
@@ -56,6 +58,7 @@ const SideBar = () => {
   const { hasPatrolsReadPermission } = usePatrolsPermissions();
   const navigate = useNavigate();
   const patrolSchemasEnabled = usePreviewFeature(PREVIEW_FEATURES.PATROL_SCHEMAS);
+  const subjectSchemasEnabled = usePreviewFeature(PREVIEW_FEATURES.SUBJECT_SCHEMAS);
 
   const analyzersEnabled = useSelector((state) => state.view.systemConfig[SYSTEM_CONFIG_FLAGS.ANALYZERS]);
   const eventsEnabled = useSelector((state) => state.view.systemConfig[SYSTEM_CONFIG_FLAGS.EVENTS]);
@@ -86,6 +89,7 @@ const SideBar = () => {
     && !!matchPath(detailViewPattern(TAB_KEYS.EVENTS), location.pathname);
 
   const shouldShowOtusTab = !!otusUrl;
+  const shouldShowSubjectsTab = subjectsEnabled && subjectSchemasEnabled;
 
   const isOtusTabActive = shouldShowOtusTab && currentTab === TAB_KEYS.OTUS;
 
@@ -93,6 +97,7 @@ const SideBar = () => {
     && (isGearInitialLoadInProgress || (isGearLoading && !hasGear));
   // Only the signed-in status request says whether the Otus tab is on.
   const otusStillResolving = !otusUrl && !userConfigLoaded;
+  const subjectsTabStillResolving = !shouldShowSubjectsTab && !userConfigLoaded;
 
   const enabledTabKeys = useMemo(() => ({
     ...TAB_KEYS,
@@ -101,7 +106,8 @@ const SideBar = () => {
     LAYERS: shouldShowLayersTab ? TAB_KEYS.LAYERS : undefined,
     OTUS: shouldShowOtusTab ? TAB_KEYS.OTUS : undefined,
     PATROLS: canReadPatrols ? TAB_KEYS.PATROLS : undefined,
-  }), [canReadPatrols, eventsEnabled, hasGear, shouldShowLayersTab, shouldShowOtusTab]);
+    SUBJECTS: shouldShowSubjectsTab ? TAB_KEYS.SUBJECTS : undefined,
+  }), [canReadPatrols, eventsEnabled, hasGear, shouldShowLayersTab, shouldShowOtusTab, shouldShowSubjectsTab]);
 
   const isSideBarOpen = !!currentTab && Object.values(enabledTabKeys).includes(currentTab.toLowerCase());
 
@@ -132,7 +138,8 @@ const SideBar = () => {
     && canReadPatrols
     && !!matchPath(detailViewPattern(TAB_KEYS.PATROLS), displayedPathname))
     || (eventsEnabled && !!matchPath(detailViewPattern(TAB_KEYS.EVENTS), displayedPathname))
-    || (shouldShowOtusTab && displayedTab === TAB_KEYS.OTUS);
+    || (shouldShowOtusTab && displayedTab === TAB_KEYS.OTUS)
+    || (shouldShowSubjectsTab && !!matchPath(detailViewPattern(TAB_KEYS.SUBJECTS), displayedPathname));
 
   const onBackButtonClick = () => {
     if (location.key === 'default' || location.state?.comesFromLogin || location.state?.comesFromLngLatRedirection) {
@@ -162,10 +169,19 @@ const SideBar = () => {
       && !Object.values(enabledTabKeys).includes(currentTab.toLowerCase())
       && !isLegacyEventURL
       && !(currentTab === TAB_KEYS.GEAR && isGearStillResolving)
-      && !(currentTab === TAB_KEYS.OTUS && otusStillResolving)) {
+      && !(currentTab === TAB_KEYS.OTUS && otusStillResolving)
+      && !(currentTab === TAB_KEYS.SUBJECTS && subjectsTabStillResolving)) {
       navigate('/', { replace: true });
     }
-  }, [currentTab, enabledTabKeys, isGearStillResolving, isLegacyEventURL, navigate, otusStillResolving]);
+  }, [
+    currentTab,
+    enabledTabKeys,
+    isGearStillResolving,
+    isLegacyEventURL,
+    navigate,
+    otusStillResolving,
+    subjectsTabStillResolving,
+  ]);
 
   useEffect(() => {
     if (updatedEventIds.size && currentTab === TAB_KEYS.EVENTS && !isEventDetailViewActive) {
@@ -229,6 +245,15 @@ const SideBar = () => {
         <PatrolIcon aria-hidden="true" />
 
         <span>{t('patrolsLink')}</span>
+      </Link>}
+
+      {shouldShowSubjectsTab && <Link
+        className={`${styles.navItem} ${currentTab === TAB_KEYS.SUBJECTS ? styles.active : ''}`}
+        to={tabPath(TAB_KEYS.SUBJECTS)}
+      >
+        <SubjectsIcon aria-hidden="true" />
+
+        <span>{t('subjectsLink')}</span>
       </Link>}
 
       {hasGear && <Link
@@ -359,6 +384,8 @@ const SideBar = () => {
               element={<PatrolsManager />}
               path={`${TAB_KEYS.PATROLS}/*`}
             />}
+
+            {shouldShowSubjectsTab && <Route element={<SubjectsManager />} path={`${TAB_KEYS.SUBJECTS}/*`} />}
 
             {hasGear && <Route path={TAB_KEYS.GEAR} element={<div className={styles.gearRouteBody}>
               <GearTab />

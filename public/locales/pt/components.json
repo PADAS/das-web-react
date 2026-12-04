@@ -306,6 +306,10 @@
     },
     "layersLink": "Camadas do mapa",
     "mapLayersTab": {
+      "allSubjectsTab": {
+        "title": "Indivíduos rastreados",
+        "visibilityButtonLabel": "Mostrar todos os indivíduos rastreados no mapa"
+      },
       "analyzersTabTitle": "Analisadores",
       "clearAllMapLayersButton": "Limpar tudo",
       "clearAllMapLayersButtonLabel": "Limpar todas as camadas do mapa",
@@ -442,6 +446,7 @@
     },
     "showListButtonLabel": "Mostrar como lista",
     "showTableButtonLabel": "Mostrar como tabela",
+    "subjectsLink": "Indivíduos rastreados",
     "titleInput": {
       "editButtonLabel": "Editar título"
     }

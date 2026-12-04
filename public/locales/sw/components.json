@@ -311,12 +311,16 @@
     },
     "layersLink": "Safu za Ramani",
     "mapLayersTab": {
+      "allSubjectsTab": {
+        "title": "Mada",
+        "visibilityButtonLabel": "Onyesha mada zote kwenye ramani"
+      },
       "analyzersTabTitle": "Wachambuzi",
       "clearAllMapLayersButton": "Ondoa Yote",
       "clearAllMapLayersButtonLabel": "Futa tabaka zote za ramani",
       "eventsTabTitle": "Matukio",
       "featuresTabTitle": "Vipengele",
-      "subjectsTabTitle": "Masomo"
+      "subjectsTabTitle": "Mada"
     },
     "otusLink": "Atlas",
     "otusTab": {
@@ -447,6 +451,7 @@
     },
     "showListButtonLabel": "Onyesha kama orodha",
     "showTableButtonLabel": "Onyesha kama jedwali",
+    "subjectsLink": "Mada",
     "titleInput": {
       "editButtonLabel": "Hariri kichwa"
     }

@@ -6,6 +6,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 
 import { fetchAllGear, hideGearOnMap, showGearOnMap } from '../../ducks/gear';
+import { setMapLayersGrouped, setMapLayersSortBy, setMapLayersSortDirection } from '../../ducks/map-layer-filter';
 import { showPopup } from '../../ducks/popup';
 import {
   gearHumanReadableLabel,
@@ -220,7 +221,14 @@ const GearTab = () => {
         value={filterText}
       />
 
-      <SidebarListSortingControls />
+      <SidebarListSortingControls
+        grouped={mapLayerFilter.grouped}
+        onGroupedChange={(grouped) => dispatch(setMapLayersGrouped(grouped))}
+        onSortByChange={(sortBy) => dispatch(setMapLayersSortBy(sortBy))}
+        onSortDirectionChange={(sortDirection) => dispatch(setMapLayersSortDirection(sortDirection))}
+        sortBy={mapLayerFilter.sortBy}
+        sortDirection={mapLayerFilter.sortDirection}
+      />
     </div>
 
     {!!gearErrorMessage && !loading && <div className={styles.errorBanner} role="alert">

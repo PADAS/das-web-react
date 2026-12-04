@@ -26,5 +26,68 @@
         "micActivityHeader": "Atividade do microfone",
         "noHistoricalDataSpan": "Sem dados históricos",
         "subjectIconAlt": "Ícone de indivíduo rastreado para {{name}}"
+    },
+    "subjectsManager": {
+        "subjectGroup": {
+            "breadcrumbLabel": "Navegação de indivíduos rastreados",
+            "loadingLabel": "Carregando o grupo de indivíduos rastreados",
+            "noMatchingSubjectsMessage": "Nenhum indivíduo rastreado corresponde à sua pesquisa.",
+            "noSubjectsMessage": "Não há indivíduos rastreados neste grupo.",
+            "subjectGroupCrumbLabel": "{{name}} (Grupo de indivíduos rastreados)",
+            "subjectGroupTable": {
+                "actionsColumnTitle": "Ações",
+                "lastUpdateColumnTitle": "Última atualização",
+                "nameColumnTitle": "Nome",
+                "tableCaption": "Indivíduos rastreados",
+                "updatedByColumnTitle": "Atualizado por",
+                "viewSubjectButtonLabel": "Ver {{name}}",
+                "viewSubjectGroupButtonLabel": "Ver {{name}}",
+                "visibilityCheckboxLabel": "Mostrar {{name}} no mapa",
+                "visibilityColumnTitle": "Visível no mapa"
+            },
+            "subjectsCrumbLabel": "Indivíduos rastreados",
+            "subtitle": "Grupo de indivíduos rastreados"
+        },
+        "subjectListFilters": {
+            "searchBarLabel": "Pesquisar indivíduos rastreados",
+            "searchBarPlaceholder": "Pesquisar indivíduos rastreados...",
+            "searchLandmarkLabel": "Indivíduos rastreados"
+        },
+        "subjectsMapActions": {
+            "fitToBoundsButtonLabel": "Ajustar aos limites de {{name}}",
+            "heatmapButtonLabel": {
+                "mixed": "Adicionar todo {{name}} ao mapa de calor",
+                "off": "Adicionar {{name}} ao mapa de calor",
+                "on": "Remover {{name}} do mapa de calor"
+            },
+            "jumpToLocationButtonLabel": "Ir para {{name}}",
+            "moreOptionsButtonLabel": "Mais opções para {{name}}",
+            "trackButtonLabel": {
+                "hidden_one": "Mostrar o rastro de {{name}}",
+                "hidden_other": "Mostrar os rastros de {{name}}",
+                "mixed_one": "Mostrar todos os rastros de {{name}}",
+                "mixed_other": "Mostrar todos os rastros de {{name}}",
+                "pinned_one": "Ocultar o rastro de {{name}}",
+                "pinned_other": "Ocultar os rastros de {{name}}",
+                "visible_one": "Fixar o rastro de {{name}}",
+                "visible_other": "Fixar os rastros de {{name}}"
+            }
+        },
+        "subjectsTab": {
+            "loadErrorMessage": "Não foi possível carregar os indivíduos rastreados.",
+            "loadingLabel": "Carregando os indivíduos rastreados",
+            "noMatchingSubjectsMessage": "Nenhum indivíduo rastreado corresponde à sua pesquisa.",
+            "noSubjectsMessage": "Não há indivíduos rastreados deste tipo.",
+            "noSubjectTypesMessage": "Não há tipos de indivíduo rastreado.",
+            "otherSubjectTypesTabTitle": "Outros",
+            "retryButtonLabel": "Tentar novamente",
+            "subjectTree": {
+                "allSubjectsOfTypeLabel": "Todos: {{subjectType}}",
+                "expandButtonLabel": "Conteúdo de {{name}}",
+                "listLabel": "Indivíduos rastreados",
+                "visibilityCheckboxLabel": "Mostrar {{name}} no mapa"
+            },
+            "tabsLabel": "Tipos de indivíduo rastreado"
+        }
     }
 }

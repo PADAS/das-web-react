@@ -111,8 +111,8 @@
       "ungrouped": "Desagrupadas"
     },
     "groupButtonLabel": {
-      "grouped": "Desagrupar camadas",
-      "ungrouped": "Agrupar camadas"
+      "grouped": "Desagrupar a lista",
+      "ungrouped": "Agrupar a lista"
     },
     "searchBarLabel": "Pesquisar camadas",
     "searchBarPlaceholder": "Pesquisar camadas...",
@@ -120,19 +120,19 @@
       "alphabetical": "Alfabética",
       "last_update": "Última atualização"
     },
-    "setSortByButtonLabel": "Abrir opções de ordenação para camadas",
+    "setSortByButtonLabel": "Abrir opções de ordenação",
     "sortDirectionButtonLabel": {
-      "down": "Ordenar camadas em ordem crescente",
-      "up": "Ordenar camadas em ordem decrescente"
+      "down": "Ordenar em ordem crescente",
+      "up": "Ordenar em ordem decrescente"
     },
-    "sortByMenuLabel": "Opções de ordenação para camadas",
+    "sortByMenuLabel": "Opções de ordenação",
     "sortByMenuOption": {
       "alphabetical": "Alfabética",
       "lastUpdate": "Última atualização"
     },
     "sortByMenuOptionLabel": {
-      "alphabetical": "Ordenar camadas alfabeticamente",
-      "lastUpdate": "Ordenar camadas por última atualização"
+      "alphabetical": "Ordenar alfabeticamente",
+      "lastUpdate": "Ordenar por última atualização"
     }
   },
   "patrolFilters": {

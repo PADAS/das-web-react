@@ -58,7 +58,8 @@
       "otus": "Atlas",
       "patrols": "Patrullas",
       "reports": "Eventos",
-      "settings": "Configuraciones"
+      "settings": "Configuraciones",
+      "subjects": "Sujetos"
     },
     "subjectInformationModal": {
       "title": "Información de Sujeto"

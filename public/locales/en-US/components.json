@@ -311,6 +311,10 @@
     },
     "layersLink": "Map Layers",
     "mapLayersTab": {
+      "allSubjectsTab": {
+        "title": "Subjects",
+        "visibilityButtonLabel": "Show every subject on the map"
+      },
       "analyzersTabTitle": "Analyzers",
       "clearAllMapLayersButton": "Clear All",
       "clearAllMapLayersButtonLabel": "Clear all map layers",
@@ -447,6 +451,7 @@
     },
     "showListButtonLabel": "Show as list",
     "showTableButtonLabel": "Show as table",
+    "subjectsLink": "Subjects",
     "titleInput": {
       "editButtonLabel": "Edit title"
     }

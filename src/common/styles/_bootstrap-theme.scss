@@ -255,8 +255,7 @@ a {
 }
 
 .form-control,
-.form-select,
-.form-check-input {
+.form-select {
   &:focus {
     border-color: #{colors.tint(var(--er-ui-cta-primary), 50%)};
     box-shadow: 0 0 0 0.25rem var(--bs-focus-ring-color);
@@ -277,11 +276,25 @@ a {
   color: var(--er-ui-text-disabled);
 }
 
+// Checks and radios render natively, like every other one in the app.
 .form-check-input {
-  &:checked,
-  &[type='checkbox']:indeterminate {
-    background-color: var(--er-ui-cta-primary);
-    border-color: var(--er-ui-cta-primary);
+  appearance: auto;
+  background: none;
+  border: none;
+  height: auto;
+  margin-top: 0.3125rem;
+  width: auto;
+
+  &:active {
+    filter: none;
+  }
+
+  &:focus {
+    box-shadow: none;
+  }
+
+  &:focus-visible {
+    outline: var(--er-ui-cta-primary) auto 1px;
   }
 }
 

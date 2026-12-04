@@ -1,22 +1,26 @@
 import axios, { CancelToken } from 'axios';
 import isEqual from 'react-fast-compare';
-import union from 'lodash/union';
+import keyBy from 'lodash/keyBy';
 import merge from 'lodash/merge';
+import union from 'lodash/union';
 
 import { API_URL } from '../constants';
 import { calcUrlForImage } from '../utils/img';
 import { getBboxParamsFromMap, isBboxContainedBy } from '../utils/query';
 import { getUniqueSubjectGroupSubjects, updateDeviceStatusProperties, updateSubjectLastPositionFromSocketStatusUpdate } from '../utils/subjects';
 import globallyResettableReducer from '../reducers/global-resettable';
-const SUBJECTS_API_URL = `${API_URL}subjects`;
+export const SUBJECTS_API_URL = `${API_URL}subjects`;
 export const SUBJECT_GROUPS_API_URL = `${API_URL}subjectgroups`;
 
 export const COVERED_SCAN_MAX_AGE_MS = 5 * 60 * 1000;
 
 // actions
 
-const FETCH_SUBJECT_GROUPS_SUCCESS = 'FETCH_SUBJECT_GROUPS_SUCCESS';
-// const FETCH_SUBJECT_GROUPS_ERROR = 'FETCH_SUBJECT_GROUPS_ERROR';
+export const FETCH_SUBJECT_GROUPS_FAILURE = 'SUBJECTS.FETCH_SUBJECT_GROUPS_FAILURE';
+export const FETCH_SUBJECT_GROUPS_SUCCESS = 'SUBJECTS.FETCH_SUBJECT_GROUPS_SUCCESS';
+export const FETCH_SUBJECTS_FAILURE = 'SUBJECTS.FETCH_SUBJECTS_FAILURE';
+export const FETCH_SUBJECTS_START = 'SUBJECTS.FETCH_SUBJECTS_START';
+export const FETCH_SUBJECTS_SUCCESS = 'SUBJECTS.FETCH_SUBJECTS_SUCCESS';
 
 const FETCH_MAP_SUBJECTS_START = 'FETCH_MAP_SUBJECTS_START';
 export const FETCH_MAP_SUBJECTS_SUCCESS = 'FETCH_MAP_SUBJECTS_SUCCESS';
@@ -126,24 +130,40 @@ export const socketDeleteSubject = (payload) => ({
   payload,
 });
 
-export const fetchSubjectGroups = () => (dispatch) => axios.get(SUBJECT_GROUPS_API_URL)
-  .then(response => {
-    dispatch(fetchSubjectGroupsSuccess(response));
+export const fetchSubjectGroups = () => async (dispatch) => {
+  try {
+    const response = await axios.get(SUBJECT_GROUPS_API_URL);
+
+    dispatch({ payload: response.data?.data ?? [], type: FETCH_SUBJECT_GROUPS_SUCCESS });
+
     return response;
-  })
-  .catch(_error => dispatch(fetchSubjectGroupsError())); // Fallback to empty array on error
+  } catch (error) {
+    console.warn('error fetching the subject groups', error);
+
+    dispatch({ payload: error, type: FETCH_SUBJECT_GROUPS_FAILURE });
+  }
+};
+
+// Every subject the user can see, since the map loads only those in view and
+// the subject groups only their own.
+export const fetchSubjects = () => async (dispatch) => {
+  dispatch({ type: FETCH_SUBJECTS_START });
+
+  try {
+    const response = await axios.get(SUBJECTS_API_URL);
+
+    dispatch({ payload: response.data?.data ?? [], type: FETCH_SUBJECTS_SUCCESS });
+  } catch (error) {
+    console.warn('error fetching the subjects', error);
+
+    dispatch({ payload: error, type: FETCH_SUBJECTS_FAILURE });
+  }
+};
 
 const fetchMapSubjectsSuccess = (response, fetchedQuery) => ({
   type: FETCH_MAP_SUBJECTS_SUCCESS,
   payload: { ...response.data, fetchedQuery },
 });
-
-const fetchSubjectGroupsSuccess = response => ({
-  type: FETCH_SUBJECT_GROUPS_SUCCESS,
-  payload: response?.data?.data ?? [],
-});
-
-const fetchSubjectGroupsError = _error => fetchSubjectGroupsSuccess([]);
 
 export const INITIAL_MAP_SUBJECT_STATE = {
   bbox: null,
@@ -273,7 +293,59 @@ export const subjectGroupsReducer = globallyResettableReducer((state, action = {
   return state;
 }, []);
 
+export const INITIAL_SUBJECT_GROUPS_STATUS_STATE = { error: null, isLoaded: false };
+
+export const subjectGroupsStatusReducer = globallyResettableReducer((state, action = {}) => {
+  switch (action.type) {
+  case CLEAR_SUBJECT_DATA:
+    return INITIAL_SUBJECT_GROUPS_STATUS_STATE;
+
+  case FETCH_SUBJECT_GROUPS_FAILURE:
+    return { error: action.payload, isLoaded: true };
+
+  case FETCH_SUBJECT_GROUPS_SUCCESS:
+    return { error: null, isLoaded: true };
+
+  default:
+    return state;
+  }
+}, INITIAL_SUBJECT_GROUPS_STATUS_STATE);
+
+export const INITIAL_SUBJECTS_STATUS_STATE = { error: null, isLoaded: false, isLoading: false };
+
+export const subjectsStatusReducer = globallyResettableReducer((state, action = {}) => {
+  switch (action.type) {
+  case CLEAR_SUBJECT_DATA:
+    return INITIAL_SUBJECTS_STATUS_STATE;
+
+  case FETCH_SUBJECTS_FAILURE:
+    return { error: action.payload, isLoaded: true, isLoading: false };
+
+  case FETCH_SUBJECTS_START:
+    return { ...state, isLoading: true };
+
+  case FETCH_SUBJECTS_SUCCESS:
+    return { error: null, isLoaded: true, isLoading: false };
+
+  default:
+    return state;
+  }
+}, INITIAL_SUBJECTS_STATUS_STATE);
+
 const SUBJECT_STORE_INITIAL_STATE = {};
+
+const normalizeSubjectLastPositionName = (subject) => subject.last_position
+  ? {
+    ...subject,
+    last_position: {
+      ...subject.last_position,
+      properties: {
+        ...subject.last_position.properties,
+        name: subject.last_position.properties.title || subject.last_position.properties.name,
+      },
+    },
+  }
+  : subject;
 
 export const subjectStoreReducer = globallyResettableReducer((state = SUBJECT_STORE_INITIAL_STATE, action = {}) => {
   const { type, payload } = action;
@@ -283,46 +355,19 @@ export const subjectStoreReducer = globallyResettableReducer((state = SUBJECT_ST
   }
 
   if (type === FETCH_MAP_SUBJECTS_SUCCESS) {
-    const { payload: { data: subjects } } = action;
-
-    const newSubjects = subjects.map((subject) => {
-      if (!subject.last_position) return subject;
-
-      subject.last_position.properties.name = subject.last_position.properties.title || subject.last_position.properties.name;
-      return subject;
-    });
-
-    const asObject = newSubjects.reduce((accumulator, item) => ({ ...accumulator, [item.id]: item }), {});
-
-    return merge({}, state, asObject);
+    return merge({}, state, keyBy(payload.data.map(normalizeSubjectLastPositionName), 'id'));
   }
 
   if (type === FETCH_SUBJECT_GROUPS_SUCCESS) {
-    const subjectGroupSubjects = getUniqueSubjectGroupSubjects(...payload);
-    const asObject = subjectGroupSubjects.reduce((accumulator, item) => ({ ...accumulator, [item.id]: item }), {});
+    return merge({}, state, keyBy(getUniqueSubjectGroupSubjects(...payload), 'id'));
+  }
 
-    return merge({}, state, asObject);
+  if (type === FETCH_SUBJECTS_SUCCESS) {
+    return merge({}, state, keyBy(payload.map(normalizeSubjectLastPositionName), 'id'));
   }
 
   if (type === SOCKET_NEW_SUBJECT) {
-    const { subject_id, subject_data } = payload;
-    let normalized = subject_data;
-    if (subject_data.last_position) {
-      normalized = {
-        ...subject_data,
-        last_position: {
-          ...subject_data.last_position,
-          properties: {
-            ...subject_data.last_position.properties,
-            name: subject_data.last_position.properties.title || subject_data.last_position.properties.name,
-          },
-        },
-      };
-    }
-    return {
-      ...state,
-      [subject_id]: normalized,
-    };
+    return { ...state, [payload.subject_id]: normalizeSubjectLastPositionName(payload.subject_data) };
   }
 
   if (type === SOCKET_DELETE_SUBJECT) {
