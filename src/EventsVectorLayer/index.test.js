@@ -1,7 +1,7 @@
 import { act, render } from '@testing-library/react';
 import { useSelector } from 'react-redux';
 
-import EventsVectorLayer, { buildEventTileUrl } from './';
+import EventsVectorLayer, { buildEventTileRequest } from './';
 import { MapContext } from '../MapContext';
 import { createMapMock } from '../__test-helpers/mocks';
 import { calcEventFilterForRequest } from '../utils/event-filter';
@@ -82,7 +82,7 @@ describe('EventsVectorLayer', () => {
     useSelector.mockImplementation((selector) => selector(buildState()));
   });
 
-  describe('buildEventTileUrl', () => {
+  describe('buildEventTileRequest', () => {
     test('targets the events tile endpoint and drops sort_by/bbox', () => {
       calcEventFilterForRequest.mockReturnValue({
         state: ['active'], filter: {}, sort_by: '-updated_at', bbox: '1,2,3,4',
@@ -93,7 +93,7 @@ describe('EventsVectorLayer', () => {
         return 'state=active';
       });
 
-      const url = buildEventTileUrl();
+      const url = buildEventTileRequest().url;
 
       expect(url).toContain('activity/events/tiles/{z}/{x}/{y}.pbf');
       expect(url).toContain('?state=active');

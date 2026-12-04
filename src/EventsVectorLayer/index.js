@@ -85,8 +85,6 @@ export const buildEventTileRequest = () => {
   };
 };
 
-export const buildEventTileUrl = () => buildEventTileRequest().url;
-
 const EventsVectorLayer = ({ mapUserLayoutConfig, mapUserLayoutConfigByLayerId, onEventClick }) => {
   const { i18n } = useTranslation();
 
