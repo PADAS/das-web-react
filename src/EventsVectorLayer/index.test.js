@@ -4,6 +4,7 @@ import { useSelector } from 'react-redux';
 import EventsVectorLayer, { buildEventTileRequest } from './';
 import { MapContext } from '../MapContext';
 import { createMapMock } from '../__test-helpers/mocks';
+import { EVENT_TILE_FILTER_DEBOUNCE_MS } from '../constants';
 import { calcEventFilterForRequest } from '../utils/event-filter';
 import { objectToParamString } from '../utils/query';
 import { selectTileExcludedEventIds } from '../selectors/events-realtime-overlay';
@@ -212,6 +213,43 @@ describe('EventsVectorLayer', () => {
         const step = dateStepOf(textFieldCall[2]);
         expect(lastStop(step)).toBe(Date.parse('2027-06-23T00:00:00.000Z'));
         expect(step[3]).toBe(Date.parse('2026-06-19T00:00:00.000Z'));
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+    test('uses the current day when a closed range opens after midnight', () => {
+      jest.useFakeTimers({ now: new Date('2026-06-20T23:00:00.000Z') });
+      try {
+        calcEventFilterForRequest.mockReturnValue({
+          state: ['active'],
+          filter: { date_range: { lower: '2026-06-19T00:00:00.000Z', upper: '2026-06-20T00:00:00.000Z' } },
+        });
+        const { rerender } = renderLayer({ map: mockMap, onEventClick: jest.fn() });
+        jest.setSystemTime(new Date('2026-06-21T01:00:00.000Z'));
+
+        calcEventFilterForRequest.mockReturnValue({
+          state: ['active'],
+          filter: { date_range: { lower: '2026-06-19T00:00:00.000Z' } },
+        });
+        mockMap.getLayer.mockImplementation((id) => (id === 'events-vector-symbols-labels' ? {} : null));
+        const openFilterState = buildState({
+          data: { eventFilter: { state: ['active'], filter: { date_range: { lower: '2026-06-19T00:00:00.000Z' } } } },
+        });
+        useSelector.mockImplementation((selector) => selector(openFilterState));
+        rerender(
+          <MapContext.Provider value={mockMap}>
+            <EventsVectorLayer onEventClick={jest.fn()} />
+          </MapContext.Provider>
+        );
+        act(() => {
+          jest.advanceTimersByTime(EVENT_TILE_FILTER_DEBOUNCE_MS);
+        });
+
+        const textFieldCall = mockMap.setLayoutProperty.mock.calls
+          .filter(([layerId, key]) => layerId === 'events-vector-symbols-labels' && key === 'text-field')
+          .pop();
+        const step = dateStepOf(textFieldCall[2]);
+        expect(step[step.length - 2]).toBe(Date.parse('2027-06-23T00:00:00.000Z'));
       } finally {
         jest.useRealTimers();
       }

@@ -113,7 +113,10 @@ const EventsVectorLayer = ({ mapUserLayoutConfig, mapUserLayoutConfigByLayerId, 
   const appliedTileUrl = useRef(tileRequest.url);
 
   const debouncedRebuildUrl = useMemo(
-    () => debounce(() => setTileRequest(buildEventTileRequest()), EVENT_TILE_FILTER_DEBOUNCE_MS),
+    () => debounce(() => {
+      setDayKey(startOfDay(new Date()).getTime());
+      setTileRequest(buildEventTileRequest());
+    }, EVENT_TILE_FILTER_DEBOUNCE_MS),
     []
   );
 
