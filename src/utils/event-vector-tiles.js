@@ -1,4 +1,5 @@
 import { addDays } from 'date-fns/addDays';
+import { differenceInCalendarDays } from 'date-fns/differenceInCalendarDays';
 import { isValid } from 'date-fns/isValid';
 import { point } from '@turf/turf';
 import { startOfDay } from 'date-fns/startOfDay';
@@ -226,13 +227,17 @@ export const buildEventLabelDateExpression = (dateRange, now = new Date()) => {
     return '';
   }
 
-  const dayStarts = [];
-  for (let day = start; day <= end; day = addDays(day, 1)) {
-    dayStarts.push(day);
+  const dayCount = differenceInCalendarDays(end, start) + 1;
+  if (dayCount > EVENT_LABEL_DATE_MAX_STOPS) {
+    console.warn(`Event label dates cover ${dayCount} days; only the latest ${EVENT_LABEL_DATE_MAX_STOPS} get a date.`);
   }
-  if (dayStarts.length > EVENT_LABEL_DATE_MAX_STOPS) {
-    console.warn(`Event label dates cover ${dayStarts.length} days; only the latest ${EVENT_LABEL_DATE_MAX_STOPS} get a date.`);
-    dayStarts.splice(0, dayStarts.length - EVENT_LABEL_DATE_MAX_STOPS);
+
+  const dayStarts = [];
+  const firstDay = dayCount > EVENT_LABEL_DATE_MAX_STOPS
+    ? startOfDay(addDays(end, 1 - EVENT_LABEL_DATE_MAX_STOPS))
+    : start;
+  for (let day = firstDay; day <= end; day = addDays(day, 1)) {
+    dayStarts.push(day);
   }
 
   const stops = dayStarts.flatMap((dayStart) => [dayStart.getTime(), formatEventSymbolDate(dayStart)]);
