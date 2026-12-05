@@ -31,4 +31,12 @@ const otusUnreadThreadsReducer = (state = INITIAL_STATE, { payload, type }) => {
   }
 };
 
-export default globallyResettableReducer(otusUnreadThreadsReducer, INITIAL_STATE);
+const resettableOtusUnreadThreadsReducer = globallyResettableReducer(otusUnreadThreadsReducer, INITIAL_STATE);
+
+// redux-persist writes its key onto the object a reducer returns, so it is given a copy of the initial state, never
+// the initial state itself; otherwise a sign out would mark INITIAL_STATE as persisted and a new store would not load.
+export default (state, action) => {
+  const newState = resettableOtusUnreadThreadsReducer(state, action);
+
+  return newState === INITIAL_STATE ? { ...INITIAL_STATE } : newState;
+};
