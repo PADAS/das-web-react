@@ -50,6 +50,7 @@ import popupReducer from '../ducks/popup';
 import mapImagesReducer from '../ducks/map-images';
 import userPreferencesReducer from '../ducks/user-preferences';
 import eventFilterReducer, { persistenceConfig as eventFilterPersistenceConfig } from '../ducks/event-filter';
+import mapLayersLoadedReducer from '../ducks/map-layers-loaded';
 import mapLayerFilterReducer, { mapLayerFilterPersistenceConfig } from '../ducks/map-layer-filter';
 import userReducer, { userProfilesReducer, selectedUserProfileReducer, userLocationAccessGrantedReducer } from '../ducks/user';
 import modalsReducer from '../ducks/modals';
@@ -112,6 +113,7 @@ const rootReducer = combineReducers({
       mapLayerFilterReducer,
     ),
     analyzerFeatures: persistReducer(analyzersPersistenceConfig, analyzersReducer),
+    mapLayersLoaded: mapLayersLoadedReducer,
     mapPosition: persistReducer(mapPositionPersistenceConfig, mapPositionReducer),
     maps: persistReducer(mapsPersistenceConfig, mapsReducer),
     mapSubjects: mapSubjectReducer,

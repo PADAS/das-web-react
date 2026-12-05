@@ -5,8 +5,11 @@
         "allFeaturesCheckboxLabel": "Todos os elementos",
         "allFeaturesCheckboxAriaLabel": "Mostrar todos os elementos",
         "analyzersLoadErrorMessage": "Não foi possível carregar os analisadores.",
+        "analyzersLoadingLabel": "Carregando analisadores",
         "analyzersPartialLoadErrorMessage": "Não foi possível carregar alguns analisadores.",
         "analyzersRetryButtonLabel": "Tentar novamente",
+        "featuresLoadingLabel": "Carregando elementos",
+        "subjectsLoadingLabel": "Carregando indivíduos rastreados",
         "subjectsTitle": "Indivíduos rastreados",
         "reportsTitle": "Eventos"
     }

@@ -6,8 +6,8 @@ import globallyResettableReducer from '../reducers/global-resettable';
 export const FEATURESET_API_URL = `${API_URL}featureset/`;
 
 // actions
-const FETCH_FEATURESETS_SUCCESS = 'FETCH_FEATURESETS_SUCCESS';
-const FETCH_FEATURESETS_ERROR = 'FETCH_FEATURESETS_ERROR';
+export const FETCH_FEATURESETS_SUCCESS = 'FETCH_FEATURESETS_SUCCESS';
+export const FETCH_FEATURESETS_ERROR = 'FETCH_FEATURESETS_ERROR';
 
 // action creators
 export const fetchFeaturesets = () => async (dispatch) => {

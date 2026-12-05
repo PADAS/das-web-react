@@ -11,8 +11,7 @@ import { updateUserPreferences } from '../../ducks/user-preferences';
 import { useMatchMedia } from '../../hooks';
 import useNavigate from '../../hooks/useNavigate';
 
-import LoadingOverlay from '../../LoadingOverlay';
-
+import DetailViewLoader from '../DetailViewLoader';
 import Header from './Header';
 
 import * as styles from './styles.module.scss';
@@ -245,7 +244,7 @@ const OtusTab = ({ isActive, url }) => {
         </button>
       </div>}
 
-      {isLoading && <LoadingOverlay message={t('loadingMessage')} role="status" />}
+      {isLoading && <DetailViewLoader className={styles.loader} label={t('loadingMessage')} variant="chat" />}
 
       <iframe
         allow="clipboard-write"

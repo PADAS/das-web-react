@@ -38,6 +38,11 @@ describe('SideBar - MapLayersTab', () => {
           hiddenFeatureIDs: [],
           text: '',
         },
+        mapLayersLoaded: {
+          analyzers: true,
+          featureSets: true,
+          subjectGroups: true,
+        },
         subjectGroups: [],
         subjectStore: {},
         user: {
@@ -73,6 +78,25 @@ describe('SideBar - MapLayersTab', () => {
     expect(screen.getByRole('tab', { name: 'Features' })).toBeVisible();
     expect(screen.getByRole('tab', { name: 'Analyzers' })).toBeVisible();
     expect(screen.getByRole('tab', { name: 'Events' })).toBeVisible();
+  });
+
+  test('shows a loading skeleton in the features tab until the feature sets have loaded', async () => {
+    store.data.mapLayersLoaded.featureSets = false;
+    renderMapLayersTab();
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Features' }));
+
+    expect(screen.getByRole('status')).toHaveTextContent('Loading features');
+    expect(screen.queryByRole('checkbox', { name: 'Show all features' })).toBeNull();
+  });
+
+  test('shows the features tab once the feature sets have loaded', async () => {
+    renderMapLayersTab();
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Features' }));
+
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.getByRole('checkbox', { name: 'Show all features' })).toBeInTheDocument();
   });
 
   test('hides the subjects tab if subjects are not enabled in the system configuration', async () => {

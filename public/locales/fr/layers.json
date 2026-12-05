@@ -5,8 +5,11 @@
     "allFeaturesCheckboxLabel": "Toutes les entités",
     "allFeaturesCheckboxAriaLabel": "Afficher toutes les entités",
     "analyzersLoadErrorMessage": "Impossible de charger les analyseurs.",
+    "analyzersLoadingLabel": "Chargement des analyseurs",
     "analyzersPartialLoadErrorMessage": "Certains analyseurs n'ont pas pu être chargés.",
     "analyzersRetryButtonLabel": "Réessayer",
+    "featuresLoadingLabel": "Chargement des entités",
+    "subjectsLoadingLabel": "Chargement des appareils suivis",
     "subjectsTitle": "Appareils Suivis",
     "reportsTitle": "Événements"
   }

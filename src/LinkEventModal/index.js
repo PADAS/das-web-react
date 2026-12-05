@@ -167,6 +167,7 @@ const LinkEventModal = ({
       {!linkTargets.error && linkTargets.isLoading && <DetailViewLoader
         className={styles.loader}
         label={t('loadingLabel')}
+        variant="linkTargetFeed"
       />}
 
       {canShowLinkTargets && <div className={styles.results} ref={resultsRef}>

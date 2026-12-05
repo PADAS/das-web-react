@@ -31,11 +31,12 @@ const analyzerFixture = (id, name) => ({
 describe('SideBar - MapLayersTab - AnalyzersTab', () => {
   let map;
 
-  const renderAnalyzersTab = ({ analyzers = [], hasFailures = false } = {}) => render(
+  const renderAnalyzersTab = ({ analyzers = [], hasFailures = false, isLoaded = true } = {}) => render(
     <Provider store={mockStore({
       data: {
         analyzerFeatures: { data: analyzers, hasFailures },
         mapLayerFilter: { hiddenAnalyzerIDs: [], text: '' },
+        mapLayersLoaded: { analyzers: isLoaded },
       },
       view: {},
     })}>
@@ -48,6 +49,20 @@ describe('SideBar - MapLayersTab - AnalyzersTab', () => {
   beforeEach(() => {
     map = createMapMock();
     fetchAnalyzers.mockImplementation(() => () => {});
+  });
+
+  test('shows a loading skeleton until the analyzers have loaded', () => {
+    renderAnalyzersTab({ isLoaded: false });
+
+    expect(screen.getByRole('status')).toHaveTextContent('Loading analyzers');
+    expect(screen.queryByRole('checkbox', { name: 'Show all analyzers' })).toBeNull();
+  });
+
+  test('keeps listing the stored analyzers while they load again', () => {
+    renderAnalyzersTab({ analyzers: [analyzerFixture('a', 'Alpha')], isLoaded: false });
+
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.getByText('Alpha')).toBeVisible();
   });
 
   test('does not show an error when the analyzers loaded', () => {

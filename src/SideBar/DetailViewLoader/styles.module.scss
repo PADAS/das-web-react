@@ -1,10 +1,270 @@
+@use '../../common/styles/layout';
 @use '../shared';
 
 .detailViewLoader {
   @include shared.detail-view-width;
 
-  align-items: center;
   display: flex;
+  flex-direction: column;
   height: 100%;
-  justify-content: center;
+  overflow: hidden;
+
+  &.analyzerLayers, &.chat, &.eventFeed, &.featureLayers, &.linkTargetFeed, &.patrolFeed, &.subjectLayers {
+    max-width: 100%;
+    width: 100%;
+  }
+
+  &.chat {
+    background-color: var(--er-ui-background-secondary-background);
+  }
+
+  .detailHeader {
+    border-bottom: 1px solid var(--er-ui-divider-lines);
+    padding: 1rem 1rem 0.5rem;
+
+    .detailBreadcrumb {
+      height: 0.75rem;
+      width: 30%;
+    }
+
+    .detailTitleBar {
+      align-items: center;
+      display: flex;
+      gap: 0.75rem;
+      min-height: 2rem;
+      padding: 0.5rem 0;
+
+      .detailIcon {
+        height: 2rem;
+        width: 2rem;
+      }
+
+      .detailTitle {
+        height: 1.25rem;
+        width: 50%;
+      }
+    }
+  }
+
+  .detailBody {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    padding: 1rem;
+
+    .detailField {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+
+      .detailFieldLabel {
+        height: 0.75rem;
+        width: 25%;
+      }
+    }
+  }
+
+  &.analyzerLayers .layersList .layersRow {
+    min-height: 3.3125rem;
+  }
+
+  &.eventFeed .feedRowSerialNumber {
+    width: 3.375rem;
+  }
+
+  &.linkTargetFeed {
+    .feedRowSerialNumber {
+      width: 3rem;
+    }
+
+    .feedRowAction {
+      width: 3.5rem;
+    }
+  }
+
+  &.patrolFeed .feedRowSerialNumber {
+    width: 2.25rem;
+  }
+
+  .feedRow {
+    align-items: center;
+    border-bottom: 1px solid var(--er-ui-divider-lines);
+    display: grid;
+    gap: 0 0.75rem;
+    grid-template:
+      'icon serial title status actions' 1fr
+      'icon serial details status actions' 1fr
+      / 3rem auto minmax(0, 1fr) auto auto;
+    padding: 0.25rem 0.5rem 0.25rem 0.25rem;
+
+    .feedRowIcon {
+      grid-area: icon;
+      height: 3rem;
+      width: 3rem;
+    }
+
+    .feedRowSerialNumber {
+      grid-area: serial;
+      grid-row: 1 / -1;
+    }
+
+    .feedRowTitle {
+      align-self: end;
+      grid-area: title;
+      margin-bottom: 0.25rem;
+    }
+
+    .feedRowDetails {
+      align-self: start;
+      grid-area: details;
+      height: 0.75rem;
+      margin-top: 0.1875rem;
+    }
+
+    .feedRowStatus {
+      align-items: flex-end;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      grid-area: status;
+      grid-row: 1 / -1;
+
+      .feedRowStatusTitle {
+        height: 0.875rem;
+        width: 3rem;
+      }
+
+      .feedRowStatusDate {
+        height: 0.75rem;
+        width: 5.5rem;
+      }
+    }
+
+    .feedRowActions {
+      display: flex;
+      gap: 0.5rem;
+      grid-area: actions;
+      grid-row: 1 / -1;
+
+      .feedRowAction {
+        height: 2.25rem;
+        width: 2.25rem;
+
+        &:not(:last-child) {
+          display: none;
+
+          @media (min-width: layout.$md-layout-width-min) {
+            display: block;
+          }
+        }
+      }
+    }
+  }
+
+  .layersAllRow {
+    align-items: center;
+    border-bottom: 1px solid var(--er-ui-divider-lines);
+    display: flex;
+    gap: 1rem;
+    padding: 0.75rem 1rem;
+
+    .layersAllRowCheckbox {
+      height: 1.5rem;
+      margin: 0.25rem;
+      width: 1.5rem;
+    }
+
+    .layersAllRowLabel {
+      height: 1.25rem;
+      width: 8rem;
+    }
+  }
+
+  .layersList {
+    .layersRow {
+      align-items: center;
+      border-bottom: 1px solid var(--er-ui-divider-lines);
+      box-sizing: content-box;
+      display: flex;
+      gap: 1rem;
+      min-height: 3.5rem;
+      padding: 0 0.75rem 0 1rem;
+
+      .layersRowCheckmark {
+        height: 1.5rem;
+        width: 1.5rem;
+      }
+
+      .layersRowIcon {
+        height: 1.5rem;
+        margin-right: -0.5rem;
+        width: 1.5rem;
+      }
+
+      .layersRowName {
+        flex-shrink: 1;
+        height: 1.125rem;
+        margin-right: auto;
+        min-width: 0;
+      }
+
+      .layersRowCaret {
+        height: 1rem;
+        margin-right: 0.25rem;
+        width: 1rem;
+      }
+
+      .layersRowJumpButton {
+        height: 2.25rem;
+        width: 2.25rem;
+      }
+    }
+  }
+
+  .chatMessages {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.875rem;
+    padding: 1.25rem;
+
+    .chatBubble {
+      align-self: flex-start;
+      background-color: var(--er-ui-background-primary-background);
+      border: 1px solid var(--er-ui-divider-lines);
+      border-radius: 0.75rem 0.75rem 0.75rem 0.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      padding: 0.875rem;
+      width: 70%;
+
+      &.user {
+        align-self: flex-end;
+        border-radius: 0.75rem 0.75rem 0.25rem;
+        width: 45%;
+      }
+    }
+  }
+
+  .chatComposer {
+    align-items: center;
+    border-top: 1px solid var(--er-ui-divider-lines);
+    display: flex;
+    gap: 0.625rem;
+    padding: 0.875rem 1.25rem;
+
+    .chatComposerField {
+      background-color: var(--er-ui-background-primary-background);
+      border: 1px solid var(--er-ui-field-outline);
+      border-radius: 0.5rem;
+      flex: 1;
+      height: 3rem;
+    }
+
+    .chatComposerSendButton {
+      height: 3rem;
+      width: 3rem;
+    }
+  }
 }

@@ -15,6 +15,7 @@ import { trackEventFactory, MAP_LAYERS_CATEGORY } from '../../../utils/analytics
 import AnalyzerListItem from './AnalyzerListItem';
 import CheckableList from '../../../CheckableList';
 import Checkmark from '../../../Checkmark';
+import DetailViewLoader from '../../DetailViewLoader';
 
 import * as styles from '../styles.module.scss';
 
@@ -26,6 +27,9 @@ const AnalyzersTab = () => {
 
   const analyzerList = useSelector(getAnalyzerListState);
   const haveAnalyzersFailed = useSelector(analyzersHaveFailures);
+  const isAnalyzerListLoading = useSelector(
+    (state) => !state.data.mapLayersLoaded.analyzers && !state.data.analyzerFeatures.data.length
+  );
   const mapLayerFilter = useSelector((state) => state.data.mapLayerFilter);
 
   const map = useContext(MapContext);
@@ -100,7 +104,7 @@ const AnalyzersTab = () => {
     }
   }, [areAnalyzersPartiallyChecked]);
 
-  return <>
+  return isAnalyzerListLoading ? <DetailViewLoader label={t('analyzersLoadingLabel')} variant="analyzerLayers" /> : <>
     <div className={styles.allCheckboxWrapper}>
       <input
         aria-label={t('allAnalyzersCheckboxAriaLabel')}

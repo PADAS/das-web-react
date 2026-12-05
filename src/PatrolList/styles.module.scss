@@ -107,10 +107,6 @@
   @include buttons.patrol-jump-button;
 }
 
-.loaderWrapper {
-  align-items: center;
-  display: flex;
-  justify-content: center;
-  margin-top: 7rem;
-  width: 100%;
+.loader {
+  flex: 1;
 }
