@@ -29,11 +29,16 @@ const PERSISTED_USER_PREFERENCES_KEY = 'persist:userPreferences';
 
 // Modules build default date ranges at import, before the store rehydrates.
 const readPersistedDisplayTimeZone = () => {
-  const persistedDisplayTimeZone = JSON.parse(
-    window.localStorage.getItem(PERSISTED_USER_PREFERENCES_KEY) ?? '{}'
-  ).displayTimeZone;
+  try {
+    const persistedDisplayTimeZone = JSON.parse(
+      window.localStorage.getItem(PERSISTED_USER_PREFERENCES_KEY) ?? '{}'
+    ).displayTimeZone;
 
-  return persistedDisplayTimeZone ? JSON.parse(persistedDisplayTimeZone) : null;
+    return persistedDisplayTimeZone ? JSON.parse(persistedDisplayTimeZone) : null;
+  } catch (error) {
+    console.warn('error reading the saved display time zone', error);
+    return null;
+  }
 };
 
 // Code outside React reads this, so changing it needs a page reload.

@@ -222,5 +222,18 @@ describe('getHumanizedFieldValue', () => {
         GPS_FORMATS.DEG
       )).toBe('10:30 PM');
     });
+
+    test('returns a time value with the daylight saving offset of today, as the editor shows it', () => {
+      jest.useFakeTimers({ now: new Date('2026-07-15T19:00:00.000Z') });
+
+      expect(getHumanizedFieldValue(
+        { details: { inputType: DATE_TIME_ELEMENT_INPUT_TYPES.TIME }, type: FORM_ELEMENT_TYPES.DATE_TIME },
+        '09:15:00-07:00',
+        'default',
+        GPS_FORMATS.DEG
+      )).toBe('09:15 AM');
+
+      jest.useRealTimers();
+    });
   });
 });

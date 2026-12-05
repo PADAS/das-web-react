@@ -35,12 +35,16 @@ export const selectTrackTimeEnvelope = createSelector(
   [selectEventFilterLowerDateRange, selectTimeSliderState, selectTrackLengthInDays],
   (eventFilterLowerDateRange, timeSliderState, trackLengthInDays) => {
     // Substract the days of the track length from now to get the start date.
-    const trackLengthStartFromNow = subDays(new Date(), trackLengthInDays);
+    const trackLengthStartFromNow = new Date(
+      subDays(new Date(), trackLengthInDays, { in: getDisplayTimeZoneContext() })
+    );
     if (timeSliderState.active) {
       if (timeSliderState.virtualDate) {
         // If the time slider is active with a virtual date we substract the days of the track length from the virtual
         // date.
-        const trackLengthStartFromVirtualDate = subDays(timeSliderState.virtualDate, trackLengthInDays);
+        const trackLengthStartFromVirtualDate = new Date(
+          subDays(timeSliderState.virtualDate, trackLengthInDays, { in: getDisplayTimeZoneContext() })
+        );
         // The envelope is from whatever is more recent, the lower range of the event date filter or the track length
         // start from the virtual date, until the virtual date.
         return {

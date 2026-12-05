@@ -137,6 +137,16 @@ describe('display time zone', () => {
       });
     });
 
+    test('uses the browser time zone when the saved preferences cannot be read', () => {
+      jest.spyOn(console, 'warn').mockImplementation(() => {});
+      window.localStorage.setItem('persist:userPreferences', '{not json');
+
+      jest.isolateModules(() => {
+        expect(require('./datetime').getDisplayTimeZone()).toBeNull();
+      });
+      expect(console.warn).toHaveBeenCalledTimes(1);
+    });
+
     test('uses the browser time zone when this browser saved none', () => {
       jest.isolateModules(() => {
         expect(require('./datetime').getDisplayTimeZone()).toBeNull();

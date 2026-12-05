@@ -63,7 +63,10 @@ const getHumanizedFieldValue = (field, value, defaultHumanizedValue, coordinates
       break;
 
     case DATE_TIME_ELEMENT_INPUT_TYPES.TIME:
-      parsedDate = parseDisplayDateTime(`2000-01-01T${value}`);
+      // Today's date, as the editor uses, so both show the same daylight saving offset.
+      parsedDate = parseDisplayDateTime(
+        `${format(new Date(), 'yyyy-MM-dd', { in: getDisplayTimeZoneContext() })}T${value}`
+      );
       formatStr = use12HourFormat ? 'hh:mm a' : 'HH:mm';
       break;
 

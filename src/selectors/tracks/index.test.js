@@ -96,6 +96,16 @@ describe('Selectors - Tracks', () => {
           until: null,
         });
       });
+
+      test('subtracts the track length from the virtual date in the display time zone across a clock change', () => {
+        state.data.eventFilter.filter.date_range.lower = '2026-01-01T00:00:00.000Z';
+        state.view.timeSliderState = {
+          active: true,
+          virtualDate: '2026-03-20T19:00:00.000Z',
+        };
+
+        expect(selectTrackTimeEnvelope(state).from).toEqual(new Date('2026-02-27T20:00:00.000Z'));
+      });
     });
   });
 
