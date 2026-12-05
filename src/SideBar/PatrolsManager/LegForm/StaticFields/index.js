@@ -1,10 +1,10 @@
 import { useContext, useEffect, useId, useImperativeHandle, useMemo, useRef } from 'react';
-import { format, isFuture } from 'date-fns';
+import { isFuture } from 'date-fns';
 import { useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 
 import { calcUrlForImage } from '../../../../utils/img';
-import { getHoursAndMinutesString } from '../../../../utils/datetime';
+import { format, getHoursAndMinutesString } from '../../../../utils/datetime';
 import parseLegDraftDateTime from '../utils/parseLegDraftDateTime';
 import { TrackerContext, trackEventFactory } from '../../../../utils/analytics';
 

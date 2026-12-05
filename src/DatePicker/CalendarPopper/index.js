@@ -1,8 +1,9 @@
 import { useMemo, useRef } from 'react';
 import DatePicker from 'react-datepicker';
+import { parseISO } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 
-import { getCurrentLocale } from '../../utils/datetime';
+import { dateIsValid, format, getCurrentLocale } from '../../utils/datetime';
 import { isValidDate } from '../utils';
 
 import MonthPicker from './MonthPicker';
@@ -53,15 +54,21 @@ const Input = ({
 
 const getDayClassName = () => styles.day;
 
+// react-datepicker draws days in the browser's time zone, so a range bound
+// becomes local midnight of its day in the display time zone.
+const toCalendarDay = (date) => (dateIsValid(date) ? parseISO(format(date, 'yyyy-MM-dd')) : undefined);
+
 const CalendarPopper = ({
   dateFormat = 'yyyy/MM/dd',
   disabled,
+  endDate,
   isOpen,
   maxDate,
   minDate,
   onChange,
   readOnly,
   setIsOpen,
+  startDate,
   value,
   ...otherProps
 }) => {
@@ -105,6 +112,7 @@ const CalendarPopper = ({
     dateFormat={dateFormat}
     dayClassName={getDayClassName}
     disabled={disabled || readOnly}
+    endDate={toCalendarDay(endDate)}
     locale={dateLocale}
     maxDate={maxDate}
     minDate={minDate}
@@ -125,6 +133,7 @@ const CalendarPopper = ({
     />}
     selected={selected}
     showPopperArrow={false}
+    startDate={toCalendarDay(startDate)}
     wrapperClassName={styles.wrapper}
     {...otherProps}
   />;

@@ -6,9 +6,11 @@ import {
   startOfDay,
   endOfDay,
   format as formatDate,
-  isFuture
+  isFuture,
+  parseISO,
 } from 'date-fns';
 import humanizeDuration from 'humanize-duration';
+import { tz } from '@date-fns/tz';
 import i18next from 'i18next';
 import pluralize from 'pluralize';
 
@@ -23,16 +25,53 @@ export const SHORTENED_DATE_FORMAT = STANDARD_DATE_FORMAT.replace(' HH:mm', '');
 
 export const getCurrentLocale = (i18nLanguage = i18next.language) => dateLocales[i18nLanguage];
 
+const PERSISTED_USER_PREFERENCES_KEY = 'persist:userPreferences';
+
+// Modules build default date ranges at import, before the store rehydrates.
+const readPersistedDisplayTimeZone = () => {
+  try {
+    const persistedDisplayTimeZone = JSON.parse(
+      window.localStorage.getItem(PERSISTED_USER_PREFERENCES_KEY) ?? '{}'
+    ).displayTimeZone;
+
+    return persistedDisplayTimeZone ? JSON.parse(persistedDisplayTimeZone) : null;
+  } catch (error) {
+    console.warn('error reading the saved display time zone', error);
+    return null;
+  }
+};
+
+// Code outside React reads this, so changing it needs a page reload.
+let displayTimeZone = readPersistedDisplayTimeZone();
+
+export const setDisplayTimeZone = (timeZone) => {
+  displayTimeZone = timeZone ?? null;
+};
+
+export const getDisplayTimeZone = () => displayTimeZone;
+
+export const getBrowserTimeZone = () => window.Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+// A date-fns context for the display time zone; none means the browser's own.
+export const getDisplayTimeZoneContext = () => (displayTimeZone ? tz(displayTimeZone) : undefined);
+
 export const format = (date, format) => formatDate(date, format, {
+  in: getDisplayTimeZoneContext(),
   locale: getCurrentLocale(),
-  useAdditionalWeekYearTokens: true,
   useAdditionalDayOfYearTokens: true,
+  useAdditionalWeekYearTokens: true,
 });
+
+// Reads a date-time without an offset as wall-clock time in the display time zone.
+export const parseDisplayDateTime = (dateString) => new Date(
+  parseISO(dateString, { in: getDisplayTimeZoneContext() })
+);
 
 export const dateIsValid = (date) => date instanceof Date && !isNaN(date.valueOf());
 
 export const calcFriendlyDurationString = (from, until) => {
   const locale = getCurrentLocale();
+  const startOfDayOptions = { in: getDisplayTimeZoneContext() };
   const t = i18next.getFixedT(null, 'utils', 'calcFriendlyDurationString');
 
   if (!from && !until) {
@@ -41,54 +80,54 @@ export const calcFriendlyDurationString = (from, until) => {
 
   if (!until){
     return t('untilNow', {
-      date: formatDistance(startOfDay(from), new Date(), { locale })
+      date: formatDistance(startOfDay(from, startOfDayOptions), new Date(), { locale })
     });
   }
 
   if (!from){
     return t('monthAgoUntilNow', {
-      date: formatDistance(startOfDay(until), new Date(), { locale })
+      date: formatDistance(startOfDay(until, startOfDayOptions), new Date(), { locale })
     });
   }
 
   const untilIsFuture = isFuture(until);
-  const untilDate = untilIsFuture ? new Date(until) : startOfDay(new Date(until));
+  const untilDate = untilIsFuture ? new Date(until) : startOfDay(new Date(until), startOfDayOptions);
 
   return t(untilIsFuture ? 'someAgoFromNow' : 'someAgo', {
-    from: formatDistance(startOfDay(from), new Date(), { locale }),
+    from: formatDistance(startOfDay(from, startOfDayOptions), new Date(), { locale }),
     until: formatDistance(untilDate, new Date(), { locale })
   });
 };
 
-export const generateDaysAgoDate = (daysAgo = 1) => new Date(startOfDay(subDays(new Date(), daysAgo)));
+export const generateDaysAgoDate = (daysAgo = 1) => {
+  const options = { in: getDisplayTimeZoneContext() };
 
-export const generateWeeksAgoDate = (weeksAgo = 1) => new Date(startOfDay(subWeeks(new Date(), weeksAgo)));
+  return new Date(startOfDay(subDays(new Date(), daysAgo, options), options));
+};
 
-export const generateMonthsAgoDate = (monthsAgo = 1) => new Date(startOfDay(subMonths(new Date(), monthsAgo)));
+export const generateWeeksAgoDate = (weeksAgo = 1) => {
+  const options = { in: getDisplayTimeZoneContext() };
 
-export const endOfToday = () => endOfDay(new Date());
+  return new Date(startOfDay(subWeeks(new Date(), weeksAgo, options), options));
+};
 
-export const formatEventSymbolDate = (dateString) => format(
-  new Date(dateString),
-  EVENT_SYMBOL_DATE_FORMAT,
-  { locale: getCurrentLocale() }
-);
+export const generateMonthsAgoDate = (monthsAgo = 1) => {
+  const options = { in: getDisplayTimeZoneContext() };
+
+  return new Date(startOfDay(subMonths(new Date(), monthsAgo, options), options));
+};
+
+export const endOfToday = () => new Date(endOfDay(new Date(), { in: getDisplayTimeZoneContext() }));
+
+export const formatEventSymbolDate = (dateString) => format(new Date(dateString), EVENT_SYMBOL_DATE_FORMAT);
 
 export const generateCurrentTimeZoneTitle = () => {
   const t = i18next.getFixedT(null, 'utils');
 
-  return t('currentTimeZoneTitle', { timeZone: window.Intl.DateTimeFormat().resolvedOptions().timeZone });
+  return t('currentTimeZoneTitle', { timeZone: displayTimeZone ?? getBrowserTimeZone() });
 };
 
-export const getHoursAndMinutesString = (date) => {
-  if (!date) {
-    return '';
-  }
-
-  const dateMinutes = (new Date(date).getMinutes() < 10 ? '0' : '') + new Date(date).getMinutes();
-  const dateHours = (new Date(date).getHours() < 10 ? '0' : '') + new Date(date).getHours();
-  return `${dateHours}:${dateMinutes}`;
-};
+export const getHoursAndMinutesString = (date) => (date ? format(new Date(date), SHORT_TIME_FORMAT) : '');
 
 const MINUTE_IN_MILLISECONDS = 60 * 1000;
 
@@ -182,7 +221,7 @@ export const longTermDurationHumanizer = (t, i18nLanguage) => {
 
 export const getUserLocaleTime = (date = new Date()) => date.toLocaleTimeString(
   i18next.language,
-  { hour: '2-digit', minute: '2-digit' }
+  { hour: '2-digit', minute: '2-digit', timeZone: displayTimeZone ?? undefined }
 );
 
 export const isGreaterThan = (date1, date2) => date1.getTime() > date2.getTime();

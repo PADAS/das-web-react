@@ -32,6 +32,7 @@ export const setPlaySoundForRadioStateChangeToRed = (playSoundForRadioStateChang
 export const INITIAL_STATE = {
   autoEndPatrols: false,
   autoStartPatrols: false,
+  displayTimeZone: null,
   enable3D: true,
   gpsFormat: Object.values(GPS_FORMATS)[0],
   hideModals: false,

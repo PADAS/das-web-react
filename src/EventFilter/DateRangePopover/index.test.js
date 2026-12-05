@@ -7,6 +7,7 @@ import {
   generateDaysAgoDate,
   generateMonthsAgoDate,
   generateWeeksAgoDate,
+  setDisplayTimeZone,
 } from '../../utils/datetime';
 import { INITIAL_FILTER_STATE } from '../../ducks/event-filter';
 import { mockStore } from '../../__test-helpers/MockStore';
@@ -37,6 +38,7 @@ describe('EventFilter - DateRangePopover', () => {
 
   afterEach(() => {
     jest.useRealTimers();
+    setDisplayTimeZone(null);
   });
 
   const DateRangePopoverWithTrigger = () => {
@@ -366,5 +368,49 @@ describe('EventFilter - DateRangePopover', () => {
 
     expect(screen.queryByRole('group', { name: 'Date filter mode' })).toBeNull();
     expect(screen.queryByRole('radio')).toBeNull();
+  });
+
+  describe('with a display time zone', () => {
+    beforeEach(() => {
+      setDisplayTimeZone('America/Los_Angeles');
+
+      store.data.eventFilter.filter.date_range = {
+        lower: '2025-01-15T03:00:00.000Z',
+        upper: '2025-01-20T03:00:00.000Z',
+      };
+    });
+
+    test('shows the start and the end dates in the display time zone', () => {
+      renderDateRangePopover();
+
+      expect(getDateInput('From', 'Day')).toHaveValue('14');
+      expect(getDateInput('To', 'Day')).toHaveValue('19');
+    });
+
+    test('reads the changed start date as a date in the display time zone', async () => {
+      renderDateRangePopover();
+
+      getDateInput('From', 'Year').focus();
+
+      await userEvent.keyboard('{ArrowDown}');
+
+      expect(updateGlobalDateRange).toHaveBeenCalledWith({
+        lower: '2024-01-15T03:00:00.000Z',
+        upper: '2025-01-20T03:00:00.000Z',
+      });
+    });
+
+    test('reads the changed end date as a date in the display time zone', async () => {
+      renderDateRangePopover();
+
+      getDateInput('To', 'Year').focus();
+
+      await userEvent.keyboard('{ArrowUp}');
+
+      expect(updateGlobalDateRange).toHaveBeenCalledWith({
+        lower: '2025-01-15T03:00:00.000Z',
+        upper: '2026-01-20T03:00:00.000Z',
+      });
+    });
   });
 });

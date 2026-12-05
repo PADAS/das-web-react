@@ -1,11 +1,7 @@
 import { bearing, explode, featureCollection, length, lineString } from '@turf/turf';
 import isEqual from 'react-fast-compare';
 import { CancelToken } from 'axios';
-import {
-  subDays,
-  startOfDay,
-  isEqual as isEqualDate
-} from 'date-fns';
+import { isEqual as isEqualDate } from 'date-fns';
 
 import cloneDeep from 'lodash/cloneDeep';
 import merge from 'lodash/merge';
@@ -14,7 +10,7 @@ import store from '../store';
 import { TRACK_LENGTH_ORIGINS, fetchTracks } from '../ducks/tracks';
 import { removeNullAndUndefinedValuesFromObject } from './objects';
 import { COLOR_TOKENS } from './colors';
-import { getTimeInTimezone } from './datetime';
+import { generateDaysAgoDate, getTimeInTimezone } from './datetime';
 import { TIME_OF_DAY_PERIODS } from '../constants';
 
 const MAX_ABSOLUTE_LONGITUDE = 180;
@@ -253,7 +249,7 @@ export const fetchTracksIfNecessary = (ids, config) => {
       dateRange = removeNullAndUndefinedValuesFromObject({ since: eventFilterSince, until: eventFilterUntil });
     } else if (trackLengthOrigin === TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH) {
       dateRange = removeNullAndUndefinedValuesFromObject({
-        since: timeSliderActive ? eventFilterSince : startOfDay(subDays(new Date(), length)),
+        since: timeSliderActive ? eventFilterSince : generateDaysAgoDate(length),
         // The map never draws past the filter's end, so fetching beyond it is
         // wasted. The virtual date moves with the handle, so it would refetch.
         until: timeSliderActive ? eventFilterUntil : undefined,

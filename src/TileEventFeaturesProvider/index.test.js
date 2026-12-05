@@ -1,6 +1,9 @@
 import { act, render } from '@testing-library/react';
+import i18next from 'i18next';
 import { point } from '@turf/turf';
 import { useSelector } from 'react-redux';
+
+import '../i18nForTests';
 
 import { createMapMock } from '../__test-helpers/mocks';
 import { MapContext } from '../MapContext';
@@ -100,8 +103,23 @@ describe('TileEventFeaturesProvider', () => {
     expect(feature.properties.id).toBe('a');
     expect(feature.properties.icon_id).toBe('fire-icon');
     expect(feature.properties.event_type).toBe('fire');
-    expect(feature.properties.display_title).toBe('Event a\nJun 10, 00:00 UTC');
+    expect(feature.properties.display_title).toBe('Event a\n10 Jun 26');
     expect(feature.geometry.type).toBe('Point');
+  });
+
+  it('republishes the date line in the new language when the visible ids stay the same', async () => {
+    let value;
+    const map = createMapMock({ querySourceFeatures: jest.fn(() => [tileFeature('a')]) });
+    renderProvider({ map, onCapture: (collection) => { value = collection; } });
+    expect(value.features[0].properties.display_title).toBe('Event a\n10 Jun 26');
+
+    try {
+      await act(() => i18next.changeLanguage('es'));
+
+      expect(value.features[0].properties.display_title).toBe('Event a\n10 jun 26');
+    } finally {
+      await act(() => i18next.changeLanguage('en-US'));
+    }
   });
 
   it('includes polygon centroids (keyed by event_id) alongside point events', () => {

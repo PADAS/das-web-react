@@ -1,5 +1,6 @@
 import { INITIAL_FILTER_STATE, updatePatrolFilter } from '../ducks/patrol-filter';
 import { resetGlobalDateRange, updateGlobalDateRange } from '../ducks/global-date-range';
+import { setDisplayTimeZone } from './datetime';
 import store from '../store';
 
 import { calcPatrolFilterForRequest, isFilterModified } from './patrol-filter';
@@ -8,6 +9,7 @@ describe('Patrol filter utils', () => {
   describe('calcPatrolFilterForRequest', () => {
     afterEach(() => {
       jest.useRealTimers();
+      setDisplayTimeZone(null);
 
       store.dispatch(resetGlobalDateRange());
       store.dispatch(updatePatrolFilter({
@@ -49,6 +51,16 @@ describe('Patrol filter utils', () => {
       const value = calcPatrolFilterForRequest({ format: 'object' });
 
       expect(value.filter.date_range.upper).toBe('2026-10-02T23:59:59.999Z');
+    });
+
+    test('ends an open date range at the end of the day in the display time zone', () => {
+      jest.useFakeTimers({ now: new Date('2026-09-29T03:00:00.000Z') });
+      store.dispatch(updateGlobalDateRange({ lower: '2026-09-21T07:00:00.000Z', upper: null }));
+      setDisplayTimeZone('America/Los_Angeles');
+
+      const value = calcPatrolFilterForRequest({ format: 'object' });
+
+      expect(value.filter.date_range.upper).toBe('2026-09-29T06:59:59.999Z');
     });
 
     test('keeps the end of a date range that has one', () => {

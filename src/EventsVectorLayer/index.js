@@ -1,7 +1,10 @@
 import { memo, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { addDays } from 'date-fns/addDays';
 import debounce from 'lodash/debounce';
 import noop from 'lodash/noop';
+import { startOfDay } from 'date-fns/startOfDay';
 import { useSelector } from 'react-redux';
+import { useTranslation } from 'react-i18next';
 
 import {
   API_URL,
@@ -13,6 +16,7 @@ import {
 } from '../constants';
 import {
   buildEventIconLayout,
+  buildEventLabelDateExpression,
   buildEventTimeSliderFadeColor,
   buildEventTimeSliderHideFilter,
   EVENT_GEOMETRY_FILL_PAINT,
@@ -20,6 +24,7 @@ import {
   TIME_SLIDER_DEFAULT_LABEL_COLOR,
 } from '../utils/event-vector-tiles';
 import { calcEventFilterForRequest } from '../utils/event-filter';
+import { getDisplayTimeZoneContext } from '../utils/datetime';
 import { MapContext } from '../MapContext';
 import { objectToParamString } from '../utils/query';
 import { safeRemoveMapLayer, safeRemoveMapSource } from '../utils/map';
@@ -53,6 +58,8 @@ const POINT_SOURCE_LAYER = 'events';
 
 const VECTOR_TILE_BASE = `${API_URL}activity/events/tiles/{z}/{x}/{y}.pbf`;
 
+const getStartOfTodayTime = () => startOfDay(new Date(), { in: getDisplayTimeZoneContext() }).getTime();
+
 const combineLayerFilters = (...filters) => {
   const applied = filters.filter(Boolean);
   if (!applied.length) {
@@ -68,16 +75,22 @@ const combineLayerFilters = (...filters) => {
 
 // Build the tile source URL with the active event filter baked in.
 // sort_by/bbox are dropped: tile order is irrelevant and z/x/y is the bbox.
-export const buildEventTileUrl = () => {
+export const buildEventTileRequest = () => {
   const filterObject = calcEventFilterForRequest({ format: 'object' });
   delete filterObject.sort_by;
   delete filterObject.bbox;
 
   const paramString = objectToParamString(filterObject);
-  return paramString ? `${VECTOR_TILE_BASE}?${paramString}` : VECTOR_TILE_BASE;
+  return {
+    lower: filterObject.filter?.date_range?.lower ?? null,
+    upper: filterObject.filter?.date_range?.upper ?? null,
+    url: paramString ? `${VECTOR_TILE_BASE}?${paramString}` : VECTOR_TILE_BASE,
+  };
 };
 
 const EventsVectorLayer = ({ mapUserLayoutConfig, mapUserLayoutConfigByLayerId, onEventClick }) => {
+  const { i18n } = useTranslation();
+
   const map = useContext(MapContext);
 
   const eventFilter = useSelector((state) => state.data.eventFilter);
@@ -98,12 +111,22 @@ const EventsVectorLayer = ({ mapUserLayoutConfig, mapUserLayoutConfigByLayerId, 
     eventStoreRef.current = eventStore;
   }, [eventStore]);
 
-  const [tileUrl, setTileUrl] = useState(buildEventTileUrl);
-  const appliedTileUrl = useRef(tileUrl);
+  const [dayKey, setDayKey] = useState(getStartOfTodayTime);
+  const [tileRequest, setTileRequest] = useState(buildEventTileRequest);
+  const appliedTileUrl = useRef(tileRequest.url);
 
   const debouncedRebuildUrl = useMemo(
-    () => debounce(() => setTileUrl(buildEventTileUrl()), EVENT_TILE_FILTER_DEBOUNCE_MS),
+    () => debounce(() => {
+      setDayKey(getStartOfTodayTime());
+      setTileRequest(buildEventTileRequest());
+    }, EVENT_TILE_FILTER_DEBOUNCE_MS),
     []
+  );
+
+  const labelDateExpression = useMemo(
+    () => buildEventLabelDateExpression(tileRequest, new Date(dayKey)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- The language only triggers a rebuild.
+    [dayKey, i18n.language, tileRequest.lower, tileRequest.upper]
   );
 
   // Map each event type's value to its icon id, the tile only carries the
@@ -125,7 +148,7 @@ const EventsVectorLayer = ({ mapUserLayoutConfig, mapUserLayoutConfigByLayerId, 
     [iconIdExpression]
   );
 
-  // Label text: title + the server's preformatted UTC date.
+  // Label text: title + the event date in the browser's time zone.
   const labelTextExpression = useMemo(() => {
     const matchPairs = (eventTypes || [])
       .filter((eventType) => eventType.value && eventType.display)
@@ -140,13 +163,17 @@ const EventsVectorLayer = ({ mapUserLayoutConfig, mapUserLayoutConfigByLayerId, 
       eventTypeDisplay,
     ];
 
+    if (!labelDateExpression) {
+      return titleExpression;
+    }
+
     return [
-      'case',
-      ['all', ['has', 'event_time_display'], ['!=', ['get', 'event_time_display'], '']],
-      ['concat', titleExpression, '\n', ['get', 'event_time_display']],
-      titleExpression,
+      'let',
+      'labelDate',
+      ['case', ['has', 'event_time_ms'], labelDateExpression, ''],
+      ['case', ['!=', ['var', 'labelDate'], ''], ['concat', titleExpression, '\n', ['var', 'labelDate']], titleExpression],
     ];
-  }, [eventTypes]);
+  }, [eventTypes, labelDateExpression]);
 
   const iconLayout = useMemo(() => ({
     ...buildEventIconLayout({ iconIdExpression, ifIsGeneric }),
@@ -261,7 +288,7 @@ const EventsVectorLayer = ({ mapUserLayoutConfig, mapUserLayoutConfigByLayerId, 
       if (!map.getSource(SOURCE_IDS.EVENTS_VECTOR_SOURCE)) {
         map.addSource(SOURCE_IDS.EVENTS_VECTOR_SOURCE, {
           type: 'vector',
-          tiles: [tileUrl],
+          tiles: [tileRequest.url],
           minzoom: MIN_TILE_ZOOM,
           maxzoom: MAX_TILE_ZOOM,
         });
@@ -338,12 +365,30 @@ const EventsVectorLayer = ({ mapUserLayoutConfig, mapUserLayoutConfigByLayerId, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map]);
 
+  // An open range ends days after today, so its end moves at midnight.
+  useEffect(() => {
+    if (!tileRequest.upper) {
+      const displayTimeZoneOptions = { in: getDisplayTimeZoneContext() };
+      let timer;
+      const scheduleNextMidnight = () => {
+        const now = new Date();
+        timer = setTimeout(() => {
+          setDayKey(getStartOfTodayTime());
+          scheduleNextMidnight();
+        }, startOfDay(addDays(now, 1, displayTimeZoneOptions), displayTimeZoneOptions).getTime() - now.getTime());
+      };
+      scheduleNextMidnight();
+
+      return () => clearTimeout(timer);
+    }
+  }, [tileRequest.upper]);
+
   useEffect(() => {
     // Apply filter changes by swapping the tile URLs in place — no teardown/blink.
-    if (appliedTileUrl.current === tileUrl) return;
-    appliedTileUrl.current = tileUrl;
-    map?.getSource?.(SOURCE_IDS.EVENTS_VECTOR_SOURCE)?.setTiles?.([tileUrl]);
-  }, [map, tileUrl]);
+    if (appliedTileUrl.current === tileRequest.url) return;
+    appliedTileUrl.current = tileRequest.url;
+    map?.getSource?.(SOURCE_IDS.EVENTS_VECTOR_SOURCE)?.setTiles?.([tileRequest.url]);
+  }, [map, tileRequest.url]);
 
   useEffect(() => {
     if (map) {

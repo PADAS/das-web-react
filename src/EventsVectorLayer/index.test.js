@@ -1,12 +1,14 @@
-import { render } from '@testing-library/react';
+import { act, render } from '@testing-library/react';
 import { useSelector } from 'react-redux';
 
-import EventsVectorLayer, { buildEventTileUrl } from './';
+import EventsVectorLayer, { buildEventTileRequest } from './';
 import { MapContext } from '../MapContext';
 import { createMapMock } from '../__test-helpers/mocks';
+import { EVENT_TILE_FILTER_DEBOUNCE_MS } from '../constants';
 import { calcEventFilterForRequest } from '../utils/event-filter';
 import { objectToParamString } from '../utils/query';
 import { selectTileExcludedEventIds } from '../selectors/events-realtime-overlay';
+import { setDisplayTimeZone } from '../utils/datetime';
 
 jest.mock('react-redux', () => ({
   useSelector: jest.fn(),
@@ -82,7 +84,7 @@ describe('EventsVectorLayer', () => {
     useSelector.mockImplementation((selector) => selector(buildState()));
   });
 
-  describe('buildEventTileUrl', () => {
+  describe('buildEventTileRequest', () => {
     test('targets the events tile endpoint and drops sort_by/bbox', () => {
       calcEventFilterForRequest.mockReturnValue({
         state: ['active'], filter: {}, sort_by: '-updated_at', bbox: '1,2,3,4',
@@ -93,7 +95,7 @@ describe('EventsVectorLayer', () => {
         return 'state=active';
       });
 
-      const url = buildEventTileUrl();
+      const url = buildEventTileRequest().url;
 
       expect(url).toContain('activity/events/tiles/{z}/{x}/{y}.pbf');
       expect(url).toContain('?state=active');
@@ -163,6 +165,123 @@ describe('EventsVectorLayer', () => {
         'event_symbols-vector-centroid-labels',
       ].forEach((layerId) => expect(safeRemoveMapLayer).toHaveBeenCalledWith(mockMap, layerId));
       expect(safeRemoveMapSource).toHaveBeenCalledWith(mockMap, 'events-vector-source');
+    });
+  });
+
+  describe('label date line', () => {
+    const labelTextField = () => mockMap.addLayer.mock.calls
+      .find((c) => c[0].id === 'events-vector-symbols-labels')[0].layout['text-field'];
+    const dateStepOf = (textField) => textField[2][2];
+
+    test('builds the date lookup from the date range of the tile request', () => {
+      calcEventFilterForRequest.mockReturnValue({
+        state: ['active'],
+        filter: { date_range: { lower: '2026-06-10T00:00:00.000Z', upper: '2026-06-11T12:00:00.000Z' } },
+      });
+
+      renderLayer({ map: mockMap, onEventClick: jest.fn() });
+
+      const textField = labelTextField();
+      expect(textField.slice(0, 2)).toEqual(['let', 'labelDate']);
+      expect(textField[2]).toEqual(['case', ['has', 'event_time_ms'], dateStepOf(textField), '']);
+      expect(dateStepOf(textField)).toEqual([
+        'step', ['get', 'event_time_ms'], '',
+        Date.parse('2026-06-10T00:00:00.000Z'), '10 Jun 26',
+        Date.parse('2026-06-11T00:00:00.000Z'), '11 Jun 26',
+        Date.parse('2026-06-12T00:00:00.000Z'), '',
+      ]);
+      expect(JSON.stringify(textField)).not.toContain('event_time_display');
+    });
+
+    test('moves the open end of the range at local midnight', () => {
+      jest.useFakeTimers({ now: new Date('2026-06-20T23:00:00.000Z') });
+      try {
+        calcEventFilterForRequest.mockReturnValue({
+          state: ['active'],
+          filter: { date_range: { lower: '2026-06-19T00:00:00.000Z' } },
+        });
+        renderLayer({ map: mockMap, onEventClick: jest.fn() });
+        const lastStop = (step) => step[step.length - 2];
+        expect(lastStop(dateStepOf(labelTextField()))).toBe(Date.parse('2027-06-22T00:00:00.000Z'));
+
+        mockMap.getLayer.mockImplementation((id) => (id === 'events-vector-symbols-labels' ? {} : null));
+        act(() => {
+          jest.advanceTimersByTime(60 * 60 * 1000);
+        });
+
+        const textFieldCall = mockMap.setLayoutProperty.mock.calls
+          .filter(([layerId, key]) => layerId === 'events-vector-symbols-labels' && key === 'text-field')
+          .pop();
+        const step = dateStepOf(textFieldCall[2]);
+        expect(lastStop(step)).toBe(Date.parse('2027-06-23T00:00:00.000Z'));
+        expect(step[3]).toBe(Date.parse('2026-06-19T00:00:00.000Z'));
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+    test('moves the open end of the range at midnight in the display time zone', () => {
+      jest.useFakeTimers({ now: new Date('2026-06-21T06:00:00.000Z') });
+      setDisplayTimeZone('America/Los_Angeles');
+      try {
+        calcEventFilterForRequest.mockReturnValue({
+          state: ['active'],
+          filter: { date_range: { lower: '2026-06-19T07:00:00.000Z' } },
+        });
+        renderLayer({ map: mockMap, onEventClick: jest.fn() });
+
+        mockMap.getLayer.mockImplementation((id) => (id === 'events-vector-symbols-labels' ? {} : null));
+        act(() => {
+          jest.advanceTimersByTime(60 * 60 * 1000);
+        });
+
+        const textFieldCall = mockMap.setLayoutProperty.mock.calls
+          .filter(([layerId, key]) => layerId === 'events-vector-symbols-labels' && key === 'text-field')
+          .pop();
+        const step = dateStepOf(textFieldCall[2]);
+        expect(step[step.length - 2]).toBe(Date.parse('2027-06-23T07:00:00.000Z'));
+        expect(step[3]).toBe(Date.parse('2026-06-19T07:00:00.000Z'));
+      } finally {
+        jest.useRealTimers();
+        setDisplayTimeZone(null);
+      }
+    });
+
+    test('uses the current day when a closed range opens after midnight', () => {
+      jest.useFakeTimers({ now: new Date('2026-06-20T23:00:00.000Z') });
+      try {
+        calcEventFilterForRequest.mockReturnValue({
+          state: ['active'],
+          filter: { date_range: { lower: '2026-06-19T00:00:00.000Z', upper: '2026-06-20T00:00:00.000Z' } },
+        });
+        const { rerender } = renderLayer({ map: mockMap, onEventClick: jest.fn() });
+        jest.setSystemTime(new Date('2026-06-21T01:00:00.000Z'));
+
+        calcEventFilterForRequest.mockReturnValue({
+          state: ['active'],
+          filter: { date_range: { lower: '2026-06-19T00:00:00.000Z' } },
+        });
+        mockMap.getLayer.mockImplementation((id) => (id === 'events-vector-symbols-labels' ? {} : null));
+        const openFilterState = buildState({
+          data: { eventFilter: { state: ['active'], filter: { date_range: { lower: '2026-06-19T00:00:00.000Z' } } } },
+        });
+        useSelector.mockImplementation((selector) => selector(openFilterState));
+        rerender(
+          <MapContext.Provider value={mockMap}>
+            <EventsVectorLayer onEventClick={jest.fn()} />
+          </MapContext.Provider>
+        );
+        act(() => {
+          jest.advanceTimersByTime(EVENT_TILE_FILTER_DEBOUNCE_MS);
+        });
+
+        const textFieldCall = mockMap.setLayoutProperty.mock.calls
+          .filter(([layerId, key]) => layerId === 'events-vector-symbols-labels' && key === 'text-field')
+          .pop();
+        const step = dateStepOf(textFieldCall[2]);
+        expect(step[step.length - 2]).toBe(Date.parse('2027-06-23T00:00:00.000Z'));
+      } finally {
+        jest.useRealTimers();
+      }
     });
   });
 

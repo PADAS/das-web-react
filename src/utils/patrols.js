@@ -19,7 +19,7 @@ import uniqBy from 'lodash/uniqBy';
 
 import { calcTitleAndSubtitle } from './titles';
 import { COLOR_STEPS, COLOR_TOKENS, tint, tokenVar } from './colors';
-import { format, getCurrentLocale, SHORT_TIME_FORMAT } from './datetime';
+import { format, getCurrentLocale, getDisplayTimeZoneContext, SHORT_TIME_FORMAT } from './datetime';
 import { PATROL_UI_STATES, PATROL_API_STATES } from '../constants';
 
 import TimeAgo from '../TimeAgo';
@@ -703,11 +703,11 @@ export const formatPatrolStateTitleDate = (date) => {
 
   if (!date) return '';
 
-  if (isToday(date)) {
+  if (isToday(date, { in: getDisplayTimeZoneContext() })) {
     return format(date, SHORT_TIME_FORMAT);
   }
 
-  if (!isThisYear(date)) {
+  if (!isThisYear(date, { in: getDisplayTimeZoneContext() })) {
     return format(date, otherYearFormat);
   }
 

@@ -358,6 +358,11 @@
           "newEventsCheckboxLabel": "Nuevos eventos",
           "newInReachMessagesCheckboxLabel": "Nuevos mensajes de inReach",
           "radioStateChangeToRedCheckboxLabel": "Cuando un radio cambia de estado a rojo (alarma)"
+        },
+        "timeZoneFieldSet": {
+          "description": "Las fechas y horas se muestran en la zona horaria de este navegador ({{browserTimeZone}}), a menos que elija la del sitio. La página se recarga para aplicar el cambio.",
+          "legend": "Zona horaria",
+          "siteTimeZoneCheckboxLabel": "Usar la zona horaria del sitio ({{timeZone}})"
         }
       },
       "generalTabTitle": "General",

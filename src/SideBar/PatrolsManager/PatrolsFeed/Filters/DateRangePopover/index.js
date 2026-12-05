@@ -1,6 +1,6 @@
 import { useContext, useId, useRef, useState } from 'react';
 import isEqual from 'react-fast-compare';
-import { isValid, parseISO, subSeconds } from 'date-fns';
+import { isValid, subSeconds } from 'date-fns';
 import Popover from 'react-bootstrap/Popover';
 import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
@@ -12,6 +12,7 @@ import {
   generateDaysAgoDate,
   generateMonthsAgoDate,
   generateWeeksAgoDate,
+  parseDisplayDateTime,
 } from '../../../../../utils/datetime';
 import { EMPTY_DATE_VALUE } from '../../../../../DatePicker';
 import { INITIAL_FILTER_STATE, updatePatrolFilter } from '../../../../../ducks/patrol-filter';
@@ -87,7 +88,7 @@ const DateRangePopover = ({ className = '', onClose, ref, trigger, ...otherProps
   }));
 
   const onChangeEndDateTime = (newEndDateTime) => {
-    const newEndDate = parseISO(newEndDateTime);
+    const newEndDate = parseDisplayDateTime(newEndDateTime);
 
     // With no date, a time typed into an open end is only a draft.
     if (newEndDateTime.startsWith(`${EMPTY_DATE_VALUE}T`) && !isEndDateOpen) {
@@ -114,7 +115,7 @@ const DateRangePopover = ({ className = '', onClose, ref, trigger, ...otherProps
   };
 
   const onChangeStartDateTime = (newStartDateTime) => {
-    const newStartDate = parseISO(newStartDateTime);
+    const newStartDate = parseDisplayDateTime(newStartDateTime);
 
     if (isValid(newStartDate)) {
       setStartDateTimeDraft(null);

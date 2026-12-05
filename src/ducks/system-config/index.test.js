@@ -81,6 +81,7 @@ describe('Ducks - System config', () => {
         otusUrl: null,
         previewFeatures: { [PREVIEW_FEATURES.EVENTS_VECTOR_TILES]: true },
         require_idp: false,
+        serverTimeZoneName: null,
         site_slug: null,
         sitename: 'Site name',
         support_managed_users: false,
@@ -109,6 +110,17 @@ describe('Ducks - System config', () => {
 
     expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({
       payload: expect.objectContaining({ site_slug: null }),
+      type: SET_SYSTEM_CONFIG,
+    }));
+  });
+
+  test('setSystemConfigFromSystemStatus forwards the time zone the server is configured in', async () => {
+    const dispatch = jest.fn();
+
+    setSystemConfigFromSystemStatus({ server_timezone_name: 'America/Los_Angeles', site_name: 'Site name' })(dispatch);
+
+    expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({
+      payload: expect.objectContaining({ serverTimeZoneName: 'America/Los_Angeles' }),
       type: SET_SYSTEM_CONFIG,
     }));
   });
@@ -424,6 +436,7 @@ describe('Ducks - System config', () => {
         otusUrl: null,
         previewFeatures: { [PREVIEW_FEATURES.EVENTS_VECTOR_TILES]: true },
         require_idp: null,
+        serverTimeZoneName: null,
         showTrackDays: true,
         site_slug: null,
         sitename: 'Site name',

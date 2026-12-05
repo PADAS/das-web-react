@@ -1,6 +1,6 @@
 import { useContext, useId, useRef, useState } from 'react';
 import isEqual from 'react-fast-compare';
-import { isValid, parseISO, subSeconds } from 'date-fns';
+import { isValid, subSeconds } from 'date-fns';
 import Popover from 'react-bootstrap/Popover';
 import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
@@ -11,6 +11,7 @@ import {
   generateDaysAgoDate,
   generateMonthsAgoDate,
   generateWeeksAgoDate,
+  parseDisplayDateTime,
 } from '../../utils/datetime';
 import { INITIAL_FILTER_STATE } from '../../ducks/event-filter';
 import { resetGlobalDateRange, updateGlobalDateRange } from '../../ducks/global-date-range';
@@ -73,7 +74,7 @@ const DateRangePopover = ({ className = '', onClose, ref, trigger, ...otherProps
   const updateDateRange = (dateRangeUpdate) => dispatch(updateGlobalDateRange({ ...dateRange, ...dateRangeUpdate }));
 
   const onChangeEndDateTime = (newEndDateTime) => {
-    const newEndDate = parseISO(newEndDateTime);
+    const newEndDate = parseDisplayDateTime(newEndDateTime);
 
     if (newEndDateTime.startsWith(`${EMPTY_DATE_VALUE}T`)) {
       setEndDateTimeDraft(null);
@@ -93,7 +94,7 @@ const DateRangePopover = ({ className = '', onClose, ref, trigger, ...otherProps
   };
 
   const onChangeStartDateTime = (newStartDateTime) => {
-    const newStartDate = parseISO(newStartDateTime);
+    const newStartDate = parseDisplayDateTime(newStartDateTime);
 
     if (isValid(newStartDate)) {
       setStartDateTimeDraft(null);

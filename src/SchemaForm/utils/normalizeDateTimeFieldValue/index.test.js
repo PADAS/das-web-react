@@ -1,6 +1,7 @@
 import { format, parseISO } from 'date-fns';
 
 import { DATE_TIME_ELEMENT_INPUT_TYPES } from '../../../utils/form-schemas/constants';
+import { setDisplayTimeZone } from '../../../utils/datetime';
 
 import normalizeDateTimeFieldValue from './';
 
@@ -59,5 +60,27 @@ describe('SchemaForm - utils - normalizeDateTimeFieldValue', () => {
 
   test('does not normalize the value if it is a DATE element input type', () => {
     expect(normalizeDateTimeFieldValue('2024-01-15', DATE)).toBe('2024-01-15');
+  });
+
+  describe('with a display time zone', () => {
+    beforeEach(() => {
+      setDisplayTimeZone('America/Los_Angeles');
+    });
+
+    afterEach(() => {
+      setDisplayTimeZone(null);
+    });
+
+    test('corrects the timezone for date-time values to the display time zone', () => {
+      expect(normalizeDateTimeFieldValue('2024-03-10T08:00:00Z', DATE_TIME)).toBe('2024-03-10T00:00:00-08:00');
+    });
+
+    test('reads date-time values without an offset in the display time zone', () => {
+      expect(normalizeDateTimeFieldValue('2024-06-01T14:30:00', DATE_TIME)).toBe('2024-06-01T14:30:00-07:00');
+    });
+
+    test('corrects the timezone for time values to the display time zone', () => {
+      expect(normalizeDateTimeFieldValue('09:15:30Z', TIME)).toBe('02:15:30-07:00');
+    });
   });
 });
