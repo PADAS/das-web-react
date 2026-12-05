@@ -1,4 +1,5 @@
 import { dogPatrol } from '../../../../../__test-helpers/fixtures/patrol-types';
+import { setDisplayTimeZone } from '../../../../../utils/datetime';
 
 import buildNewPatrolLegDraft from './';
 
@@ -9,6 +10,7 @@ describe('SideBar - PatrolsManager - NewPatrol - utils - buildNewPatrolLegDraft'
 
   afterEach(() => {
     jest.useRealTimers();
+    setDisplayTimeZone(null);
   });
 
   const buildDraft = (overrides) => buildNewPatrolLegDraft({
@@ -56,5 +58,15 @@ describe('SideBar - PatrolsManager - NewPatrol - utils - buildNewPatrolLegDraft'
     expect(draft.startDate).toBe('2026-04-14');
     expect(draft.startLocation).toEqual({ latitude: 10, longitude: 20 });
     expect(draft.startTime).toBe('16:45');
+  });
+
+  test('starts the patrol now in the display time zone', () => {
+    jest.setSystemTime(new Date('2026-04-14T03:00:00Z'));
+    setDisplayTimeZone('America/Los_Angeles');
+
+    const draft = buildDraft();
+
+    expect(draft.startDate).toBe('2026-04-13');
+    expect(draft.startTime).toBe('20:00');
   });
 });

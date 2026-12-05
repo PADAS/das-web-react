@@ -24,6 +24,7 @@ import {
   TIME_SLIDER_DEFAULT_LABEL_COLOR,
 } from '../utils/event-vector-tiles';
 import { calcEventFilterForRequest } from '../utils/event-filter';
+import { getDisplayTimeZoneContext } from '../utils/datetime';
 import { MapContext } from '../MapContext';
 import { objectToParamString } from '../utils/query';
 import { safeRemoveMapLayer, safeRemoveMapSource } from '../utils/map';
@@ -56,6 +57,8 @@ const GEOMETRY_SOURCE_LAYER = 'event_geometries';
 const POINT_SOURCE_LAYER = 'events';
 
 const VECTOR_TILE_BASE = `${API_URL}activity/events/tiles/{z}/{x}/{y}.pbf`;
+
+const getStartOfTodayTime = () => startOfDay(new Date(), { in: getDisplayTimeZoneContext() }).getTime();
 
 const combineLayerFilters = (...filters) => {
   const applied = filters.filter(Boolean);
@@ -108,13 +111,13 @@ const EventsVectorLayer = ({ mapUserLayoutConfig, mapUserLayoutConfigByLayerId, 
     eventStoreRef.current = eventStore;
   }, [eventStore]);
 
-  const [dayKey, setDayKey] = useState(() => startOfDay(new Date()).getTime());
+  const [dayKey, setDayKey] = useState(getStartOfTodayTime);
   const [tileRequest, setTileRequest] = useState(buildEventTileRequest);
   const appliedTileUrl = useRef(tileRequest.url);
 
   const debouncedRebuildUrl = useMemo(
     () => debounce(() => {
-      setDayKey(startOfDay(new Date()).getTime());
+      setDayKey(getStartOfTodayTime());
       setTileRequest(buildEventTileRequest());
     }, EVENT_TILE_FILTER_DEBOUNCE_MS),
     []
@@ -362,16 +365,17 @@ const EventsVectorLayer = ({ mapUserLayoutConfig, mapUserLayoutConfigByLayerId, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map]);
 
-  // An open range ends days after today, so its end moves at local midnight.
+  // An open range ends days after today, so its end moves at midnight.
   useEffect(() => {
     if (!tileRequest.upper) {
+      const displayTimeZoneOptions = { in: getDisplayTimeZoneContext() };
       let timer;
       const scheduleNextMidnight = () => {
         const now = new Date();
         timer = setTimeout(() => {
-          setDayKey(startOfDay(new Date()).getTime());
+          setDayKey(getStartOfTodayTime());
           scheduleNextMidnight();
-        }, startOfDay(addDays(now, 1)).getTime() - now.getTime());
+        }, startOfDay(addDays(now, 1, displayTimeZoneOptions), displayTimeZoneOptions).getTime() - now.getTime());
       };
       scheduleNextMidnight();
 

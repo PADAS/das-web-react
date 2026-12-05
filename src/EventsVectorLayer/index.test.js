@@ -8,6 +8,7 @@ import { EVENT_TILE_FILTER_DEBOUNCE_MS } from '../constants';
 import { calcEventFilterForRequest } from '../utils/event-filter';
 import { objectToParamString } from '../utils/query';
 import { selectTileExcludedEventIds } from '../selectors/events-realtime-overlay';
+import { setDisplayTimeZone } from '../utils/datetime';
 
 jest.mock('react-redux', () => ({
   useSelector: jest.fn(),
@@ -218,6 +219,33 @@ describe('EventsVectorLayer', () => {
         jest.useRealTimers();
       }
     });
+    test('moves the open end of the range at midnight in the display time zone', () => {
+      jest.useFakeTimers({ now: new Date('2026-06-21T06:00:00.000Z') });
+      setDisplayTimeZone('America/Los_Angeles');
+      try {
+        calcEventFilterForRequest.mockReturnValue({
+          state: ['active'],
+          filter: { date_range: { lower: '2026-06-19T07:00:00.000Z' } },
+        });
+        renderLayer({ map: mockMap, onEventClick: jest.fn() });
+
+        mockMap.getLayer.mockImplementation((id) => (id === 'events-vector-symbols-labels' ? {} : null));
+        act(() => {
+          jest.advanceTimersByTime(60 * 60 * 1000);
+        });
+
+        const textFieldCall = mockMap.setLayoutProperty.mock.calls
+          .filter(([layerId, key]) => layerId === 'events-vector-symbols-labels' && key === 'text-field')
+          .pop();
+        const step = dateStepOf(textFieldCall[2]);
+        expect(step[step.length - 2]).toBe(Date.parse('2027-06-23T07:00:00.000Z'));
+        expect(step[3]).toBe(Date.parse('2026-06-19T07:00:00.000Z'));
+      } finally {
+        jest.useRealTimers();
+        setDisplayTimeZone(null);
+      }
+    });
+
     test('uses the current day when a closed range opens after midnight', () => {
       jest.useFakeTimers({ now: new Date('2026-06-20T23:00:00.000Z') });
       try {

@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 
 import { render, screen } from '../../test-utils';
 import { mockStore } from '../../__test-helpers/MockStore';
+import { setDisplayTimeZone } from '../../utils/datetime';
 import { setTrackLength, setTrackLengthOrigin, TRACK_LENGTH_ORIGINS } from '../../ducks/tracks';
 
 import TrackSettings from '.';
@@ -49,6 +50,8 @@ describe('TrackLegend - TrackSettings', () => {
 
   afterEach(() => {
     jest.restoreAllMocks();
+    jest.useRealTimers();
+    setDisplayTimeZone(null);
   });
 
   test('does not render a control to close the track settings', async () => {
@@ -153,5 +156,15 @@ describe('TrackLegend - TrackSettings', () => {
     expect(customLenghtSlider).not.toHaveAttribute('aria-errormessage');
     expect(customLenghtNumericInput).toBeValid();
     expect(customLenghtNumericInput).not.toHaveAttribute('aria-errormessage');
+  });
+
+  test('counts the days from the event filter start to today in the display time zone', () => {
+    jest.useFakeTimers({ now: new Date('2021-01-01T03:00:00.000Z') });
+    setDisplayTimeZone('America/Los_Angeles');
+    store.data.eventFilter.filter.date_range.lower = '2020-12-25T08:00:00.000Z';
+
+    renderTrackSettings();
+
+    expect(screen.getByRole('radio', { name: 'Match event filter "from" date (6 days)' })).toBeInTheDocument();
   });
 });

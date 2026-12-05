@@ -6,7 +6,7 @@ import { startOfDay } from 'date-fns/startOfDay';
 
 import { COLOR_TOKENS, PRIORITY_COLOR_MAP, withOpacity } from './colors';
 import { DEFAULT_SYMBOL_LAYOUT, MAP_ICON_SCALE } from '../constants';
-import { formatEventSymbolDate } from './datetime';
+import { formatEventSymbolDate, getDisplayTimeZoneContext } from './datetime';
 
 export const TIME_SLIDER_DEFAULT_LABEL_COLOR = withOpacity(COLOR_TOKENS['greyscale-white'], 70);
 
@@ -221,29 +221,39 @@ const OPEN_RANGE_FUTURE_DAYS = 366;
 
 // Mapbox expressions cannot format dates, so each local day is a step stop.
 export const buildEventLabelDateExpression = (dateRange, now = new Date()) => {
-  const start = dateRange?.lower ? startOfDay(new Date(dateRange.lower)) : null;
+  const displayTimeZoneOptions = { in: getDisplayTimeZoneContext() };
+  const start = dateRange?.lower ? startOfDay(new Date(dateRange.lower), displayTimeZoneOptions) : null;
   const openRangeFrom = isValid(start) && start > now ? start : now;
-  const end = dateRange?.upper ? new Date(dateRange.upper) : addDays(openRangeFrom, OPEN_RANGE_FUTURE_DAYS);
+  const end = dateRange?.upper
+    ? new Date(dateRange.upper)
+    : addDays(openRangeFrom, OPEN_RANGE_FUTURE_DAYS, displayTimeZoneOptions);
   if (!isValid(start) || !isValid(end) || start > end) {
     return '';
   }
 
-  const dayCount = differenceInCalendarDays(end, start) + 1;
+  const dayCount = differenceInCalendarDays(end, start, displayTimeZoneOptions) + 1;
   if (dayCount > EVENT_LABEL_DATE_MAX_STOPS) {
     console.warn(`Event label dates cover ${dayCount} days; only the latest ${EVENT_LABEL_DATE_MAX_STOPS} get a date.`);
   }
 
   const dayStarts = [];
   const firstDay = dayCount > EVENT_LABEL_DATE_MAX_STOPS
-    ? startOfDay(addDays(end, 1 - EVENT_LABEL_DATE_MAX_STOPS))
+    ? startOfDay(addDays(end, 1 - EVENT_LABEL_DATE_MAX_STOPS, displayTimeZoneOptions), displayTimeZoneOptions)
     : start;
   // A day can start at 01:00 when a clock change skips midnight.
-  for (let day = firstDay; day <= end; day = startOfDay(addDays(day, 1))) {
+  for (
+    let day = firstDay;
+    day <= end;
+    day = startOfDay(addDays(day, 1, displayTimeZoneOptions), displayTimeZoneOptions)
+  ) {
     dayStarts.push(day);
   }
 
   const stops = dayStarts.flatMap((dayStart) => [dayStart.getTime(), formatEventSymbolDate(dayStart)]);
-  const closingStop = startOfDay(addDays(dayStarts[dayStarts.length - 1], 1)).getTime();
+  const closingStop = startOfDay(
+    addDays(dayStarts[dayStarts.length - 1], 1, displayTimeZoneOptions),
+    displayTimeZoneOptions
+  ).getTime();
 
   return ['step', ['get', 'event_time_ms'], '', ...stops, closingStop, ''];
 };

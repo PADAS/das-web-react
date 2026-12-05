@@ -2,7 +2,6 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router';
 import { createRoot } from 'react-dom/client';
 import { PersistGate } from 'redux-persist/integration/react';
-import { persistStore } from 'redux-persist';
 import { Provider, useDispatch, useSelector } from 'react-redux';
 import ReactGA4 from 'react-ga4';
 import { useTranslation } from 'react-i18next';
@@ -25,6 +24,7 @@ import { isSystemConfigLoaded } from './utils/auth';
 import registerServiceWorker from './registerServiceWorker';
 import { registerStaleBuildRecovery } from './utils/stale-build';
 import { setClientReleaseIdentifier } from './utils/analytics';
+import persistor from './persistor';
 import store from './store';
 import withTracker from './WithTracker';
 
@@ -142,7 +142,7 @@ const root = createRoot(document.getElementById('root'));
 root.render(
   <RootErrorBoundary>
     <Provider store={store}>
-      <PersistGate loading={null} persistor={persistStore(store)} >
+      <PersistGate loading={null} persistor={persistor} >
         <Auth0Provider
           domain={appConfig.auth0.domain}
           clientId={appConfig.auth0.clientId}

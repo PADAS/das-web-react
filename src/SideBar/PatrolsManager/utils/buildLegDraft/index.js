@@ -1,9 +1,8 @@
-import { format } from 'date-fns';
 import { startCase } from 'lodash-es';
 
 import { EMPTY_DATE_VALUE } from '../../../../DatePicker';
 import { findMatchingPatrolType, getTeamAndTrackingForPatrolSegment } from '../../../../utils/patrols';
-import { getHoursAndMinutesString } from '../../../../utils/datetime';
+import { format, getHoursAndMinutesString } from '../../../../utils/datetime';
 
 // A leg keeps the type it was run under even once that type is retired, so
 // one the form no longer offers is rebuilt from what the leg itself stores.

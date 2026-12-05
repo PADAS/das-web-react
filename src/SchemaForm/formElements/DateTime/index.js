@@ -1,7 +1,7 @@
 import { memo } from 'react';
-import { format } from 'date-fns';
 
 import { DATE_TIME_ELEMENT_INPUT_TYPES } from '../../../utils/form-schemas/constants';
+import { format, parseDisplayDateTime } from '../../../utils/datetime';
 import useFormElementDomId from '../../utils/useFormElementDomId';
 
 import DatePicker, { isValidDate, EMPTY_DATE_VALUE } from '../../../DatePicker';
@@ -29,7 +29,7 @@ const DateTimeInput = ({ onChange, value, ...otherProps }) => {
       // JSON schema date time format expects the date time with seconds and timezone offset. If the new date is valid,
       // consider the offset of that date (to match the daylight saving), otherwise consider the current date offset.
       const [newDateValue] = newDateTime.split('T');
-      const newOffset = format(isValidDate(newDateValue) ? newDateValue : new Date(), 'xxx');
+      const newOffset = format(isValidDate(newDateValue) ? parseDisplayDateTime(newDateValue) : new Date(), 'xxx');
       const dateTimeWithSecondsAndOffset = `${newDateTime}:00${newOffset}`;
       onChange(dateTimeWithSecondsAndOffset);
     }

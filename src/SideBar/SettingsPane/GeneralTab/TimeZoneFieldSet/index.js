@@ -1,0 +1,64 @@
+import { useId } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import { useTranslation } from 'react-i18next';
+
+import { getBrowserTimeZone } from '../../../../utils/datetime';
+import getWindowLocation from '../../../../utils/getWindowLocation';
+import persistor from '../../../../persistor';
+import { SETTINGS_CATEGORY, trackEventFactory } from '../../../../utils/analytics';
+import { updateUserPreferences } from '../../../../ducks/user-preferences';
+
+import * as styles from '../../styles.module.scss';
+
+const settingsTracker = trackEventFactory(SETTINGS_CATEGORY);
+
+const TimeZoneFieldSet = () => {
+  const dispatch = useDispatch();
+  const { t } = useTranslation('components', { keyPrefix: 'sideBar.settingsPane.generalTab.timeZoneFieldSet' });
+
+  const displayTimeZone = useSelector((state) => state.view.userPreferences.displayTimeZone);
+  const serverTimeZoneName = useSelector((state) => state.view.systemConfig.serverTimeZoneName);
+
+  const checkboxId = useId();
+  const descriptionId = useId();
+
+  const onSiteTimeZoneCheckboxChange = async (event) => {
+    dispatch(updateUserPreferences({ displayTimeZone: event.target.checked ? serverTimeZoneName : null }));
+
+    settingsTracker.track('Change display time zone', event.target.checked ? 'Site' : 'Browser');
+
+    // Storage writes are deferred, so a reload without the flush can lose it.
+    await persistor.flush();
+    getWindowLocation().reload();
+  };
+
+  if (!serverTimeZoneName && !displayTimeZone) {
+    return null;
+  }
+
+  return <fieldset aria-describedby={descriptionId} className={styles.section}>
+    <legend className={styles.title}>{t('legend')}</legend>
+
+    <div className={styles.sectionWrapper}>
+      <p className={styles.sectionDescription} id={descriptionId}>
+        {t('description', { browserTimeZone: getBrowserTimeZone() })}
+      </p>
+
+      <div className={styles.checkboxWrapper}>
+        <input
+          checked={!!displayTimeZone}
+          className={styles.checkbox}
+          id={checkboxId}
+          onChange={onSiteTimeZoneCheckboxChange}
+          type="checkbox"
+        />
+
+        <label className={styles.label} htmlFor={checkboxId}>
+          {t('siteTimeZoneCheckboxLabel', { timeZone: displayTimeZone ?? serverTimeZoneName })}
+        </label>
+      </div>
+    </div>
+  </fieldset>;
+};
+
+export default TimeZoneFieldSet;

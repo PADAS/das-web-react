@@ -2,6 +2,7 @@ import { createSelector } from 'reselect';
 import { differenceInCalendarDays, subDays } from 'date-fns';
 import uniq from 'lodash/uniq';
 
+import { getDisplayTimeZoneContext } from '../../utils/datetime';
 import { TRACK_LENGTH_ORIGINS } from '../../ducks/tracks';
 
 import {
@@ -26,7 +27,7 @@ const selectTrackLengthInDays = createSelector(
   (eventFilterLowerDateRange, trackSettingsLength, trackSettingsOrigin) =>
     // Get the track length in days depending on the origin set in the track settings.
     trackSettingsOrigin === TRACK_LENGTH_ORIGINS.EVENT_FILTER
-      ? differenceInCalendarDays(new Date(), new Date(eventFilterLowerDateRange))
+      ? differenceInCalendarDays(new Date(), new Date(eventFilterLowerDateRange), { in: getDisplayTimeZoneContext() })
       : trackSettingsLength,
 );
 

@@ -1,9 +1,9 @@
-import { format, isValid, parseISO } from 'date-fns';
+import { format, isValid } from 'date-fns';
 import i18next from 'i18next';
 
 import { DATE_TIME_ELEMENT_INPUT_TYPES, FORM_ELEMENT_TYPES } from '../constants';
 import { OUTSIDE_BBOX, stringifyCoordinates } from '../../location';
-import { shouldUse12HourFormat } from '../../datetime';
+import { getDisplayTimeZoneContext, parseDisplayDateTime, shouldUse12HourFormat } from '../../datetime';
 
 const getChoiceListOptionHumanizedValue = (value, field) => {
   const option = field.details.options.find((option) => option.value === value) ?? {};
@@ -53,24 +53,26 @@ const getHumanizedFieldValue = (field, value, defaultHumanizedValue, coordinates
     let formatStr;
     switch (field.details.inputType) {
     case DATE_TIME_ELEMENT_INPUT_TYPES.DATE:
-      parsedDate = parseISO(value);
+      parsedDate = parseDisplayDateTime(value);
       formatStr = 'yyyy/MM/dd';
       break;
 
     case DATE_TIME_ELEMENT_INPUT_TYPES.DATE_TIME:
-      parsedDate = parseISO(value);
+      parsedDate = parseDisplayDateTime(value);
       formatStr = use12HourFormat ? 'yyyy/MM/dd hh:mm a' : 'yyyy/MM/dd HH:mm';
       break;
 
     case DATE_TIME_ELEMENT_INPUT_TYPES.TIME:
-      parsedDate = parseISO(`2000-01-01T${value}`);
+      parsedDate = parseDisplayDateTime(`2000-01-01T${value}`);
       formatStr = use12HourFormat ? 'hh:mm a' : 'HH:mm';
       break;
 
     default:
       return defaultHumanizedValue;
     }
-    return isValid(parsedDate) ? format(parsedDate, formatStr) : defaultHumanizedValue;
+    return isValid(parsedDate)
+      ? format(parsedDate, formatStr, { in: getDisplayTimeZoneContext() })
+      : defaultHumanizedValue;
   }
 
   case FORM_ELEMENT_TYPES.LOCATION: {

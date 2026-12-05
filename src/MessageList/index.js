@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import InfiniteScroll from 'react-infinite-scroller';
 
 
-import { format, SHORTENED_DATE_FORMAT } from '../utils/datetime';
+import { format, getDisplayTimeZoneContext, SHORTENED_DATE_FORMAT } from '../utils/datetime';
 import { SENDER_DETAIL_STYLES } from './SenderDetails';
 import { uuid } from '../utils/string';
 import dateLocales from '../utils/locales';
@@ -15,10 +15,10 @@ import MessageSummaryListItem from './MessageSummaryListItem';
 import * as styles from './styles.module.scss';
 
 const calcMessageGroupTitle = (date, i18n, t) => {
-  if (isToday(date)) {
+  if (isToday(date, { in: getDisplayTimeZoneContext() })) {
     return t('groupTitle.today');
   }
-  if (isYesterday(date)) {
+  if (isYesterday(date, { in: getDisplayTimeZoneContext() })) {
     return t('groupTitle.yesterday');
   }
   return format(date, SHORTENED_DATE_FORMAT, { locale: dateLocales[i18n.language] });
@@ -50,7 +50,11 @@ const MessageList = ({
 
   const groupedByDate = useMemo(() => messages.reduce((accumulator, message) => {
     if (!accumulator.length
-      || !isSameDay(new Date(message.message_time), new Date(accumulator[accumulator.length - 1].date))) {
+      || !isSameDay(
+        new Date(message.message_time),
+        new Date(accumulator[accumulator.length - 1].date),
+        { in: getDisplayTimeZoneContext() }
+      )) {
       return [
         ...accumulator,
         {

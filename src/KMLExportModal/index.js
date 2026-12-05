@@ -6,6 +6,7 @@ import {
 } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 
+import { getDisplayTimeZoneContext } from '../utils/datetime';
 import { KML_EXPORT_CATEGORY, REPORT_EXPORT_CATEGORY, trackEventFactory } from '../utils/analytics';
 
 import DataExportModal from '../DataExportModal';
@@ -19,9 +20,9 @@ const reportExportTracker = trackEventFactory(REPORT_EXPORT_CATEGORY);
 const KMLExportModal = (props) => {
   const { t } = useTranslation('menu-drawer', { keyPrefix: 'kmlExportModal' });
 
-  const today = setHours(startOfDay(new Date()), 18);
+  const today = new Date(setHours(startOfDay(new Date(), { in: getDisplayTimeZoneContext() }), 18));
 
-  const [customEndDate, setEndDate] = useState(setHours(today, 18));
+  const [customEndDate, setEndDate] = useState(today);
   const [customStartDate, setStartDate] = useState(subDays(today, 14));
   const [includeInactive, setIncludeInactive] = useState(false);
 

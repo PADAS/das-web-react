@@ -1,9 +1,7 @@
-import { format } from 'date-fns';
-
 import buildLegDraft from '../../../../utils/buildLegDraft';
 import { displayEndTimeForPatrolSegment, earliestStartAfterPatrolSegment } from '../../../../../../utils/patrols';
 import { EMPTY_DATE_VALUE } from '../../../../../../DatePicker';
-import { getHoursAndMinutesString } from '../../../../../../utils/datetime';
+import { format, getHoursAndMinutesString } from '../../../../../../utils/datetime';
 
 // A leg begins where the one before it ends. While that end is unset it begins
 // now, or the minute after the previous leg starts when that is still ahead.

@@ -17,8 +17,11 @@ import {
   TIME_SLIDER_DEFAULT_LABEL_COLOR,
 } from './event-vector-tiles';
 import { COLOR_TOKENS } from './colors';
+import { formatEventSymbolDate, setDisplayTimeZone } from './datetime';
 import { addTitleWithDateToGeoJson } from './map';
 import { MAP_ICON_SCALE } from '../constants';
+
+const HOUR_MS = 60 * 60 * 1000;
 
 describe('utils - Event vector tiles', () => {
   describe('buildEventIconLayout', () => {
@@ -397,6 +400,44 @@ describe('utils - Event vector tiles', () => {
       } finally {
         await i18next.changeLanguage('en-US');
       }
+    });
+
+    describe('with a display time zone', () => {
+      afterEach(() => {
+        setDisplayTimeZone(null);
+      });
+
+      test('steps at midnight in the display time zone', () => {
+        setDisplayTimeZone('America/Los_Angeles');
+
+        const expression = buildEventLabelDateExpression({
+          lower: '2026-06-10T10:00:00.000Z',
+          upper: '2026-06-12T05:00:00.000Z',
+        });
+
+        expect(dayStops(expression)).toEqual([
+          [Date.parse('2026-06-10T07:00:00.000Z'), '10 Jun 26'],
+          [Date.parse('2026-06-11T07:00:00.000Z'), '11 Jun 26'],
+        ]);
+        expect(expression.slice(-2)).toEqual([Date.parse('2026-06-12T07:00:00.000Z'), '']);
+      });
+
+      test('labels every hour with its day across a midnight clock change in the display time zone', () => {
+        setDisplayTimeZone('America/Santiago');
+
+        const expression = buildEventLabelDateExpression({
+          lower: '2026-09-03T12:00:00.000Z',
+          upper: '2026-09-10T12:00:00.000Z',
+        });
+        const startMs = Date.parse('2026-09-04T12:00:00.000Z');
+
+        for (let hour = 0; hour < 24 * 5; hour += 1) {
+          const eventTimeMs = startMs + hour * HOUR_MS + HOUR_MS / 2;
+          const label = dayStops(expression).findLast(([dayStartMs]) => dayStartMs <= eventTimeMs)[1];
+
+          expect(label).toBe(formatEventSymbolDate(new Date(eventTimeMs)));
+        }
+      });
     });
   });
 });

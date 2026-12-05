@@ -35,6 +35,7 @@ import {
   extractPausePatrolPoint,
   filterActivityItemsForPatrolSegment,
   finalizeCombinedPatrolPoints,
+  formatPatrolStateTitleDate,
   getActivePatrolsForLeaderId,
   getBoundsForPatrol,
   getBoundsForPatrolSegment,
@@ -71,6 +72,7 @@ import {
   sortPatrolList,
 } from './patrols';
 import { COLOR_TOKENS } from './colors';
+import { setDisplayTimeZone } from './datetime';
 import { PATROL_UI_STATES } from '../constants';
 import {
   newPatrol,
@@ -3091,6 +3093,29 @@ describe('Patrols utils', () => {
     test('keeps the title of a patrol without legs', () => {
       expect(calcTitleAndSubtitleForPatrol({ patrol_segments: [], title: 'North sweep' }, PATROL_TYPES))
         .toEqual({ subtitle: null, title: 'North sweep' });
+    });
+  });
+
+  describe('formatPatrolStateTitleDate', () => {
+    beforeEach(() => {
+      setDisplayTimeZone('America/Los_Angeles');
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+      setDisplayTimeZone(null);
+    });
+
+    test('shows only the time of a date that is today in the display time zone', () => {
+      jest.useFakeTimers({ now: new Date('2026-03-01T03:00:00Z') });
+
+      expect(formatPatrolStateTitleDate(new Date('2026-02-28T20:00:00Z'))).toBe('12:00');
+    });
+
+    test('leaves out the year of a date from this year in the display time zone', () => {
+      jest.useFakeTimers({ now: new Date('2027-01-01T03:00:00Z') });
+
+      expect(formatPatrolStateTitleDate(new Date('2026-06-01T19:00:00Z'))).toBe('1 Jun 12:00');
     });
   });
 });

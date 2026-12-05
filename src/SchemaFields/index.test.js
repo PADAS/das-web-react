@@ -2,6 +2,7 @@ import userEvent from '@testing-library/user-event';
 
 import { DateTimeWidget, ExternalLinkField } from './';
 import { render, screen, within } from '../test-utils';
+import { setDisplayTimeZone } from '../utils/datetime';
 
 describe('the ExternalLinkField field',  () => {
   beforeEach(() => {
@@ -80,5 +81,30 @@ describe('DateTimeWidget', () => {
     await userEvent.click(timeOptionsListItems[2]);
 
     expect(props.onChange).toHaveBeenCalled();
+  });
+
+  describe('with a display time zone', () => {
+    beforeEach(() => {
+      setDisplayTimeZone('America/Los_Angeles');
+    });
+
+    afterEach(() => {
+      setDisplayTimeZone(null);
+    });
+
+    test('shows the date and the time in the display time zone', () => {
+      render(<DateTimeWidget {...props} />);
+
+      expect(screen.getByTestId('dateTimePicker-input')).toHaveValue('2019-12-31T16:00');
+    });
+
+    test('stores the picked time with the offset of the display time zone', async () => {
+      render(<DateTimeWidget {...props} />);
+
+      await userEvent.click(await screen.findByLabelText('Open time options'));
+      await userEvent.click(within(await screen.findByTestId('timePicker-optionsList')).getAllByRole('option')[2]);
+
+      expect(props.onChange).toHaveBeenCalledWith('2019-12-31T01:00:00-08:00', []);
+    });
   });
 });

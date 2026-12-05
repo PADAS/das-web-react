@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { addMinutes, differenceInMilliseconds } from 'date-fns';
+import { addMinutes, differenceInMilliseconds, set, startOfDay } from 'date-fns';
 import clamp from 'lodash/clamp';
 import Popover from 'react-bootstrap/Popover';
 import { useTranslation } from 'react-i18next';
@@ -9,6 +9,7 @@ import { ReactComponent as CheckIcon } from '../../common/images/icons/check-lig
 import { AM_PERIOD, getMinutesDifference, isValidTime, PM_PERIOD } from '../utils';
 import {
   durationHumanizer,
+  getDisplayTimeZoneContext,
   getHoursAndMinutesString,
   getUserLocaleTime,
   HUMANIZED_DURATION_CONFIGS,
@@ -55,13 +56,16 @@ const OptionsPopover = ({
 
     const amountOfIntervalsInADay = Math.floor((MINUTES_IN_AN_HOUR / minutesInterval) * HOURS_IN_A_DAY);
 
-    const midnight = new Date();
-    midnight.setHours(0, 0, 0);
+    const displayTimeZoneOptions = { in: getDisplayTimeZoneContext() };
+    const midnight = startOfDay(new Date(), displayTimeZoneOptions);
 
     const inputTimeValue = isValidTime(value) ? value : '00:00';
     const [inputHourValue, inputMinuteValue] = inputTimeValue.split(':');
-    const dateWithInputTimeValue = new Date();
-    dateWithInputTimeValue.setHours(inputHourValue, inputMinuteValue, 0);
+    const dateWithInputTimeValue = set(
+      new Date(),
+      { hours: Number(inputHourValue), minutes: Number(inputMinuteValue), seconds: 0 },
+      displayTimeZoneOptions
+    );
 
     let closestMinutesDifferenceToInputTime = Number.MAX_VALUE;
     let currentOptionIndex = 0;
@@ -96,8 +100,11 @@ const OptionsPopover = ({
         let currentOptionDurationFromMin = null;
         if (showDurationFromMin) {
           const [minHour, minMinute] = min.split(':');
-          const dateWithMinTime = new Date();
-          dateWithMinTime.setHours(minHour, minMinute, '00');
+          const dateWithMinTime = set(
+            new Date(),
+            { hours: Number(minHour), minutes: Number(minMinute), seconds: 0 },
+            displayTimeZoneOptions
+          );
 
           const isCurrentOptionTimeOverMinTime = dateWithCurrentOptionTime > dateWithMinTime;
           const correctiveMilisecondsForDuration = isCurrentOptionTimeOverMinTime ? 59999 : 0;

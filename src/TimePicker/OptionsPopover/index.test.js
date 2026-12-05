@@ -2,6 +2,7 @@ import userEvent from '@testing-library/user-event';
 
 import { render, screen } from '../../test-utils';
 import { AM_PERIOD, EMPTY_TIME_VALUE, PM_PERIOD } from '../utils';
+import { setDisplayTimeZone } from '../../utils/datetime';
 
 import OptionsPopover from '.';
 
@@ -33,6 +34,7 @@ describe('TimePicker - OptionsPopover', () => {
 
   afterEach(() => {
     jest.restoreAllMocks();
+    setDisplayTimeZone(null);
   });
 
   test('focuses the list automatically', async () => {
@@ -276,5 +278,42 @@ describe('TimePicker - OptionsPopover', () => {
     expect(options[1]).toHaveTextContent('30m');
     expect(options[2]).toHaveTextContent('01:00 PM');
     expect(options[2]).toHaveTextContent('1h');
+  });
+
+  describe('with a display time zone', () => {
+    beforeEach(() => {
+      jest.useFakeTimers({ now: new Date('2026-03-01T03:00:00Z') });
+      setDisplayTimeZone('America/Los_Angeles');
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    test('labels the options from midnight', () => {
+      renderOptionsPopover();
+
+      const options = screen.getAllByRole('option');
+
+      expect(options[0]).toHaveTextContent('12:00 AM');
+      expect(options[1]).toHaveTextContent('12:30 AM');
+    });
+
+    test('selects the option closest to the current value', () => {
+      renderOptionsPopover({ value: '08:10' });
+
+      expect(screen.getByRole('option', { selected: true })).toHaveTextContent('08:00 AM');
+    });
+
+    test('shows the duration ellapsed from the min time', () => {
+      renderOptionsPopover({ min: '12:00', showDurationFromMin: true });
+
+      const options = screen.getAllByRole('option');
+
+      expect(options[0]).toHaveTextContent('12:00 PM');
+      expect(options[0]).toHaveTextContent('0m');
+      expect(options[1]).toHaveTextContent('12:30 PM');
+      expect(options[1]).toHaveTextContent('30m');
+    });
   });
 });

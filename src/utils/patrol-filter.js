@@ -2,6 +2,7 @@ import { endOfDay, max } from 'date-fns';
 import isEqual from 'react-fast-compare';
 import merge from 'lodash/merge';
 
+import { getDisplayTimeZoneContext } from './datetime';
 import { objectToParamString } from './query';
 import store from '../store';
 
@@ -26,7 +27,7 @@ export const calcPatrolFilterForRequest = (options = {}) => {
   if (!dateRange.upper) {
     const lastDay = dateRange.lower ? max([new Date(), new Date(dateRange.lower)]) : new Date();
 
-    dateRange.upper = endOfDay(lastDay).toISOString();
+    dateRange.upper = new Date(endOfDay(lastDay, { in: getDisplayTimeZoneContext() })).toISOString();
   }
 
   if (format === 'object') return filterParams;

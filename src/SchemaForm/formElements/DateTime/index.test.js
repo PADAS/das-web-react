@@ -1,5 +1,8 @@
-import { render, screen } from '../../../test-utils';
+import userEvent from '@testing-library/user-event';
+
 import { DATE_TIME_ELEMENT_INPUT_TYPES } from '../../../utils/form-schemas/constants';
+import { render, screen } from '../../../test-utils';
+import { setDisplayTimeZone } from '../../../utils/datetime';
 
 import DateTime from './';
 
@@ -134,5 +137,36 @@ describe('SchemaForm - formElements - DateTime', () => {
     expect(dateTimeInput).toBeInvalid();
     expect(dateTimeInput).toHaveAccessibleErrorMessage('Error');
     expect(description).toHaveClass('error');
+  });
+
+  describe('with a display time zone', () => {
+    beforeEach(() => {
+      setDisplayTimeZone('America/Los_Angeles');
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+      setDisplayTimeZone(null);
+    });
+
+    test('gives a changed date time the offset of the display time zone on that date', async () => {
+      renderDateTimeField({ value: '2024-06-01T14:30:00-07:00' });
+
+      screen.getByRole('textbox', { name: 'Year' }).focus();
+      await userEvent.keyboard('{ArrowDown}');
+
+      expect(onFieldChange).toHaveBeenCalledWith('date-time-1', '2023-06-01T14:30:00-07:00');
+    });
+
+    test('gives a changed time the current offset of the display time zone', async () => {
+      jest.useFakeTimers({ advanceTimers: true, now: new Date('2024-01-15T12:00:00Z') });
+      details.inputType = DATE_TIME_ELEMENT_INPUT_TYPES.TIME;
+      renderDateTimeField({ value: '09:15:00-08:00' });
+
+      screen.getByRole('textbox', { name: 'Minute' }).focus();
+      await userEvent.keyboard('{ArrowUp}');
+
+      expect(onFieldChange).toHaveBeenCalledWith('date-time-1', '09:16:00-08:00');
+    });
   });
 });

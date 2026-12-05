@@ -363,6 +363,11 @@
           "newEventsCheckboxLabel": "New Events",
           "newInReachMessagesCheckboxLabel": "New inReach messages",
           "radioStateChangeToRedCheckboxLabel": "When a radio state changes to red (alarm)"
+        },
+        "timeZoneFieldSet": {
+          "description": "Dates and times show in this browser's time zone ({{browserTimeZone}}) unless you choose the site's. The page reloads to apply the change.",
+          "legend": "Time zone",
+          "siteTimeZoneCheckboxLabel": "Use the site's time zone ({{timeZone}})"
         }
       },
       "generalTabTitle": "General",

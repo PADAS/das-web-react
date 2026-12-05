@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import Button from 'react-bootstrap/Button';
-import { isValid, parseISO, subSeconds } from 'date-fns';
+import { isValid, subSeconds } from 'date-fns';
 
 import DateTimePicker, { EMPTY_DATE_TIME_VALUE } from '../DateTimePicker';
 import FilterSettingsControl from '../FilterSettingsControl';
@@ -12,6 +12,7 @@ import {
   generateMonthsAgoDate,
   generateDaysAgoDate,
   generateWeeksAgoDate,
+  parseDisplayDateTime,
 } from '../utils/datetime';
 
 import DateRangeSelectionString from './DateRangeSelectionString';
@@ -73,7 +74,7 @@ const DateRangeSelector = ({
   const onStartDateTimePickerChange = (newStartDateTime) => {
     setStartDateTime(newStartDateTime);
 
-    const parsedNewStartDateTime = parseISO(newStartDateTime);
+    const parsedNewStartDateTime = parseDisplayDateTime(newStartDateTime);
     if (isValid(parsedNewStartDateTime)) {
       onStartDateChange(parsedNewStartDateTime);
     }
@@ -82,7 +83,7 @@ const DateRangeSelector = ({
   const onEndDateTimePickerChange = (newEndDateTime) => {
     setEndDateTime(newEndDateTime);
 
-    const parsedNewEndDateTime = parseISO(newEndDateTime);
+    const parsedNewEndDateTime = parseDisplayDateTime(newEndDateTime);
     if (isValid(parsedNewEndDateTime)) {
       onEndDateChange(parsedNewEndDateTime);
     }
