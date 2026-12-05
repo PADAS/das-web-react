@@ -86,4 +86,21 @@ describe('Ducks - Event filter', () => {
       expect(store.getActions()).toEqual([]);
     });
   });
+
+  describe('default date range', () => {
+    afterEach(() => {
+      window.localStorage.removeItem('persist:userPreferences');
+    });
+
+    test('starts at midnight in the time zone this browser saved', () => {
+      window.localStorage.setItem(
+        'persist:userPreferences',
+        JSON.stringify({ displayTimeZone: JSON.stringify('Africa/Nairobi') })
+      );
+
+      jest.isolateModules(() => {
+        expect(require('./').INITIAL_FILTER_STATE.filter.date_range.lower).toMatch(/T21:00:00\.000Z$/);
+      });
+    });
+  });
 });

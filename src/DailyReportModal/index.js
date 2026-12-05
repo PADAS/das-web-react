@@ -20,13 +20,13 @@ const DailyReportModal = (props) => {
   const { t } = useTranslation('menu-drawer', { keyPrefix: 'dailyReportModal' });
 
   const today = new Date(setHours(startOfDay(new Date(), { in: getDisplayTimeZoneContext() }), 18));
-  const yesterday = subDays(today, 1);
+  const yesterday = new Date(subDays(today, 1, { in: getDisplayTimeZoneContext() }));
 
   const [customEndDate, setEndDate] = useState(today);
-  const [customStartDate, setStartDate] = useState(subDays(today, 1));
+  const [customStartDate, setStartDate] = useState(new Date(subDays(today, 1, { in: getDisplayTimeZoneContext() })));
 
   const setParamsForYesterday = () => {
-    setStartDate(subDays(yesterday, 1));
+    setStartDate(new Date(subDays(yesterday, 1, { in: getDisplayTimeZoneContext() })));
     setEndDate(yesterday);
 
     reportExportTracker.track('Click \'Yesterday\'s Report\' button', null);

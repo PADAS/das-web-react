@@ -121,6 +121,29 @@ describe('longTermDurationHumanizer', () => {
 });
 
 describe('display time zone', () => {
+  describe('when the module loads', () => {
+    afterEach(() => {
+      window.localStorage.removeItem('persist:userPreferences');
+    });
+
+    test('uses the time zone this browser saved', () => {
+      window.localStorage.setItem(
+        'persist:userPreferences',
+        JSON.stringify({ displayTimeZone: JSON.stringify('Africa/Nairobi') })
+      );
+
+      jest.isolateModules(() => {
+        expect(require('./datetime').getDisplayTimeZone()).toBe('Africa/Nairobi');
+      });
+    });
+
+    test('uses the browser time zone when this browser saved none', () => {
+      jest.isolateModules(() => {
+        expect(require('./datetime').getDisplayTimeZone()).toBeNull();
+      });
+    });
+  });
+
   beforeEach(() => {
     i18next.language = 'en-US';
     jest.useFakeTimers({ now: new Date('2026-03-01T03:00:00Z') });

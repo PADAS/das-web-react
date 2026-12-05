@@ -1,10 +1,10 @@
 import { memo } from 'react';
 
 import { DATE_TIME_ELEMENT_INPUT_TYPES } from '../../../utils/form-schemas/constants';
-import { format, parseDisplayDateTime } from '../../../utils/datetime';
+import { dateIsValid, format, parseDisplayDateTime } from '../../../utils/datetime';
 import useFormElementDomId from '../../utils/useFormElementDomId';
 
-import DatePicker, { isValidDate, EMPTY_DATE_VALUE } from '../../../DatePicker';
+import DatePicker, { EMPTY_DATE_VALUE } from '../../../DatePicker';
 import DateTimePicker, { EMPTY_DATE_TIME_VALUE } from '../../../DateTimePicker';
 import TimePicker, { EMPTY_TIME_VALUE } from '../../../TimePicker';
 
@@ -26,10 +26,12 @@ const DateTimeInput = ({ onChange, value, ...otherProps }) => {
     if (newDateTime === EMPTY_DATE_TIME_VALUE) {
       onChange(undefined);
     } else {
-      // JSON schema date time format expects the date time with seconds and timezone offset. If the new date is valid,
-      // consider the offset of that date (to match the daylight saving), otherwise consider the current date offset.
+      // JSON schema date time format expects the date time with seconds and timezone offset. Take the offset at the
+      // new date time (to match the daylight saving), else at its date, else now.
       const [newDateValue] = newDateTime.split('T');
-      const newOffset = format(isValidDate(newDateValue) ? parseDisplayDateTime(newDateValue) : new Date(), 'xxx');
+      const offsetDate = [parseDisplayDateTime(newDateTime), parseDisplayDateTime(newDateValue)].find(dateIsValid)
+        ?? new Date();
+      const newOffset = format(offsetDate, 'xxx');
       const dateTimeWithSecondsAndOffset = `${newDateTime}:00${newOffset}`;
       onChange(dateTimeWithSecondsAndOffset);
     }

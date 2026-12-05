@@ -28,7 +28,11 @@ const TimeZoneFieldSet = () => {
     settingsTracker.track('Change display time zone', event.target.checked ? 'Site' : 'Browser');
 
     // Storage writes are deferred, so a reload without the flush can lose it.
-    await persistor.flush();
+    try {
+      await persistor.flush();
+    } catch (error) {
+      console.warn('error saving the display time zone', error);
+    }
     getWindowLocation().reload();
   };
 

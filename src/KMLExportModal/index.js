@@ -23,7 +23,7 @@ const KMLExportModal = (props) => {
   const today = new Date(setHours(startOfDay(new Date(), { in: getDisplayTimeZoneContext() }), 18));
 
   const [customEndDate, setEndDate] = useState(today);
-  const [customStartDate, setStartDate] = useState(subDays(today, 14));
+  const [customStartDate, setStartDate] = useState(new Date(subDays(today, 14, { in: getDisplayTimeZoneContext() })));
   const [includeInactive, setIncludeInactive] = useState(false);
 
   const onCheckboxChange = () => {

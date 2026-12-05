@@ -109,4 +109,15 @@ describe('SideBar - SettingsPane - GeneralTab - TimeZoneFieldSet', () => {
 
     await waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
   });
+
+  test('reloads the page even when the preferences cannot be written to storage', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    persistor.flush.mockRejectedValue(new Error('Quota exceeded'));
+    renderTimeZoneFieldSet();
+
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Use the site\'s time zone (America/Los_Angeles)' }));
+
+    await waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
+    expect(console.warn).toHaveBeenCalledTimes(1);
+  });
 });

@@ -25,8 +25,19 @@ export const SHORTENED_DATE_FORMAT = STANDARD_DATE_FORMAT.replace(' HH:mm', '');
 
 export const getCurrentLocale = (i18nLanguage = i18next.language) => dateLocales[i18nLanguage];
 
+const PERSISTED_USER_PREFERENCES_KEY = 'persist:userPreferences';
+
+// Modules build default date ranges at import, before the store rehydrates.
+const readPersistedDisplayTimeZone = () => {
+  const persistedDisplayTimeZone = JSON.parse(
+    window.localStorage.getItem(PERSISTED_USER_PREFERENCES_KEY) ?? '{}'
+  ).displayTimeZone;
+
+  return persistedDisplayTimeZone ? JSON.parse(persistedDisplayTimeZone) : null;
+};
+
 // Code outside React reads this, so changing it needs a page reload.
-let displayTimeZone = null;
+let displayTimeZone = readPersistedDisplayTimeZone();
 
 export const setDisplayTimeZone = (timeZone) => {
   displayTimeZone = timeZone ?? null;
