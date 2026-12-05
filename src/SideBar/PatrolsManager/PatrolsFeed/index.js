@@ -40,11 +40,11 @@ const PatrolsFeed = () => {
         summaryActionsRef={isTableView ? setTableToolbarContainer : undefined}
       />
 
-      {isTableView && <Suspense fallback={<DetailViewLoader className={styles.loader} />}>
+      {isTableView && <Suspense fallback={<DetailViewLoader className={styles.loader} variant="patrolFeed" />}>
         <PatrolsTable loading={loadingPatrolsFeed} patrols={patrols} toolbarContainer={tableToolbarContainer} />
       </Suspense>}
 
-      {!isTableView && loadingPatrolsFeed && <DetailViewLoader className={styles.loader} />}
+      {!isTableView && loadingPatrolsFeed && <DetailViewLoader className={styles.loader} variant="patrolFeed" />}
 
       {!isTableView && !loadingPatrolsFeed && patrols.length === 0 && <p className={styles.emptyStateMessage}>
         {t('emptyStateMessage')}

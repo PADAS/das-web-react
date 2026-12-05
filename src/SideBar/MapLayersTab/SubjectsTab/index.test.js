@@ -53,6 +53,7 @@ describe('SideBar - MapLayersTab - SubjectsTab', () => {
           sortDirection: SORT_DIRECTION.down,
           text: '',
         },
+        mapLayersLoaded: { subjectGroups: true },
         subjectGroups: [{
           id: 'subject-group-1',
           name: 'Subjects Group 1',
@@ -135,6 +136,13 @@ describe('SideBar - MapLayersTab - SubjectsTab', () => {
       </MapContext.Provider>
     </Provider>
   );
+
+  it('shows a loading skeleton until the subject groups have loaded', () => {
+    renderSubjectsTab(undefined, { data: { ...store.data, mapLayersLoaded: { subjectGroups: false } } });
+
+    expect(screen.getByRole('status')).toHaveTextContent('Loading subjects');
+    expect(screen.queryByRole('heading')).toBeNull();
+  });
 
   it('shows the list of subjects', () => {
     renderSubjectsTab();

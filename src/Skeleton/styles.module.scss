@@ -1,0 +1,33 @@
+@keyframes skeleton-pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+.skeleton {
+  animation: skeleton-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  background-color: var(--er-ui-background-selected-background);
+  border-radius: 0.25rem;
+  display: block;
+  flex: none;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+.bar {
+  height: 1rem;
+  width: 100%;
+}
+
+.circle {
+  border-radius: 50%;
+  height: 2rem;
+  width: 2rem;
+}
+
+.block {
+  height: 2.25rem;
+  width: 100%;
+}

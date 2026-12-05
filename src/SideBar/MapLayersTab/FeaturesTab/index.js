@@ -12,6 +12,7 @@ import { MapContext } from '../../../MapContext';
 import CheckableList from '../../../CheckableList';
 import Checkmark from '../../../Checkmark';
 import Content from './Content';
+import DetailViewLoader from '../../DetailViewLoader';
 
 import * as styles from '../styles.module.scss';
 
@@ -22,6 +23,9 @@ const FeaturesTab = () => {
   const { t } = useTranslation('layers', { keyPrefix: 'layerList' });
 
   const featureLayerList = useSelector(getFeatureLayerListState);
+  const isFeatureSetListLoading = useSelector(
+    (state) => !state.data.mapLayersLoaded.featureSets && !state.data.featureSets.data.length
+  );
   const mapLayerFilter = useSelector((state) => state.data.mapLayerFilter);
 
   const map = useContext(MapContext);
@@ -93,7 +97,7 @@ const FeaturesTab = () => {
     }
   }, [areFeaturesPartiallyChecked]);
 
-  return <>
+  return isFeatureSetListLoading ? <DetailViewLoader label={t('featuresLoadingLabel')} variant="featureLayers" /> : <>
     <div className={styles.allCheckboxWrapper}>
       <input
         aria-label={t('allFeaturesCheckboxAriaLabel')}

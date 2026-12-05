@@ -100,7 +100,7 @@ const EventsFeed = ({ eventsFeed }) => {
       </div>}
 
       {!eventsFeed.events.error && isTableView && <Suspense
-        fallback={<DetailViewLoader className={styles.loader} label={t('loadingLabel')} />}
+        fallback={<DetailViewLoader className={styles.loader} label={t('loadingLabel')} variant="eventFeed" />}
       >
         <EventsTable events={events} eventsFeed={eventsFeed} toolbarContainer={tableToolbarContainer} />
       </Suspense>}
@@ -108,6 +108,7 @@ const EventsFeed = ({ eventsFeed }) => {
       {!eventsFeed.events.error && !isTableView && eventsFeed.loadingEventFeed && <DetailViewLoader
         className={styles.loader}
         label={t('loadingLabel')}
+        variant="eventFeed"
       />}
 
       {!eventsFeed.events.error && !isTableView && !eventsFeed.loadingEventFeed && events.length === 0 && <p
