@@ -170,6 +170,7 @@ describe('SideBar', () => {
         patrolTypes,
         subjectGroups: [],
         subjectStore: {},
+        token: { access_token: 'token' },
         user: {
           permissions: {
             [PERMISSION_KEYS.EVENTS]: [PERMISSIONS.READ, PERMISSIONS.CREATE],
