@@ -146,8 +146,6 @@ const createToolContext = (options) => {
     }
   };
 
-  // Centres a subject in the visible map, a third of the way up so its popup
-  // has room above it.
   const calcFramingPadding = (bottomInsetPixels = 0) => {
     const environment = getEnvironment();
     const mapRect = environment.map.getContainer().getBoundingClientRect();
@@ -163,15 +161,16 @@ const createToolContext = (options) => {
       bottom: Math.min(bottomInsetPixels, mapRect.height / 3),
       left: mapRect.width - left - right >= MIN_FRAMING_WIDTH_PIXELS ? left : 0,
       right,
+      // Leaves the subject's popup room above it.
       top: Math.round(mapRect.height / 3),
     };
   };
 
   // The framing padding is for this move only, so later moves centre as usual.
   const frameSubject = (coordinates, zoom = SUBJECT_ZOOM, cameraOptions) => getEnvironment().map.flyTo({
-    padding: calcFramingPadding(),
     ...cameraOptions,
     center: coordinates,
+    padding: cameraOptions?.padding ?? calcFramingPadding(),
     retainPadding: false,
     speed: FLIGHT_SPEED,
     zoom,
