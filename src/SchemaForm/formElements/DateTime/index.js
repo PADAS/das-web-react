@@ -26,14 +26,18 @@ const DateTimeInput = ({ onChange, value, ...otherProps }) => {
     if (newDateTime === EMPTY_DATE_TIME_VALUE) {
       onChange(undefined);
     } else {
-      // JSON schema date time format expects the date time with seconds and timezone offset. Take the offset at the
-      // new date time (to match the daylight saving), else at its date, else now.
-      const [newDateValue] = newDateTime.split('T');
-      const offsetDate = [parseDisplayDateTime(newDateTime), parseDisplayDateTime(newDateValue)].find(dateIsValid)
-        ?? new Date();
-      const newOffset = format(offsetDate, 'xxx');
-      const dateTimeWithSecondsAndOffset = `${newDateTime}:00${newOffset}`;
-      onChange(dateTimeWithSecondsAndOffset);
+      // JSON schema date time format expects the date time with seconds and timezone offset. A valid date time is
+      // written from its instant, so a time the clocks skip moves forward with the right offset.
+      const newInstant = parseDisplayDateTime(newDateTime);
+      if (dateIsValid(newInstant)) {
+        onChange(format(newInstant, 'yyyy-MM-dd\'T\'HH:mm:ssxxx'));
+      } else {
+        // Otherwise keep the typed value with the offset of its date, else of now.
+        const [newDateValue] = newDateTime.split('T');
+        const newDate = parseDisplayDateTime(newDateValue);
+        const newOffset = format(dateIsValid(newDate) ? newDate : new Date(), 'xxx');
+        onChange(`${newDateTime}:00${newOffset}`);
+      }
     }
   };
 

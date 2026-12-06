@@ -167,6 +167,15 @@ describe('SchemaForm - formElements - DateTime', () => {
       expect(onFieldChange).toHaveBeenCalledWith('date-time-1', '2026-03-08T10:01:00-07:00');
     });
 
+    test('moves a date time in the hour the clocks skip forward to the real time', async () => {
+      renderDateTimeField({ value: '2026-03-08T01:30:00-08:00' });
+
+      screen.getByRole('textbox', { name: 'Hour' }).focus();
+      await userEvent.keyboard('{ArrowUp}');
+
+      expect(onFieldChange).toHaveBeenCalledWith('date-time-1', '2026-03-08T03:30:00-07:00');
+    });
+
     test('gives a changed time the current offset of the display time zone', async () => {
       jest.useFakeTimers({ advanceTimers: true, now: new Date('2024-01-15T12:00:00Z') });
       details.inputType = DATE_TIME_ELEMENT_INPUT_TYPES.TIME;
