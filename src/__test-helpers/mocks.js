@@ -209,7 +209,7 @@ export const createAnimatedMapMock = ({
     fitBounds: jest.fn((bounds, options = {}) => {
       const camera = calcCameraForBounds(bounds, options);
 
-      animateTo(calcTarget(options, camera.center, camera.zoom));
+      animateTo(calcTarget({ bearing: 0, pitch: 0, ...options }, camera.center, camera.zoom));
     }),
     flyTo: jest.fn((options) => animateTo(calcTargetForOptions(options))),
     getBearing: jest.fn(() => view.bearing),

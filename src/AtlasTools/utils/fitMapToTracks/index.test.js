@@ -66,13 +66,20 @@ describe('AtlasTools - utils - fitMapToTracks', () => {
     warn.mockRestore();
   });
 
-  test('fits the map to the positions the map draws for every subject', async () => {
+  test('fits the map flat and north up to the positions the map draws for every subject', async () => {
+    toolContextMock = createToolContextMock(toolContextMock.store.getState(), {
+      environment: { map: createAnimatedMapMock({ bearing: 30, pitch: 45 }) },
+    });
+    const map = toolContextMock.environment.map;
+
     const isMoved = await fitMapToTracks(toolContextMock.context, [ATLAS_SUBJECT_ID, ATLAS_OTHER_SUBJECT_ID]);
-    const view = readMapView(toolContextMock.environment.map);
+    const view = readMapView(map);
 
     expect(isMoved).toBe(true);
     expect(view.center[0]).toBeCloseTo(37);
     expect(view.center[1]).toBeCloseTo(-2);
+    expect(map.getBearing()).toBe(0);
+    expect(map.getPitch()).toBe(0);
   });
 
   test('frames a single subject at its latest drawn position, below the visible map\'s centre', async () => {
