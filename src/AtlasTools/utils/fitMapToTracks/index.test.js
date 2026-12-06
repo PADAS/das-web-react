@@ -1,4 +1,3 @@
-import { TIME_SLIDER_ID } from '../../../constants';
 import {
   ATLAS_JUMP_PADDING,
   ATLAS_OTHER_SUBJECT_ID,
@@ -10,6 +9,7 @@ import {
 } from '../../../__test-helpers/atlasTools';
 import { createAnimatedMapMock, MAP_CANVAS_SIZE, MAP_CONTAINER_TOP_PIXELS } from '../../../__test-helpers/mocks';
 import { SUBJECT_ZOOM } from '../constants';
+import { TIME_SLIDER_ID } from '../../../constants';
 
 import fitMapToTracks, { FRAMED_TRACK_PADDING_PIXELS } from './';
 
