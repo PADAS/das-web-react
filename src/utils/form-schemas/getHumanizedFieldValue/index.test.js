@@ -193,6 +193,7 @@ describe('getHumanizedFieldValue', () => {
     });
 
     afterEach(() => {
+      jest.useRealTimers();
       setDisplayTimeZone(null);
     });
 
@@ -215,6 +216,8 @@ describe('getHumanizedFieldValue', () => {
     });
 
     test('returns a readable time value in the display time zone', () => {
+      jest.useFakeTimers({ now: new Date('2026-01-15T19:00:00.000Z') });
+
       expect(getHumanizedFieldValue(
         { details: { inputType: DATE_TIME_ELEMENT_INPUT_TYPES.TIME }, type: FORM_ELEMENT_TYPES.DATE_TIME },
         '06:30:00Z',
@@ -232,8 +235,6 @@ describe('getHumanizedFieldValue', () => {
         'default',
         GPS_FORMATS.DEG
       )).toBe('09:15 AM');
-
-      jest.useRealTimers();
     });
   });
 });
