@@ -8,12 +8,13 @@ import {
   createToolContextMock,
   readMapView,
 } from '../../../__test-helpers/atlasTools';
-import { createAnimatedMapMock, MAP_CANVAS_SIZE } from '../../../__test-helpers/mocks';
+import { createAnimatedMapMock, MAP_CANVAS_SIZE, MAP_CONTAINER_TOP_PIXELS } from '../../../__test-helpers/mocks';
 import { SUBJECT_ZOOM } from '../constants';
 
 import fitMapToTracks, { FRAMED_TRACK_PADDING_PIXELS } from './';
 
 const FETCHED_DATE_RANGE = { since: '2026-11-01T00:00:00.000Z', until: '2026-12-03T00:00:00.000Z' };
+const MAP_CONTAINER_BOTTOM_PIXELS = MAP_CONTAINER_TOP_PIXELS + MAP_CANVAS_SIZE.height;
 const TIME_SLIDER_INSET_PIXELS = 84;
 
 describe('AtlasTools - utils - fitMapToTracks', () => {
@@ -64,17 +65,32 @@ describe('AtlasTools - utils - fitMapToTracks', () => {
     return toolContextMock.environment.map.getZoom();
   };
 
-  const mountTimeSlider = () => {
+  const mountTimeSlider = (top = MAP_CONTAINER_BOTTOM_PIXELS - TIME_SLIDER_INSET_PIXELS) => {
     const timeSlider = document.createElement('div');
     timeSlider.id = TIME_SLIDER_ID;
     jest.spyOn(timeSlider, 'getBoundingClientRect').mockReturnValue({
-      bottom: MAP_CANVAS_SIZE.height - 24,
+      bottom: top + 60,
       height: 60,
       left: 100,
-      top: MAP_CANVAS_SIZE.height - TIME_SLIDER_INSET_PIXELS,
+      top,
       width: 560,
     });
     document.body.append(timeSlider);
+  };
+
+  const createSizedMapMock = (width, height) => {
+    const map = createAnimatedMapMock();
+    map.getContainer.mockReturnValue({
+      getBoundingClientRect: () => ({
+        bottom: MAP_CONTAINER_TOP_PIXELS + height,
+        height,
+        left: 0,
+        top: MAP_CONTAINER_TOP_PIXELS,
+        width,
+      }),
+    });
+
+    return map;
   };
 
   afterEach(() => {
@@ -203,9 +219,44 @@ describe('AtlasTools - utils - fitMapToTracks', () => {
 
     await fitMapToTracks(toolContextMock.context, [ATLAS_SUBJECT_ID, ATLAS_OTHER_SUBJECT_ID]);
 
+    expect(toolContextMock.environment.jumpToLocation).toHaveBeenCalledWith(
+      expect.any(Array),
+      undefined,
+      expect.objectContaining({ bottomInsetPixels: timeSliderInsetPixels })
+    );
     expect(map.fitBounds).toHaveBeenCalledWith(expect.any(Array), expect.objectContaining({
       padding: { ...ATLAS_JUMP_PADDING, bottom: ATLAS_JUMP_PADDING.bottom + timeSliderInsetPixels },
     }));
+  });
+
+  test('leaves no inset for a time slider below the map', async () => {
+    mountTimeSlider(MAP_CONTAINER_BOTTOM_PIXELS + 10);
+
+    await fitMapToTracks(toolContextMock.context, [ATLAS_SUBJECT_ID, ATLAS_OTHER_SUBJECT_ID]);
+
+    expect(toolContextMock.environment.jumpToLocation).toHaveBeenCalledWith(
+      expect.any(Array),
+      undefined,
+      expect.objectContaining({ bottomInsetPixels: 0 })
+    );
+  });
+
+  test('fits a single subject\'s track running south on a short map with the time slider open', async () => {
+    const map = createSizedMapMock(740, 260);
+    mountTimeSlider(MAP_CONTAINER_TOP_PIXELS + 260 - TIME_SLIDER_INSET_PIXELS);
+
+    const zoom = await frameSingleTrack([[36, -1], [36, -1.1]], map);
+
+    expect(Number.isFinite(zoom)).toBe(true);
+    expect(zoom).toBeLessThan(SUBJECT_ZOOM);
+  });
+
+  test('frames a single subject at the subject zoom when the map has no room for its track', async () => {
+    const map = createSizedMapMock(0, 0);
+
+    await frameSingleTrack([[36, -1], [36, -1.1]], map);
+
+    expect(map.flyTo).toHaveBeenCalledWith(expect.objectContaining({ zoom: SUBJECT_ZOOM }));
   });
 
   test('frames a single subject\'s track at 60°N a zoom level further out than at the equator', async () => {

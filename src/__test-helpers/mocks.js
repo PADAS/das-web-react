@@ -115,6 +115,7 @@ export const createMockMapInteractionEvent = (data) => ({
 
 export const MAP_ANIMATION_DURATION_MS = 50;
 export const MAP_CANVAS_SIZE = { height: 600, width: 800 };
+export const MAP_CONTAINER_TOP_PIXELS = 44;
 
 const ZERO_PADDING = { bottom: 0, left: 0, right: 0, top: 0 };
 
@@ -217,10 +218,10 @@ export const createAnimatedMapMock = ({
     getCenter: jest.fn(() => ({ lat: readCenter()[1], lng: readCenter()[0] })),
     getContainer: jest.fn(() => ({
       getBoundingClientRect: () => ({
-        bottom: MAP_CANVAS_SIZE.height,
+        bottom: MAP_CONTAINER_TOP_PIXELS + MAP_CANVAS_SIZE.height,
         height: MAP_CANVAS_SIZE.height,
         left: 0,
-        top: 0,
+        top: MAP_CONTAINER_TOP_PIXELS,
         width: MAP_CANVAS_SIZE.width,
       }),
     })),
