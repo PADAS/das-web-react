@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react';
+import { useSelector } from 'react-redux';
 
 import { ATLAS_TOOLS, LOG_PREFIX } from '../constants';
-import { PREVIEW_FEATURES } from '../../../constants';
-import { usePreviewFeature } from '../../../hooks';
+import { SYSTEM_CONFIG_FLAGS } from '../../../constants';
 
 const getModelContext = () => document.modelContext ?? navigator.modelContext;
 
@@ -23,7 +23,7 @@ const callSafely = async (description, call) => {
 
 // Older browsers unregister by name rather than by the registration signal.
 const useWebMcpTools = (callTool) => {
-  const isWebMcpEnabled = usePreviewFeature(PREVIEW_FEATURES.WEBMCP);
+  const isWebMcpEnabled = useSelector((state) => state.view.systemConfig[SYSTEM_CONFIG_FLAGS.WEBMCP]);
 
   const callToolRef = useRef(callTool);
 

@@ -1,17 +1,16 @@
+import { Provider } from 'react-redux';
+
 import { renderHook, waitFor } from '../../../test-utils';
 
 import { ATLAS_TOOLS } from '../constants';
-import { usePreviewFeature } from '../../../hooks';
+import { mockStore } from '../../../__test-helpers/MockStore';
+import { SYSTEM_CONFIG_FLAGS } from '../../../constants';
+import systemConfigReducer, { setSystemConfigFromSystemStatus } from '../../../ducks/system-config';
 
 import useWebMcpTools from './';
 
-jest.mock('../../../hooks', () => ({
-  ...jest.requireActual('../../../hooks'),
-  usePreviewFeature: jest.fn(),
-}));
-
 describe('AtlasTools - utils - useWebMcpTools', () => {
-  let callTool, modelContext, registrations;
+  let callTool, modelContext, registrations, systemConfig;
   beforeEach(() => {
     callTool = jest.fn();
     registrations = new Map();
@@ -24,14 +23,16 @@ describe('AtlasTools - utils - useWebMcpTools', () => {
       unregisterTool: jest.fn((name) => registrations.delete(name)),
     };
     navigator.modelContext = modelContext;
-    usePreviewFeature.mockImplementation(() => true);
+    systemConfig = { [SYSTEM_CONFIG_FLAGS.WEBMCP]: true };
   });
 
   afterEach(() => {
     delete navigator.modelContext;
   });
 
-  const renderUseWebMcpTools = () => renderHook(() => useWebMcpTools(callTool));
+  const renderUseWebMcpTools = () => renderHook(() => useWebMcpTools(callTool), {
+    wrapper: ({ children }) => <Provider store={mockStore({ view: { systemConfig } })}>{children}</Provider>,
+  });
 
   test('registers every tool with its title, description, schema and read-only hint', async () => {
     renderUseWebMcpTools();
@@ -49,8 +50,20 @@ describe('AtlasTools - utils - useWebMcpTools', () => {
     });
   });
 
-  test('registers nothing without its preview feature', () => {
-    usePreviewFeature.mockImplementation(() => false);
+  test('registers every tool when the server does not send its flag', async () => {
+    let systemConfigAction;
+    setSystemConfigFromSystemStatus({ site_name: 'Site name' })((action) => {
+      systemConfigAction = action;
+    });
+    systemConfig = systemConfigReducer(undefined, systemConfigAction);
+
+    renderUseWebMcpTools();
+
+    await waitFor(() => expect(registrations.size).toBe(ATLAS_TOOLS.length));
+  });
+
+  test('registers nothing when the server turns its flag off, whatever the preview features say', () => {
+    systemConfig = { previewFeatures: { webmcp: true }, [SYSTEM_CONFIG_FLAGS.WEBMCP]: false };
 
     renderUseWebMcpTools();
 

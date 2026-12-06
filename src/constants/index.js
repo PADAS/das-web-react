@@ -227,13 +227,13 @@ export const SYSTEM_CONFIG_FLAGS = {
   SPATIAL_FEATURES: 'spatial_features_enabled',
   SUBJECTS: 'subjects_enabled',
   TABLEAU: 'tableau_enabled',
+  WEBMCP: 'webmcp_enabled',
   GEO_SPAN: 'geo_span',
 };
 
 export const PREVIEW_FEATURES = {
   EVENTS_VECTOR_TILES: 'events_vector_tiles',
   PATROL_SCHEMAS: 'patrol_schemas',
-  WEBMCP: 'webmcp',
 };
 
 export const IF_IS_GENERIC = (ifGeneric, ifNonGeneric) => ['case',

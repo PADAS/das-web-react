@@ -51,6 +51,7 @@ describe('Ducks - System config', () => {
       [SYSTEM_CONFIG_FLAGS.SPATIAL_FEATURES]: true,
       [SYSTEM_CONFIG_FLAGS.SUBJECTS]: true,
       [SYSTEM_CONFIG_FLAGS.TABLEAU]: true,
+      [SYSTEM_CONFIG_FLAGS.WEBMCP]: true,
       geoPermissionsEnabled: true,
       idp_org_id: 'org_abc',
       preview_features: { [PREVIEW_FEATURES.EVENTS_VECTOR_TILES]: true },
@@ -78,6 +79,7 @@ describe('Ducks - System config', () => {
         [SYSTEM_CONFIG_FLAGS.SPATIAL_FEATURES]: true,
         [SYSTEM_CONFIG_FLAGS.SUBJECTS]: true,
         [SYSTEM_CONFIG_FLAGS.TABLEAU]: true,
+        [SYSTEM_CONFIG_FLAGS.WEBMCP]: true,
         otusUrl: null,
         previewFeatures: { [PREVIEW_FEATURES.EVENTS_VECTOR_TILES]: true },
         require_idp: false,
@@ -219,6 +221,28 @@ describe('Ducks - System config', () => {
 
     expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({
       payload: expect.objectContaining({ [SYSTEM_CONFIG_FLAGS.TABLEAU]: false }),
+      type: SET_SYSTEM_CONFIG,
+    }));
+  });
+
+  test('setSystemConfigFromSystemStatus treats a missing WebMCP flag as WebMCP on', () => {
+    const dispatch = jest.fn();
+
+    setSystemConfigFromSystemStatus({ site_name: 'Site name' })(dispatch);
+
+    expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({
+      payload: expect.objectContaining({ [SYSTEM_CONFIG_FLAGS.WEBMCP]: true }),
+      type: SET_SYSTEM_CONFIG,
+    }));
+  });
+
+  test('setSystemConfigFromSystemStatus turns WebMCP off when the server does', () => {
+    const dispatch = jest.fn();
+
+    setSystemConfigFromSystemStatus({ [SYSTEM_CONFIG_FLAGS.WEBMCP]: false, site_name: 'Site name' })(dispatch);
+
+    expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({
+      payload: expect.objectContaining({ [SYSTEM_CONFIG_FLAGS.WEBMCP]: false }),
       type: SET_SYSTEM_CONFIG,
     }));
   });
@@ -403,6 +427,7 @@ describe('Ducks - System config', () => {
         [SYSTEM_CONFIG_FLAGS.SPATIAL_FEATURES]: true,
         [SYSTEM_CONFIG_FLAGS.SUBJECTS]: true,
         [SYSTEM_CONFIG_FLAGS.TABLEAU]: true,
+        [SYSTEM_CONFIG_FLAGS.WEBMCP]: true,
         previewFeatures: { [PREVIEW_FEATURES.EVENTS_VECTOR_TILES]: true },
         showTrackDays: true,
         sitename: 'Site name',
@@ -421,6 +446,7 @@ describe('Ducks - System config', () => {
         [SYSTEM_CONFIG_FLAGS.SPATIAL_FEATURES]: true,
         [SYSTEM_CONFIG_FLAGS.SUBJECTS]: true,
         [SYSTEM_CONFIG_FLAGS.TABLEAU]: true,
+        [SYSTEM_CONFIG_FLAGS.WEBMCP]: true,
         otusUrl: null,
         previewFeatures: { [PREVIEW_FEATURES.EVENTS_VECTOR_TILES]: true },
         require_idp: null,
