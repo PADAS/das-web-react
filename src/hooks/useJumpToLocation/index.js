@@ -54,7 +54,7 @@ const useJumpToLocation = () => {
       routerLocation.pathname,
       options.bottomInsetPixels
     );
-    const moveOptions = omit(options, 'bottomInsetPixels');
+    const moveOptions = omit(options, ['bottomInsetPixels', 'isFlight']);
 
     if (isArrayCoords && coords.length > 1) {
       const points = coords.flatMap(flattenToCoordinatePairs);
@@ -75,7 +75,7 @@ const useJumpToLocation = () => {
         padding,
         speed: FLIGHT_SPEED,
         zoom,
-        ...omit(moveOptions, 'isFlight'),
+        ...moveOptions,
       });
     } else {
       map.easeTo({ center: isArrayCoords ? coords[0] : coords, zoom, padding, speed: 200, ...moveOptions });

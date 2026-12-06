@@ -114,6 +114,32 @@ describe('useJumpToLocation', () => {
     expect(map.easeTo).not.toHaveBeenCalled();
   });
 
+  test('adds a bottom inset to the bottom padding when it eases, without passing it on', async () => {
+    renderTestComponent([-104.19557197413907, 20.75709101172957], 12, { bottomInsetPixels: 84 });
+
+    await waitFor(() => {
+      expect(map.easeTo).toHaveBeenCalledWith({
+        center: [-104.19557197413907, 20.75709101172957],
+        padding: { bottom: 96, left: 12, right: 90, top: 12 },
+        speed: 200,
+        zoom: 12,
+      });
+    });
+  });
+
+  test('adds a bottom inset to the bottom padding when it flies, without passing it on', async () => {
+    renderTestComponent([-104.19557197413907, 20.75709101172957], 12, { bottomInsetPixels: 84, isFlight: true });
+
+    await waitFor(() => {
+      expect(map.flyTo).toHaveBeenCalledWith({
+        center: [-104.19557197413907, 20.75709101172957],
+        padding: { bottom: 96, left: 12, right: 90, top: 12 },
+        speed: 4,
+        zoom: 12,
+      });
+    });
+  });
+
   test('fits multi-dimensional coordinates into map boundaries', async () => {
     const mapBoundaries = {
       start: [-104.19557197413907, 20.75709101172957],
