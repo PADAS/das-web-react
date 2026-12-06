@@ -1,4 +1,6 @@
+import { TIME_SLIDER_ID } from '../../../constants';
 import {
+  ATLAS_JUMP_PADDING,
   ATLAS_OTHER_SUBJECT_ID,
   ATLAS_SUBJECT_ID,
   createAtlasToolsState,
@@ -12,6 +14,7 @@ import { SUBJECT_ZOOM } from '../constants';
 import fitMapToTracks, { FRAMED_TRACK_PADDING_PIXELS } from './';
 
 const FETCHED_DATE_RANGE = { since: '2026-11-01T00:00:00.000Z', until: '2026-12-03T00:00:00.000Z' };
+const TIME_SLIDER_INSET_PIXELS = 84;
 
 describe('AtlasTools - utils - fitMapToTracks', () => {
   let toolContextMock, warn;
@@ -61,7 +64,21 @@ describe('AtlasTools - utils - fitMapToTracks', () => {
     return toolContextMock.environment.map.getZoom();
   };
 
+  const mountTimeSlider = () => {
+    const timeSlider = document.createElement('div');
+    timeSlider.id = TIME_SLIDER_ID;
+    jest.spyOn(timeSlider, 'getBoundingClientRect').mockReturnValue({
+      bottom: MAP_CANVAS_SIZE.height - 24,
+      height: 60,
+      left: 100,
+      top: MAP_CANVAS_SIZE.height - TIME_SLIDER_INSET_PIXELS,
+      width: 560,
+    });
+    document.body.append(timeSlider);
+  };
+
   afterEach(() => {
+    document.getElementById(TIME_SLIDER_ID)?.remove();
     jest.useRealTimers();
     warn.mockRestore();
   });
@@ -151,6 +168,44 @@ describe('AtlasTools - utils - fitMapToTracks', () => {
     const framingPadding = toolContextMock.context.calcFramingPadding();
 
     expect(toolContextMock.environment.map.project(positions[1]).y).toBeCloseTo(calcExpectedEndY(framingPadding), 0);
+  });
+
+  test.each([
+    ['closed', false, 0],
+    ['open', true, TIME_SLIDER_INSET_PIXELS],
+  ])('fits a single subject\'s track running south up to the time slider\'s top while it is %s', async (
+    _,
+    isTimeSliderOpen,
+    timeSliderInsetPixels
+  ) => {
+    if (isTimeSliderOpen) mountTimeSlider();
+    const positions = [[36, -1], [36, -1.1]];
+
+    await frameSingleTrack(positions);
+    const framingPadding = toolContextMock.context.calcFramingPadding();
+
+    expect(toolContextMock.environment.map.project(positions[1]).y).toBeCloseTo(
+      MAP_CANVAS_SIZE.height - framingPadding.bottom - timeSliderInsetPixels - FRAMED_TRACK_PADDING_PIXELS,
+      0
+    );
+  });
+
+  test.each([
+    ['closed', false, 0],
+    ['open', true, TIME_SLIDER_INSET_PIXELS],
+  ])('keeps the tracks of several subjects above the time slider while it is %s', async (
+    _,
+    isTimeSliderOpen,
+    timeSliderInsetPixels
+  ) => {
+    if (isTimeSliderOpen) mountTimeSlider();
+    const map = toolContextMock.environment.map;
+
+    await fitMapToTracks(toolContextMock.context, [ATLAS_SUBJECT_ID, ATLAS_OTHER_SUBJECT_ID]);
+
+    expect(map.fitBounds).toHaveBeenCalledWith(expect.any(Array), expect.objectContaining({
+      padding: { ...ATLAS_JUMP_PADDING, bottom: ATLAS_JUMP_PADDING.bottom + timeSliderInsetPixels },
+    }));
   });
 
   test('frames a single subject\'s track at 60°N a zoom level further out than at the equator', async () => {

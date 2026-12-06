@@ -138,11 +138,11 @@ const createToolContext = (options) => {
   const flyTo = (coordinates, zoom) => jumpTo(coordinates, zoom, { isFlight: true });
 
   // A bbox without area would make the fit zoom all the way in.
-  const fitBounds = (bbox) => {
+  const fitBounds = (bbox, fitOptions) => {
     if (bbox[0] === bbox[2] && bbox[1] === bbox[3]) {
       flyTo([bbox[0], bbox[1]]);
     } else {
-      jumpTo([[bbox[0], bbox[1]], [bbox[2], bbox[3]]], undefined, { maxZoom: FIT_MAX_ZOOM });
+      jumpTo([[bbox[0], bbox[1]], [bbox[2], bbox[3]]], undefined, { maxZoom: FIT_MAX_ZOOM, ...fitOptions });
     }
   };
 

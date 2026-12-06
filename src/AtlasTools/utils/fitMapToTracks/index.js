@@ -1,5 +1,6 @@
 import { selectTrackTimeEnvelope } from '../../../selectors/tracks';
 import { SUBJECT_ZOOM } from '../constants';
+import { TIME_SLIDER_ID } from '../../../constants';
 
 // Flat and north up, as a fit to several tracks lands, so Mercator offsets
 // are the pixel offsets the track lands at.
@@ -30,6 +31,14 @@ const calcBbox = (coordinates) => coordinates.reduce(
   [Infinity, Infinity, -Infinity, -Infinity]
 );
 
+// The slider's size and place change with the layout, so it is measured.
+const calcTimeSliderInsetPixels = (context) => {
+  const timeSliderRect = document.getElementById(TIME_SLIDER_ID)?.getBoundingClientRect();
+  const mapRect = context.getEnvironment().map.getContainer().getBoundingClientRect();
+
+  return timeSliderRect ? Math.max(0, mapRect.bottom - timeSliderRect.top) : 0;
+};
+
 const calcWorldPixel = (coordinate) => {
   const latitudeRadians = (coordinate[1] * Math.PI) / 180;
 
@@ -41,7 +50,7 @@ const calcWorldPixel = (coordinate) => {
 
 // The newest position lands off the visible map's centre, where a framed
 // subject does.
-const calcFramedTrackZoom = (context, coordinates) => {
+const calcFramedTrackZoom = (context, coordinates, timeSliderInsetPixels) => {
   const mapRect = context.getEnvironment().map.getContainer().getBoundingClientRect();
   const padding = context.calcFramingPadding();
   const framedX = padding.left + (mapRect.width - padding.left - padding.right) / 2;
@@ -57,7 +66,7 @@ const calcFramedTrackZoom = (context, coordinates) => {
       : mapRect.width - padding.right - FRAMED_TRACK_PADDING_PIXELS - framedX;
     const roomY = offsetY < 0
       ? framedY - FRAMED_TRACK_PADDING_PIXELS
-      : mapRect.height - padding.bottom - FRAMED_TRACK_PADDING_PIXELS - framedY;
+      : mapRect.height - padding.bottom - timeSliderInsetPixels - FRAMED_TRACK_PADDING_PIXELS - framedY;
 
     return Math.min(
       minScale,
@@ -75,14 +84,19 @@ const fitMapToTracks = async (context, ids, options = {}) => {
   const coordinates = ids.flatMap((id) => calcDrawnTrackCoordinates(state.data.tracks[id], trackTimeEnvelope));
 
   if (coordinates.length) {
+    const timeSliderInsetPixels = calcTimeSliderInsetPixels(context);
+
     if (options.shouldFrameSingleSubject && ids.length === 1) {
       await context.moveCamera(() => context.frameSubject(
         coordinates[0],
-        calcFramedTrackZoom(context, coordinates),
+        calcFramedTrackZoom(context, coordinates, timeSliderInsetPixels),
         FRAMED_TRACK_CAMERA
       ));
     } else {
-      await context.moveCamera(() => context.fitBounds(calcBbox(coordinates)));
+      await context.moveCamera(() => context.fitBounds(
+        calcBbox(coordinates),
+        { bottomInsetPixels: timeSliderInsetPixels }
+      ));
     }
 
     return true;

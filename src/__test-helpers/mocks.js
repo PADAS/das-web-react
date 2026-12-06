@@ -215,7 +215,15 @@ export const createAnimatedMapMock = ({
     getBearing: jest.fn(() => view.bearing),
     getCanvas: jest.fn(() => ({ clientHeight: MAP_CANVAS_SIZE.height, clientWidth: MAP_CANVAS_SIZE.width })),
     getCenter: jest.fn(() => ({ lat: readCenter()[1], lng: readCenter()[0] })),
-    getContainer: jest.fn(() => ({ getBoundingClientRect: () => ({ ...MAP_CANVAS_SIZE }) })),
+    getContainer: jest.fn(() => ({
+      getBoundingClientRect: () => ({
+        bottom: MAP_CANVAS_SIZE.height,
+        height: MAP_CANVAS_SIZE.height,
+        left: 0,
+        top: 0,
+        width: MAP_CANVAS_SIZE.width,
+      }),
+    })),
     getPadding: jest.fn(() => mapPadding),
     getPitch: jest.fn(() => view.pitch),
     getZoom: jest.fn(() => view.zoom),

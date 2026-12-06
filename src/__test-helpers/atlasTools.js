@@ -110,8 +110,13 @@ export const createAtlasToolsEnvironment = (overrides = {}) => {
     environment.navigationData = navigationData;
   });
 
-  environment.jumpToLocation = jest.fn((coordinates, zoom = 15, options = {}) => {
+  environment.jumpToLocation = jest.fn((coordinates, zoom = 15, jumpOptions = {}) => {
     const map = environment.map;
+    const options = omit(jumpOptions, 'bottomInsetPixels');
+    const padding = {
+      ...ATLAS_JUMP_PADDING,
+      bottom: ATLAS_JUMP_PADDING.bottom + (jumpOptions.bottomInsetPixels ?? 0),
+    };
 
     if (Array.isArray(coordinates[0]) && coordinates.length > 1) {
       const longitudes = coordinates.map((coordinate) => coordinate[0]);
@@ -121,11 +126,11 @@ export const createAtlasToolsEnvironment = (overrides = {}) => {
         [Math.max(...longitudes), Math.max(...latitudes)],
       ];
 
-      map.fitBounds(bounds, { linear: true, padding: ATLAS_JUMP_PADDING, speed: 200, ...options });
+      map.fitBounds(bounds, { linear: true, padding, speed: 200, ...options });
     } else if (options.isFlight) {
-      map.flyTo({ center: coordinates, padding: ATLAS_JUMP_PADDING, zoom, ...omit(options, 'isFlight') });
+      map.flyTo({ center: coordinates, padding, zoom, ...omit(options, 'isFlight') });
     } else {
-      map.easeTo({ center: coordinates, padding: ATLAS_JUMP_PADDING, speed: 200, zoom, ...options });
+      map.easeTo({ center: coordinates, padding, speed: 200, zoom, ...options });
     }
   });
 
