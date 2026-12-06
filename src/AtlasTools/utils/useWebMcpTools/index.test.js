@@ -4,8 +4,7 @@ import { Provider } from 'react-redux';
 import { act, renderHook, waitFor } from '../../../test-utils';
 
 import { ATLAS_TOOLS } from '../constants';
-import systemConfigReducer from '../../../ducks/system-config';
-import tokenReducer, { CLEAR_AUTH } from '../../../ducks/auth';
+import tokenReducer, { CLEAR_AUTH, POST_AUTH_SUCCESS } from '../../../ducks/auth';
 
 import useWebMcpTools from './';
 
@@ -32,10 +31,7 @@ describe('AtlasTools - utils - useWebMcpTools', () => {
 
   const renderUseWebMcpTools = () => {
     store = createStore(
-      combineReducers({
-        data: combineReducers({ token: tokenReducer }),
-        view: combineReducers({ systemConfig: systemConfigReducer }),
-      }),
+      combineReducers({ data: combineReducers({ token: tokenReducer }) }),
       { data: { token } }
     );
 
@@ -77,6 +73,18 @@ describe('AtlasTools - utils - useWebMcpTools', () => {
 
     expect(registrationSignal.aborted).toBe(true);
     await waitFor(() => expect(registrations.size).toBe(0));
+  });
+
+  test('keeps the tools registered when the user\'s token is renewed', async () => {
+    renderUseWebMcpTools();
+    await waitFor(() => expect(registrations.size).toBe(ATLAS_TOOLS.length));
+    const registrationSignal = registrations.get('jump-to').options.signal;
+
+    act(() => store.dispatch({ payload: { data: { access_token: 'renewed token' } }, type: POST_AUTH_SUCCESS }));
+
+    expect(registrationSignal.aborted).toBe(false);
+    expect(modelContext.unregisterTool).not.toHaveBeenCalled();
+    expect(modelContext.registerTool).toHaveBeenCalledTimes(ATLAS_TOOLS.length);
   });
 
   test('runs a call through the dispatcher with the agent\'s cancellation signal', async () => {
