@@ -1,16 +1,16 @@
+import { combineReducers, legacy_createStore as createStore } from 'redux';
 import { Provider } from 'react-redux';
 
-import { renderHook, waitFor } from '../../../test-utils';
+import { act, renderHook, waitFor } from '../../../test-utils';
 
 import { ATLAS_TOOLS } from '../constants';
-import { mockStore } from '../../../__test-helpers/MockStore';
-import { SYSTEM_CONFIG_FLAGS } from '../../../constants';
-import systemConfigReducer, { setSystemConfigFromSystemStatus } from '../../../ducks/system-config';
+import systemConfigReducer from '../../../ducks/system-config';
+import tokenReducer, { CLEAR_AUTH } from '../../../ducks/auth';
 
 import useWebMcpTools from './';
 
 describe('AtlasTools - utils - useWebMcpTools', () => {
-  let callTool, modelContext, registrations, systemConfig;
+  let callTool, modelContext, registrations, store, token;
   beforeEach(() => {
     callTool = jest.fn();
     registrations = new Map();
@@ -23,18 +23,28 @@ describe('AtlasTools - utils - useWebMcpTools', () => {
       unregisterTool: jest.fn((name) => registrations.delete(name)),
     };
     navigator.modelContext = modelContext;
-    systemConfig = { [SYSTEM_CONFIG_FLAGS.WEBMCP]: true };
+    token = { access_token: 'token' };
   });
 
   afterEach(() => {
     delete navigator.modelContext;
   });
 
-  const renderUseWebMcpTools = () => renderHook(() => useWebMcpTools(callTool), {
-    wrapper: ({ children }) => <Provider store={mockStore({ view: { systemConfig } })}>{children}</Provider>,
-  });
+  const renderUseWebMcpTools = () => {
+    store = createStore(
+      combineReducers({
+        data: combineReducers({ token: tokenReducer }),
+        view: combineReducers({ systemConfig: systemConfigReducer }),
+      }),
+      { data: { token } }
+    );
 
-  test('registers every tool with its title, description, schema and read-only hint', async () => {
+    return renderHook(() => useWebMcpTools(callTool), {
+      wrapper: ({ children }) => <Provider store={store}>{children}</Provider>,
+    });
+  };
+
+  test('registers every tool for a signed-in user, with its title, description, schema and read-only hint', async () => {
     renderUseWebMcpTools();
 
     await waitFor(() => expect(registrations.size).toBe(ATLAS_TOOLS.length));
@@ -50,24 +60,23 @@ describe('AtlasTools - utils - useWebMcpTools', () => {
     });
   });
 
-  test('registers every tool when the server does not send its flag', async () => {
-    let systemConfigAction;
-    setSystemConfigFromSystemStatus({ site_name: 'Site name' })((action) => {
-      systemConfigAction = action;
-    });
-    systemConfig = systemConfigReducer(undefined, systemConfigAction);
-
-    renderUseWebMcpTools();
-
-    await waitFor(() => expect(registrations.size).toBe(ATLAS_TOOLS.length));
-  });
-
-  test('registers nothing when the server turns its flag off, whatever the preview features say', () => {
-    systemConfig = { previewFeatures: { webmcp: true }, [SYSTEM_CONFIG_FLAGS.WEBMCP]: false };
+  test('registers nothing while no user is signed in', () => {
+    token = {};
 
     renderUseWebMcpTools();
 
     expect(modelContext.registerTool).not.toHaveBeenCalled();
+  });
+
+  test('unregisters the tools and aborts their registration signal once the user signs out', async () => {
+    renderUseWebMcpTools();
+    await waitFor(() => expect(registrations.size).toBe(ATLAS_TOOLS.length));
+    const registrationSignal = registrations.get('jump-to').options.signal;
+
+    act(() => store.dispatch({ payload: {}, type: CLEAR_AUTH }));
+
+    expect(registrationSignal.aborted).toBe(true);
+    await waitFor(() => expect(registrations.size).toBe(0));
   });
 
   test('runs a call through the dispatcher with the agent\'s cancellation signal', async () => {

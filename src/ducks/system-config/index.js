@@ -44,7 +44,6 @@ export const setSystemConfigFromSystemStatus = (systemStatus, { includeUserConfi
       [SYSTEM_CONFIG_FLAGS.PATROL_MANAGEMENT]: systemStatus[SYSTEM_CONFIG_FLAGS.PATROL_MANAGEMENT] ?? true,
       [SYSTEM_CONFIG_FLAGS.SPATIAL_FEATURES]: systemStatus[SYSTEM_CONFIG_FLAGS.SPATIAL_FEATURES] ?? true,
       [SYSTEM_CONFIG_FLAGS.SUBJECTS]: systemStatus[SYSTEM_CONFIG_FLAGS.SUBJECTS] ?? true,
-      [SYSTEM_CONFIG_FLAGS.WEBMCP]: systemStatus[SYSTEM_CONFIG_FLAGS.WEBMCP] ?? true,
       [SYSTEM_CONFIG_FLAGS.GEO_SPAN]: systemStatus[SYSTEM_CONFIG_FLAGS.GEO_SPAN] ?? null,
       ...(includeUserConfig ? {
         // Tableau is legacy, so it stays hidden unless the server turns it on.
@@ -90,7 +89,6 @@ export const INITIAL_STATE = {
   [SYSTEM_CONFIG_FLAGS.SPATIAL_FEATURES]: false,
   [SYSTEM_CONFIG_FLAGS.SUBJECTS]: false,
   [SYSTEM_CONFIG_FLAGS.TABLEAU]: false,
-  [SYSTEM_CONFIG_FLAGS.WEBMCP]: false,
   [SYSTEM_CONFIG_FLAGS.GEO_SPAN]: null,
   otusUrl: parseOtusUrl(REACT_APP_OTUS_URL),
   previewFeatures: {},

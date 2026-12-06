@@ -2,7 +2,6 @@ import { useEffect, useRef } from 'react';
 import { useSelector } from 'react-redux';
 
 import { ATLAS_TOOLS, LOG_PREFIX } from '../constants';
-import { SYSTEM_CONFIG_FLAGS } from '../../../constants';
 
 const getModelContext = () => document.modelContext ?? navigator.modelContext;
 
@@ -23,7 +22,7 @@ const callSafely = async (description, call) => {
 
 // Older browsers unregister by name rather than by the registration signal.
 const useWebMcpTools = (callTool) => {
-  const isWebMcpEnabled = useSelector((state) => state.view.systemConfig[SYSTEM_CONFIG_FLAGS.WEBMCP]);
+  const isSignedIn = useSelector((state) => !!state.data.token.access_token);
 
   const callToolRef = useRef(callTool);
 
@@ -34,7 +33,7 @@ const useWebMcpTools = (callTool) => {
   useEffect(() => {
     const modelContext = getModelContext();
 
-    if (isWebMcpEnabled && typeof modelContext?.registerTool === 'function') {
+    if (isSignedIn && typeof modelContext?.registerTool === 'function') {
       const canUnregister = typeof modelContext.unregisterTool === 'function';
       const controller = new AbortController();
       const registeredNames = new Set();
@@ -100,7 +99,7 @@ const useWebMcpTools = (callTool) => {
         if (canUnregister) [...registeredNames].forEach(unregisterTool);
       };
     }
-  }, [isWebMcpEnabled]);
+  }, [isSignedIn]);
 };
 
 export default useWebMcpTools;
