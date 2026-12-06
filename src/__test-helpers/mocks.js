@@ -121,9 +121,9 @@ const ZERO_PADDING = { bottom: 0, left: 0, right: 0, top: 0 };
 
 const calcDegreesPerPixel = (zoom) => 360 / (512 * 2 ** zoom);
 
-const calcZoomForBounds = ([[west, south], [east, north]], padding) => Math.log2(360 / (512 * Math.max(
-  (east - west) / (MAP_CANVAS_SIZE.width - padding.left - padding.right),
-  (north - south) / (MAP_CANVAS_SIZE.height - padding.top - padding.bottom),
+const calcZoomForBounds = ([[west, south], [east, north]], padding, canvasSize) => Math.log2(360 / (512 * Math.max(
+  (east - west) / (canvasSize.width - padding.left - padding.right),
+  (north - south) / (canvasSize.height - padding.top - padding.bottom),
   1e-9
 )));
 
@@ -134,6 +134,7 @@ const calcPaddingOffset = (padding, zoom) => [
 
 export const createAnimatedMapMock = ({
   bearing = 0,
+  canvasSize = MAP_CANVAS_SIZE,
   center = [0, 0],
   padding = ZERO_PADDING,
   pitch = 0,
@@ -182,7 +183,7 @@ export const createAnimatedMapMock = ({
     center: [(bounds[0][0] + bounds[1][0]) / 2, (bounds[0][1] + bounds[1][1]) / 2],
     zoom: Math.min(
       options.maxZoom ?? 22,
-      calcZoomForBounds(bounds, { ...ZERO_PADDING, ...(options.padding ?? mapPadding) })
+      calcZoomForBounds(bounds, { ...ZERO_PADDING, ...(options.padding ?? mapPadding) }, canvasSize)
     ),
   });
 
@@ -214,15 +215,15 @@ export const createAnimatedMapMock = ({
     }),
     flyTo: jest.fn((options) => animateTo(calcTargetForOptions(options))),
     getBearing: jest.fn(() => view.bearing),
-    getCanvas: jest.fn(() => ({ clientHeight: MAP_CANVAS_SIZE.height, clientWidth: MAP_CANVAS_SIZE.width })),
+    getCanvas: jest.fn(() => ({ clientHeight: canvasSize.height, clientWidth: canvasSize.width })),
     getCenter: jest.fn(() => ({ lat: readCenter()[1], lng: readCenter()[0] })),
     getContainer: jest.fn(() => ({
       getBoundingClientRect: () => ({
-        bottom: MAP_CONTAINER_TOP_PIXELS + MAP_CANVAS_SIZE.height,
-        height: MAP_CANVAS_SIZE.height,
+        bottom: MAP_CONTAINER_TOP_PIXELS + canvasSize.height,
+        height: canvasSize.height,
         left: 0,
         top: MAP_CONTAINER_TOP_PIXELS,
-        width: MAP_CANVAS_SIZE.width,
+        width: canvasSize.width,
       }),
     })),
     getPadding: jest.fn(() => mapPadding),
@@ -238,8 +239,8 @@ export const createAnimatedMapMock = ({
       endMove();
     }),
     project: jest.fn((lngLat) => ({
-      x: MAP_CANVAS_SIZE.width / 2 + (toCenter(lngLat)[0] - view.center[0]) / calcDegreesPerPixel(view.zoom),
-      y: MAP_CANVAS_SIZE.height / 2 - (toCenter(lngLat)[1] - view.center[1]) / calcDegreesPerPixel(view.zoom),
+      x: canvasSize.width / 2 + (toCenter(lngLat)[0] - view.center[0]) / calcDegreesPerPixel(view.zoom),
+      y: canvasSize.height / 2 - (toCenter(lngLat)[1] - view.center[1]) / calcDegreesPerPixel(view.zoom),
     })),
     stop: jest.fn(() => {
       if (animationTimeoutId !== null) {
@@ -249,8 +250,8 @@ export const createAnimatedMapMock = ({
       }
     }),
     unproject: jest.fn(([x, y]) => ({
-      lat: view.center[1] - (y - MAP_CANVAS_SIZE.height / 2) * calcDegreesPerPixel(view.zoom),
-      lng: view.center[0] + (x - MAP_CANVAS_SIZE.width / 2) * calcDegreesPerPixel(view.zoom),
+      lat: view.center[1] - (y - canvasSize.height / 2) * calcDegreesPerPixel(view.zoom),
+      lng: view.center[0] + (x - canvasSize.width / 2) * calcDegreesPerPixel(view.zoom),
     })),
   });
 

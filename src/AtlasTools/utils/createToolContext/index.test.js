@@ -150,6 +150,22 @@ describe('AtlasTools - utils - createToolContext', () => {
       expect(map.getPadding()).toEqual(paddingBefore);
     });
 
+    test('frames a subject in the middle of the room above a bottom inset its padding is given', async () => {
+      const toolContextMock = createMock({ location: { hash: '', pathname: '/events', search: '', state: null } });
+      const context = toolContextMock.context;
+      const map = toolContextMock.environment.map;
+
+      await context.moveCamera(() => context.frameSubject([36.8, -1.3], 14, { padding: context.calcFramingPadding(84) }));
+
+      expect(map.project([36.8, -1.3]).y).toBeCloseTo(358);
+    });
+
+    test('gives a bottom inset at most a third of the map, half the room below the framing\'s top', () => {
+      const toolContextMock = createMock({ location: { hash: '', pathname: '/events', search: '', state: null } });
+
+      expect(toolContextMock.context.calcFramingPadding(500)).toMatchObject({ bottom: 200, top: 200 });
+    });
+
     test('frames a subject at the map\'s own tilt and bearing', async () => {
       const toolContextMock = createMock({ map: createAnimatedMapMock({ bearing: 30, pitch: 45 }) });
       const map = toolContextMock.environment.map;

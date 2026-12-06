@@ -78,21 +78,6 @@ describe('AtlasTools - utils - fitMapToTracks', () => {
     document.body.append(timeSlider);
   };
 
-  const createSizedMapMock = (width, height) => {
-    const map = createAnimatedMapMock();
-    map.getContainer.mockReturnValue({
-      getBoundingClientRect: () => ({
-        bottom: MAP_CONTAINER_TOP_PIXELS + height,
-        height,
-        left: 0,
-        top: MAP_CONTAINER_TOP_PIXELS,
-        width,
-      }),
-    });
-
-    return map;
-  };
-
   afterEach(() => {
     document.getElementById(TIME_SLIDER_ID)?.remove();
     jest.useRealTimers();
@@ -241,18 +226,50 @@ describe('AtlasTools - utils - fitMapToTracks', () => {
     );
   });
 
-  test('fits a single subject\'s track running south on a short map with the time slider open', async () => {
-    const map = createSizedMapMock(740, 260);
-    mountTimeSlider(MAP_CONTAINER_TOP_PIXELS + 260 - TIME_SLIDER_INSET_PIXELS);
+  test.each([
+    [844, 346],
+    [740, 290],
+    [740, 260],
+  ])('keeps every position of a track running south above the open time slider on a %ix%i map', async (
+    width,
+    height
+  ) => {
+    const map = createAnimatedMapMock({ canvasSize: { height, width } });
+    const positions = [[36, -1], [36.005, -1.05], [36, -1.1]];
+    const timeSliderTop = height - TIME_SLIDER_INSET_PIXELS;
+    mountTimeSlider(MAP_CONTAINER_TOP_PIXELS + timeSliderTop);
 
-    const zoom = await frameSingleTrack([[36, -1], [36, -1.1]], map);
+    await frameSingleTrack(positions, map);
+    const framingPadding = toolContextMock.context.calcFramingPadding();
 
-    expect(Number.isFinite(zoom)).toBe(true);
-    expect(zoom).toBeLessThan(SUBJECT_ZOOM);
+    expect(map.project(positions[0]).y)
+      .toBeCloseTo(framingPadding.top + (timeSliderTop - framingPadding.top) / 2, 0);
+    positions.forEach((position) => {
+      expect(map.project(position).y).toBeLessThanOrEqual(timeSliderTop - FRAMED_TRACK_PADDING_PIXELS + 0.5);
+    });
+  });
+
+  test.each([
+    [800, 600, 10.368127588238359, [36.00532004293023, -0.946799570697672]],
+    [844, 346, 9.507025694060047, [36.00966345962207, -0.9444351071731241]],
+  ])('frames a track running south on a %ix%i map as before while the time slider is closed', async (
+    width,
+    height,
+    expectedZoom,
+    expectedCenter
+  ) => {
+    const map = createAnimatedMapMock({ canvasSize: { height, width } });
+
+    await frameSingleTrack([[36, -1], [36.005, -1.05], [36, -1.1]], map);
+    const view = readMapView(map);
+
+    expect(view.zoom).toBeCloseTo(expectedZoom, 9);
+    expect(view.center[0]).toBeCloseTo(expectedCenter[0], 9);
+    expect(view.center[1]).toBeCloseTo(expectedCenter[1], 9);
   });
 
   test('frames a single subject at the subject zoom when the map has no room for its track', async () => {
-    const map = createSizedMapMock(0, 0);
+    const map = createAnimatedMapMock({ canvasSize: { height: 0, width: 0 } });
 
     await frameSingleTrack([[36, -1], [36, -1.1]], map);
 

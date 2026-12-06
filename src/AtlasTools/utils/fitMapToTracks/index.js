@@ -50,12 +50,10 @@ const calcWorldPixel = (coordinate) => {
 
 // The newest position lands off the visible map's centre, where a framed
 // subject does.
-const calcFramedTrackZoom = (context, coordinates, timeSliderInsetPixels) => {
+const calcFramedTrackZoom = (context, coordinates, padding) => {
   const mapRect = context.getEnvironment().map.getContainer().getBoundingClientRect();
-  const padding = context.calcFramingPadding();
   const framedX = padding.left + (mapRect.width - padding.left - padding.right) / 2;
   const framedY = padding.top + (mapRect.height - padding.top - padding.bottom) / 2;
-  const roomBelow = mapRect.height - padding.bottom - FRAMED_TRACK_PADDING_PIXELS - framedY;
   const newestWorldPixel = calcWorldPixel(coordinates[0]);
 
   const scale = coordinates.reduce((minScale, coordinate) => {
@@ -65,10 +63,9 @@ const calcFramedTrackZoom = (context, coordinates, timeSliderInsetPixels) => {
     const roomX = offsetX < 0
       ? framedX - padding.left - FRAMED_TRACK_PADDING_PIXELS
       : mapRect.width - padding.right - FRAMED_TRACK_PADDING_PIXELS - framedX;
-    // On a short map the open slider can cover all the room below.
     const roomY = offsetY < 0
       ? framedY - FRAMED_TRACK_PADDING_PIXELS
-      : roomBelow - Math.min(timeSliderInsetPixels, roomBelow / 2);
+      : mapRect.height - padding.bottom - FRAMED_TRACK_PADDING_PIXELS - framedY;
 
     return Math.min(
       minScale,
@@ -92,10 +89,13 @@ const fitMapToTracks = async (context, ids, options = {}) => {
     const timeSliderInsetPixels = calcTimeSliderInsetPixels(context);
 
     if (options.shouldFrameSingleSubject && ids.length === 1) {
+      // The newest position is centred above the slider, as a fit's box is.
+      const padding = context.calcFramingPadding(timeSliderInsetPixels);
+
       await context.moveCamera(() => context.frameSubject(
         coordinates[0],
-        calcFramedTrackZoom(context, coordinates, timeSliderInsetPixels),
-        FRAMED_TRACK_CAMERA
+        calcFramedTrackZoom(context, coordinates, padding),
+        { ...FRAMED_TRACK_CAMERA, padding }
       ));
     } else {
       await context.moveCamera(() => context.fitBounds(
