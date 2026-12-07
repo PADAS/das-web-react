@@ -7,6 +7,7 @@ import {
   mountTimeSliderMock,
 } from '../../../__test-helpers/atlasTools';
 import { fetchTracksIfNecessary } from '../../../utils/tracks';
+import { hideSubjects } from '../../../ducks/map-layer-filter';
 import { MAP_CANVAS_SIZE } from '../../../__test-helpers/mocks';
 import { MAP_CONTROLS_PADDING_PIXELS } from '../../../hooks/useJumpToLocation';
 import { STATUS_META_KEY, TOOL_STATUSES } from '../../utils/constants';
@@ -94,11 +95,22 @@ describe('AtlasTools - handlers - showSubjectAtTime', () => {
     expect(getState().view.timeSliderState).toMatchObject({ active: true, virtualDate: TIME });
     expect(getState().data.eventFilter.filter.date_range)
       .toMatchObject({ lower: '2026-11-19T10:00:00.000Z', upper: '2026-11-21T10:00:00.000Z' });
-    expect(result.content[0].text).toBe(`Showed subject ${ATLAS_SUBJECT_ID} until the page reloads, where it was at `
+    expect(result.content[0].text).toBe(`Showed subject ${ATLAS_SUBJECT_ID} where it was at `
       + `${TIME}, with the time slider there. The date range the Events and Patrols filters share is `
       + '2026-11-19T10:00:00.000Z to '
       + '2026-11-21T10:00:00.000Z until the time slider closes or the page reloads.');
     expect(fetchTracksIfNecessary).toHaveBeenCalledWith([ATLAS_SUBJECT_ID]);
+  });
+
+  test('shows a subject the user hid, and says it shows until the page reloads', async () => {
+    createMock();
+    toolContextMock.store.dispatch(hideSubjects(ATLAS_SUBJECT_ID));
+
+    const result = await showSubjectAtTime({ id: ATLAS_SUBJECT_ID, time: TIME }, toolContextMock.context);
+
+    expect(getState().data.mapLayerFilter.hiddenSubjectIDs).not.toContain(ATLAS_SUBJECT_ID);
+    expect(result.content[0].text)
+      .toMatch(new RegExp(`^Showed subject ${ATLAS_SUBJECT_ID} until the page reloads, where it was at ${TIME}, `));
   });
 
   test('restores the user\'s date range when the slider closes', async () => {

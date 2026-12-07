@@ -36,17 +36,19 @@ describe('AtlasTools - handlers - showSubject', () => {
     expect(subjectPixel.y).toBeCloseTo(MAP_CANVAS_SIZE.height * 2 / 3);
     expect(toolContextMock.environment.history.entries).toHaveLength(2);
     expect(result.content[0].text)
-      .toBe(`Showed subject ${ATLAS_SUBJECT_ID} until the page reloads, moved the map to its last known position `
-        + 'and opened its popup.');
+      .toBe(`Moved the map to subject ${ATLAS_SUBJECT_ID} at its last known position and opened its popup.`);
   });
 
-  test('shows a subject the user hid', async () => {
+  test('shows a subject the user hid, and says it shows until the page reloads', async () => {
     const toolContextMock = createToolContextMock(state);
     toolContextMock.store.dispatch(hideSubjects(ATLAS_SUBJECT_ID));
 
-    await showSubject({ id: ATLAS_SUBJECT_ID }, toolContextMock.context);
+    const result = await showSubject({ id: ATLAS_SUBJECT_ID }, toolContextMock.context);
 
     expect(getState(toolContextMock).data.mapLayerFilter.hiddenSubjectIDs).not.toContain(ATLAS_SUBJECT_ID);
+    expect(result.content[0].text)
+      .toBe(`Showed subject ${ATLAS_SUBJECT_ID} until the page reloads, moved the map to its last known position `
+        + 'and opened its popup.');
   });
 
   test('pins the subject\'s track when asked to', async () => {

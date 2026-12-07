@@ -15,6 +15,8 @@ const showSubjectTrackData = async (context, params, layer) => {
   const ids = loadedSubjects.subjects.map((subject) => subject.id);
   const windowText = await applyTrackWindow(context, params);
 
+  const hiddenIds = ids.filter((id) => context.getState().data.mapLayerFilter.hiddenSubjectIDs.includes(id));
+  const description = layer.describe(ids, hiddenIds);
   layer.show(context, ids);
 
   const areTracksLoaded = await context.waitForTracks(ids);
@@ -27,15 +29,15 @@ const showSubjectTrackData = async (context, params, layer) => {
 
   let text;
   if (isNoneLoaded) {
-    text = `${layer.describe(ids)}, but the tracks did not load, so the map did not move.`;
+    text = `${description}, but the tracks did not load, so the map did not move.`;
   } else if (!areTracksLoaded) {
     text = isMoved
-      ? `${layer.describe(ids)}, and moved the map to the tracks that loaded; the others did not load in time.`
-      : `${layer.describe(ids)}; the tracks that loaded have no positions to move the map to.`;
+      ? `${description}, and moved the map to the tracks that loaded; the others did not load in time.`
+      : `${description}; the tracks that loaded have no positions to move the map to.`;
   } else if (isMoved) {
-    text = `${layer.describe(ids)}, and moved the map to ${ids.length === 1 ? 'it' : 'them'}.`;
+    text = `${description}, and moved the map to ${ids.length === 1 ? 'it' : 'them'}.`;
   } else {
-    text = `${layer.describe(ids)}; ${ids.length === 1 ? 'it has' : 'they have'} no positions `
+    text = `${description}; ${ids.length === 1 ? 'it has' : 'they have'} no positions `
       + `${params.since ? 'in the window' : 'within the track length'} to move the map to.`;
   }
   const timeSliderText = timeSliderDate

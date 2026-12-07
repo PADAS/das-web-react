@@ -8,6 +8,7 @@ import {
   readMapView,
 } from '../../../__test-helpers/atlasTools';
 import { FETCH_TRACKS_SUCCESS, TRACK_LENGTH_ORIGINS } from '../../../ducks/tracks';
+import { hideSubjects } from '../../../ducks/map-layer-filter';
 import { selectTrackSettings } from '../../../selectors/tracks';
 import { STATUS_META_KEY, TOOL_STATUSES } from '../../utils/constants';
 
@@ -57,7 +58,7 @@ describe('AtlasTools - handlers - showSubjectTracks', () => {
 
     expect(viewBeforeLastTrack).toEqual({ center: [0, 0], zoom: 10 });
     expect(result._meta[STATUS_META_KEY]).toBe(TOOL_STATUSES.APPLIED);
-    expect(result.content[0].text).toMatch(/^Pinned the track of .*, showing them on the map until the page reloads, /);
+    expect(result.content[0].text).toMatch(/^Pinned the track of 2 subjects, and moved the map to them\./);
     expect(view.center[0]).toBeCloseTo(37.5);
     expect(view.center[1]).toBeCloseTo(-2.5);
     expect(toolContextMock.store.getState().view.subjectTrackState.pinned)
@@ -94,9 +95,51 @@ describe('AtlasTools - handlers - showSubjectTracks', () => {
       toolContextMock.context
     );
 
-    expect(result.content[0].text).toBe(`Pinned the track of subject ${ATLAS_SUBJECT_ID}, showing it on the map until `
-      + 'the page reloads, and moved the map to it. '
+    expect(result.content[0].text).toBe(`Pinned the track of subject ${ATLAS_SUBJECT_ID}, and moved the map to it. `
       + `Left out: subject ${ATLAS_OTHER_SUBJECT_ID} has no track to show.`);
+  });
+
+  test('says a subject the user hid shows until the page reloads', async () => {
+    const toolContextMock = createToolContextMock(state);
+    storeTrack(toolContextMock, ATLAS_SUBJECT_ID, [{ coordinates: [37, -2], time: '2026-12-02T00:00:00.000Z' }]);
+    toolContextMock.store.dispatch(hideSubjects(ATLAS_SUBJECT_ID));
+
+    const result = await showSubjectTracks({ ids: [ATLAS_SUBJECT_ID] }, toolContextMock.context);
+
+    expect(toolContextMock.store.getState().data.mapLayerFilter.hiddenSubjectIDs).not.toContain(ATLAS_SUBJECT_ID);
+    expect(result.content[0].text).toBe(`Pinned the track of subject ${ATLAS_SUBJECT_ID}, showing it on the map until `
+      + 'the page reloads, and moved the map to it.');
+  });
+
+  test('says the subjects the user hid show until the page reloads, when all of them were', async () => {
+    const toolContextMock = createToolContextMock(state);
+    storeTrack(toolContextMock, ATLAS_SUBJECT_ID, [{ coordinates: [37, -2], time: '2026-12-02T00:00:00.000Z' }]);
+    storeTrack(toolContextMock, ATLAS_OTHER_SUBJECT_ID, [{ coordinates: [38, -3], time: '2026-12-01T00:00:00.000Z' }]);
+    toolContextMock.store.dispatch(hideSubjects(ATLAS_SUBJECT_ID, ATLAS_OTHER_SUBJECT_ID));
+
+    const result = await showSubjectTracks(
+      { ids: [ATLAS_SUBJECT_ID, ATLAS_OTHER_SUBJECT_ID] },
+      toolContextMock.context
+    );
+
+    expect(result.content[0].text)
+      .toBe('Pinned the track of 2 subjects, showing them on the map until the page reloads, '
+        + 'and moved the map to them.');
+  });
+
+  test('says only the subjects the user hid show until the page reloads, when some of them were', async () => {
+    const toolContextMock = createToolContextMock(state);
+    storeTrack(toolContextMock, ATLAS_SUBJECT_ID, [{ coordinates: [37, -2], time: '2026-12-02T00:00:00.000Z' }]);
+    storeTrack(toolContextMock, ATLAS_OTHER_SUBJECT_ID, [{ coordinates: [38, -3], time: '2026-12-01T00:00:00.000Z' }]);
+    toolContextMock.store.dispatch(hideSubjects(ATLAS_OTHER_SUBJECT_ID));
+
+    const result = await showSubjectTracks(
+      { ids: [ATLAS_SUBJECT_ID, ATLAS_OTHER_SUBJECT_ID] },
+      toolContextMock.context
+    );
+
+    expect(result.content[0].text).toBe('Pinned the track of 2 subjects, showing those the user had hidden until the '
+      + 'page reloads, and moved the map to them.');
   });
 
   test('refuses when no subject has a track to show', async () => {

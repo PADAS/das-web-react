@@ -18,6 +18,7 @@ const showSubject = async (params, context) => {
   const feature = lastPosition?.type === 'FeatureCollection' ? lastPosition.features?.[0] : lastPosition;
   if (!feature?.geometry) return context.refuse(`subject ${params.id} has no known position`);
 
+  const isHidden = context.getState().data.mapLayerFilter.hiddenSubjectIDs.includes(params.id);
   const closedText = context.closeTimeSlider();
   context.dispatch(showSubjectsForSession(params.id));
 
@@ -29,8 +30,10 @@ const showSubject = async (params, context) => {
   }));
   await moved;
 
-  const text = `Showed subject ${params.id} until the page reloads, moved the map to its last known position `
-    + 'and opened its popup';
+  const text = isHidden
+    ? `Showed subject ${params.id} until the page reloads, moved the map to its last known position `
+      + 'and opened its popup'
+    : `Moved the map to subject ${params.id} at its last known position and opened its popup`;
   if (!params.track) return toolResult(`${text}.${closedText}`);
 
   if (subjectIsStatic(subject) || !canShowTrackForSubject(subject)) {
