@@ -1,5 +1,14 @@
-import { createAtlasToolsState, createToolContextMock, readMapView } from '../../../__test-helpers/atlasTools';
-import { hideAnalyzers, mapLayerFilterPersistenceConfig } from '../../../ducks/map-layer-filter';
+import {
+  createAtlasToolsState,
+  createToolContextMock,
+  readMapView,
+  setMapLayersRestoredOnReload,
+} from '../../../__test-helpers/atlasTools';
+import {
+  hideAnalyzers,
+  mapLayerFilterPersistenceConfig,
+  showAnalyzersForSession,
+} from '../../../ducks/map-layer-filter';
 import { STATUS_META_KEY, TOOL_STATUSES } from '../../utils/constants';
 
 import showAnalyzer from './';
@@ -10,6 +19,7 @@ describe('AtlasTools - handlers - showAnalyzer', () => {
   let state, warn;
   beforeEach(() => {
     warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    setMapLayersRestoredOnReload(true);
     state = createAtlasToolsState({
       data: {
         analyzerFeatures: {
@@ -27,6 +37,7 @@ describe('AtlasTools - handlers - showAnalyzer', () => {
 
   afterEach(() => {
     warn.mockRestore();
+    window.localStorage.clear();
   });
 
   test('shows a hidden analyzer and fits the map to its outline', async () => {
@@ -65,6 +76,35 @@ describe('AtlasTools - handlers - showAnalyzer', () => {
 
     expect(toolContextMock.store.getState().view.timeSliderState.active).toBe(true);
     expect(result.content[0].text).not.toMatch(/time slider/);
+  });
+
+  test('says an analyzer the user hid shows until the page reloads, though Atlas showed it before', async () => {
+    const toolContextMock = createToolContextMock(state);
+    toolContextMock.store.dispatch(hideAnalyzers(ANALYZER_ID));
+    toolContextMock.store.dispatch(showAnalyzersForSession(ANALYZER_ID));
+
+    const result = await showAnalyzer({ id: ANALYZER_ID }, toolContextMock.context);
+
+    expect(result.content[0].text)
+      .toBe(`Showed analyzer ${ANALYZER_ID} until the page reloads and fitted the map to it.`);
+  });
+
+  test('does not say an analyzer the user never hid shows until the page reloads', async () => {
+    const toolContextMock = createToolContextMock(state);
+
+    const result = await showAnalyzer({ id: ANALYZER_ID }, toolContextMock.context);
+
+    expect(result.content[0].text).toBe(`Showed analyzer ${ANALYZER_ID} and fitted the map to it.`);
+  });
+
+  test('says nothing of reloads for an analyzer the user hid when map layers are not restored', async () => {
+    setMapLayersRestoredOnReload(false);
+    const toolContextMock = createToolContextMock(state);
+    toolContextMock.store.dispatch(hideAnalyzers(ANALYZER_ID));
+
+    const result = await showAnalyzer({ id: ANALYZER_ID }, toolContextMock.context);
+
+    expect(result.content[0].text).toBe(`Showed analyzer ${ANALYZER_ID} and fitted the map to it.`);
   });
 
   test('refuses an analyzer that is not active', async () => {

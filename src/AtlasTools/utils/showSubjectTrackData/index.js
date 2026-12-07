@@ -1,6 +1,6 @@
 import applyTrackWindow from '../applyTrackWindow';
 import fitMapToTracks from '../fitMapToTracks';
-import getSubjectIDsHiddenAfterReload from '../getSubjectIDsHiddenAfterReload';
+import getIDsHiddenAfterReload from '../getIDsHiddenAfterReload';
 import { isTrackFetchNeeded } from '../../../utils/tracks';
 import loadSubjects from '../loadSubjects';
 import { SYSTEM_CONFIG_FLAGS } from '../../../constants';
@@ -16,7 +16,7 @@ const showSubjectTrackData = async (context, params, layer) => {
   const ids = loadedSubjects.subjects.map((subject) => subject.id);
   const windowText = await applyTrackWindow(context, params);
 
-  const subjectIDsHiddenAfterReload = getSubjectIDsHiddenAfterReload(context.getState());
+  const subjectIDsHiddenAfterReload = getIDsHiddenAfterReload(context.getState(), 'hiddenSubjectIDs');
   const description = layer.describe(ids, ids.filter((id) => subjectIDsHiddenAfterReload.includes(id)));
   layer.show(context, ids);
 

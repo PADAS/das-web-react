@@ -4,11 +4,11 @@ import mapLayerFilterReducer, {
   INITIAL_FILTER_STATE,
 } from '../../../ducks/map-layer-filter';
 
-import getSubjectIDsHiddenAfterReload from './';
+import getIDsHiddenAfterReload from './';
 
 const RESTORABLE_STORAGE_KEY = 'er-web-restorable:mapLayerFilter';
 
-describe('AtlasTools - utils - getSubjectIDsHiddenAfterReload', () => {
+describe('AtlasTools - utils - getIDsHiddenAfterReload', () => {
   let state;
   beforeEach(() => {
     const mapLayerFilter = [hideSubjects('subject-1'), hideSubjectsForSession('subject-2')]
@@ -20,15 +20,15 @@ describe('AtlasTools - utils - getSubjectIDsHiddenAfterReload', () => {
     window.localStorage.removeItem(RESTORABLE_STORAGE_KEY);
   });
 
-  test('gives the subjects the user hid when map layers are restored on reload', () => {
+  test('gives the ids the user hid when map layers are restored on reload', () => {
     window.localStorage.setItem(RESTORABLE_STORAGE_KEY, JSON.stringify({ restore: true }));
 
-    expect(getSubjectIDsHiddenAfterReload(state)).toEqual(['subject-1']);
+    expect(getIDsHiddenAfterReload(state, 'hiddenSubjectIDs')).toEqual(['subject-1']);
   });
 
-  test('gives no subjects when map layers are not restored on reload', () => {
+  test('gives no ids when map layers are not restored on reload', () => {
     window.localStorage.setItem(RESTORABLE_STORAGE_KEY, JSON.stringify({ restore: false }));
 
-    expect(getSubjectIDsHiddenAfterReload(state)).toEqual([]);
+    expect(getIDsHiddenAfterReload(state, 'hiddenSubjectIDs')).toEqual([]);
   });
 });

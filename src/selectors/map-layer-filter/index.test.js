@@ -1,24 +1,38 @@
 import mapLayerFilterReducer, {
+  hideAnalyzers,
+  hideFeatures,
   hideSubjects,
   hideSubjectsForSession,
   INITIAL_FILTER_STATE,
+  showFeaturesForSession,
   showSubjectsForSession,
 } from '../../ducks/map-layer-filter';
 
-import { selectUserHiddenSubjectIDs } from './';
+import { selectUserHiddenIDs } from './';
 
-describe('selectors - map layer filter', () => {
-  describe('selectUserHiddenSubjectIDs', () => {
-    const selectAfter = (...actions) => selectUserHiddenSubjectIDs({
-      data: { mapLayerFilter: actions.reduce(mapLayerFilterReducer, INITIAL_FILTER_STATE) },
-    });
+describe('selectors - map-layer-filter', () => {
+  describe('selectUserHiddenIDs', () => {
+    const selectAfter = (hiddenIDsKey, ...actions) => selectUserHiddenIDs(
+      { data: { mapLayerFilter: actions.reduce(mapLayerFilterReducer, INITIAL_FILTER_STATE) } },
+      hiddenIDsKey
+    );
 
     test('keeps a subject the user hid that was shown for the session', () => {
-      expect(selectAfter(hideSubjects('subject-1'), showSubjectsForSession('subject-1'))).toEqual(['subject-1']);
+      expect(selectAfter('hiddenSubjectIDs', hideSubjects('subject-1'), showSubjectsForSession('subject-1')))
+        .toEqual(['subject-1']);
     });
 
     test('leaves out a subject hidden only for the session', () => {
-      expect(selectAfter(hideSubjectsForSession('subject-1'))).toEqual([]);
+      expect(selectAfter('hiddenSubjectIDs', hideSubjectsForSession('subject-1'))).toEqual([]);
+    });
+
+    test('keeps a feature the user hid that was shown for the session', () => {
+      expect(selectAfter('hiddenFeatureIDs', hideFeatures('feature-1'), showFeaturesForSession('feature-1')))
+        .toEqual(['feature-1']);
+    });
+
+    test('reads the analyzers the user hid', () => {
+      expect(selectAfter('hiddenAnalyzerIDs', hideAnalyzers('analyzer-1'))).toEqual(['analyzer-1']);
     });
   });
 });

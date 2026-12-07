@@ -4,8 +4,9 @@ import {
   createAtlasSubject,
   createAtlasToolsState,
   createToolContextMock,
+  setMapLayersRestoredOnReload,
 } from '../../../__test-helpers/atlasTools';
-import { hideSubjects } from '../../../ducks/map-layer-filter';
+import { hideSubjects, hideSubjectsForSession, showSubjectsForSession } from '../../../ducks/map-layer-filter';
 import { STATUS_META_KEY, TOOL_STATUSES } from '../../utils/constants';
 
 import setSubjectsVisibility from './';
@@ -16,6 +17,7 @@ describe('AtlasTools - handlers - setSubjectsVisibility', () => {
   let state, warn;
   beforeEach(() => {
     warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    setMapLayersRestoredOnReload(true);
     state = createAtlasToolsState({
       data: {
         subjectGroups: [{
@@ -25,7 +27,7 @@ describe('AtlasTools - handlers - setSubjectsVisibility', () => {
           subjects: [ATLAS_SUBJECT_ID, ATLAS_OTHER_SUBJECT_ID],
         }],
         subjectStore: {
-          [ATLAS_OTHER_SUBJECT_ID]: createAtlasSubject({ id: ATLAS_OTHER_SUBJECT_ID }),
+          [ATLAS_OTHER_SUBJECT_ID]: createAtlasSubject({ id: ATLAS_OTHER_SUBJECT_ID, name: 'Elephant 2' }),
           [ATLAS_SUBJECT_ID]: createAtlasSubject(),
         },
       },
@@ -34,6 +36,7 @@ describe('AtlasTools - handlers - setSubjectsVisibility', () => {
 
   afterEach(() => {
     warn.mockRestore();
+    window.localStorage.clear();
   });
 
   const getHiddenSubjectIds = (toolContextMock) => toolContextMock.store.getState()
@@ -55,6 +58,54 @@ describe('AtlasTools - handlers - setSubjectsVisibility', () => {
     setSubjectsVisibility({ show: [ATLAS_SUBJECT_ID] }, toolContextMock.context);
 
     expect(getHiddenSubjectIds(toolContextMock)).toEqual([]);
+  });
+
+  test('says a subject the user hid shows until the page reloads, though Atlas showed it before', () => {
+    const toolContextMock = createToolContextMock(state);
+    toolContextMock.store.dispatch(hideSubjects(ATLAS_SUBJECT_ID));
+    toolContextMock.store.dispatch(showSubjectsForSession(ATLAS_SUBJECT_ID));
+
+    const result = setSubjectsVisibility({ show: [ATLAS_SUBJECT_ID] }, toolContextMock.context);
+
+    expect(result.content[0].text).toBe(`Showed subject ${ATLAS_SUBJECT_ID} on the map until the page reloads.`);
+  });
+
+  test('does not say a subject hidden only for the session shows until the page reloads', () => {
+    const toolContextMock = createToolContextMock(state);
+    toolContextMock.store.dispatch(hideSubjectsForSession(ATLAS_SUBJECT_ID));
+
+    const result = setSubjectsVisibility({ show: [ATLAS_SUBJECT_ID] }, toolContextMock.context);
+
+    expect(result.content[0].text).toBe(`Showed subject ${ATLAS_SUBJECT_ID} on the map.`);
+  });
+
+  test('says nothing of reloads for a subject the user hid when map layers are not restored', () => {
+    setMapLayersRestoredOnReload(false);
+    const toolContextMock = createToolContextMock(state);
+    toolContextMock.store.dispatch(hideSubjects(ATLAS_SUBJECT_ID));
+
+    const result = setSubjectsVisibility({ show: [ATLAS_SUBJECT_ID] }, toolContextMock.context);
+
+    expect(result.content[0].text).toBe(`Showed subject ${ATLAS_SUBJECT_ID} on the map.`);
+  });
+
+  test('names the subjects the user hid among those it shows, as shown until the page reloads', () => {
+    const toolContextMock = createToolContextMock(state);
+    toolContextMock.store.dispatch(hideSubjects(ATLAS_OTHER_SUBJECT_ID));
+
+    const result = setSubjectsVisibility({ show: [ATLAS_SUBJECT_ID, ATLAS_OTHER_SUBJECT_ID] }, toolContextMock.context);
+
+    expect(result.content[0].text).toBe('Showed 2 subjects on the map, '
+      + `Elephant 2 (subject ${ATLAS_OTHER_SUBJECT_ID}) until the page reloads.`);
+  });
+
+  test('does not say showing only some subjects lasts until the page reloads when the user hid every other one', () => {
+    const toolContextMock = createToolContextMock(state);
+    toolContextMock.store.dispatch(hideSubjects(ATLAS_OTHER_SUBJECT_ID));
+
+    const result = setSubjectsVisibility({ only: [ATLAS_SUBJECT_ID] }, toolContextMock.context);
+
+    expect(result.content[0].text).toBe(`Showed only subject ${ATLAS_SUBJECT_ID} on the map.`);
   });
 
   test('shows only the subjects given and hides every other one', () => {

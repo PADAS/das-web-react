@@ -1,5 +1,14 @@
-import { createAtlasToolsState, createToolContextMock, readMapView } from '../../../__test-helpers/atlasTools';
-import { hideFeatures, mapLayerFilterPersistenceConfig } from '../../../ducks/map-layer-filter';
+import {
+  createAtlasToolsState,
+  createToolContextMock,
+  readMapView,
+  setMapLayersRestoredOnReload,
+} from '../../../__test-helpers/atlasTools';
+import {
+  hideFeatures,
+  mapLayerFilterPersistenceConfig,
+  showFeaturesForSession,
+} from '../../../ducks/map-layer-filter';
 import { hidePopup } from '../../../ducks/popup';
 import { setMapFeatureHighlightIDs } from '../../../ducks/mapFeatureHighlight';
 import { STATUS_META_KEY, TOOL_STATUSES } from '../../utils/constants';
@@ -12,6 +21,7 @@ describe('AtlasTools - handlers - showFeature', () => {
   let state, warn;
   beforeEach(() => {
     warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    setMapLayersRestoredOnReload(true);
     state = createAtlasToolsState({
       data: {
         featureSets: {
@@ -28,6 +38,7 @@ describe('AtlasTools - handlers - showFeature', () => {
 
   afterEach(() => {
     warn.mockRestore();
+    window.localStorage.clear();
   });
 
   const getState = (toolContextMock) => toolContextMock.store.getState();
@@ -107,8 +118,38 @@ describe('AtlasTools - handlers - showFeature', () => {
     const result = await showFeature({ id: FEATURE_ID }, toolContextMock.context);
 
     expect(result.content[0].text)
-      .toBe(`Showed feature ${FEATURE_ID} until the page reloads; its extent is unknown, so the map did not move.`);
+      .toBe(`Showed feature ${FEATURE_ID}; its extent is unknown, so the map did not move.`);
     expect(readMapView(toolContextMock.environment.map)).toEqual(viewBefore);
+  });
+
+  test('says a feature the user hid shows until the page reloads, though Atlas showed it before', async () => {
+    const toolContextMock = createToolContextMock(state);
+    toolContextMock.store.dispatch(hideFeatures(FEATURE_ID));
+    toolContextMock.store.dispatch(showFeaturesForSession(FEATURE_ID));
+
+    const result = await showFeature({ id: FEATURE_ID }, toolContextMock.context);
+
+    expect(result.content[0].text).toMatch(new RegExp(`^Showed feature ${FEATURE_ID} until the page reloads, `));
+  });
+
+  test('does not say a feature the user never hid shows until the page reloads', async () => {
+    const toolContextMock = createToolContextMock(state);
+
+    const result = await showFeature({ id: FEATURE_ID }, toolContextMock.context);
+
+    expect(result.content[0].text)
+      .toBe(`Showed feature ${FEATURE_ID}, fitted the map to it and opened its popup.`);
+  });
+
+  test('says nothing of reloads for a feature the user hid when map layers are not restored', async () => {
+    setMapLayersRestoredOnReload(false);
+    const toolContextMock = createToolContextMock(state);
+    toolContextMock.store.dispatch(hideFeatures(FEATURE_ID));
+
+    const result = await showFeature({ id: FEATURE_ID }, toolContextMock.context);
+
+    expect(result.content[0].text)
+      .toBe(`Showed feature ${FEATURE_ID}, fitted the map to it and opened its popup.`);
   });
 
   test('refuses a feature Map Layers does not list', async () => {

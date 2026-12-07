@@ -1,6 +1,7 @@
 import { bboxPolygon, center } from '@turf/turf';
 import isEqual from 'react-fast-compare';
 
+import getIDsHiddenAfterReload from '../../utils/getIDsHiddenAfterReload';
 import { openMapFeatureType } from '../../../ducks/map-ui';
 import { setMapFeatureHighlightIDs } from '../../../ducks/mapFeatureHighlight';
 import { showFeaturesForSession } from '../../../ducks/map-layer-filter';
@@ -33,6 +34,9 @@ const showFeature = async (params, context) => {
   const summary = featureType?.feature_summaries.find((featureSummary) => featureSummary.id === params.id);
   if (!summary) return context.refuse(`feature ${params.id} is not listed in Map Layers`);
 
+  const reloadText = getIDsHiddenAfterReload(context.getState(), 'hiddenFeatureIDs').includes(params.id)
+    ? ' until the page reloads'
+    : '';
   context.dispatch(showFeaturesForSession(params.id));
   context.dispatch(openMapFeatureType(featureType.name));
 
@@ -40,7 +44,7 @@ const showFeature = async (params, context) => {
     context.warn(`feature ${params.id} is shown, but its extent is unknown`);
 
     return toolResult(
-      `Showed feature ${params.id} until the page reloads; its extent is unknown, so the map did not move.`
+      `Showed feature ${params.id}${reloadText}; its extent is unknown, so the map did not move.`
     );
   }
 
@@ -51,7 +55,7 @@ const showFeature = async (params, context) => {
   clearHighlightWhenPopupCloses(context.store, params.id);
   await moved;
 
-  return toolResult(`Showed feature ${params.id} until the page reloads, fitted the map to it and opened its popup.`);
+  return toolResult(`Showed feature ${params.id}${reloadText}, fitted the map to it and opened its popup.`);
 };
 
 export default showFeature;
