@@ -1,5 +1,8 @@
 import { useContext } from 'react';
+import { BrowserRouter, useLocation, useNavigate } from 'react-router';
+import pick from 'lodash/pick';
 import { Provider } from 'react-redux';
+import { render as renderWithoutRouter } from '@testing-library/react';
 
 import { act, render, waitFor } from '../test-utils';
 import CallAbortedError from './utils/CallAbortedError';
@@ -336,6 +339,46 @@ describe('AtlasTools', () => {
 
       expect(readBrowserHistoryEntry())
         .toEqual({ hash: '', key: 'default', pathname: '/patrols', search: '', state: null });
+    });
+
+    test('matches the location BrowserRouter renders under a route prefix, after a push and after a Back', async () => {
+      let readPrefixedBrowserHistoryEntry;
+      jest.isolateModules(() => {
+        jest.doMock('../constants', () => ({
+          ...jest.requireActual('../constants'),
+          REACT_APP_ROUTE_PREFIX: '/site/',
+        }));
+        readPrefixedBrowserHistoryEntry = require('./').readBrowserHistoryEntry;
+      });
+      window.history.replaceState(null, '', '/site/events');
+      let location, navigate;
+      const LocationReader = () => {
+        location = pick(useLocation(), ['hash', 'key', 'pathname', 'search', 'state']);
+        navigate = useNavigate();
+
+        return null;
+      };
+      renderWithoutRouter(<BrowserRouter basename="/site/"><LocationReader /></BrowserRouter>);
+
+      await act(async () => navigate('/events/1?a=1#top', { state: { atlasCamera: { zoom: 12 } } }));
+
+      expect(location).toEqual({
+        hash: '#top',
+        key: expect.any(String),
+        pathname: '/events/1',
+        search: '?a=1',
+        state: { atlasCamera: { zoom: 12 } },
+      });
+      expect(readPrefixedBrowserHistoryEntry()).toEqual(location);
+
+      await act(async () => {
+        const poppingState = new Promise((resolve) => window.addEventListener('popstate', resolve, { once: true }));
+        window.history.back();
+        await poppingState;
+      });
+
+      expect(location).toMatchObject({ pathname: '/events', state: null });
+      expect(readPrefixedBrowserHistoryEntry()).toEqual(location);
     });
   });
 });
