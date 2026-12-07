@@ -114,10 +114,25 @@ const LABELS_LAYOUT = {
 
 const LABELS_PAINT = {
   'text-color': COLOR_TOKENS['ui-text-primary-text'],
-  'text-halo-blur': 1,
+  'text-halo-blur': 0.5,
   'text-halo-color': COLOR_TOKENS['ui-background-primary-background'],
-  'text-halo-width': 1,
+  'text-halo-width': 2,
 };
+
+// Each tile labels its own piece of a polygon; padding crowds out the repeats.
+const POLYGON_LABELS_TEXT_PADDING = 96;
+
+// Clears the icon's top edge at every zoom of the icon and text size expressions.
+const POINT_LABELS_TEXT_OFFSET = [
+  'interpolate', ['linear'], ['zoom'],
+  0, ['literal', [0, -1.1]],
+  1, ['literal', [0, -1.75]],
+  2, ['literal', [0, -2]],
+  4, ['literal', [0, -2.1]],
+  6, ['literal', [0, -2.1]],
+  8, ['literal', [0, -1.45]],
+  10, ['literal', [0, -1.35]],
+];
 
 const SpatialFeaturesLayer = ({ onFeatureClick }) => {
   const map = useContext(MapContext);
@@ -273,7 +288,7 @@ const SpatialFeaturesLayer = ({ onFeatureClick }) => {
         type: 'symbol',
         source: SPATIAL_FEATURES_SOURCE,
         'source-layer': 'spatial_features',
-        layout: { ...LABELS_LAYOUT, visibility: labelsVisibility },
+        layout: { ...LABELS_LAYOUT, 'text-padding': POLYGON_LABELS_TEXT_PADDING, visibility: labelsVisibility },
         paint: LABELS_PAINT,
         filter: polygonLayerFilter
       }, BEFORE_LAYER_ID);
@@ -299,8 +314,8 @@ const SpatialFeaturesLayer = ({ onFeatureClick }) => {
         'source-layer': 'spatial_features',
         layout: {
           ...LABELS_LAYOUT,
-          'text-anchor': DEFAULT_SYMBOL_LAYOUT['text-anchor'],
-          'text-offset': DEFAULT_SYMBOL_LAYOUT['text-offset'],
+          'text-anchor': 'bottom',
+          'text-offset': POINT_LABELS_TEXT_OFFSET,
           visibility: labelsVisibility,
         },
         paint: LABELS_PAINT,

@@ -266,6 +266,34 @@ describe('SpatialFeaturesLayer', () => {
     expect(layerStack.indexOf(LINES_HIT_LAYER_ID)).toBeLessThan(layerStack.indexOf(SYMBOLS_LAYER_ID));
   });
 
+  test('places point names above their icons', () => {
+    renderAddingLayers();
+
+    expect(getAddedLayer(SYMBOLS_LABELS_LAYER_ID).layout).toEqual(expect.objectContaining({
+      'text-anchor': 'bottom',
+      'text-offset': expect.arrayContaining(['interpolate', ['linear'], ['zoom']]),
+    }));
+  });
+
+  test('pads polygon names so the names repeated by each tile crowd each other out', () => {
+    renderAddingLayers();
+
+    expect(getAddedLayer(POLYGONS_LABELS_LAYER_ID).layout['text-padding']).toBeGreaterThanOrEqual(64);
+  });
+
+  test.each([SYMBOLS_LABELS_LAYER_ID, LINES_LABELS_LAYER_ID, POLYGONS_LABELS_LAYER_ID])(
+    'draws the names of the %s layer with a wide, sharp halo',
+    (layerId) => {
+      renderAddingLayers();
+
+      expect(getAddedLayer(layerId).paint).toEqual(expect.objectContaining({
+        'text-halo-blur': 0.5,
+        'text-halo-color': COLOR_TOKENS['ui-background-primary-background'],
+        'text-halo-width': 2,
+      }));
+    }
+  );
+
   test('adds a hidden name label layer per geometry type when feature names are off', () => {
     mockMap.getSource.mockReturnValue(null);
     mockMap.getLayer.mockReturnValue(null);
