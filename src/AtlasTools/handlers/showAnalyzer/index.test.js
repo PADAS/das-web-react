@@ -49,10 +49,12 @@ describe('AtlasTools - handlers - showAnalyzer', () => {
 
     await showAnalyzer({ id: ANALYZER_ID }, toolContextMock.context);
     const mapLayerFilter = toolContextMock.store.getState().data.mapLayerFilter;
+    const storedHiddenIDs = mapLayerFilterPersistenceConfig.transforms.reduce(
+      (value, transform) => transform.in(value, 'hiddenAnalyzerIDs', mapLayerFilter),
+      mapLayerFilter.hiddenAnalyzerIDs
+    );
 
-    expect(mapLayerFilterPersistenceConfig.transforms
-      .reduce((value, transform) => transform.in(value, 'hiddenAnalyzerIDs', mapLayerFilter), mapLayerFilter.hiddenAnalyzerIDs))
-      .toEqual([ANALYZER_ID]);
+    expect(storedHiddenIDs).toEqual([ANALYZER_ID]);
   });
 
   test('leaves the time slider open', async () => {

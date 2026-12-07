@@ -154,7 +154,7 @@ const createCameraHistory = (getEnvironment) => {
         unfinishedSession = null;
 
         if (isOnSessionEntry(session)) {
-          // Back on a record's page leaves the record, so a move there replaces.
+          // Back on a record's page leaves it, so a move there replaces.
           const isNewEntry = !session.hasNavigated
             && !isBatchWritten(session.batch)
             && !getCurrentIdFromURL(getEnvironment().location.pathname);

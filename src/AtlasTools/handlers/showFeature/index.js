@@ -39,7 +39,9 @@ const showFeature = async (params, context) => {
   if (!summary.bounds) {
     context.warn(`feature ${params.id} is shown, but its extent is unknown`);
 
-    return toolResult(`Showed feature ${params.id} until the page reloads; its extent is unknown, so the map did not move.`);
+    return toolResult(
+      `Showed feature ${params.id} until the page reloads; its extent is unknown, so the map did not move.`
+    );
   }
 
   const moved = context.moveCamera(() => context.fitBounds(summary.bounds));

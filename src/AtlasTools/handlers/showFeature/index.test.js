@@ -62,10 +62,12 @@ describe('AtlasTools - handlers - showFeature', () => {
 
     await showFeature({ id: FEATURE_ID }, toolContextMock.context);
     const mapLayerFilter = getState(toolContextMock).data.mapLayerFilter;
+    const storedHiddenIDs = mapLayerFilterPersistenceConfig.transforms.reduce(
+      (value, transform) => transform.in(value, 'hiddenFeatureIDs', mapLayerFilter),
+      mapLayerFilter.hiddenFeatureIDs
+    );
 
-    expect(mapLayerFilterPersistenceConfig.transforms
-      .reduce((value, transform) => transform.in(value, 'hiddenFeatureIDs', mapLayerFilter), mapLayerFilter.hiddenFeatureIDs))
-      .toEqual([FEATURE_ID]);
+    expect(storedHiddenIDs).toEqual([FEATURE_ID]);
   });
 
   test('clears the highlight once its popup closes', async () => {
