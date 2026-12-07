@@ -213,10 +213,10 @@ They come in three levels:
 
 **UI**
 - **Map Layers → Features** (`/layers`): the featureset → type → feature tree, with visibility at every level. Jumping to a feature shows it and opens its popup.
-- **Map**: features can be labelled with their names, from Settings → Map. Clicking a point, a line or a polygon's border opens the **feature popup** there, with the feature's attributes and an Add button that creates an event or patrol at that spot; a polygon's fill opens nothing, and a point wins over a line beneath it.
+- **Map**: features can be labelled with their names from Settings → Map, a point's name sitting above its icon. Clicking a point, a line or a polygon's border opens the **feature popup** there, with the feature's attributes and an Add button that creates an event or patrol at that spot. A polygon's fill counts as empty map, and anything above a line that opens something when clicked, such as a point, a subject or an event, takes the click, while tracks and heatmaps let it through. The popup shows the attributes it last loaded at once and refreshes them each time it opens.
 
 **Key files**
-- `ducks/features.js`: the featureset summary.
+- `ducks/features.js`, `selectors/features/`: the featureset summary, and fetching each feature's attributes, kept until sign-out.
 - `SideBar/MapLayersTab/FeaturesTab/`: the Map Layers feature tree.
 - `SpatialFeaturesLayer/`: the vector tile source and its layers.
 - `FeatureSymbolPopup/`: the feature popup.
