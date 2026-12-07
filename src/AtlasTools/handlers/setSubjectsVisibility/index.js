@@ -6,12 +6,12 @@ import { selectHydratedSubjectGroupsWithLastPositionTime } from '../../../select
 import { SYSTEM_CONFIG_FLAGS } from '../../../constants';
 import toolResult from '../../utils/toolResult';
 
-const describeSessionShow = (ids, idsHiddenAfterReload) => {
-  if (!idsHiddenAfterReload.length) return '';
+const describeSessionChange = (ids, idsUndoneOnReload) => {
+  if (!idsUndoneOnReload.length) return '';
 
-  return idsHiddenAfterReload.length === ids.length
+  return idsUndoneOnReload.length === ids.length
     ? ' until the page reloads'
-    : `, ${describeSubjects(idsHiddenAfterReload, { shouldNameEach: true })} until the page reloads`;
+    : `, ${describeSubjects(idsUndoneOnReload, { shouldNameEach: true })} until the page reloads`;
 };
 
 // Ids outside the user's subject groups are left out, so a mistyped one
@@ -30,20 +30,21 @@ const setSubjectsVisibility = (params, context) => {
 
   if (!ids.length) return context.refuse(`no subject was found for ${unknownIds.join(', ')}`);
 
+  const subjectIDsHiddenAfterReload = getIDsHiddenAfterReload(context.getState(), 'hiddenSubjectIDs');
+  const idsHiddenAfterReload = ids.filter((id) => subjectIDsHiddenAfterReload.includes(id));
+
   if (params.hide) {
     context.dispatch(hideSubjectsForSession(...ids));
 
-    return toolResult(`Hid ${describeSubjects(ids)} on the map until the page reloads.${unknownText}`);
+    return toolResult(`Hid ${describeSubjects(ids)} on the map`
+      + `${describeSessionChange(ids, ids.filter((id) => !idsHiddenAfterReload.includes(id)))}.${unknownText}`);
   }
-
-  const subjectIDsHiddenAfterReload = getIDsHiddenAfterReload(context.getState(), 'hiddenSubjectIDs');
-  const idsHiddenAfterReload = ids.filter((id) => subjectIDsHiddenAfterReload.includes(id));
 
   if (params.show) {
     context.dispatch(showSubjectsForSession(...ids));
 
     return toolResult(`Showed ${describeSubjects(ids)} on the map`
-      + `${describeSessionShow(ids, idsHiddenAfterReload)}.${unknownText}`);
+      + `${describeSessionChange(ids, idsHiddenAfterReload)}.${unknownText}`);
   }
 
   const shownIds = new Set(ids);
