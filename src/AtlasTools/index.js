@@ -118,10 +118,10 @@ const AtlasToolsProvider = ({ children }) => {
       });
 
       try {
-        // Refused before the tool runs, which would otherwise fail midway with
-        // its earlier changes made.
         const tool = HANDLERS_BY_TOOL_NAME[call.name];
 
+        // Refused before the tool runs, which would otherwise fail midway with
+        // its earlier changes made.
         finish(tool.needsMap && !context.getEnvironment().map
           ? context.refuse(MAP_MISSING_REASON)
           : await tool.handler(call.params, context));
