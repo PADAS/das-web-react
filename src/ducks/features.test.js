@@ -1,3 +1,4 @@
+import axios, { AxiosError } from 'axios';
 import { applyMiddleware, combineReducers, createStore } from 'redux';
 import { http, HttpResponse } from 'msw/http';
 import { setupServer } from 'msw/node';
@@ -8,6 +9,7 @@ import { resetGlobalState } from '../reducers/global-resettable';
 
 import {
   FEATURE_API_URL,
+  FEATURE_REQUEST_TIMEOUT_MS,
   FEATURESET_API_URL,
   featureSetsReducer,
   featureStoreReducer,
@@ -67,6 +69,10 @@ describe('ducks - features', () => {
   });
 
   describe('fetchFeature', () => {
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
     test('asks for the feature without its geometry', async () => {
       await store.dispatch(fetchFeature(FEATURE_ID));
 
@@ -145,6 +151,29 @@ describe('ducks - features', () => {
         attributes: FEATURE_ATTRIBUTES,
         hasError: true,
       });
+    });
+
+    test('gives up on a request that does not answer in time, so a later one can retry', async () => {
+      jest.useFakeTimers();
+      jest.spyOn(console, 'warn').mockImplementation(() => {});
+      const axiosGetSpy = jest.spyOn(axios, 'get').mockImplementation((url, config) => new Promise((_, reject) => {
+        if (config.timeout) {
+          setTimeout(() => reject(new AxiosError('timeout exceeded', AxiosError.ECONNABORTED)), config.timeout);
+        }
+      }));
+
+      const featureRequest = store.dispatch(fetchFeature(FEATURE_ID));
+      await jest.advanceTimersByTimeAsync(FEATURE_REQUEST_TIMEOUT_MS);
+      await featureRequest;
+
+      expect(store.getState().data.featureStore[FEATURE_ID]).toEqual(expect.objectContaining({ hasError: true }));
+
+      axiosGetSpy.mockRestore();
+      jest.useRealTimers();
+
+      await store.dispatch(fetchFeature(FEATURE_ID));
+
+      expect(store.getState().data.featureStore[FEATURE_ID]).toEqual({ attributes: FEATURE_ATTRIBUTES });
     });
 
     test.each([

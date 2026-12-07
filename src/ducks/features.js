@@ -8,6 +8,8 @@ import globallyResettableReducer from '../reducers/global-resettable';
 export const FEATURE_API_URL = `${API_V2_URL}feature/`;
 export const FEATURESET_API_URL = `${API_URL}featureset/`;
 
+export const FEATURE_REQUEST_TIMEOUT_MS = 30_000;
+
 export const FETCH_FEATURE_ERROR = 'FEATURES.FETCH_FEATURE_ERROR';
 export const FETCH_FEATURE_START = 'FEATURES.FETCH_FEATURE_START';
 export const FETCH_FEATURE_SUCCESS = 'FEATURES.FETCH_FEATURE_SUCCESS';
@@ -28,7 +30,10 @@ export const fetchFeature = (featureId) => async (dispatch, getState) => {
     dispatch({ payload: { featureId, requestId }, type: FETCH_FEATURE_START });
 
     try {
-      const response = await axios.get(`${FEATURE_API_URL}${featureId}/`, { params: { include_geometry: false } });
+      const response = await axios.get(`${FEATURE_API_URL}${featureId}/`, {
+        params: { include_geometry: false },
+        timeout: FEATURE_REQUEST_TIMEOUT_MS,
+      });
 
       if (isRequestCurrent()) {
         dispatch({
