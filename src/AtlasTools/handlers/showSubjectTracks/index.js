@@ -9,7 +9,7 @@ const describeSessionShow = (ids, hiddenIds) => {
     return `, showing ${ids.length === 1 ? 'it' : 'them'} on the map until the page reloads`;
   }
 
-  return ', showing those the user had hidden until the page reloads';
+  return `, showing ${describeSubjects(hiddenIds)} on the map until the page reloads`;
 };
 
 const TRACKS_LAYER = {

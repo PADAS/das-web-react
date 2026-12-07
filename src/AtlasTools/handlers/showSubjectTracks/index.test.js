@@ -152,8 +152,8 @@ describe('AtlasTools - handlers - showSubjectTracks', () => {
       toolContextMock.context
     );
 
-    expect(result.content[0].text).toBe('Pinned the track of 2 subjects, showing those the user had hidden until the '
-      + 'page reloads, and moved the map to them.');
+    expect(result.content[0].text).toBe(`Pinned the track of 2 subjects, showing subject ${ATLAS_OTHER_SUBJECT_ID} on `
+      + 'the map until the page reloads, and moved the map to them.');
   });
 
   test('refuses when no subject has a track to show', async () => {
