@@ -5,6 +5,19 @@ export const ATLAS_TOOL_NAMES = ATLAS_TOOLS.map((tool) => tool.name);
 export const ATLAS_TOOLS_BY_NAME = Object.fromEntries(ATLAS_TOOLS.map((tool) => [tool.name, tool]));
 export const ATLAS_TOOLS_VERSION = toolsDocument.version;
 
+// Opening an event or a patrol still helps without the map, so they do not
+// count, and say the map did not move instead.
+export const TOOL_NAMES_NEEDING_MAP = new Set([
+  'fit-bounds',
+  'jump-to',
+  'show-analyzer',
+  'show-feature',
+  'show-subject',
+  'show-subject-at-time',
+  'show-subject-tracks',
+  'show-subjects-heatmap',
+]);
+
 export const BATCH_META_KEY = 'com.earthranger/batch';
 export const CONTRACT_VERSION_META_KEY = 'com.earthranger/contractVersion';
 export const STATUS_META_KEY = 'com.earthranger/status';

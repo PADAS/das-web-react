@@ -66,7 +66,11 @@ const openEvent = async (params, context) => {
 
   let text;
   const coordinates = params.lnglat ?? calcEventCoordinates(event);
-  if (params.lnglat) {
+  if (!context.getEnvironment().map) {
+    context.warn('the map is not available, so it did not move');
+
+    text = `Opened event ${params.id}; the map is not available, so it did not move.`;
+  } else if (params.lnglat) {
     await context.moveCamera(() => context.flyTo(params.lnglat, RECORD_LINK_ZOOM));
 
     text = `Opened event ${params.id} and moved the map to ${params.lnglat[0]}, ${params.lnglat[1]}.`;

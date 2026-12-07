@@ -102,6 +102,18 @@ describe('AtlasTools - handlers - openPatrol', () => {
     expect(readMapView(toolContextMock.environment.map).center[1]).toBeCloseTo(START_POINT[1]);
   });
 
+  test('opens the patrol and pins its track without moving a map that is not available', async () => {
+    const toolContextMock = createToolContextMock(state, { environment: { map: null } });
+
+    const result = await openPatrol({ id: scheduledPatrol.id }, toolContextMock.context);
+
+    expect(result._meta[STATUS_META_KEY]).toBe(TOOL_STATUSES.APPLIED);
+    expect(result.content[0].text).toBe(`Opened patrol ${scheduledPatrol.id} and pinned its track, `
+      + 'which shows once it begins; the map is not available, so it did not move.');
+    expect(toolContextMock.environment.location.pathname).toBe(`/patrols/${scheduledPatrol.id}`);
+    expect(toolContextMock.store.getState().view.patrolTrackState.pinned).toEqual([scheduledPatrol.id]);
+  });
+
   test('fits the map only once every subject the patrol tracked has its track', async () => {
     patrolResponse = () => HttpResponse.json({ data: ACTIVE_PATROL });
     const toolContextMock = createToolContextMock(state);

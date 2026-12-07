@@ -50,6 +50,16 @@ describe('AtlasTools - handlers - openEvent', () => {
     expect(toolContextMock.store.getState().view.bounceEventIDs).toEqual([EVENT_ID]);
   });
 
+  test('opens the event without moving a map that is not available', async () => {
+    const toolContextMock = createToolContextMock(state, { environment: { map: null } });
+
+    const result = await openEvent({ id: EVENT_ID, lnglat: [37, -2] }, toolContextMock.context);
+
+    expect(result._meta[STATUS_META_KEY]).toBe(TOOL_STATUSES.APPLIED);
+    expect(result.content[0].text).toBe(`Opened event ${EVENT_ID}; the map is not available, so it did not move.`);
+    expect(toolContextMock.environment.location.pathname).toBe(`/events/${EVENT_ID}`);
+  });
+
   test('leaves the camera from before it on the entry Back returns to', async () => {
     const toolContextMock = createToolContextMock(state);
     const viewBefore = getMapView(toolContextMock);

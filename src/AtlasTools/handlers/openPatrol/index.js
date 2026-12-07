@@ -66,6 +66,14 @@ const openPatrol = async (params, context) => {
   const hasTrack = patrolStateAllowsTrackDisplay(context.getState().data.patrolStore[params.id]);
   const pinnedText = hasTrack ? 'pinned its track' : 'pinned its track, which shows once it begins';
 
+  if (!context.getEnvironment().map) {
+    context.warn('the map is not available, so it did not move');
+
+    return toolResult(
+      `Opened patrol ${params.id} and ${pinnedText}; the map is not available, so it did not move.${hiddenText}`
+    );
+  }
+
   if (params.lnglat) {
     await context.moveCamera(() => context.flyTo(params.lnglat, RECORD_LINK_ZOOM));
 

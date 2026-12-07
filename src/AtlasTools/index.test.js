@@ -93,6 +93,36 @@ describe('AtlasTools', () => {
     ));
   });
 
+  test('refuses a tool that needs the map while there is none, before the tool changes anything', async () => {
+    map = null;
+    HANDLERS_BY_TOOL_NAME['show-subject'].mockImplementation(async (params, context) => {
+      context.dispatch({ type: 'SHOWN' });
+      context.getEnvironment().map.flyTo({ center: [36.8, -1.3] });
+
+      return toolResult('Done.');
+    });
+    renderAtlasToolsProvider();
+
+    const result = await atlasTools.callTool('show-subject', { id: SUBJECT_ID });
+
+    expect(result).toEqual(toolResult(
+      'Nothing changed: the map is not available, as it has not loaded yet or this browser cannot draw it.',
+      TOOL_STATUSES.REFUSED
+    ));
+    expect(HANDLERS_BY_TOOL_NAME['show-subject']).not.toHaveBeenCalled();
+    expect(store.getActions()).toEqual([]);
+  });
+
+  test('runs a tool that does not need the map while there is none', async () => {
+    map = null;
+    renderAtlasToolsProvider();
+
+    const result = await atlasTools.callTool('set-events-heatmap', { on: true });
+
+    expect(HANDLERS_BY_TOOL_NAME['set-events-heatmap']).toHaveBeenCalled();
+    expect(result).toEqual(toolResult('Done.'));
+  });
+
   test('rejects a call to a tool that does not exist', async () => {
     renderAtlasToolsProvider();
 
