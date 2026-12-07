@@ -229,6 +229,25 @@ describe('AtlasTools - utils - createToolContext', () => {
       expect(history.entries[1].state.atlasCamera.zoom).toBe(12);
     });
 
+    test('opens a path the app still shows after the user went Back from it', async () => {
+      const eventLocation = { hash: '', key: 'event', pathname: '/events/1', search: '', state: null };
+      const feedLocation = { hash: '', key: 'feed', pathname: '/events', search: '', state: null };
+      const toolContextMock = createMock({ location: feedLocation });
+      const environment = toolContextMock.environment;
+      environment.history = { entries: [feedLocation, eventLocation], index: 1 };
+      environment.location = eventLocation;
+      environment.goBack();
+      const startTime = Date.now();
+
+      const outcome = await toolContextMock.context.navigateTo('/events/1');
+
+      expect(outcome).toBe(NAVIGATION_OUTCOMES.OPENED);
+      expect(environment.navigate).toHaveBeenCalledWith('/events/1', undefined, undefined);
+      expect(environment.history.entries.map((entry) => entry.pathname)).toEqual(['/events', '/events/1']);
+      expect(environment.history.index).toBe(1);
+      expect(Date.now() - startTime).toBeLessThan(ROUTE_CHANGE_TIMEOUT_MS / 2);
+    });
+
     test('does not navigate to a path already open, but hands it the navigation data', async () => {
       const toolContextMock = createMock({ location: { hash: '', pathname: '/layers', search: '', state: null } });
 

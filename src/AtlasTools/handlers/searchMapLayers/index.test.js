@@ -35,7 +35,8 @@ describe('AtlasTools - handlers - searchMapLayers', () => {
   });
 
   test('switches the tab of a Map Layers panel already open', async () => {
-    toolContextMock.environment.location = { ...toolContextMock.environment.location, pathname: '/layers' };
+    const location = { hash: '', key: 'layers', pathname: '/layers', search: '', state: null };
+    toolContextMock = createToolContextMock(state, { environment: { location } });
 
     const result = await searchMapLayers({ tab: 'features', text: 'fence' }, toolContextMock.context);
 

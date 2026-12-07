@@ -187,7 +187,8 @@ const createToolContext = (options) => {
   const navigateTo = async (path, navigationOptions = {}) => {
     const environment = getEnvironment();
 
-    if (environment.location.pathname === path) {
+    // The browser's entry, as Back may have left a path the app still shows.
+    if (environment.readHistoryEntry().pathname === path) {
       if (navigationOptions.navigationData) {
         checkNotAborted();
         environment.setNavigationData(navigationOptions.navigationData);
@@ -214,7 +215,12 @@ const createToolContext = (options) => {
     if (environment.isNavigationBlocked) return NAVIGATION_OUTCOMES.PROMPTED;
 
     // A route redirected elsewhere, such as a hidden tab's, is known at once.
-    await waitUntil(() => getEnvironment().location.pathname !== pathnameBefore, ROUTE_CHANGE_TIMEOUT_MS);
+    // After a Back the app may still show the path, so its entry's key counts.
+    await waitUntil(
+      () => getEnvironment().location.pathname !== pathnameBefore
+        || getEnvironment().location.key === getEnvironment().readHistoryEntry().key,
+      ROUTE_CHANGE_TIMEOUT_MS
+    );
     if (getEnvironment().location.pathname !== path) return NAVIGATION_OUTCOMES.REDIRECTED;
 
     if (shouldMoveFocus) focusOpenedPanel(elementFocusedBefore, textFocusedBefore);
