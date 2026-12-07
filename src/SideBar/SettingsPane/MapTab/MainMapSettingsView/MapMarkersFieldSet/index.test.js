@@ -70,9 +70,9 @@ describe('SideBar - SettingsPane - MapTab - MainMapSettingsView - MapMarkersFiel
   });
 
   test.each([
-    ['Features', 'spatial-features-labels', 'Check \'Marker names\' checkbox'],
-    ['Subjects', 'subject-symbol-layer', 'Uncheck \'Marker names\' checkbox'],
-  ])('tracks the %s marker names checkbox with a short action and its key as the label', async (name, label, action) => {
+    ['Features', 'features', 'Check \'Marker names\' checkbox'],
+    ['Subjects', 'subjects', 'Uncheck \'Marker names\' checkbox'],
+  ])('tracks the %s marker names checkbox with a short action and its readable key as the label', async (name, label, action) => {
     jest.spyOn(ReactGA4, 'event').mockImplementation(() => {});
     renderMapMarkersFieldSet();
 

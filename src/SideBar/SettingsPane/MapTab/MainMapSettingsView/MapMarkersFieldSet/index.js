@@ -48,7 +48,10 @@ const MapMarkersFieldSet = () => {
       },
     }));
 
-    mapInteractionTracker.track(`${event.target.checked ? 'Check' : 'Uncheck'} 'Marker names' checkbox`, markerNamesKey);
+    mapInteractionTracker.track(
+      `${event.target.checked ? 'Check' : 'Uncheck'} 'Marker names' checkbox`,
+      showMapNames[markerNamesKey].key
+    );
   };
 
   const onShowUserLocationCheckboxChange = () => {
