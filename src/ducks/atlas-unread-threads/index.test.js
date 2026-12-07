@@ -3,11 +3,11 @@ import { persistReducer, persistStore } from 'redux-persist';
 
 import { resetGlobalState } from '../../reducers/global-resettable';
 
-import otusUnreadThreadsReducer, {
-  ADD_OTUS_UNREAD_THREAD,
-  addOtusUnreadThread,
-  CLEAR_OTUS_UNREAD_THREADS,
-  clearOtusUnreadThreads,
+import atlasUnreadThreadsReducer, {
+  ADD_ATLAS_UNREAD_THREAD,
+  addAtlasUnreadThread,
+  CLEAR_ATLAS_UNREAD_THREADS,
+  clearAtlasUnreadThreads,
   INITIAL_STATE,
   persistenceConfig,
 } from './';
@@ -43,14 +43,14 @@ const startPersistedStore = async (storage) => {
   return { persistor, store };
 };
 
-describe('Ducks - Otus unread threads', () => {
+describe('Ducks - Atlas unread threads', () => {
   test('starts with no unread threads', () => {
-    expect(otusUnreadThreadsReducer(undefined, { type: 'UNKNOWN' })).toEqual({ threadIds: [] });
+    expect(atlasUnreadThreadsReducer(undefined, { type: 'UNKNOWN' })).toEqual({ threadIds: [] });
   });
 
   test('adds a thread once however many of its replies are unread', () => {
-    const state = [addOtusUnreadThread('thread-1'), addOtusUnreadThread('thread-1'), addOtusUnreadThread('thread-2')]
-      .reduce(otusUnreadThreadsReducer, INITIAL_STATE);
+    const state = [addAtlasUnreadThread('thread-1'), addAtlasUnreadThread('thread-1'), addAtlasUnreadThread('thread-2')]
+      .reduce(atlasUnreadThreadsReducer, INITIAL_STATE);
 
     expect(state).toEqual({ threadIds: ['thread-1', 'thread-2'] });
   });
@@ -58,25 +58,25 @@ describe('Ducks - Otus unread threads', () => {
   test('keeps the same state when a thread already unread is added again', () => {
     const state = { threadIds: ['thread-1'] };
 
-    expect(otusUnreadThreadsReducer(state, addOtusUnreadThread('thread-1'))).toBe(state);
+    expect(atlasUnreadThreadsReducer(state, addAtlasUnreadThread('thread-1'))).toBe(state);
   });
 
   test('clears every unread thread', () => {
-    expect(otusUnreadThreadsReducer({ threadIds: ['thread-1', 'thread-2'] }, clearOtusUnreadThreads()))
+    expect(atlasUnreadThreadsReducer({ threadIds: ['thread-1', 'thread-2'] }, clearAtlasUnreadThreads()))
       .toEqual({ threadIds: [] });
   });
 
   test('clears every unread thread when the store is reset on sign out', () => {
-    expect(otusUnreadThreadsReducer({ threadIds: ['thread-1'] }, resetGlobalState())).toEqual({ threadIds: [] });
+    expect(atlasUnreadThreadsReducer({ threadIds: ['thread-1'] }, resetGlobalState())).toEqual({ threadIds: [] });
   });
 
   test('adds and clears threads once wrapped for persistence', () => {
-    const persistedReducer = persistReducer(persistenceConfig, otusUnreadThreadsReducer);
+    const persistedReducer = persistReducer(persistenceConfig, atlasUnreadThreadsReducer);
 
-    const addedState = [{ type: 'UNKNOWN' }, addOtusUnreadThread('thread-1')].reduce(persistedReducer, undefined);
+    const addedState = [{ type: 'UNKNOWN' }, addAtlasUnreadThread('thread-1')].reduce(persistedReducer, undefined);
 
     expect(addedState.threadIds).toEqual(['thread-1']);
-    expect(persistedReducer(addedState, clearOtusUnreadThreads()).threadIds).toEqual([]);
+    expect(persistedReducer(addedState, clearAtlasUnreadThreads()).threadIds).toEqual([]);
   });
 
   describe('across a reload', () => {
@@ -87,8 +87,8 @@ describe('Ducks - Otus unread threads', () => {
 
     test('keeps the unread threads', async () => {
       const { persistor, store } = await startPersistedStore(storage);
-      store.dispatch(addOtusUnreadThread('thread-1'));
-      store.dispatch(addOtusUnreadThread('thread-2'));
+      store.dispatch(addAtlasUnreadThread('thread-1'));
+      store.dispatch(addAtlasUnreadThread('thread-2'));
       await persistor.flush();
 
       const { store: reloadedStore } = await startPersistedStore(storage);
@@ -98,9 +98,9 @@ describe('Ducks - Otus unread threads', () => {
 
     test('keeps the threads cleared once they were cleared', async () => {
       const { persistor, store } = await startPersistedStore(storage);
-      store.dispatch(addOtusUnreadThread('thread-1'));
+      store.dispatch(addAtlasUnreadThread('thread-1'));
       await persistor.flush();
-      store.dispatch(clearOtusUnreadThreads());
+      store.dispatch(clearAtlasUnreadThreads());
       await persistor.flush();
 
       const { store: reloadedStore } = await startPersistedStore(storage);
@@ -110,7 +110,7 @@ describe('Ducks - Otus unread threads', () => {
 
     test('keeps the threads cleared once the store was reset on sign out', async () => {
       const { persistor, store } = await startPersistedStore(storage);
-      store.dispatch(addOtusUnreadThread('thread-1'));
+      store.dispatch(addAtlasUnreadThread('thread-1'));
       await persistor.flush();
       store.dispatch(resetGlobalState());
       await persistor.flush();
@@ -121,11 +121,11 @@ describe('Ducks - Otus unread threads', () => {
     });
   });
 
-  test('addOtusUnreadThread carries the thread id', () => {
-    expect(addOtusUnreadThread('thread-1')).toEqual({ payload: 'thread-1', type: ADD_OTUS_UNREAD_THREAD });
+  test('addAtlasUnreadThread carries the thread id', () => {
+    expect(addAtlasUnreadThread('thread-1')).toEqual({ payload: 'thread-1', type: ADD_ATLAS_UNREAD_THREAD });
   });
 
-  test('clearOtusUnreadThreads carries nothing', () => {
-    expect(clearOtusUnreadThreads()).toEqual({ type: CLEAR_OTUS_UNREAD_THREADS });
+  test('clearAtlasUnreadThreads carries nothing', () => {
+    expect(clearAtlasUnreadThreads()).toEqual({ type: CLEAR_ATLAS_UNREAD_THREADS });
   });
 });

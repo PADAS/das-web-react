@@ -93,7 +93,7 @@ describe('GlobalMenuDrawer', () => {
       },
       view: {
         drawer: {},
-        otusUnreadThreads: { threadIds: [] },
+        atlasUnreadThreads: { threadIds: [] },
         systemConfig: {
           [SYSTEM_CONFIG_FLAGS.ALERTS]: true,
           [SYSTEM_CONFIG_FLAGS.EVENTS]: true,
@@ -156,15 +156,15 @@ describe('GlobalMenuDrawer', () => {
     expect(screen.queryByRole('link', { name: 'Patrols' })).toBeNull();
   });
 
-  test('shows the Otus link in small screens when an Otus URL is configured', async () => {
+  test('shows the Atlas link in small screens when an Atlas URL is configured', async () => {
     useMatchMedia.mockImplementation(() => false);
-    store.view.systemConfig.otusUrl = 'https://otus.example.com';
+    store.view.systemConfig.atlasUrl = 'https://atlas.example.com';
     renderGlobalMenuDrawer();
 
     expect(within(screen.getByRole('navigation')).getByRole('link', { name: 'Atlas' })).toBeVisible();
   });
 
-  test('does not show the Otus link in small screens when there is no Otus URL', async () => {
+  test('does not show the Atlas link in small screens when there is no Atlas URL', async () => {
     useMatchMedia.mockImplementation(() => false);
     renderGlobalMenuDrawer();
 
@@ -181,20 +181,20 @@ describe('GlobalMenuDrawer', () => {
     expect(within(eventsLink).getByTestId('badgeIcon')).toHaveTextContent('2');
   });
 
-  test('badges the Otus link with its unread threads in small screens, naming it with the count', () => {
+  test('badges the Atlas link with its unread threads in small screens, naming it with the count', () => {
     useMatchMedia.mockImplementation(() => false);
-    store.view.otusUnreadThreads = { threadIds: ['thread-1'] };
-    store.view.systemConfig.otusUrl = 'https://otus.example.com';
+    store.view.atlasUnreadThreads = { threadIds: ['thread-1'] };
+    store.view.systemConfig.atlasUrl = 'https://atlas.example.com';
     renderGlobalMenuDrawer();
 
-    const otusLink = within(screen.getByRole('navigation')).getByRole('link', { name: 'Atlas, 1 unread conversation' });
+    const atlasLink = within(screen.getByRole('navigation')).getByRole('link', { name: 'Atlas, 1 unread conversation' });
 
-    expect(within(otusLink).getByTestId('badgeIcon')).toHaveTextContent('1');
+    expect(within(atlasLink).getByTestId('badgeIcon')).toHaveTextContent('1');
   });
 
   test('shows no badge in small screens when nothing is new', () => {
     useMatchMedia.mockImplementation(() => false);
-    store.view.systemConfig.otusUrl = 'https://otus.example.com';
+    store.view.systemConfig.atlasUrl = 'https://atlas.example.com';
     renderGlobalMenuDrawer();
 
     expect(within(screen.getByRole('navigation')).queryByTestId('badgeIcon')).toBeNull();

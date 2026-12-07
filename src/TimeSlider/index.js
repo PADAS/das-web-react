@@ -30,7 +30,7 @@ import {
   TrackerContext,
   trackEventFactory,
 } from '../utils/analytics';
-import { selectOtusTabWidth } from '../selectors/otus';
+import { selectAtlasTabWidth } from '../selectors/atlas';
 import { useMatchMedia } from '../hooks';
 import useMenuToggle from '../hooks/useMenuToggle';
 
@@ -65,9 +65,9 @@ const TimeSlider = () => {
   const isMediumLayoutOrLarger = useMatchMedia(BREAKPOINTS.screenIsMediumLayoutOrLarger);
   const speedMenuToggle = useMenuToggle();
 
+  const atlasTabWidth = useSelector(selectAtlasTabWidth);
   const eventFilterLowerDateRange = useSelector((state) => state.data.eventFilter.filter.date_range.lower);
   const eventFilterUpperDateRange = useSelector((state) => state.data.eventFilter.filter.date_range.upper);
-  const otusTabWidth = useSelector(selectOtusTabWidth);
   const virtualDate = useSelector((state) => state.view.timeSliderState.virtualDate);
 
   const dateRangePopoverId = useId();
@@ -78,8 +78,8 @@ const TimeSlider = () => {
   const [playbackSpeed, setPlaybackSpeed] = useState(DEFAULT_PLAYBACK_SPEED);
 
   const sidebarOffsetPixels = calcSidebarPaddingLeft({
+    atlasTabWidth,
     isMediumLayoutOrLarger,
-    otusTabWidth,
     pathname: location.pathname,
   }) ?? 0;
 

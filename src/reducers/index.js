@@ -48,7 +48,7 @@ import {
 import { mapFeatureHighlightIdReducer } from '../ducks/mapFeatureHighlight';
 import popupReducer from '../ducks/popup';
 import mapImagesReducer from '../ducks/map-images';
-import userPreferencesReducer from '../ducks/user-preferences';
+import userPreferencesReducer, { userPreferencesMigrations } from '../ducks/user-preferences';
 import eventFilterReducer, { persistenceConfig as eventFilterPersistenceConfig } from '../ducks/event-filter';
 import mapLayerFilterReducer, { mapLayerFilterPersistenceConfig } from '../ducks/map-layer-filter';
 import userReducer, { userProfilesReducer, selectedUserProfileReducer, userLocationAccessGrantedReducer } from '../ducks/user';
@@ -67,9 +67,9 @@ import externalReportingReducer from '../ducks/external-reporting';
 import sideBarReducer from '../ducks/side-bar';
 import feedTableSortReducer from '../ducks/feed-table-sort';
 import feedTableViewReducer, { persistenceConfig as feedTableViewPersistenceConfig } from '../ducks/feed-table-view';
-import otusUnreadThreadsReducer, {
-  persistenceConfig as otusUnreadThreadsPersistenceConfig,
-} from '../ducks/otus-unread-threads';
+import atlasUnreadThreadsReducer, {
+  persistenceConfig as atlasUnreadThreadsPersistenceConfig,
+} from '../ducks/atlas-unread-threads';
 import updatedEventsReducer from '../ducks/updated-events';
 import locallyEditedEventReducer from '../ducks/locally-edited-event';
 import recentEventDataReceivedReducer from '../ducks/recent-event-data-received';
@@ -79,7 +79,7 @@ import realtimeOverlayEventsReducer from '../ducks/events-realtime-overlay';
 
 const tokenPersistenceConfig = generateStorageConfig('token');
 const homeMapPersistenceConfig = generateStorageConfig('homeMap');
-const userPrefPersistenceConfig = generateStorageConfig('userPreferences');
+export const userPrefPersistenceConfig = generateStorageConfig('userPreferences', storage, 0, userPreferencesMigrations);
 const mapLabelPreferencesPersistenceConfig = generateStorageConfig('mapLabelPreferences');
 const heatmapConfigPersistenceConfig = generateStorageConfig('heatmapConfig');
 const userProfilePersistenceConfig = generateStorageConfig('userProfile');
@@ -174,7 +174,7 @@ const rootReducer = combineReducers({
     sideBar: sideBarReducer,
     feedTableSort: feedTableSortReducer,
     feedTableView: persistReducer(feedTableViewPersistenceConfig, feedTableViewReducer),
-    otusUnreadThreads: persistReducer(otusUnreadThreadsPersistenceConfig, otusUnreadThreadsReducer),
+    atlasUnreadThreads: persistReducer(atlasUnreadThreadsPersistenceConfig, atlasUnreadThreadsReducer),
     updatedEvents: updatedEventsReducer,
   }),
 });

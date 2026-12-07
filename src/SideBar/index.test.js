@@ -22,7 +22,7 @@ import { act, createEvent, fireEvent, render, screen, waitFor, within } from '..
 import SideBar from '.';
 import { BREAKPOINTS, PERMISSION_KEYS, PERMISSIONS, PREVIEW_FEATURES, SYSTEM_CONFIG_FLAGS } from '../constants';
 import { SET_FEED_TABLE_VIEW, setFeedTableView } from '../ducks/feed-table-view';
-import { addOtusUnreadThread, clearOtusUnreadThreads } from '../ducks/otus-unread-threads';
+import { addAtlasUnreadThread, clearAtlasUnreadThreads } from '../ducks/atlas-unread-threads';
 import { addUpdatedEvent, clearUpdatedEvents } from '../ducks/updated-events';
 import useNavigate from '../hooks/useNavigate';
 import { MapContext } from '../MapContext';
@@ -152,7 +152,7 @@ describe('SideBar', () => {
         },
       },
       view: {
-        otusUnreadThreads: { threadIds: [] },
+        atlasUnreadThreads: { threadIds: [] },
         updatedEvents: { eventIds: [] },
         userPreferences: {},
         sideBar: {},
@@ -178,11 +178,11 @@ describe('SideBar', () => {
 
   const renderSideBar = (mockedStore = mockStore(store)) => render(sideBarTree(mockedStore));
 
-  const dispatchOtusReplyMessage = (otusFrameWindow, threadId) => act(() => window.dispatchEvent(
+  const dispatchAtlasReplyMessage = (atlasFrameWindow, threadId) => act(() => window.dispatchEvent(
     new MessageEvent('message', {
       data: { thread_id: threadId, type: 'otus:reply' },
-      origin: 'https://otus.example.com',
-      source: otusFrameWindow,
+      origin: 'https://atlas.example.com',
+      source: atlasFrameWindow,
     })
   ));
 
@@ -364,29 +364,29 @@ describe('SideBar', () => {
     expect(screen.getByRole('link', { name: 'Settings' })).not.toHaveClass('active');
   });
 
-  test('shows the Otus tab when an Otus URL is configured', async () => {
-    store.view.systemConfig.otusUrl = 'https://otus.example.com';
+  test('shows the Atlas tab when an Atlas URL is configured', async () => {
+    store.view.systemConfig.atlasUrl = 'https://atlas.example.com';
 
     renderSideBar();
 
     expect(screen.getByRole('link', { name: 'Atlas' })).toBeVisible();
   });
 
-  test('does not show the Otus tab when there is no Otus URL in the store', async () => {
+  test('does not show the Atlas tab when there is no Atlas URL in the store', async () => {
     renderSideBar();
 
     expect(screen.queryByRole('link', { name: 'Atlas' })).toBeNull();
   });
 
-  test('links the Otus tab to /atlas', async () => {
-    store.view.systemConfig.otusUrl = 'https://otus.example.com';
+  test('links the Atlas tab to /atlas', async () => {
+    store.view.systemConfig.atlasUrl = 'https://atlas.example.com';
     renderSideBar();
 
     expect(screen.getByRole('link', { name: 'Atlas' })).toHaveAttribute('href', '/atlas');
   });
 
-  test('sets the Otus tab as active', async () => {
-    store.view.systemConfig.otusUrl = 'https://otus.example.com';
+  test('sets the Atlas tab as active', async () => {
+    store.view.systemConfig.atlasUrl = 'https://atlas.example.com';
     useLocationMock = jest.fn((() => ({ pathname: '/atlas' })));
     useLocation.mockImplementation(useLocationMock);
 
@@ -397,14 +397,14 @@ describe('SideBar', () => {
     expect(screen.getByRole('link', { name: 'Settings' })).not.toHaveClass('active');
   });
 
-  test('keeps the Otus frame mounted when navigating to another tab', async () => {
-    store.view.systemConfig.otusUrl = 'https://otus.example.com';
+  test('keeps the Atlas frame mounted when navigating to another tab', async () => {
+    store.view.systemConfig.atlasUrl = 'https://atlas.example.com';
     useLocationMock = jest.fn((() => ({ pathname: '/atlas' })));
     useLocation.mockImplementation(useLocationMock);
 
     const { rerender } = renderSideBar();
 
-    const otusFrame = screen.getByTitle('Atlas chat');
+    const atlasFrame = screen.getByTitle('Atlas chat');
 
     expect(screen.getByRole('region', { name: 'Atlas' })).toHaveClass('active');
 
@@ -413,13 +413,13 @@ describe('SideBar', () => {
 
     rerender(sideBarTree(mockStore(store)));
 
-    expect(screen.getByTitle('Atlas chat')).toBe(otusFrame);
-    expect(otusFrame).toBeInTheDocument();
+    expect(screen.getByTitle('Atlas chat')).toBe(atlasFrame);
+    expect(atlasFrame).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Atlas' })).not.toHaveClass('active');
   });
 
-  test('navigates home when the user clicks the active Otus tab link', async () => {
-    store.view.systemConfig.otusUrl = 'https://otus.example.com';
+  test('navigates home when the user clicks the active Atlas tab link', async () => {
+    store.view.systemConfig.atlasUrl = 'https://atlas.example.com';
     useLocationMock = jest.fn((() => ({ pathname: '/atlas' })));
     useLocation.mockImplementation(useLocationMock);
 
@@ -431,8 +431,8 @@ describe('SideBar', () => {
     expect(navigate).toHaveBeenCalledWith('/');
   });
 
-  test('leaves a modified click on the active Otus tab link to the browser', async () => {
-    store.view.systemConfig.otusUrl = 'https://otus.example.com';
+  test('leaves a modified click on the active Atlas tab link to the browser', async () => {
+    store.view.systemConfig.atlasUrl = 'https://atlas.example.com';
     useLocationMock = jest.fn((() => ({ pathname: '/atlas' })));
     useLocation.mockImplementation(useLocationMock);
     const user = userEvent.setup();
@@ -446,14 +446,14 @@ describe('SideBar', () => {
     expect(navigate).not.toHaveBeenCalledWith('/');
   });
 
-  test('adds the thread of a reply that lands while the Otus tab is closed', () => {
-    store.view.systemConfig.otusUrl = 'https://otus.example.com';
+  test('adds the thread of a reply that lands while the Atlas tab is closed', () => {
+    store.view.systemConfig.atlasUrl = 'https://atlas.example.com';
     useLocationMock = jest.fn((() => ({ pathname: '/atlas' })));
     useLocation.mockImplementation(useLocationMock);
 
     const { rerender } = renderSideBar();
 
-    const otusFrameWindow = screen.getByTitle('Atlas chat').contentWindow;
+    const atlasFrameWindow = screen.getByTitle('Atlas chat').contentWindow;
 
     useLocationMock = jest.fn((() => ({ pathname: '/' })));
     useLocation.mockImplementation(useLocationMock);
@@ -461,78 +461,78 @@ describe('SideBar', () => {
 
     rerender(sideBarTree(mockedStore));
 
-    dispatchOtusReplyMessage(otusFrameWindow, 'thread-1');
+    dispatchAtlasReplyMessage(atlasFrameWindow, 'thread-1');
 
-    expect(mockedStore.getActions()).toContainEqual(addOtusUnreadThread('thread-1'));
+    expect(mockedStore.getActions()).toContainEqual(addAtlasUnreadThread('thread-1'));
   });
 
-  test('does not add the thread of a reply that lands while the Otus tab is open', () => {
-    store.view.systemConfig.otusUrl = 'https://otus.example.com';
+  test('does not add the thread of a reply that lands while the Atlas tab is open', () => {
+    store.view.systemConfig.atlasUrl = 'https://atlas.example.com';
     useLocationMock = jest.fn((() => ({ pathname: '/atlas' })));
     useLocation.mockImplementation(useLocationMock);
     const mockedStore = mockStore(store);
 
     renderSideBar(mockedStore);
 
-    dispatchOtusReplyMessage(screen.getByTitle('Atlas chat').contentWindow, 'thread-1');
+    dispatchAtlasReplyMessage(screen.getByTitle('Atlas chat').contentWindow, 'thread-1');
 
-    expect(mockedStore.getActions()).not.toContainEqual(addOtusUnreadThread('thread-1'));
+    expect(mockedStore.getActions()).not.toContainEqual(addAtlasUnreadThread('thread-1'));
   });
 
-  test('badges the Otus tab with its unread threads, naming the link with the count', () => {
-    store.view.otusUnreadThreads = { threadIds: ['thread-1', 'thread-2'] };
-    store.view.systemConfig.otusUrl = 'https://otus.example.com';
+  test('badges the Atlas tab with its unread threads, naming the link with the count', () => {
+    store.view.atlasUnreadThreads = { threadIds: ['thread-1', 'thread-2'] };
+    store.view.systemConfig.atlasUrl = 'https://atlas.example.com';
     useLocationMock = jest.fn((() => ({ pathname: '/' })));
     useLocation.mockImplementation(useLocationMock);
 
     renderSideBar();
 
-    const otusLink = screen.getByRole('link', { name: 'Atlas, 2 unread conversations' });
+    const atlasLink = screen.getByRole('link', { name: 'Atlas, 2 unread conversations' });
 
-    expect(within(otusLink).getByTestId('badgeIcon')).toHaveTextContent('2');
+    expect(within(atlasLink).getByTestId('badgeIcon')).toHaveTextContent('2');
   });
 
-  test('clears the Otus unread threads when the Otus tab is opened', () => {
-    store.view.otusUnreadThreads = { threadIds: ['thread-1'] };
-    store.view.systemConfig.otusUrl = 'https://otus.example.com';
+  test('clears the Atlas unread threads when the Atlas tab is opened', () => {
+    store.view.atlasUnreadThreads = { threadIds: ['thread-1'] };
+    store.view.systemConfig.atlasUrl = 'https://atlas.example.com';
     useLocationMock = jest.fn((() => ({ pathname: '/atlas' })));
     useLocation.mockImplementation(useLocationMock);
     const mockedStore = mockStore(store);
 
     renderSideBar(mockedStore);
 
-    expect(mockedStore.getActions()).toContainEqual(clearOtusUnreadThreads());
+    expect(mockedStore.getActions()).toContainEqual(clearAtlasUnreadThreads());
   });
 
-  test('does not clear the Otus unread threads while the Otus tab is closed', () => {
-    store.view.otusUnreadThreads = { threadIds: ['thread-1'] };
-    store.view.systemConfig.otusUrl = 'https://otus.example.com';
+  test('does not clear the Atlas unread threads while the Atlas tab is closed', () => {
+    store.view.atlasUnreadThreads = { threadIds: ['thread-1'] };
+    store.view.systemConfig.atlasUrl = 'https://atlas.example.com';
     useLocationMock = jest.fn((() => ({ pathname: '/' })));
     useLocation.mockImplementation(useLocationMock);
     const mockedStore = mockStore(store);
 
     renderSideBar(mockedStore);
 
-    expect(mockedStore.getActions()).not.toContainEqual(clearOtusUnreadThreads());
+    expect(mockedStore.getActions()).not.toContainEqual(clearAtlasUnreadThreads());
   });
 
-  test('announces the Otus unread count when it goes up', () => {
-    store.view.systemConfig.otusUrl = 'https://otus.example.com';
+  test('announces the Atlas unread count when it goes up', () => {
+    store.view.systemConfig.atlasUrl = 'https://atlas.example.com';
     useLocationMock = jest.fn((() => ({ pathname: '/' })));
     useLocation.mockImplementation(useLocationMock);
 
     const { rerender } = renderSideBar();
     rerender(sideBarTree(mockStore({
       ...store,
-      view: { ...store.view, otusUnreadThreads: { threadIds: ['thread-1'] } },
+      view: { ...store.view, atlasUnreadThreads: { threadIds: ['thread-1'] } },
     })));
 
     expect(screen.getByText('Atlas, 1 unread conversation', { selector: '[role="status"]' })).toBeInTheDocument();
   });
 
-  test('does not announce the Otus unread count restored with the page', () => {
-    store.view.otusUnreadThreads = { threadIds: ['thread-1'] };
-    store.view.systemConfig.otusUrl = 'https://otus.example.com';
+  test('does not announce the Atlas unread count restored with the page', () => {
+    store.view.atlasUnreadThreads = { threadIds: ['thread-1'] };
+    store.view.systemConfig.atlasUrl = 'https://atlas.example.com';
     useLocationMock = jest.fn((() => ({ pathname: '/' })));
     useLocation.mockImplementation(useLocationMock);
 
@@ -740,8 +740,8 @@ describe('SideBar', () => {
     expect(screen.getByRole('heading')).toHaveTextContent('Map Layers');
   });
 
-  test('does not show the default header for the Otus tab', async () => {
-    store.view.systemConfig.otusUrl = 'https://otus.example.com';
+  test('does not show the default header for the Atlas tab', async () => {
+    store.view.systemConfig.atlasUrl = 'https://atlas.example.com';
     useLocationMock = jest.fn((() => ({ pathname: '/atlas' })));
     useLocation.mockImplementation(useLocationMock);
     renderSideBar();
@@ -814,8 +814,8 @@ describe('SideBar', () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 
-  test('does not navigate to home when the current tab is otus and the tab is enabled', async () => {
-    store.view.systemConfig.otusUrl = 'https://otus.example.com';
+  test('does not navigate to home when the current tab is atlas and the tab is enabled', async () => {
+    store.view.systemConfig.atlasUrl = 'https://atlas.example.com';
     useLocationMock = jest.fn((() => ({ pathname: '/atlas' })));
     useLocation.mockImplementation(useLocationMock);
 
@@ -834,7 +834,7 @@ describe('SideBar', () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 
-  test('redirects from /atlas to home when the signed-in status has no Otus URL', async () => {
+  test('redirects from /atlas to home when the signed-in status has no Atlas URL', async () => {
     useLocationMock = jest.fn((() => ({ pathname: '/atlas' })));
     useLocation.mockImplementation(useLocationMock);
 
@@ -1026,17 +1026,17 @@ describe('SideBar', () => {
       expect(screen.getByTestId('sideBar-tab').parentElement).not.toHaveClass('tableView');
     });
 
-    test('adds the thread of a reply that lands while the Otus tab slides out', () => {
-      store.view.systemConfig.otusUrl = 'https://otus.example.com';
+    test('adds the thread of a reply that lands while the Atlas tab slides out', () => {
+      store.view.systemConfig.atlasUrl = 'https://atlas.example.com';
       const mockedStore = mockStore(store);
       renderOpenSideBar('/atlas', mockedStore);
-      const otusFrameWindow = screen.getByTitle('Atlas chat').contentWindow;
+      const atlasFrameWindow = screen.getByTitle('Atlas chat').contentWindow;
 
       navigateTo('/');
-      dispatchOtusReplyMessage(otusFrameWindow, 'thread-1');
+      dispatchAtlasReplyMessage(atlasFrameWindow, 'thread-1');
 
       expect(screen.getByTestId('sideBar-tab')).toHaveAttribute('inert');
-      expect(mockedStore.getActions()).toContainEqual(addOtusUnreadThread('thread-1'));
+      expect(mockedStore.getActions()).toContainEqual(addAtlasUnreadThread('thread-1'));
     });
 
     test('renders the new tab when the sidebar opens again while it slides out', () => {

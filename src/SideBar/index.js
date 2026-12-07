@@ -4,22 +4,22 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 
 import { ReactComponent as ArrowLeftIcon } from '../common/images/icons/arrow-left.svg';
+import { ReactComponent as AtlasIcon } from '../common/images/icons/atlas.svg';
 import { ReactComponent as BulletListIcon } from '../common/images/icons/bullet-list.svg';
 import { ReactComponent as CrossIcon } from '../common/images/icons/cross.svg';
 import { ReactComponent as DocumentIcon } from '../common/images/icons/document.svg';
 import { ReactComponent as GearIcon } from '../common/images/icons/gear.svg';
 import { ReactComponent as LayersIcon } from '../common/images/icons/layers.svg';
 import { ReactComponent as MarkerFeedIcon } from '../common/images/icons/marker-feed.svg';
-import { ReactComponent as OtusIcon } from '../common/images/icons/otus.svg';
 import { ReactComponent as PatrolIcon } from '../common/images/icons/patrol.svg';
 import { ReactComponent as TableIcon } from '../common/images/icons/table.svg';
 
-import { addOtusUnreadThread, clearOtusUnreadThreads } from '../ducks/otus-unread-threads';
+import { addAtlasUnreadThread, clearAtlasUnreadThreads } from '../ducks/atlas-unread-threads';
 import { addUpdatedEvent, clearUpdatedEvents } from '../ducks/updated-events';
 import { detailViewPattern, getCurrentIdFromURL, getCurrentTabFromURL, tabPath } from '../utils/navigation';
 import { FEED_CATEGORY } from '../utils/analytics';
 import { PREVIEW_FEATURES, SYSTEM_CONFIG_FLAGS, TAB_KEYS } from '../constants';
-import { selectOtusUnreadThreadCount } from '../selectors/otus';
+import { selectAtlasUnreadThreadCount } from '../selectors/atlas';
 import { selectUpdatedEventCount } from '../selectors/updated-events';
 import { SocketContext } from '../withSocketConnection';
 import useNavigate from '../hooks/useNavigate';
@@ -36,10 +36,10 @@ import Link from '../Link';
 import PatrolDetailView from '../PatrolDetailView';
 import SoundNotificationsPlayer from '../SoundNotificationsPlayer';
 
+import AtlasTab from './AtlasTab';
 import EventsManager from './EventsManager';
 import GearTab from './GearTab';
 import MapLayersTab from './MapLayersTab';
-import OtusTab from './OtusTab';
 import PatrolsFeed from './PatrolsFeed';
 import PatrolsManager from './PatrolsManager';
 import SettingsPane from './SettingsPane';
@@ -62,14 +62,14 @@ const SideBar = () => {
   const patrolSchemasEnabled = usePreviewFeature(PREVIEW_FEATURES.PATROL_SCHEMAS);
 
   const analyzersEnabled = useSelector((state) => state.view.systemConfig[SYSTEM_CONFIG_FLAGS.ANALYZERS]);
+  const atlasUnreadThreadCount = useSelector(selectAtlasUnreadThreadCount);
+  const atlasUrl = useSelector((state) => state.view.systemConfig.atlasUrl);
   const eventsEnabled = useSelector((state) => state.view.systemConfig[SYSTEM_CONFIG_FLAGS.EVENTS]);
   const hasGear = useSelector((state) => state.data.gear.hasGear);
   const isGearEndpointUnavailable = useSelector((state) => state.data.gear.gearEndpointUnavailable);
   const isGearInitialLoadInProgress = useSelector((state) => state.data.gear.initialLoadInProgress);
   const isGearLoading = useSelector((state) => state.data.gear.loading);
   const isSideBarShown = useSelector((state) => state.view.sideBar.showSideBar);
-  const otusUnreadThreadCount = useSelector(selectOtusUnreadThreadCount);
-  const otusUrl = useSelector((state) => state.view.systemConfig.otusUrl);
   const patrolManagementEnabled = useSelector((state) => state.view.systemConfig[SYSTEM_CONFIG_FLAGS.PATROL_MANAGEMENT]);
   const spatialFeaturesEnabled = useSelector((state) => state.view.systemConfig[SYSTEM_CONFIG_FLAGS.SPATIAL_FEATURES]);
   const subjectsEnabled = useSelector((state) => state.view.systemConfig[SYSTEM_CONFIG_FLAGS.SUBJECTS]);
@@ -90,27 +90,27 @@ const SideBar = () => {
   const isEventDetailViewActive = eventsEnabled
     && !!matchPath(detailViewPattern(TAB_KEYS.EVENTS), location.pathname);
 
-  const shouldShowOtusTab = !!otusUrl;
+  const shouldShowAtlasTab = !!atlasUrl;
 
-  const isOtusTabActive = shouldShowOtusTab && currentTab === TAB_KEYS.OTUS;
+  const isAtlasTabActive = shouldShowAtlasTab && currentTab === TAB_KEYS.ATLAS;
 
   const isGearStillResolving = !isGearEndpointUnavailable
     && (isGearInitialLoadInProgress || (isGearLoading && !hasGear));
-  // Only the signed-in status request says whether the Otus tab is on.
-  const otusStillResolving = !otusUrl && !userConfigLoaded;
+  // Only the signed-in status request says whether the Atlas tab is on.
+  const isAtlasStillResolving = !atlasUrl && !userConfigLoaded;
 
   const enabledTabKeys = useMemo(() => ({
     ...TAB_KEYS,
+    ATLAS: shouldShowAtlasTab ? TAB_KEYS.ATLAS : undefined,
     EVENTS: eventsEnabled ? TAB_KEYS.EVENTS : undefined,
     GEAR: hasGear ? TAB_KEYS.GEAR : undefined,
     LAYERS: shouldShowLayersTab ? TAB_KEYS.LAYERS : undefined,
-    OTUS: shouldShowOtusTab ? TAB_KEYS.OTUS : undefined,
     PATROLS: canReadPatrols ? TAB_KEYS.PATROLS : undefined,
-  }), [canReadPatrols, eventsEnabled, hasGear, shouldShowLayersTab, shouldShowOtusTab]);
+  }), [canReadPatrols, eventsEnabled, hasGear, shouldShowAtlasTab, shouldShowLayersTab]);
 
   const isSideBarOpen = !!currentTab && Object.values(enabledTabKeys).includes(currentTab.toLowerCase());
 
-  const onActiveOtusLinkClick = (event) => {
+  const onActiveAtlasLinkClick = (event) => {
     if (event.button === 0 && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
       event.preventDefault();
 
@@ -119,9 +119,9 @@ const SideBar = () => {
   };
 
   // Decided by the URL, since the panel still shows Atlas while it slides out.
-  const onOtusReply = useCallback((threadId) => {
-    if (!isOtusTabActive) dispatch(addOtusUnreadThread(threadId));
-  }, [dispatch, isOtusTabActive]);
+  const onAtlasReply = useCallback((threadId) => {
+    if (!isAtlasTabActive) dispatch(addAtlasUnreadThread(threadId));
+  }, [dispatch, isAtlasTabActive]);
 
   // The tab keeps rendering its last open location while it slides out.
   if (isSideBarOpen && tabLocation?.key !== location.key) {
@@ -142,7 +142,7 @@ const SideBar = () => {
     && canReadPatrols
     && !!matchPath(detailViewPattern(TAB_KEYS.PATROLS), displayedPathname))
     || (eventsEnabled && !!matchPath(detailViewPattern(TAB_KEYS.EVENTS), displayedPathname))
-    || (shouldShowOtusTab && displayedTab === TAB_KEYS.OTUS);
+    || (shouldShowAtlasTab && displayedTab === TAB_KEYS.ATLAS);
 
   const onBackButtonClick = () => {
     if (location.key === 'default' || location.state?.comesFromLogin || location.state?.comesFromLngLatRedirection) {
@@ -179,10 +179,10 @@ const SideBar = () => {
       && !Object.values(enabledTabKeys).includes(currentTab.toLowerCase())
       && !isLegacyEventURL
       && !(currentTab === TAB_KEYS.GEAR && isGearStillResolving)
-      && !(currentTab === TAB_KEYS.OTUS && otusStillResolving)) {
+      && !(currentTab === TAB_KEYS.ATLAS && isAtlasStillResolving)) {
       navigate('/', { replace: true });
     }
-  }, [currentTab, enabledTabKeys, isGearStillResolving, isLegacyEventURL, navigate, otusStillResolving]);
+  }, [currentTab, enabledTabKeys, isAtlasStillResolving, isGearStillResolving, isLegacyEventURL, navigate]);
 
   useEffect(() => {
     if (updatedEventCount && currentTab === TAB_KEYS.EVENTS && !isEventDetailViewActive) {
@@ -192,8 +192,8 @@ const SideBar = () => {
 
   // Opening Atlas shows the conversations answered while it was closed.
   useEffect(() => {
-    if (isOtusTabActive && otusUnreadThreadCount) dispatch(clearOtusUnreadThreads());
-  }, [dispatch, isOtusTabActive, otusUnreadThreadCount]);
+    if (isAtlasTabActive && atlasUnreadThreadCount) dispatch(clearAtlasUnreadThreads());
+  }, [atlasUnreadThreadCount, dispatch, isAtlasTabActive]);
 
   useEffect(() => {
     if (socket) {
@@ -222,9 +222,9 @@ const SideBar = () => {
       message={t('eventsLinkWithUpdatesLabel', { count: updatedEventCount })}
     />}
 
-    {shouldShowOtusTab && <CountAnnouncer
-      count={otusUnreadThreadCount}
-      message={t('otusLinkWithUnreadLabel', { count: otusUnreadThreadCount })}
+    {shouldShowAtlasTab && <CountAnnouncer
+      count={atlasUnreadThreadCount}
+      message={t('atlasLinkWithUnreadLabel', { count: atlasUnreadThreadCount })}
     />}
 
     <div className={`${styles.verticalNav} ${isSideBarOpen ? 'open' : ''}`}>
@@ -271,23 +271,23 @@ const SideBar = () => {
         <span>{t('layersLink')}</span>
       </Link>}
 
-      {shouldShowOtusTab && <Link
-        aria-label={otusUnreadThreadCount
-          ? t('otusLinkWithUnreadLabel', { count: otusUnreadThreadCount })
+      {shouldShowAtlasTab && <Link
+        aria-label={atlasUnreadThreadCount
+          ? t('atlasLinkWithUnreadLabel', { count: atlasUnreadThreadCount })
           : undefined}
-        className={`${styles.navItem} ${currentTab === TAB_KEYS.OTUS ? styles.active : ''}`}
-        onClick={isOtusTabActive ? onActiveOtusLinkClick : undefined}
-        to={tabPath(TAB_KEYS.OTUS)}
+        className={`${styles.navItem} ${currentTab === TAB_KEYS.ATLAS ? styles.active : ''}`}
+        onClick={isAtlasTabActive ? onActiveAtlasLinkClick : undefined}
+        to={tabPath(TAB_KEYS.ATLAS)}
       >
-        <OtusIcon aria-hidden="true" />
+        <AtlasIcon aria-hidden="true" />
 
-        {!!otusUnreadThreadCount && <Badge
+        {!!atlasUnreadThreadCount && <Badge
           aria-hidden="true"
           className={styles.badge}
-          count={otusUnreadThreadCount}
+          count={atlasUnreadThreadCount}
         />}
 
-        <span>{t('otusLink')}</span>
+        <span>{t('atlasLink')}</span>
       </Link>}
 
       <Link
@@ -367,10 +367,10 @@ const SideBar = () => {
 
         <div className={`${styles.tabBody} ${shouldHideDefaultHeader ? styles.noHeader : ''}`}>
           {/* Outside the routes so a tab switch keeps the frame mounted. */}
-          {shouldShowOtusTab && <OtusTab
-            isActive={displayedTab === TAB_KEYS.OTUS}
-            onReply={onOtusReply}
-            url={otusUrl}
+          {shouldShowAtlasTab && <AtlasTab
+            isActive={displayedTab === TAB_KEYS.ATLAS}
+            onReply={onAtlasReply}
+            url={atlasUrl}
           />}
 
           <Routes location={tabLocation ?? location}>
@@ -401,7 +401,7 @@ const SideBar = () => {
 
             {shouldShowLayersTab && <Route path={TAB_KEYS.LAYERS} element={<MapLayersTab />} />}
 
-            {shouldShowOtusTab && <Route path={TAB_KEYS.OTUS} element={null} />}
+            {shouldShowAtlasTab && <Route path={TAB_KEYS.ATLAS} element={null} />}
 
             <Route path={TAB_KEYS.SETTINGS} element={<SettingsPane />} />
           </Routes>
