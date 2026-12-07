@@ -45,9 +45,21 @@ jest.mock('../constants', () => ({
     ANALYZER_LINES_WARNING: 'analyzer-line-warning',
     ANALYZER_POLYS_CRITICAL: 'analyzer-polygon-critical',
     ANALYZER_POLYS_WARNING: 'analyzer-polygon-warning',
-    EVENT_GEOMETRY_LAYER: 'event-geometry-layer',
+    CLUSTERED_STATIC_SENSORS_LAYER: 'clustered_static_sensors_layer',
     CLUSTERS_LAYER_ID: 'clusters-layer',
+    CURRENT_USER_LOCATION_ICON: 'current-user-location-icon-layer',
+    EVENT_GEOMETRY_LAYER: 'event-geometry-layer',
+    EVENT_SYMBOLS: 'event_symbols',
+    EVENTS_REALTIME_OVERLAY_GEOMETRY: 'events-realtime-overlay-geometry',
+    EVENTS_VECTOR_GEOMETRY: 'events-vector-geometry',
+    EVENTS_VECTOR_SYMBOLS: 'events-vector-symbols',
+    GEAR_LINE_HIT: 'gear-line-hit-layer',
+    GEAR_POINT: 'gear-point-layer',
+    MESSAGE_BADGES: 'MESSAGE_BADGES_LAYER',
     SPATIAL_FEATURE_LABELS: 'spatial-features-labels',
+    SUBJECT_SYMBOLS: 'subject-symbol-layer',
+    TRACK_TIMEPOINTS: 'track-layer-points',
+    UNCLUSTERED_STATIC_SENSORS_LAYER: 'unclustered_static_sensors_layer',
   },
   SOURCE_IDS: {
     ANALYZER_LINES_CRITICAL_SOURCE: 'analyzer-line-critical-source',
@@ -180,7 +192,28 @@ describe('SpatialFeaturesLayer', () => {
     expect(clickedLayerIds).toEqual([SYMBOLS_LAYER_ID, [LINES_HIT_LAYER_ID, POLYGONS_OUTLINE_HIT_LAYER_ID]]);
   });
 
-  test('adds transparent wide hit layers that share the line and polygon filters', () => {
+  const renderAddingLayers = () => {
+    mockMap.getSource.mockReturnValue(null);
+    mockMap.getLayer.mockReturnValue(null);
+
+    render(
+      <MapContext.Provider value={mockMap}>
+        <SpatialFeaturesLayer onFeatureClick={mockOnFeatureClick} />
+      </MapContext.Provider>
+    );
+  };
+
+  const getAddedLayer = (layerId) => mockMap.addLayer.mock.calls.find((call) => call[0].id === layerId)[0];
+
+  const getLayerStack = () => mockMap.addLayer.mock.calls.reduce((layerStack, [layer, beforeLayerId]) => {
+    const beforeLayerIndex = layerStack.indexOf(beforeLayerId);
+
+    return beforeLayerIndex === -1
+      ? [...layerStack, layer.id]
+      : [...layerStack.slice(0, beforeLayerIndex), layer.id, ...layerStack.slice(beforeLayerIndex)];
+  }, ['feature-separation-layer']);
+
+  test('adds transparent hit layers that share the line and polygon filters', () => {
     mockMap.getSource.mockReturnValue(null);
     mockMap.getLayer.mockReturnValue(null);
 
@@ -193,7 +226,7 @@ describe('SpatialFeaturesLayer', () => {
     expect(mockMap.addLayer).toHaveBeenCalledWith(expect.objectContaining({
       id: LINES_HIT_LAYER_ID,
       type: 'line',
-      paint: { 'line-opacity': 0, 'line-width': 10 },
+      paint: expect.objectContaining({ 'line-opacity': 0 }),
       filter: [
         'all',
         ['==', ['geometry-type'], 'LineString'],
@@ -203,13 +236,34 @@ describe('SpatialFeaturesLayer', () => {
     expect(mockMap.addLayer).toHaveBeenCalledWith(expect.objectContaining({
       id: POLYGONS_OUTLINE_HIT_LAYER_ID,
       type: 'line',
-      paint: { 'line-opacity': 0, 'line-width': 10 },
+      paint: expect.objectContaining({ 'line-opacity': 0 }),
       filter: [
         'all',
         ['==', ['geometry-type'], 'Polygon'],
         ['!', ['in', ['get', 'id'], ['literal', ['hidden-feature-1', 'hidden-feature-2']]]],
       ],
-    }), SYMBOLS_LAYER_ID);
+    }), LINES_HIT_LAYER_ID);
+  });
+
+  test.each([
+    [LINES_HIT_LAYER_ID, LINES_LAYER_ID],
+    [POLYGONS_OUTLINE_HIT_LAYER_ID, POLYGONS_OUTLINE_LAYER_ID],
+  ])('makes the %s layer at least 10 pixels wide and never narrower than the visible stroke', (hitLayerId, layerId) => {
+    renderAddingLayers();
+
+    expect(getAddedLayer(hitLayerId).paint['line-width'])
+      .toEqual(['max', 10, ['to-number', getAddedLayer(layerId).paint['line-width'], 0]]);
+  });
+
+  test('stacks the hit layers like the visible ones, a line above a polygon border and both under the points', () => {
+    renderAddingLayers();
+
+    const layerStack = getLayerStack();
+
+    expect(layerStack.indexOf(POLYGONS_OUTLINE_LAYER_ID)).toBeLessThan(layerStack.indexOf(LINES_LAYER_ID));
+    expect(layerStack.indexOf(POLYGONS_OUTLINE_HIT_LAYER_ID)).toBeLessThan(layerStack.indexOf(LINES_HIT_LAYER_ID));
+    expect(layerStack.indexOf(LINES_LAYER_ID)).toBeLessThan(layerStack.indexOf(POLYGONS_OUTLINE_HIT_LAYER_ID));
+    expect(layerStack.indexOf(LINES_HIT_LAYER_ID)).toBeLessThan(layerStack.indexOf(SYMBOLS_LAYER_ID));
   });
 
   test('adds a hidden name label layer per geometry type when feature names are off', () => {
@@ -489,6 +543,18 @@ describe('SpatialFeaturesLayer', () => {
       expect(mockOnFeatureClick).toHaveBeenCalledTimes(1);
     });
 
+    test.each([
+      ['a subject track', 'track-layer-subject-1'],
+      ['a time of day track', 'track-layer-subject-1-colorpair-0'],
+      ['a patrol track', 'track-layer-patrol-1'],
+      ['the subject heatmap', 'heatmap'],
+      ['the events heatmap', 'reports-heatmap'],
+    ])('opens the line under %s, which takes no clicks', (_, layerId) => {
+      const event = renderAndClickLineUnder([{ layer: { id: layerId } }, { layer: { id: LINES_HIT_LAYER_ID } }]);
+
+      expect(mockOnFeatureClick).toHaveBeenCalledWith(lineFeature, event);
+    });
+
     test('leaves the click to a feature point above the line', () => {
       renderAndClickLineUnder([{ layer: { id: SYMBOLS_LAYER_ID } }, { layer: { id: LINES_HIT_LAYER_ID } }]);
 
@@ -497,8 +563,16 @@ describe('SpatialFeaturesLayer', () => {
 
     test.each([
       ['an event geometry', 'event-geometry-layer'],
+      ['an event', 'event_symbols-unclustered'],
+      ['an event tile', 'events-vector-symbols'],
+      ['a subject', 'subject-symbol-layer-unclustered'],
+      ['a subject name', 'subject-symbol-layer-labels'],
       ['a track timepoint', 'track-layer-points-subject-1'],
-      ['a static sensor', 'unclustered_static_sensors_layer'],
+      ['a static sensor', 'unclustered_static_sensors_layer_BACKGROUND'],
+      ['a gear set', 'gear-point-layer'],
+      ['an analyzer', 'analyzer-line-warning'],
+      ['a message badge', 'MESSAGE_BADGES_LAYER'],
+      ['the current user location', 'current-user-location-icon-layer'],
     ])('leaves the click to %s drawn above the line', (_, layerId) => {
       renderAndClickLineUnder([{ layer: { id: layerId } }, { layer: { id: LINES_HIT_LAYER_ID } }]);
 

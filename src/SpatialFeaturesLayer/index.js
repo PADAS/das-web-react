@@ -33,6 +33,30 @@ const HIT_LAYER_IDS = [LINES_HIT_LAYER_ID, POLYGONS_OUTLINE_HIT_LAYER_ID];
 const LABELS_LAYER_IDS = [SYMBOLS_LABELS_LAYER_ID, LINES_LABELS_LAYER_ID, POLYGONS_LABELS_LAYER_ID];
 const POINTER_LAYER_IDS = [SYMBOLS_LAYER_ID, ...HIT_LAYER_IDS];
 
+// The map's layers that open something when clicked, matched by id prefix.
+const CLICKABLE_LAYER_ID_PREFIXES = [
+  LAYER_IDS.ANALYZER_LINES_CRITICAL,
+  LAYER_IDS.ANALYZER_LINES_WARNING,
+  LAYER_IDS.ANALYZER_POLYS_CRITICAL,
+  LAYER_IDS.ANALYZER_POLYS_WARNING,
+  LAYER_IDS.CLUSTERED_STATIC_SENSORS_LAYER,
+  LAYER_IDS.CLUSTERS_LAYER_ID,
+  LAYER_IDS.CURRENT_USER_LOCATION_ICON,
+  LAYER_IDS.EVENT_GEOMETRY_LAYER,
+  LAYER_IDS.EVENT_SYMBOLS,
+  LAYER_IDS.EVENTS_REALTIME_OVERLAY_GEOMETRY,
+  LAYER_IDS.EVENTS_VECTOR_GEOMETRY,
+  LAYER_IDS.EVENTS_VECTOR_SYMBOLS,
+  LAYER_IDS.GEAR_LINE_HIT,
+  LAYER_IDS.GEAR_POINT,
+  LAYER_IDS.MESSAGE_BADGES,
+  LAYER_IDS.SUBJECT_SYMBOLS,
+  LAYER_IDS.TRACK_TIMEPOINTS,
+  LAYER_IDS.UNCLUSTERED_STATIC_SENSORS_LAYER,
+  SYMBOLS_LAYER_ID,
+  ...HIT_LAYER_IDS,
+];
+
 const BEFORE_LAYER_ID = 'feature-separation-layer';
 
 const DEFAULT_LINE_PAINT_COLOR = [
@@ -54,16 +78,18 @@ const DEFAULT_POLYGON_FILL_COLOR = [
   'transparent'
 ];
 
+const LINE_WIDTH = [
+  'case',
+  ['has', 'stroke-width'], ['get', 'stroke-width'],
+  ['has', 'width'], ['get', 'width'],
+  ['has', 'line_width'], ['get', 'line_width'],
+  ['has', 'stroke_width'], ['get', 'stroke_width'],
+  1,
+];
+
 const LINE_LAYERS_PAINT = {
   'line-color': DEFAULT_LINE_PAINT_COLOR,
-  'line-width': [
-    'case',
-    ['has', 'stroke-width'], ['get', 'stroke-width'],
-    ['has', 'width'], ['get', 'width'],
-    ['has', 'line_width'], ['get', 'line_width'],
-    ['has', 'stroke_width'], ['get', 'stroke_width'],
-    1,
-  ],
+  'line-width': LINE_WIDTH,
   'line-opacity': [
     'case',
     ['has', 'stroke-opacity'], ['get', 'stroke-opacity'],
@@ -77,7 +103,7 @@ const LINE_LAYERS_PAINT = {
 // Wide enough to click a hairline border without hunting for it.
 const HIT_LAYER_PAINT = {
   'line-opacity': 0,
-  'line-width': 10,
+  'line-width': ['max', 10, ['to-number', LINE_WIDTH, 0]],
 };
 
 const LABELS_LAYOUT = {
@@ -102,18 +128,18 @@ const SpatialFeaturesLayer = ({ onFeatureClick }) => {
     (state) => !!state.view.showMapNames[LAYER_IDS.SPATIAL_FEATURE_LABELS]?.enabled
   );
 
+  const labelsVisibility = isShowingFeatureNames ? 'visible' : 'none';
+
   const symbolLayerFilter = useMemo(() => ['all', ['==', ['geometry-type'], 'Point'], ['!', ['in', ['get', 'id'], ['literal', hiddenFeatureIDs]]]], [hiddenFeatureIDs]);
   const lineLayerFilter = useMemo(() => ['all', ['==', ['geometry-type'], 'LineString'], ['!', ['in', ['get', 'id'], ['literal', hiddenFeatureIDs]]]], [hiddenFeatureIDs]);
   const polygonLayerFilter = useMemo(() => ['all', ['==', ['geometry-type'], 'Polygon'], ['!', ['in', ['get', 'id'], ['literal', hiddenFeatureIDs]]]], [hiddenFeatureIDs]);
 
-  const labelsVisibility = isShowingFeatureNames ? 'visible' : 'none';
-
   const onSymbolClick = useCallback((event) => onFeatureClick(event.features[0], event), [onFeatureClick]);
 
-  // Whatever is drawn above a line takes its click, except the feature names.
+  // Only a layer that opens something can take a line's click from above it.
   const onLineClick = useCallback((event) => {
-    const topmostFeature = map.queryRenderedFeatures(event.point)
-      .find((feature) => !LABELS_LAYER_IDS.includes(feature.layer?.id));
+    const topmostFeature = map.queryRenderedFeatures(event.point).find((feature) => CLICKABLE_LAYER_ID_PREFIXES
+      .some((layerIdPrefix) => feature.layer?.id?.startsWith(layerIdPrefix)));
 
     if (HIT_LAYER_IDS.includes(topmostFeature?.layer?.id)) {
       onFeatureClick(event.features[0], event);
@@ -238,7 +264,7 @@ const SpatialFeaturesLayer = ({ onFeatureClick }) => {
         'source-layer': 'spatial_features',
         paint: HIT_LAYER_PAINT,
         filter: polygonLayerFilter
-      }, SYMBOLS_LAYER_ID);
+      }, LINES_HIT_LAYER_ID);
     }
 
     if (!map.getLayer(POLYGONS_LABELS_LAYER_ID)) {
