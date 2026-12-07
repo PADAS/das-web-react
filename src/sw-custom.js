@@ -33,17 +33,28 @@ if ('function' === typeof importScripts) {
       event.waitUntil(self.clients.claim());
     };
 
-    const handleFetch = (event) => {
-      if (event.request.url.match('^.*(/admin/).*$')) {
-        return false;
-      }
-    };
-
     self.addEventListener('message', handleMessage);
     self.addEventListener('install', handleInstall);
     self.addEventListener('activate', handleActivate);
-    self.addEventListener('fetch', handleFetch);
     workbox.core.clientsClaim();
+
+    // Only the client's paths, as in mt-nginx.conf; keep the two in step.
+    const CLIENT_NAVIGATION_PATTERN =
+      /^\/(?:(?:login|reports|events|gear|patrols|layers|atlas|settings|eula|community)(?:\/[^?]*)?)?(?:\?.*)?$/;
+    const networkOnly = new workbox.strategies.NetworkOnly();
+    // Ahead of precacheAndRoute, whose cached index.html outlives a deploy.
+    workbox.routing.registerRoute(
+      new workbox.routing.NavigationRoute(
+        async (options) => {
+          try {
+            return await networkOnly.handle(options);
+          } catch {
+            return workbox.precaching.matchPrecache('index.html');
+          }
+        },
+        { allowlist: [CLIENT_NAVIGATION_PATTERN] }
+      )
+    );
 
     try {
       workbox.precaching.precacheAndRoute(self.__WB_MANIFEST);
@@ -78,9 +89,15 @@ if ('function' === typeof importScripts) {
       })
     );
 
-    // JS, CSS caching
+    // Fresh on every load, since it holds the per-environment Auth0 config.
     workbox.routing.registerRoute(
-      /\.(?:js|css)$/,
+      ({ url }) => url.origin === self.location.origin && url.pathname === '/config.js',
+      new workbox.strategies.NetworkFirst({ cacheName: 'config' })
+    );
+
+    // Only the client's build, not the DAS admin pages on this origin.
+    workbox.routing.registerRoute(
+      ({ url }) => url.origin === self.location.origin && /^\/assets\/.+\.(?:js|css)$/.test(url.pathname),
       new workbox.strategies.StaleWhileRevalidate({
         cacheName: 'static-resources',
         plugins: [
