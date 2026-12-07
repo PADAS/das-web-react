@@ -1209,12 +1209,14 @@ describe('SideBar', () => {
       map = createAnimatedMapMock();
       store.view.systemConfig.otusUrl = 'https://otus.example.com';
       store.view.timeSliderState = { active: false, virtualDate: null };
-      useLocationMock = jest.fn((() => ({ pathname: '/atlas' })));
+      useLocationMock = jest.fn((() => ({ key: 'default', pathname: '/atlas' })));
       useLocation.mockImplementation(useLocationMock);
+      window.history.replaceState(null, '', '/atlas');
     });
 
     afterEach(() => {
       mockRecordTitleDelayMs = null;
+      window.history.replaceState(null, '', '/');
     });
 
     const AtlasToolsReader = () => {
@@ -1238,7 +1240,8 @@ describe('SideBar', () => {
       </Provider>;
       const { rerender } = render(tree());
 
-      navigate.mockImplementation((path) => {
+      navigate.mockImplementation((path, options) => {
+        window.history[options?.replace ? 'replaceState' : 'pushState']({ key: path, usr: null }, '', path);
         useLocation.mockImplementation(() => ({ key: path, pathname: path }));
         act(() => rerender(tree()));
       });

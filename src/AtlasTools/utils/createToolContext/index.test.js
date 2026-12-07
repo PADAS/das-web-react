@@ -248,6 +248,26 @@ describe('AtlasTools - utils - createToolContext', () => {
       expect(Date.now() - startTime).toBeLessThan(ROUTE_CHANGE_TIMEOUT_MS / 2);
     });
 
+    test('opens a path when the user\'s Back renders just before Atlas\'s navigation', async () => {
+      const eventLocation = { hash: '', key: 'event', pathname: '/events/1', search: '', state: null };
+      const feedLocation = { hash: '', key: 'feed', pathname: '/events', search: '', state: null };
+      const toolContextMock = createMock({ location: feedLocation });
+      const environment = toolContextMock.environment;
+      environment.history = { entries: [feedLocation, eventLocation], index: 1 };
+      environment.location = eventLocation;
+      const navigate = environment.navigate.getMockImplementation();
+      environment.navigate.mockImplementation((...navigateArguments) => {
+        environment.location = feedLocation;
+        navigate(...navigateArguments);
+      });
+      environment.goBack();
+
+      const outcome = await toolContextMock.context.navigateTo('/patrols');
+
+      expect(outcome).toBe(NAVIGATION_OUTCOMES.OPENED);
+      expect(environment.location.pathname).toBe('/patrols');
+    });
+
     test('does not navigate to a path already open, but hands it the navigation data', async () => {
       const toolContextMock = createMock({ location: { hash: '', pathname: '/layers', search: '', state: null } });
 

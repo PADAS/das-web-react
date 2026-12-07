@@ -214,11 +214,10 @@ const createToolContext = (options) => {
 
     if (environment.isNavigationBlocked) return NAVIGATION_OUTCOMES.PROMPTED;
 
-    // A route redirected elsewhere, such as a hidden tab's, is known at once.
-    // After a Back the app may still show the path, so its entry's key counts.
+    // Only the browser's latest entry counts, not a Back rendered before it,
+    // and a redirect, such as a hidden tab's, replaces that entry.
     await waitUntil(
-      () => getEnvironment().location.pathname !== pathnameBefore
-        || getEnvironment().location.key === getEnvironment().readHistoryEntry().key,
+      () => getEnvironment().location.key === getEnvironment().readHistoryEntry().key,
       ROUTE_CHANGE_TIMEOUT_MS
     );
     if (getEnvironment().location.pathname !== path) return NAVIGATION_OUTCOMES.REDIRECTED;
