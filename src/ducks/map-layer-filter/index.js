@@ -111,7 +111,7 @@ const calcUserHiddenIDs = (hiddenIDs, isHiddenByUserByID) => [
   ...Object.keys(isHiddenByUserByID).filter((id) => isHiddenByUserByID[id]),
 ];
 
-const USER_VALUE_MAP = {
+export const USER_VALUE_MAP = {
   hiddenAnalyzerIDs: (state) => calcUserHiddenIDs(state.hiddenAnalyzerIDs, state.isHiddenByUserByAnalyzerID),
   hiddenFeatureIDs: (state) => calcUserHiddenIDs(state.hiddenFeatureIDs, state.isHiddenByUserByFeatureID),
   hiddenSubjectIDs: (state) => calcUserHiddenIDs(state.hiddenSubjectIDs, state.isHiddenByUserBySubjectID),

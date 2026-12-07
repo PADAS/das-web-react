@@ -1,6 +1,7 @@
 import { addPropsToGeoJsonByKey } from '../../../utils/map';
 import { DAY_MS, TOOL_STATUSES } from '../../utils/constants';
 import { fetchTracksIfNecessary } from '../../../utils/tracks';
+import getSubjectIDsHiddenAfterReload from '../../utils/getSubjectIDsHiddenAfterReload';
 import loadSubjects from '../../utils/loadSubjects';
 import setTimeSliderAt from '../../utils/setTimeSliderAt';
 import { showPopup } from '../../../ducks/popup';
@@ -35,7 +36,7 @@ const showSubjectAtTime = async (params, context) => {
   const rangeText = ` The date range the Events and Patrols filters share is ${dateRange.lower} to ${dateRange.upper}`
     + ' until the time slider closes or the page reloads.';
 
-  const isHidden = context.getState().data.mapLayerFilter.hiddenSubjectIDs.includes(params.id);
+  const isHiddenAfterReload = getSubjectIDsHiddenAfterReload(context.getState()).includes(params.id);
   context.dispatch(showSubjectsForSession(params.id));
   await setTimeSliderAt(context.guardedStore, dateRange, moment);
 
@@ -73,7 +74,7 @@ const showSubjectAtTime = async (params, context) => {
   await moved;
 
   return toolResult(
-    `Showed subject ${params.id}${isHidden ? ' until the page reloads,' : ''} where it was at ${moment}, `
+    `Showed subject ${params.id}${isHiddenAfterReload ? ' until the page reloads,' : ''} where it was at ${moment}, `
       + `with the time slider there.${rangeText}`
   );
 };

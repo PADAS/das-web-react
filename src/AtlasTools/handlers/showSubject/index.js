@@ -1,5 +1,6 @@
 import { addPropsToGeoJsonByKey } from '../../../utils/map';
 import { canShowTrackForSubject, subjectIsStatic } from '../../../utils/subjects';
+import getSubjectIDsHiddenAfterReload from '../../utils/getSubjectIDsHiddenAfterReload';
 import loadSubjects from '../../utils/loadSubjects';
 import { pinSubjectTracks } from '../../../ducks/map-ui';
 import { showPopup } from '../../../ducks/popup';
@@ -18,7 +19,7 @@ const showSubject = async (params, context) => {
   const feature = lastPosition?.type === 'FeatureCollection' ? lastPosition.features?.[0] : lastPosition;
   if (!feature?.geometry) return context.refuse(`subject ${params.id} has no known position`);
 
-  const isHidden = context.getState().data.mapLayerFilter.hiddenSubjectIDs.includes(params.id);
+  const isHiddenAfterReload = getSubjectIDsHiddenAfterReload(context.getState()).includes(params.id);
   const closedText = context.closeTimeSlider();
   context.dispatch(showSubjectsForSession(params.id));
 
@@ -30,7 +31,7 @@ const showSubject = async (params, context) => {
   }));
   await moved;
 
-  const text = isHidden
+  const text = isHiddenAfterReload
     ? `Showed subject ${params.id} until the page reloads, moved the map to its last known position `
       + 'and opened its popup'
     : `Moved the map to subject ${params.id} at its last known position and opened its popup`;

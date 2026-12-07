@@ -4,6 +4,7 @@ import promiseMiddleware from 'redux-promise';
 import { thunk } from 'redux-thunk';
 import uniqueId from 'lodash/uniqueId';
 
+import { MAP_LAYER_FILTER_STORAGE_KEY } from '../ducks/map-layer-filter';
 import { setVirtualDate } from '../ducks/timeslider';
 
 import createCameraHistory from '../AtlasTools/utils/createCameraHistory';
@@ -223,5 +224,10 @@ export const createAtlasToolsState = ({ data = {}, view = {} } = {}) => ({
     ...view,
   },
 });
+
+export const setMapLayersRestoredOnReload = (restore) => window.localStorage.setItem(
+  `er-web-restorable:${MAP_LAYER_FILTER_STORAGE_KEY}`,
+  JSON.stringify({ restore })
+);
 
 export const readMapView = (map) => ({ center: [map.getCenter().lng, map.getCenter().lat], zoom: map.getZoom() });

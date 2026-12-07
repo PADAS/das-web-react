@@ -6,6 +6,7 @@ import {
   createAtlasTrack,
   createToolContextMock,
   readMapView,
+  setMapLayersRestoredOnReload,
 } from '../../../__test-helpers/atlasTools';
 import { FETCH_TRACKS_SUCCESS, TRACK_LENGTH_ORIGINS } from '../../../ducks/tracks';
 import { hideSubjects } from '../../../ducks/map-layer-filter';
@@ -24,6 +25,7 @@ describe('AtlasTools - handlers - showSubjectTracks', () => {
       now: new Date('2026-12-03T00:00:00.000Z'),
     });
     warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    setMapLayersRestoredOnReload(true);
     state = createAtlasToolsState({
       data: {
         subjectStore: {
@@ -37,6 +39,7 @@ describe('AtlasTools - handlers - showSubjectTracks', () => {
   afterEach(() => {
     jest.useRealTimers();
     warn.mockRestore();
+    window.localStorage.clear();
   });
 
   const storeTrack = (toolContextMock, id, positions) => toolContextMock.store.dispatch({
@@ -109,6 +112,17 @@ describe('AtlasTools - handlers - showSubjectTracks', () => {
     expect(toolContextMock.store.getState().data.mapLayerFilter.hiddenSubjectIDs).not.toContain(ATLAS_SUBJECT_ID);
     expect(result.content[0].text).toBe(`Pinned the track of subject ${ATLAS_SUBJECT_ID}, showing it on the map until `
       + 'the page reloads, and moved the map to it.');
+  });
+
+  test('says nothing of reloads for a subject the user hid when map layers are not restored', async () => {
+    setMapLayersRestoredOnReload(false);
+    const toolContextMock = createToolContextMock(state);
+    storeTrack(toolContextMock, ATLAS_SUBJECT_ID, [{ coordinates: [37, -2], time: '2026-12-02T00:00:00.000Z' }]);
+    toolContextMock.store.dispatch(hideSubjects(ATLAS_SUBJECT_ID));
+
+    const result = await showSubjectTracks({ ids: [ATLAS_SUBJECT_ID] }, toolContextMock.context);
+
+    expect(result.content[0].text).toBe(`Pinned the track of subject ${ATLAS_SUBJECT_ID}, and moved the map to it.`);
   });
 
   test('says the subjects the user hid show until the page reloads, when all of them were', async () => {

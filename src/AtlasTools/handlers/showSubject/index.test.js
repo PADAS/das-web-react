@@ -3,8 +3,9 @@ import {
   createAtlasSubject,
   createAtlasToolsState,
   createToolContextMock,
+  setMapLayersRestoredOnReload,
 } from '../../../__test-helpers/atlasTools';
-import { hideSubjects } from '../../../ducks/map-layer-filter';
+import { hideSubjects, hideSubjectsForSession, showSubjectsForSession } from '../../../ducks/map-layer-filter';
 import { MAP_CANVAS_SIZE } from '../../../__test-helpers/mocks';
 import { STATUS_META_KEY, TOOL_STATUSES } from '../../utils/constants';
 
@@ -14,11 +15,13 @@ describe('AtlasTools - handlers - showSubject', () => {
   let state, warn;
   beforeEach(() => {
     warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    setMapLayersRestoredOnReload(true);
     state = createAtlasToolsState({ data: { subjectStore: { [ATLAS_SUBJECT_ID]: createAtlasSubject() } } });
   });
 
   afterEach(() => {
     warn.mockRestore();
+    window.localStorage.clear();
   });
 
   const getState = (toolContextMock) => toolContextMock.store.getState();
@@ -49,6 +52,38 @@ describe('AtlasTools - handlers - showSubject', () => {
     expect(result.content[0].text)
       .toBe(`Showed subject ${ATLAS_SUBJECT_ID} until the page reloads, moved the map to its last known position `
         + 'and opened its popup.');
+  });
+
+  test('says a subject the user hid shows until the page reloads, though Atlas showed it before', async () => {
+    const toolContextMock = createToolContextMock(state);
+    toolContextMock.store.dispatch(hideSubjects(ATLAS_SUBJECT_ID));
+    toolContextMock.store.dispatch(showSubjectsForSession(ATLAS_SUBJECT_ID));
+
+    const result = await showSubject({ id: ATLAS_SUBJECT_ID }, toolContextMock.context);
+
+    expect(result.content[0].text).toMatch(new RegExp(`^Showed subject ${ATLAS_SUBJECT_ID} until the page reloads, `));
+  });
+
+  test('does not say a subject hidden only for the session shows until the page reloads', async () => {
+    const toolContextMock = createToolContextMock(state);
+    toolContextMock.store.dispatch(hideSubjectsForSession(ATLAS_SUBJECT_ID));
+
+    const result = await showSubject({ id: ATLAS_SUBJECT_ID }, toolContextMock.context);
+
+    expect(getState(toolContextMock).data.mapLayerFilter.hiddenSubjectIDs).not.toContain(ATLAS_SUBJECT_ID);
+    expect(result.content[0].text)
+      .toBe(`Moved the map to subject ${ATLAS_SUBJECT_ID} at its last known position and opened its popup.`);
+  });
+
+  test('says nothing of reloads for a subject the user hid when map layers are not restored', async () => {
+    setMapLayersRestoredOnReload(false);
+    const toolContextMock = createToolContextMock(state);
+    toolContextMock.store.dispatch(hideSubjects(ATLAS_SUBJECT_ID));
+
+    const result = await showSubject({ id: ATLAS_SUBJECT_ID }, toolContextMock.context);
+
+    expect(result.content[0].text)
+      .toBe(`Moved the map to subject ${ATLAS_SUBJECT_ID} at its last known position and opened its popup.`);
   });
 
   test('pins the subject\'s track when asked to', async () => {
