@@ -138,6 +138,22 @@ describe('AtlasTools - utils - createToolContext', () => {
       expect(history.entries[1].state.atlasCamera.zoom).toBe(13);
     });
 
+    test('leaves an entry the user navigates to during a move that follows another at once as it was', async () => {
+      const toolContextMock = createMock();
+      const context = toolContextMock.context;
+      const environment = toolContextMock.environment;
+
+      await context.moveCamera(() => context.flyTo([36, -1], 12));
+      await context.moveCamera(() => {
+        context.flyTo([37, -2], 13);
+        environment.routerNavigate('/layers');
+      });
+
+      expect(environment.history.entries.map((entry) => entry.pathname)).toEqual(['/', '/', '/layers']);
+      expect(environment.history.entries[1].state.atlasCamera.zoom).toBe(12);
+      expect(environment.history.entries[2].state).toBeNull();
+    });
+
     test('frames a subject a third of the way up the map, leaving the map\'s padding as it was', async () => {
       const toolContextMock = createMock({ location: { hash: '', pathname: '/events', search: '', state: null } });
       const map = toolContextMock.environment.map;

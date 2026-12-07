@@ -2,6 +2,7 @@ import { applyMiddleware, legacy_createStore as createStore } from 'redux';
 import omit from 'lodash/omit';
 import promiseMiddleware from 'redux-promise';
 import { thunk } from 'redux-thunk';
+import uniqueId from 'lodash/uniqueId';
 
 import { setVirtualDate } from '../ducks/timeslider';
 
@@ -16,6 +17,7 @@ export const ATLAS_JUMP_PADDING = { bottom: 12, left: 400, right: 90, top: 12 };
 
 const toLocation = (to, state) => ({
   hash: '',
+  key: uniqueId('location-'),
   search: '',
   ...(typeof to === 'string' ? { pathname: to } : to),
   state: state ?? null,

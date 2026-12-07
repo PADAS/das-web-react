@@ -45,6 +45,20 @@ describe('AtlasTools - utils - createCameraHistory', () => {
     });
   };
 
+  const startMove = (batch) => {
+    let moving;
+    act(() => {
+      moving = cameraHistory.move(cameraHistory.begin(batch), () => {});
+    });
+
+    return moving;
+  };
+
+  const landMove = (moving, center, zoom) => act(async () => {
+    map.jumpTo({ center, zoom });
+    await moving;
+  });
+
   const goBack = () => act(async () => routerNavigate(-1));
 
   const goForward = () => act(async () => routerNavigate(1));
@@ -138,6 +152,79 @@ describe('AtlasTools - utils - createCameraHistory', () => {
 
     expect(location.pathname).toBe('/events');
     expect(readCamera()).toEqual(START_CAMERA);
+  });
+
+  test('leaves the entry Back lands on during a move, and the entries after it, as they were', async () => {
+    renderCameraHistory(['/events', '/patrols']);
+
+    const moving = startMove('reply-1');
+    await goBack();
+    await landMove(moving, [37, -2], 14);
+
+    expect(location.pathname).toBe('/events');
+    expect(location.state).toBeNull();
+
+    await goForward();
+
+    expect(location.pathname).toBe('/patrols');
+    expect(location.state).toBeNull();
+  });
+
+  test('leaves the entry the user navigates to during a move, and the one they left, as they were', async () => {
+    renderCameraHistory();
+
+    const moving = startMove('reply-1');
+    await act(async () => routerNavigate('/layers'));
+    await landMove(moving, [37, -2], 14);
+
+    expect(location.pathname).toBe('/layers');
+    expect(location.state).toBeNull();
+
+    await goBack();
+
+    expect(location.pathname).toBe('/events');
+    expect(location.state).toBeNull();
+  });
+
+  test('starts an entry of its own for a later move of a batch whose entry the user went back from', async () => {
+    renderCameraHistory();
+
+    await moveInBatch('reply-1', flyTo([37, -2], 14));
+    const moving = startMove('reply-1');
+    await goBack();
+    await landMove(moving, START_CAMERA.center, START_CAMERA.zoom);
+    await moveInBatch('reply-1', flyTo([38, -3], 12));
+
+    expect(readCamera()).toEqual(toCamera([38, -3], 12));
+
+    await goBack();
+
+    expect(readCamera()).toEqual(START_CAMERA);
+  });
+
+  test('leaves the entry the user navigated to before a tool navigates as it was', async () => {
+    renderCameraHistory();
+
+    let session;
+    await act(async () => {
+      session = cameraHistory.begin('reply-1');
+    });
+    await act(async () => routerNavigate('/patrols'));
+    await act(async () => {
+      cameraHistory.recordNavigation('reply-1', session);
+      routerNavigate('/events/1');
+    });
+    await act(async () => {
+      await cameraHistory.move(session, flyTo([37, -2], 14));
+    });
+
+    expect(location.pathname).toBe('/events/1');
+    expect(readCamera()).toEqual(toCamera([37, -2], 14));
+
+    await goBack();
+
+    expect(location.pathname).toBe('/patrols');
+    expect(location.state).toBeNull();
   });
 
   test('ends an animation already running before it moves, so the camera it stores is its own', async () => {
@@ -261,6 +348,23 @@ describe('AtlasTools - utils - createCameraHistory', () => {
     await goBack();
 
     expect(location.state[FIRST_HISTORY_ENTRY_STATE_KEY]).toBeUndefined();
+  });
+
+  test('does not give the camera from before a given-up move to an entry the user navigated to since', async () => {
+    const controller = new AbortController();
+    renderCameraHistory();
+
+    await act(async () => {
+      const moving = cameraHistory.move(cameraHistory.begin('reply-1'), flyTo([37, -2], 14), controller.signal);
+      controller.abort();
+      await moving;
+    });
+    await act(async () => routerNavigate('/patrols'));
+    await moveInBatch('reply-2', flyTo([38, -3], 12));
+    await goBack();
+
+    expect(location.pathname).toBe('/patrols');
+    expect(readCamera()).toEqual(toCamera([36.5, -1.5], 12));
   });
 
   test('stores where the user left the map after a given-up move, rather than the camera from before it', async () => {
