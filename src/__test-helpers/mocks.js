@@ -45,19 +45,16 @@ export const createMapMock = (override = {}) => {
       const layerIds = getTargetLayerIds(rest[0]);
       const callback = layerIds.length ? rest[1] : rest[0];
 
-      (layerIds.length ? layerIds : ['']).forEach((layerId) => {
-        boundEvents.push({ callback: callback, id: `${name}-${layerId}` });
-      });
+      boundEvents.push({ callback, layerIds, name });
     }),
     once: jest.fn(),
     off: jest.fn((name, ...rest) => {
       const layerIds = getTargetLayerIds(rest[0]);
       const callback = layerIds.length ? rest[1] : rest[0];
-      const eventIds = (layerIds.length ? layerIds : ['']).map((layerId) => `${name}-${layerId}`);
 
-      boundEvents = boundEvents.filter(
-        (boundEvent) => !eventIds.includes(boundEvent.id) || boundEvent.callback !== callback
-      );
+      boundEvents = boundEvents.filter((boundEvent) => boundEvent.name !== name
+        || boundEvent.callback !== callback
+        || boundEvent.layerIds.join() !== layerIds.join());
     }),
     setLayerZoomRange: jest.fn(),
     getLayer: jest.fn(),
@@ -92,11 +89,18 @@ export const createMapMock = (override = {}) => {
         const layerId = isString(rest[0]) ? rest[0] : '';
         const eventObj = layerId ? rest[1] : rest[0];
 
-        const eventId = `${handlerName}-${layerId}`;
-
         boundEvents.forEach((boundEvent) => {
-          const matchesId = !layerId ? boundEvent.id.startsWith(eventId) : boundEvent.id === eventId;
-          if (matchesId) {
+          if (boundEvent.name === handlerName && (!layerId || boundEvent.layerIds.includes(layerId))) {
+            boundEvent.callback(createMockMapInteractionEvent(eventObj));
+          }
+        });
+      },
+      fireMapEvent: (handlerName, hitLayerIds, eventObj) => {
+        boundEvents.forEach((boundEvent) => {
+          const isHit = !boundEvent.layerIds.length
+            || boundEvent.layerIds.some((layerId) => hitLayerIds.includes(layerId));
+
+          if (boundEvent.name === handlerName && isHit) {
             boundEvent.callback(createMockMapInteractionEvent(eventObj));
           }
         });
