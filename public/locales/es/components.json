@@ -310,7 +310,7 @@
       "clearAllMapLayersButton": "Limpiar todo",
       "clearAllMapLayersButtonLabel": "Limpiar todas las capas del mapa",
       "eventsTabTitle": "Eventos",
-      "featuresTabTitle": "Funcionalidades",
+      "featuresTabTitle": "Elementos",
       "subjectsTabTitle": "Sujetos"
     },
     "otusLink": "Atlas",
@@ -430,6 +430,7 @@
             "legend": "Marcadores del mapa",
             "markerNamesAllCheckboxLabel": "Todos",
             "markerNamesCheckboxLabel": {
+              "features": "Elementos",
               "patrols": "Patrullas",
               "reports": "Eventos",
               "stationary_subjects": "Sujetos estacionarios",

@@ -310,7 +310,7 @@
       "clearAllMapLayersButton": "सबै हटाउनुहोस्",
       "clearAllMapLayersButtonLabel": "नक्साका सबै तहहरू खाली गर्नुहोस्",
       "eventsTabTitle": "घटनाहरु",
-      "featuresTabTitle": "विशेषताहरु",
+      "featuresTabTitle": "फिचरहरू",
       "subjectsTabTitle": "विषयहरु"
     },
     "otusLink": "Atlas",
@@ -430,6 +430,7 @@
             "legend": "नक्सामा राखिने चिन्ह",
             "markerNamesAllCheckboxLabel": "सबै",
             "markerNamesCheckboxLabel": {
+              "features": "फिचरहरू",
               "patrols": "गस्तीहरु",
               "reports": "घटनाहरु",
               "stationary_subjects": "स्थीर विषयहरु",
