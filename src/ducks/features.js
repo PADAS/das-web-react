@@ -1,37 +1,47 @@
 import axios from 'axios';
+
 import { API_URL, API_V2_URL } from '../constants';
 
 import globallyResettableReducer from '../reducers/global-resettable';
 
+// Actions
 export const FEATURE_API_URL = `${API_V2_URL}feature/`;
 export const FEATURESET_API_URL = `${API_URL}featureset/`;
 
-// actions
 export const FETCH_FEATURE_ERROR = 'FEATURES.FETCH_FEATURE_ERROR';
 export const FETCH_FEATURE_START = 'FEATURES.FETCH_FEATURE_START';
 export const FETCH_FEATURE_SUCCESS = 'FEATURES.FETCH_FEATURE_SUCCESS';
-const FETCH_FEATURESETS_SUCCESS = 'FETCH_FEATURESETS_SUCCESS';
 const FETCH_FEATURESETS_ERROR = 'FETCH_FEATURESETS_ERROR';
+const FETCH_FEATURESETS_SUCCESS = 'FETCH_FEATURESETS_SUCCESS';
 
-// action creators
-// A feature already stored or on its way is not requested again; a failed one is.
+let lastFeatureRequestId = 0;
+
+// Action creators
 export const fetchFeature = (featureId) => async (dispatch, getState) => {
-  const storedFeature = getState().data.featureStore[featureId];
+  if (!getState().data.featureStore[featureId]?.isLoading) {
+    lastFeatureRequestId += 1;
 
-  if (!storedFeature?.properties && !storedFeature?.isLoading) {
-    dispatch({ payload: featureId, type: FETCH_FEATURE_START });
+    const requestId = lastFeatureRequestId;
+    // A sign-out reset drops the entry, so a response arriving after it is ignored.
+    const isRequestCurrent = () => getState().data.featureStore[featureId]?.requestId === requestId;
+
+    dispatch({ payload: { featureId, requestId }, type: FETCH_FEATURE_START });
 
     try {
       const response = await axios.get(`${FEATURE_API_URL}${featureId}/`, { params: { include_geometry: false } });
 
-      dispatch({
-        payload: { featureId, properties: response.data.data.features[0].properties },
-        type: FETCH_FEATURE_SUCCESS,
-      });
+      if (isRequestCurrent()) {
+        dispatch({
+          payload: { attributes: response.data.data.features[0].properties.attributes, featureId },
+          type: FETCH_FEATURE_SUCCESS,
+        });
+      }
     } catch (error) {
       console.warn('Error fetching the spatial feature', error);
 
-      dispatch({ payload: featureId, type: FETCH_FEATURE_ERROR });
+      if (isRequestCurrent()) {
+        dispatch({ payload: { featureId }, type: FETCH_FEATURE_ERROR });
+      }
     }
   }
 };
@@ -55,32 +65,44 @@ export const fetchFeaturesets = () => async (dispatch) => {
   }
 };
 
-// reducers
+// Reducer
+export const INITIAL_FEATURE_SETS_STATE = { data: [] };
+
+export const featureSetsReducer = globallyResettableReducer((state, action) => {
+  switch (action.type) {
+  case FETCH_FEATURESETS_SUCCESS:
+    return { data: action.payload };
+
+  default:
+    return state;
+  }
+}, INITIAL_FEATURE_SETS_STATE);
+
 export const INITIAL_FEATURE_STORE_STATE = {};
 
 export const featureStoreReducer = globallyResettableReducer((state, action) => {
   switch (action.type) {
   case FETCH_FEATURE_ERROR:
-    return { ...state, [action.payload]: { hasError: true } };
+    return {
+      ...state,
+      [action.payload.featureId]: { attributes: state[action.payload.featureId]?.attributes, hasError: true },
+    };
 
   case FETCH_FEATURE_START:
-    return { ...state, [action.payload]: { isLoading: true } };
+    return {
+      ...state,
+      [action.payload.featureId]: {
+        ...state[action.payload.featureId],
+        hasError: false,
+        isLoading: true,
+        requestId: action.payload.requestId,
+      },
+    };
 
   case FETCH_FEATURE_SUCCESS:
-    return { ...state, [action.payload.featureId]: { properties: action.payload.properties } };
+    return { ...state, [action.payload.featureId]: { attributes: action.payload.attributes } };
 
   default:
     return state;
   }
 }, INITIAL_FEATURE_STORE_STATE);
-
-const INITIAL_FEATURESET_STATE = { data: [] };
-export default globallyResettableReducer((state, action) => {
-  const { payload, type } = action;
-  if (type === FETCH_FEATURESETS_SUCCESS) {
-    return {
-      data: payload,
-    };
-  }
-  return state;
-}, INITIAL_FEATURESET_STATE);

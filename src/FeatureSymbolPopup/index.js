@@ -40,9 +40,10 @@ const FeatureSymbolPopup = ({ data, id }) => {
   const storedFeature = useSelector((state) => selectStoredFeature(state, data.properties.id));
 
   const attributeEntries = Object.entries(
-    isPlainObject(storedFeature?.properties?.attributes) ? storedFeature.properties.attributes : EMPTY_ATTRIBUTES
+    isPlainObject(storedFeature?.attributes) ? storedFeature.attributes : EMPTY_ATTRIBUTES
   );
   const featureId = data.properties.id;
+  const hasStoredAttributes = storedFeature?.attributes !== undefined;
 
   const onComplete = useCallback(() => dispatch(hidePopup(id)), [dispatch, id]);
 
@@ -83,13 +84,13 @@ const FeatureSymbolPopup = ({ data, id }) => {
       </dl>
     </div>}
 
-    {!!storedFeature?.isLoading && <div className={styles.attributesLoader} role="status">
+    {!!storedFeature?.isLoading && !hasStoredAttributes && <div className={styles.attributesLoader} role="status">
       <MoonLoader aria-hidden color="var(--er-ui-cta-primary)" size={ATTRIBUTES_LOADER_SIZE} />
 
       <span className="sr-only">{t('attributesLoadingLabel')}</span>
     </div>}
 
-    {!!storedFeature?.hasError && <p className={styles.attributesError} role="status">
+    {!!storedFeature?.hasError && !hasStoredAttributes && <p className={styles.attributesError} role="status">
       {t('attributesErrorMessage')}
     </p>}
 

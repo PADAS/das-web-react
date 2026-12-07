@@ -2,18 +2,28 @@ import { applyMiddleware, combineReducers, createStore } from 'redux';
 import { http, HttpResponse } from 'msw/http';
 import { setupServer } from 'msw/node';
 import { thunk } from 'redux-thunk';
+import { waitFor } from '@testing-library/react';
 
 import { resetGlobalState } from '../reducers/global-resettable';
 
 import {
   FEATURE_API_URL,
+  FEATURESET_API_URL,
+  featureSetsReducer,
   featureStoreReducer,
   fetchFeature,
+  fetchFeaturesets,
   INITIAL_FEATURE_STORE_STATE,
 } from './features';
 
 const FEATURE_ID = 'feature-1';
-const FEATURE_PROPERTIES = { attributes: { status: 'Open' }, id: FEATURE_ID, name: 'Water Point' };
+const FEATURE_ATTRIBUTES = { status: 'Open' };
+const FEATURE_PROPERTIES = {
+  attributes: FEATURE_ATTRIBUTES,
+  feature_geometry_webmercator: { coordinates: [[0, 0], [1, 1]], type: 'LineString' },
+  id: FEATURE_ID,
+  name: 'Water Point',
+};
 
 let featureHandler;
 let featureRequests;
@@ -24,7 +34,17 @@ const server = setupServer(
 
     return featureHandler(info);
   }),
+  http.get(FEATURESET_API_URL, () => HttpResponse.json({
+    features: [{ id: 'featureset-1', types: [{ id: 'type-1' }] }, { id: 'featureset-2', types: [] }],
+  })),
 );
+
+const createFeatureResponse = (attributes) => HttpResponse.json({
+  data: {
+    features: [{ geometry: null, id: FEATURE_ID, properties: { ...FEATURE_PROPERTIES, attributes }, type: 'Feature' }],
+    type: 'FeatureCollection',
+  },
+});
 
 beforeAll(() => server.listen());
 
@@ -35,16 +55,13 @@ afterAll(() => server.close());
 describe('ducks - features', () => {
   let store;
   beforeEach(() => {
-    featureHandler = () => HttpResponse.json({
-      data: {
-        features: [{ geometry: null, id: FEATURE_ID, properties: FEATURE_PROPERTIES, type: 'Feature' }],
-        type: 'FeatureCollection',
-      },
-    });
+    featureHandler = () => createFeatureResponse(FEATURE_ATTRIBUTES);
     featureRequests = [];
 
     store = createStore(
-      combineReducers({ data: combineReducers({ featureStore: featureStoreReducer }) }),
+      combineReducers({
+        data: combineReducers({ featureSets: featureSetsReducer, featureStore: featureStoreReducer }),
+      }),
       applyMiddleware(thunk)
     );
   });
@@ -58,17 +75,33 @@ describe('ducks - features', () => {
       expect(featureRequests[0].searchParams.get('include_geometry')).toBe('false');
     });
 
-    test('stores the properties of the feature by its id', async () => {
+    test('stores only the attributes of the feature by its id', async () => {
       await store.dispatch(fetchFeature(FEATURE_ID));
 
-      expect(store.getState().data.featureStore).toEqual({ [FEATURE_ID]: { properties: FEATURE_PROPERTIES } });
+      expect(store.getState().data.featureStore).toEqual({ [FEATURE_ID]: { attributes: FEATURE_ATTRIBUTES } });
     });
 
-    test('does not request a feature it already stores', async () => {
-      await store.dispatch(fetchFeature(FEATURE_ID));
+    test('requests a stored feature again to refresh its attributes', async () => {
       await store.dispatch(fetchFeature(FEATURE_ID));
 
-      expect(featureRequests).toHaveLength(1);
+      featureHandler = () => createFeatureResponse({ status: 'Closed' });
+      await store.dispatch(fetchFeature(FEATURE_ID));
+
+      expect(featureRequests).toHaveLength(2);
+      expect(store.getState().data.featureStore[FEATURE_ID]).toEqual({ attributes: { status: 'Closed' } });
+    });
+
+    test('keeps the stored attributes while it refreshes them', async () => {
+      await store.dispatch(fetchFeature(FEATURE_ID));
+
+      const featureRequest = store.dispatch(fetchFeature(FEATURE_ID));
+
+      expect(store.getState().data.featureStore[FEATURE_ID]).toEqual(expect.objectContaining({
+        attributes: FEATURE_ATTRIBUTES,
+        isLoading: true,
+      }));
+
+      await featureRequest;
     });
 
     test('shares the request of a feature already on its way', async () => {
@@ -80,7 +113,7 @@ describe('ducks - features', () => {
     test('marks the feature as loading while its request is on its way', async () => {
       const featureRequest = store.dispatch(fetchFeature(FEATURE_ID));
 
-      expect(store.getState().data.featureStore[FEATURE_ID]).toEqual({ isLoading: true });
+      expect(store.getState().data.featureStore[FEATURE_ID]).toEqual(expect.objectContaining({ isLoading: true }));
 
       await featureRequest;
     });
@@ -91,16 +124,55 @@ describe('ducks - features', () => {
 
       await store.dispatch(fetchFeature(FEATURE_ID));
 
-      expect(store.getState().data.featureStore[FEATURE_ID]).toEqual({ hasError: true });
+      expect(store.getState().data.featureStore[FEATURE_ID]).toEqual(expect.objectContaining({ hasError: true }));
 
-      featureHandler = () => HttpResponse.json({
-        data: { features: [{ geometry: null, properties: FEATURE_PROPERTIES }], type: 'FeatureCollection' },
-      });
+      featureHandler = () => createFeatureResponse(FEATURE_ATTRIBUTES);
 
       await store.dispatch(fetchFeature(FEATURE_ID));
 
       expect(featureRequests).toHaveLength(2);
-      expect(store.getState().data.featureStore[FEATURE_ID]).toEqual({ properties: FEATURE_PROPERTIES });
+      expect(store.getState().data.featureStore[FEATURE_ID]).toEqual({ attributes: FEATURE_ATTRIBUTES });
+    });
+
+    test('keeps the stored attributes when a refresh fails', async () => {
+      jest.spyOn(console, 'warn').mockImplementation(() => {});
+      await store.dispatch(fetchFeature(FEATURE_ID));
+
+      featureHandler = () => new HttpResponse(null, { status: 500 });
+      await store.dispatch(fetchFeature(FEATURE_ID));
+
+      expect(store.getState().data.featureStore[FEATURE_ID]).toEqual({
+        attributes: FEATURE_ATTRIBUTES,
+        hasError: true,
+      });
+    });
+
+    test.each([
+      ['succeeds', () => createFeatureResponse(FEATURE_ATTRIBUTES)],
+      ['fails', () => new HttpResponse(null, { status: 500 })],
+    ])('ignores a request that %s after a sign-out', async (_, createResponse) => {
+      jest.spyOn(console, 'warn').mockImplementation(() => {});
+      let respond;
+      featureHandler = () => new Promise((resolve) => {
+        respond = () => resolve(createResponse());
+      });
+
+      const featureRequest = store.dispatch(fetchFeature(FEATURE_ID));
+      await waitFor(() => expect(respond).toBeDefined());
+
+      store.dispatch(resetGlobalState());
+      respond();
+      await featureRequest;
+
+      expect(store.getState().data.featureStore).toEqual(INITIAL_FEATURE_STORE_STATE);
+    });
+  });
+
+  describe('fetchFeaturesets', () => {
+    test('stores the featuresets that have feature types', async () => {
+      await store.dispatch(fetchFeaturesets());
+
+      expect(store.getState().data.featureSets).toEqual({ data: [{ id: 'featureset-1', types: [{ id: 'type-1' }] }] });
     });
   });
 

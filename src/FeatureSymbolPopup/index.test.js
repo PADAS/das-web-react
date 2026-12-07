@@ -171,7 +171,7 @@ describe('FeatureSymbolPopup', () => {
     expect(requestedFeatureIds).toEqual([FEATURE_ID]);
   });
 
-  test('shows the attributes of a feature opened before without requesting it again', async () => {
+  test('shows the attributes of a feature opened before at once while it refreshes them', async () => {
     featureHandler = () => HttpResponse.json(buildFeatureResponse({ status: 'Open' }));
 
     const { unmount } = renderFeatureSymbolPopup({ properties: FEATURE_PROPERTIES });
@@ -179,11 +179,34 @@ describe('FeatureSymbolPopup', () => {
     await screen.findByRole('region', { name: 'Feature attributes' });
     unmount();
 
+    featureHandler = () => HttpResponse.json(buildFeatureResponse({ status: 'Closed' }));
     renderFeatureSymbolPopup({ properties: FEATURE_PROPERTIES });
 
-    expect(screen.getByRole('region', { name: 'Feature attributes' })).toBeVisible();
+    expect(screen.getByRole('region', { name: 'Feature attributes' })).toHaveTextContent('Open');
     expect(screen.queryByRole('status')).toBeNull();
-    expect(requestedFeatureIds).toEqual([FEATURE_ID]);
+
+    await waitFor(() => {
+      expect(screen.getByRole('region', { name: 'Feature attributes' })).toHaveTextContent('Closed');
+    });
+    expect(requestedFeatureIds).toEqual([FEATURE_ID, FEATURE_ID]);
+  });
+
+  test('keeps showing the attributes of a feature opened before when refreshing them fails', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    featureHandler = () => HttpResponse.json(buildFeatureResponse({ status: 'Open' }));
+
+    const { unmount } = renderFeatureSymbolPopup({ properties: FEATURE_PROPERTIES });
+
+    await screen.findByRole('region', { name: 'Feature attributes' });
+    unmount();
+
+    featureHandler = () => new HttpResponse(null, { status: 500 });
+    renderFeatureSymbolPopup({ properties: FEATURE_PROPERTIES });
+
+    await waitFor(() => expect(store.getState().data.featureStore[FEATURE_ID].hasError).toBe(true));
+
+    expect(screen.getByRole('region', { name: 'Feature attributes' })).toHaveTextContent('Open');
+    expect(screen.queryByRole('status')).toBeNull();
   });
 
   test('shows each attribute of the feature as a term and its value', async () => {
