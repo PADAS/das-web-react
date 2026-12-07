@@ -1,7 +1,13 @@
 import { http, HttpResponse } from 'msw/http';
 import { setupServer } from 'msw/node';
 
-import { fetchAllMessages, MESSAGING_API_URL } from './messaging';
+import {
+  fetchAllMessages,
+  fetchMessagesSuccess,
+  INITIAL_MESSAGE_LIST_STATE,
+  messageListReducer,
+  MESSAGING_API_URL,
+} from './messaging';
 import { messages } from '../__test-helpers/fixtures/messages';
 
 describe('Ducks - Messaging', () => {
@@ -106,6 +112,20 @@ describe('Ducks - Messaging', () => {
 
       server.resetHandlers();
       server.close();
+    });
+  });
+
+  describe('messageListReducer', () => {
+    test('keeps the unread count when a page of messages loads', () => {
+      const state = { ...INITIAL_MESSAGE_LIST_STATE, unreadMessagesCount: 2 };
+
+      expect(messageListReducer(state, fetchMessagesSuccess({ results: [] })).unreadMessagesCount).toBe(2);
+    });
+
+    test('keeps the unread count when the messages are refreshed', () => {
+      const state = { ...INITIAL_MESSAGE_LIST_STATE, unreadMessagesCount: 2 };
+
+      expect(messageListReducer(state, fetchMessagesSuccess({ results: [] }, true)).unreadMessagesCount).toBe(2);
     });
   });
 });

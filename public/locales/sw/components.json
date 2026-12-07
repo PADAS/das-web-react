@@ -319,6 +319,8 @@
       "subjectsTabTitle": "Masomo"
     },
     "otusLink": "Atlas",
+    "otusLinkWithUnreadLabel_one": "Atlas, mazungumzo {{count}} hayajasomwa",
+    "otusLinkWithUnreadLabel_other": "Atlas, mazungumzo {{count}} hayajasomwa",
     "otusTab": {
       "header": {
         "betaBadgeLabel": "Beta",

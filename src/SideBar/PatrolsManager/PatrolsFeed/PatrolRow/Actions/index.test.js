@@ -24,6 +24,19 @@ jest.mock('../../../../../ducks/patrols', () => ({
   updatePatrol: jest.fn(),
 }));
 
+const pausedPatrol = {
+  ...activePatrol,
+  patrol_segments: [
+    ...activePatrol.patrol_segments,
+    {
+      id: '4cb12d6b-78c8-4a0f-9cb7-2a5d1a8cbb6d',
+      is_pause: true,
+      leader: null,
+      time_range: { end_time: null, start_time: '2022-01-20T13:42:39.502000-08:00' },
+    },
+  ],
+};
+
 describe('SideBar - PatrolsManager - PatrolsFeed - PatrolRow - Actions', () => {
   const map = createMapMock();
 
@@ -181,7 +194,16 @@ describe('SideBar - PatrolsManager - PatrolsFeed - PatrolRow - Actions', () => {
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Cancel' }));
 
     expect(updatePatrol).toHaveBeenCalledWith(expect.objectContaining({ id: activePatrol.id, state: 'cancelled' }));
-    await waitFor(() => expect(track).toHaveTrackedAction('Select a status from the patrols feed', 'cancelled'));
+    await waitFor(() => expect(track).toHaveTrackedAction('Select a status from the patrols feed', 'cancel'));
+  });
+
+  test('labels resuming a paused patrol apart from the moves that also land it active', async () => {
+    renderActions({ patrol: pausedPatrol, patrolState: PATROL_UI_STATES.PAUSED });
+
+    await openKebabMenu();
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Resume' }));
+
+    await waitFor(() => expect(track).toHaveTrackedAction('Select a status from the patrols feed', 'resume'));
   });
 
   test('holds the menu shut while the move it was given is still saving', async () => {

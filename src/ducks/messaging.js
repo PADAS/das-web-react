@@ -104,13 +104,15 @@ export const messageListReducer = (state = INITIAL_MESSAGE_LIST_STATE, action) =
     const withOnlyValidMessages = {
       ...payload,
       results: payload.results.filter(msg => messageIsValidForDisplay(msg, store.getState().data.subjectStore)),
+      unreadMessagesCount: state.unreadMessagesCount,
     };
 
     if (refresh) return withOnlyValidMessages;
 
     return {
       ...payload,
-      results: unionBy(state.results || [], withOnlyValidMessages.results, 'id')
+      results: unionBy(state.results || [], withOnlyValidMessages.results, 'id'),
+      unreadMessagesCount: state.unreadMessagesCount,
     };
   }
 
