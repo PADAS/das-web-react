@@ -186,7 +186,7 @@
     {
       "name": "open-event",
       "title": "Open an event",
-      "description": "Open an event in EarthRanger's Event Overview and move the map to it, as a link to the event would; an incident collection moves the map to its events. If the open record has unsaved edits, the user is asked whether to leave it first, and the map does not move. The time slider stays as it is; if it hides the event, reported after the slider's date, the result says so.",
+      "description": "Open an event in EarthRanger's Event Overview, as a link to the event would, and move the map to it when the map is available; an incident collection moves the map to its events. If the open record has unsaved edits, the user is asked whether to leave it first, and the map does not move. The time slider stays as it is; if it hides the event, reported after the slider's date, the result says so.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -229,7 +229,7 @@
     {
       "name": "open-patrol",
       "title": "Open a patrol",
-      "description": "Open a patrol in EarthRanger's Patrol Overview, pin its track on the map and fit the map to it, as a link to the patrol would. The pinned track stays until the user unpins it. If the open record has unsaved edits, the user is asked whether to leave it first, and the map does not move. The time slider stays as it is; if it hides the patrol's track, which began after the slider's date, the result says so.",
+      "description": "Open a patrol in EarthRanger's Patrol Overview and pin its track on the map, as a link to the patrol would, and fit the map to it when the map is available. The pinned track stays until the user unpins it. If the open record has unsaved edits, the user is asked whether to leave it first, and the map does not move. The time slider stays as it is; if it hides the patrol's track, which began after the slider's date, the result says so.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -272,7 +272,7 @@
     {
       "name": "show-subject",
       "title": "Show a subject",
-      "description": "Move the EarthRanger map to a subject's last known position and open its popup, showing it on the map if the user had hidden it. Fishing gear is refused, as it shows in the Gear tab. With track, the subject's track is also pinned, and stays until the user unpins it; fixed sensors and subjects without tracks have none to pin. If the time slider is open, it closes first, so the map shows the present, and the result says so.",
+      "description": "Move the EarthRanger map to a subject's last known position and open its popup, showing it on the map until the page reloads if the user had hidden it. Fishing gear is refused, as it shows in the Gear tab. With track, the subject's track is also pinned, and stays until the user unpins it; fixed sensors and subjects without tracks have none to pin. If the time slider is open, it closes first, so the map shows the present, and the result says so. If the map is not available, such as before it loads, nothing changes and the result says so.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -302,7 +302,7 @@
     {
       "name": "show-subject-tracks",
       "title": "Show subject tracks",
-      "description": "Pin the tracks of up to 20 subjects on the EarthRanger map, showing the subjects if the user had hidden them, and move the map to the tracks. Fishing gear, fixed sensors and subjects without tracks are left out, and the result names them. The pinned tracks stay until the user unpins them. Without since, the tracks keep the user's track length and the time slider stays as it is; if it is open, the map leaves out positions after its date, and the result says so. A window that ends now or within the last hour and reaches back at most 365 days closes the time slider if it is open, so the map shows the present, and draws that many whole days of track until the page reloads, leaving the user's Track Settings as they were. Any other window sets the date range shared by the Events and Patrols filters to it and opens the time slider at its end; while the slider stays open, the tracks span the whole window, and the user's own date range and Track Settings come back when it closes or the page reloads. The result says what the window changed. If no track loads, the call fails and says so.",
+      "description": "Pin the tracks of up to 20 subjects on the EarthRanger map, showing the subjects if the user had hidden them, and move the map to the tracks. Fishing gear, fixed sensors and subjects without tracks are left out, and the result names them. The pinned tracks stay until the user unpins them. Without since, the tracks keep the user's track length and the time slider stays as it is; if it is open, the map leaves out positions after its date, and the result says so. A window that ends now or within the last hour and reaches back at most 365 days closes the time slider if it is open, so the map shows the present, and draws that many whole days of track, leaving the user's Track Settings as they were, until the user changes them, the time slider is next closed or the page reloads. Any other window sets the date range shared by the Events and Patrols filters to it and opens the time slider at its end; while the slider stays open, the tracks span the whole window, and the date range and Track Settings give way to the user's own when it closes, the page reloads or the user changes them. The result says what the window changed. If no track loads, the call fails and says so. If the map is not available, such as before it loads, nothing changes and the result says so.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -345,7 +345,7 @@
     {
       "name": "show-subject-at-time",
       "title": "Show a subject at a time",
-      "description": "Show where a subject was at a given time: open the EarthRanger time slider at that time, move the map to the subject's position then and open its popup there. This sets the date range shared by the Events and Patrols filters to the day before the time and the day after it, ending no later than now, until the time slider closes or the page reloads, when the user's own range comes back; the result says the range. Fishing gear, fixed sensors and subjects without tracks are refused. Only a position within that range counts, and if the subject's track does not load, the call fails and says so.",
+      "description": "Show where a subject was at a given time: open the EarthRanger time slider at that time, move the map to the subject's position then and open its popup there. This sets the date range shared by the Events and Patrols filters to the day before the time and the day after it, ending no later than now, until the time slider closes or the page reloads, when the user's own range comes back; the result says the range. Fishing gear, fixed sensors and subjects without tracks are refused. Only a position within that range counts, and if the subject's track does not load, the call fails and says so. If the map is not available, such as before it loads, nothing changes and the result says so.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -376,7 +376,7 @@
     {
       "name": "show-subjects-heatmap",
       "title": "Show a subjects heatmap",
-      "description": "Show a heatmap of the track points of up to 200 subjects on the EarthRanger map, replacing the subjects of any heatmap already shown and turning the events heatmap off, and move the map to it. Fishing gear, fixed sensors and subjects without tracks are left out, and the result names them. Without since, the tracks keep the user's track length and the time slider stays as it is; if it is open, the map leaves out positions after its date, and the result says so. A window that ends now or within the last hour and reaches back at most 365 days closes the time slider if it is open, so the map shows the present, and draws that many whole days of track until the page reloads, leaving the user's Track Settings as they were. Any other window sets the date range shared by the Events and Patrols filters to it and opens the time slider at its end; while the slider stays open, the tracks span the whole window, and the user's own date range and Track Settings come back when it closes or the page reloads. The result says what the window changed. If no track loads, the call fails and says so.",
+      "description": "Show a heatmap of the track points of up to 200 subjects on the EarthRanger map, replacing the subjects of any heatmap already shown and turning the events heatmap off, and move the map to it. Fishing gear, fixed sensors and subjects without tracks are left out, and the result names them. Without since, the tracks keep the user's track length and the time slider stays as it is; if it is open, the map leaves out positions after its date, and the result says so. A window that ends now or within the last hour and reaches back at most 365 days closes the time slider if it is open, so the map shows the present, and draws that many whole days of track, leaving the user's Track Settings as they were, until the user changes them, the time slider is next closed or the page reloads. Any other window sets the date range shared by the Events and Patrols filters to it and opens the time slider at its end; while the slider stays open, the tracks span the whole window, and the date range and Track Settings give way to the user's own when it closes, the page reloads or the user changes them. The result says what the window changed. If no track loads, the call fails and says so. If the map is not available, such as before it loads, nothing changes and the result says so.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -507,7 +507,7 @@
     {
       "name": "show-feature",
       "title": "Show a spatial feature",
-      "description": "Show a spatial feature, such as a boundary, road or water point, on the EarthRanger map, fit the map to it and open its popup. The feature is highlighted until its popup closes, and stays shown in Map Layers. The time slider stays as it is.",
+      "description": "Show a spatial feature, such as a boundary, road or water point, on the EarthRanger map, fit the map to it and open its popup. The feature is highlighted until its popup closes, and stays shown in Map Layers until the page reloads. The time slider stays as it is. If the map is not available, such as before it loads, nothing changes and the result says so.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -532,7 +532,7 @@
     {
       "name": "show-analyzer",
       "title": "Show an analyzer",
-      "description": "Show an active spatial analyzer's outline, a geofence or a proximity area, on the EarthRanger map and fit the map to it. It stays shown in Map Layers. The time slider stays as it is.",
+      "description": "Show an active spatial analyzer's outline, a geofence or a proximity area, on the EarthRanger map and fit the map to it. It stays shown in Map Layers until the page reloads. The time slider stays as it is. If the map is not available, such as before it loads, nothing changes and the result says so.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -591,7 +591,7 @@
     {
       "name": "jump-to",
       "title": "Move the map to a point",
-      "description": "Move the EarthRanger map camera to a point. The browser's Back button returns the map to where it was. The time slider stays as it is.",
+      "description": "Move the EarthRanger map camera to a point. The browser's Back button returns the map to where it was. The time slider stays as it is. If the map is not available, such as before it loads, nothing changes and the result says so.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -636,7 +636,7 @@
     {
       "name": "fit-bounds",
       "title": "Fit the map to a box",
-      "description": "Fit the EarthRanger map camera to a box. The browser's Back button returns the map to where it was. The time slider stays as it is.",
+      "description": "Fit the EarthRanger map camera to a box. The browser's Back button returns the map to where it was. The time slider stays as it is. If the map is not available, such as before it loads, nothing changes and the result says so.",
       "inputSchema": {
         "type": "object",
         "properties": {
