@@ -5,10 +5,10 @@ import { Provider } from 'react-redux';
 import { setupServer } from 'msw/node';
 import { thunk } from 'redux-thunk';
 
-import { FEATURE_API_URL, featureStoreReducer } from '../ducks/features';
+import { FEATURE_API_URL, featureStoreReducer, fetchFeature } from '../ducks/features';
 import { GPS_FORMATS } from '../utils/location';
 import { hidePopup } from '../ducks/popup';
-import { render, screen, waitFor, within } from '../test-utils';
+import { act, render, screen, waitFor, within } from '../test-utils';
 
 import AddItemButton from '../AddItemButton';
 
@@ -241,6 +241,38 @@ describe('FeatureSymbolPopup', () => {
       const attributesRegion = await screen.findByRole('region', { name: 'Feature attributes' });
 
       expect(attributesRegion).not.toHaveAttribute('tabindex');
+    });
+
+    test('takes the keyboard focus once a refresh makes its attributes overflow it', async () => {
+      let scrollHeight = 100;
+      jest.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockImplementation(() => scrollHeight);
+      jest.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(100);
+
+      renderFeatureSymbolPopup({ properties: FEATURE_PROPERTIES });
+
+      const attributesRegion = await screen.findByRole('region', { name: 'Feature attributes' });
+
+      expect(attributesRegion).not.toHaveAttribute('tabindex');
+
+      featureHandler = () => HttpResponse.json(buildFeatureResponse({ notes: 'Long notes', status: 'Open' }));
+      scrollHeight = 300;
+      await act(() => store.dispatch(fetchFeature(FEATURE_ID)));
+
+      await waitFor(() => expect(attributesRegion).toHaveAttribute('tabindex', '0'));
+    });
+
+    test('stops observing its size when the popup closes', async () => {
+      const disconnectSpy = jest.spyOn(ResizeObserver.prototype, 'disconnect');
+
+      const { unmount } = renderFeatureSymbolPopup({ properties: FEATURE_PROPERTIES });
+
+      await screen.findByRole('region', { name: 'Feature attributes' });
+
+      expect(disconnectSpy).not.toHaveBeenCalled();
+
+      unmount();
+
+      expect(disconnectSpy).toHaveBeenCalled();
     });
   });
 
