@@ -33,23 +33,16 @@ if ('function' === typeof importScripts) {
       event.waitUntil(self.clients.claim());
     };
 
-    const handleFetch = (event) => {
-      if (event.request.url.match('^.*(/admin/).*$')) {
-        return false;
-      }
-    };
-
     self.addEventListener('message', handleMessage);
     self.addEventListener('install', handleInstall);
     self.addEventListener('activate', handleActivate);
-    self.addEventListener('fetch', handleFetch);
     workbox.core.clientsClaim();
 
-    // Ahead of precacheAndRoute: a cache-first index.html boots a build whose chunks are gone.
-    // Only the client's own paths, as nginx routes them; other apps' pages pass through.
+    // Only the client's paths, as in mt-nginx.conf; keep the two in step.
     const CLIENT_NAVIGATION_PATTERN =
       /^\/(?:(?:login|reports|events|gear|patrols|layers|atlas|settings|eula|community)(?:\/[^?]*)?)?(?:\?.*)?$/;
     const networkOnly = new workbox.strategies.NetworkOnly();
+    // Ahead of precacheAndRoute, whose cached index.html outlives a deploy.
     workbox.routing.registerRoute(
       new workbox.routing.NavigationRoute(
         async (options) => {
@@ -102,9 +95,9 @@ if ('function' === typeof importScripts) {
       new workbox.strategies.NetworkFirst({ cacheName: 'config' })
     );
 
-    // JS, CSS caching
+    // Only the client's build, not the DAS admin pages on this origin.
     workbox.routing.registerRoute(
-      /\.(?:js|css)$/,
+      ({ url }) => url.origin === self.location.origin && /^\/assets\/.+\.(?:js|css)$/.test(url.pathname),
       new workbox.strategies.StaleWhileRevalidate({
         cacheName: 'static-resources',
         plugins: [
