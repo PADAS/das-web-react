@@ -1,8 +1,10 @@
-import userEvent from '@testing-library/user-event';
 import { Provider } from 'react-redux';
+import ReactGA4 from 'react-ga4';
+import userEvent from '@testing-library/user-event';
 
 import { render, screen, within } from '../../../../../test-utils';
 import { DEFAULT_SHOW_NAMES_IN_MAP_CONFIG } from '../../../../../constants';
+import { MAP_INTERACTION_CATEGORY } from '../../../../../utils/analytics';
 import { mockStore } from '../../../../../__test-helpers/MockStore';
 import { toggleDisplayUserLocation, toggleMapNamesState } from '../../../../../ducks/map-ui';
 
@@ -65,6 +67,21 @@ describe('SideBar - SettingsPane - MapTab - MainMapSettingsView - MapMarkersFiel
       static_sensor: { key: 'stationary_subjects', enabled: true },
       'subject-symbol-layer': { key: 'subjects', enabled: true },
     });
+  });
+
+  test.each([
+    ['Features', 'spatial-features-labels', 'Check \'Marker names\' checkbox'],
+    ['Subjects', 'subject-symbol-layer', 'Uncheck \'Marker names\' checkbox'],
+  ])('tracks the %s marker names checkbox with a short action and its key as the label', async (name, label, action) => {
+    jest.spyOn(ReactGA4, 'event').mockImplementation(() => {});
+    renderMapMarkersFieldSet();
+
+    await userEvent.click(
+      within(screen.getByRole('group', { name: 'Show names on map markers for' })).getByRole('checkbox', { name })
+    );
+
+    expect(ReactGA4.event).toHaveBeenCalledWith({ action, category: MAP_INTERACTION_CATEGORY, label });
+    expect(action.length).toBeLessThanOrEqual(40);
   });
 
   test('shows the marker names all checkbox as indeterminate if only the features names are unchecked', () => {
