@@ -63,7 +63,7 @@ describe('AtlasTools - handlers - showSubjectTracks', () => {
       .toEqual([ATLAS_SUBJECT_ID, ATLAS_OTHER_SUBJECT_ID]);
   });
 
-  test('reaches back over the window given until the page reloads, leaving the user\'s Track Settings', async () => {
+  test('reaches back over the window given for the session only, leaving the user\'s Track Settings', async () => {
     const toolContextMock = createToolContextMock(state);
     storeTrack(toolContextMock, ATLAS_SUBJECT_ID, [{ coordinates: [37, -2], time: '2026-12-02T00:00:00.000Z' }]);
 
@@ -76,7 +76,8 @@ describe('AtlasTools - handlers - showSubjectTracks', () => {
     expect(selectTrackSettings(toolContextMock.store.getState()))
       .toMatchObject({ length: 7, origin: TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH });
     expect(trackSettings).toMatchObject({ length: 21, origin: TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH });
-    expect(result.content[0].text).toMatch(/Tracks reach back 7 days until the page reloads/);
+    expect(result.content[0].text)
+      .toMatch(/Tracks reach back 7 days, leaving the user's own Track Settings as they were, until the user/);
   });
 
   test('leaves out gear and static sensors, and says so', async () => {

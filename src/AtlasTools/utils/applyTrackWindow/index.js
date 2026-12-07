@@ -19,8 +19,8 @@ const applyTrackWindow = async (context, params) => {
     const closedText = context.closeTimeSlider();
     context.dispatch(setTrackSettingsForSession({ length: days, origin: TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH }));
 
-    return `${closedText} Tracks reach back ${pluralizeDays(days)} until the page reloads; `
-      + 'the user\'s Track Settings stay as they were.';
+    return `${closedText} Tracks reach back ${pluralizeDays(days)}, leaving the user's own Track Settings as they `
+      + 'were, until the user changes them, the time slider is next closed or the page reloads.';
   }
 
   const until = params.until ?? new Date(now).toISOString();

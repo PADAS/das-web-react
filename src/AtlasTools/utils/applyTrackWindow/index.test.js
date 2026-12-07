@@ -56,7 +56,7 @@ describe('AtlasTools - utils - applyTrackWindow', () => {
     expect(readTrackSettings()).toBe(trackSettingsBefore);
   });
 
-  test('reaches tracks back to since for a window that ends now, until the page reloads', async () => {
+  test('reaches tracks back to since for a window that ends now, for the session only', async () => {
     createMock();
 
     const text = await applyTrackWindow(toolContextMock.context, { since: '2026-11-30T00:00:00.000Z', until: null });
@@ -64,8 +64,8 @@ describe('AtlasTools - utils - applyTrackWindow', () => {
     expect(readTrackSettings()).toMatchObject({ length: 4, origin: TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH });
     expect(readStoredTrackSettings()).toEqual(USER_TRACK_SETTINGS);
     expect(getState().view.timeSliderState.active).toBe(false);
-    expect(text)
-      .toBe(' Tracks reach back 4 days until the page reloads; the user\'s Track Settings stay as they were.');
+    expect(text).toBe(' Tracks reach back 4 days, leaving the user\'s own Track Settings as they were, until the user '
+      + 'changes them, the time slider is next closed or the page reloads.');
   });
 
   test('closes the time slider for a window that ends within the last hour, and says so', async () => {
@@ -78,8 +78,8 @@ describe('AtlasTools - utils - applyTrackWindow', () => {
     });
 
     expect(getState().view.timeSliderState.active).toBe(false);
-    expect(text).toBe(' Closed the time slider first. Tracks reach back 1 day until the page reloads; '
-      + 'the user\'s Track Settings stay as they were.');
+    expect(text).toBe(' Closed the time slider first. Tracks reach back 1 day, leaving the user\'s own Track '
+      + 'Settings as they were, until the user changes them, the time slider is next closed or the page reloads.');
   });
 
   test('opens the time slider for a window that ends now but reaches back further than tracks can', async () => {
