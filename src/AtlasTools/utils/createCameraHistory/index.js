@@ -48,14 +48,13 @@ const performMoveToEnd = (map, performMove, signal) => new Promise((resolve) => 
 });
 
 // One history entry per Atlas reply that moves the map, so Back undoes it.
-// Writes skip the app's navigate, whose unsaved edits guard would stop them.
-// They read the browser's entry, as the app renders a navigation only later,
-// and leave an entry the user navigates to while a call runs as it is.
+// Writes skip the app's unsaved edits guard and read the browser's entry.
 const createCameraHistory = (getEnvironment) => {
   let lastWrittenBatch;
   // A move given up on mid-flight never wrote the camera from before it.
   let unfinishedSession = null;
 
+  // The app renders a navigation only later, so its location can lag.
   const readEntryKey = () => getEnvironment().readHistoryEntry().key;
 
   // Replacing the entry the app opened on drops its 'default' key, so the
@@ -128,6 +127,7 @@ const createCameraHistory = (getEnvironment) => {
       if (!signal?.aborted) {
         unfinishedSession = null;
 
+        // An entry the user navigated to while the call ran is left as it is.
         if (readEntryKey() === session.entryKey) {
           // Back on a record's page leaves it, so a move there replaces.
           const isNewEntry = !session.hasNavigated
