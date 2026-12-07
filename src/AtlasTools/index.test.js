@@ -16,10 +16,10 @@ import AtlasToolsProvider, { AtlasToolsContext, readBrowserHistoryEntry } from '
 import { MapContext } from '../MapContext';
 
 jest.mock('./handlers', () => ({
-  'fit-bounds': jest.fn(),
-  'jump-to': jest.fn(),
-  'set-events-heatmap': jest.fn(),
-  'show-subject': jest.fn(),
+  'fit-bounds': { handler: jest.fn(), needsMap: true },
+  'jump-to': { handler: jest.fn(), needsMap: true },
+  'set-events-heatmap': { handler: jest.fn(), needsMap: false },
+  'show-subject': { handler: jest.fn(), needsMap: true },
 }));
 
 jest.mock('../hooks/usePermissions', () => ({
@@ -51,7 +51,7 @@ describe('AtlasTools', () => {
     warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
     usePatrolsPermissions.mockImplementation(() => ({ hasPatrolsReadPermission: true }));
     Object.values(HANDLERS_BY_TOOL_NAME)
-      .forEach((handler) => handler.mockImplementation(async () => toolResult('Done.')));
+      .forEach((tool) => tool.handler.mockImplementation(async () => toolResult('Done.')));
   });
 
   afterEach(() => {
@@ -77,7 +77,7 @@ describe('AtlasTools', () => {
 
     const result = await atlasTools.callTool('show-subject', { id: SUBJECT_ID.toUpperCase() });
 
-    expect(HANDLERS_BY_TOOL_NAME['show-subject']).toHaveBeenCalledWith({ id: SUBJECT_ID }, expect.anything());
+    expect(HANDLERS_BY_TOOL_NAME['show-subject'].handler).toHaveBeenCalledWith({ id: SUBJECT_ID }, expect.anything());
     expect(result).toEqual(toolResult('Done.'));
   });
 
@@ -86,7 +86,7 @@ describe('AtlasTools', () => {
 
     const result = await atlasTools.callTool('jump-to', { coordinates: [200, 0] });
 
-    expect(HANDLERS_BY_TOOL_NAME['jump-to']).not.toHaveBeenCalled();
+    expect(HANDLERS_BY_TOOL_NAME['jump-to'].handler).not.toHaveBeenCalled();
     expect(result).toEqual(toolResult(
       'Invalid arguments for jump-to: coordinates[0] must be <= 180.',
       TOOL_STATUSES.INVALID
@@ -95,7 +95,7 @@ describe('AtlasTools', () => {
 
   test('refuses a tool that needs the map while there is none, before the tool changes anything', async () => {
     map = null;
-    HANDLERS_BY_TOOL_NAME['show-subject'].mockImplementation(async (params, context) => {
+    HANDLERS_BY_TOOL_NAME['show-subject'].handler.mockImplementation(async (params, context) => {
       context.dispatch({ type: 'SHOWN' });
       context.getEnvironment().map.flyTo({ center: [36.8, -1.3] });
 
@@ -109,7 +109,7 @@ describe('AtlasTools', () => {
       'Nothing changed: the map is not available, as it has not loaded yet or this browser cannot draw it.',
       TOOL_STATUSES.REFUSED
     ));
-    expect(HANDLERS_BY_TOOL_NAME['show-subject']).not.toHaveBeenCalled();
+    expect(HANDLERS_BY_TOOL_NAME['show-subject'].handler).not.toHaveBeenCalled();
     expect(store.getActions()).toEqual([]);
   });
 
@@ -119,7 +119,7 @@ describe('AtlasTools', () => {
 
     const result = await atlasTools.callTool('set-events-heatmap', { on: true });
 
-    expect(HANDLERS_BY_TOOL_NAME['set-events-heatmap']).toHaveBeenCalled();
+    expect(HANDLERS_BY_TOOL_NAME['set-events-heatmap'].handler).toHaveBeenCalled();
     expect(result).toEqual(toolResult('Done.'));
   });
 
@@ -137,14 +137,14 @@ describe('AtlasTools', () => {
 
   test('runs calls one at a time, in the order they arrive', async () => {
     const firstCall = createDeferred();
-    HANDLERS_BY_TOOL_NAME['jump-to'].mockImplementation(() => firstCall.promise);
+    HANDLERS_BY_TOOL_NAME['jump-to'].handler.mockImplementation(() => firstCall.promise);
     renderAtlasToolsProvider();
 
     const firstResult = atlasTools.callTool('jump-to', JUMP_TO_ARGUMENTS);
     const secondResult = atlasTools.callTool('fit-bounds', { bbox: [1, 1, 2, 2] });
     await act(async () => {});
 
-    expect(HANDLERS_BY_TOOL_NAME['fit-bounds']).not.toHaveBeenCalled();
+    expect(HANDLERS_BY_TOOL_NAME['fit-bounds'].handler).not.toHaveBeenCalled();
 
     firstCall.resolve(toolResult('Moved.'));
 
@@ -155,7 +155,7 @@ describe('AtlasTools', () => {
   test('reports a call as queued when it arrives, and as started when it leaves the queue', async () => {
     const firstCall = createDeferred();
     const onProgress = jest.fn();
-    HANDLERS_BY_TOOL_NAME['jump-to'].mockImplementation(() => firstCall.promise);
+    HANDLERS_BY_TOOL_NAME['jump-to'].handler.mockImplementation(() => firstCall.promise);
     renderAtlasToolsProvider();
 
     atlasTools.callTool('jump-to', JUMP_TO_ARGUMENTS);
@@ -173,17 +173,17 @@ describe('AtlasTools', () => {
   test('runs a batched call ahead of the unbatched calls waiting', async () => {
     const firstCall = createDeferred();
     const handledToolNames = [];
-    HANDLERS_BY_TOOL_NAME['jump-to'].mockImplementation(() => {
+    HANDLERS_BY_TOOL_NAME['jump-to'].handler.mockImplementation(() => {
       handledToolNames.push('jump-to');
 
       return firstCall.promise;
     });
-    HANDLERS_BY_TOOL_NAME['fit-bounds'].mockImplementation(async () => {
+    HANDLERS_BY_TOOL_NAME['fit-bounds'].handler.mockImplementation(async () => {
       handledToolNames.push('fit-bounds');
 
       return toolResult('Fitted.');
     });
-    HANDLERS_BY_TOOL_NAME['set-events-heatmap'].mockImplementation(async () => {
+    HANDLERS_BY_TOOL_NAME['set-events-heatmap'].handler.mockImplementation(async () => {
       handledToolNames.push('set-events-heatmap');
 
       return toolResult('Turned on.');
@@ -203,7 +203,7 @@ describe('AtlasTools', () => {
   test('drops the running and waiting calls of an older batch when a newer batch arrives', async () => {
     let runningContext;
     const runningCall = createDeferred();
-    HANDLERS_BY_TOOL_NAME['jump-to'].mockImplementation((params, context) => {
+    HANDLERS_BY_TOOL_NAME['jump-to'].handler.mockImplementation((params, context) => {
       runningContext = context;
 
       return runningCall.promise;
@@ -218,14 +218,14 @@ describe('AtlasTools', () => {
     expect(readStatus(await runningResult)).toBe(TOOL_STATUSES.SUPERSEDED);
     expect(readStatus(await waitingResult)).toBe(TOOL_STATUSES.SUPERSEDED);
     expect(readStatus(await newerResult)).toBe(TOOL_STATUSES.APPLIED);
-    expect(HANDLERS_BY_TOOL_NAME['show-subject']).not.toHaveBeenCalled();
+    expect(HANDLERS_BY_TOOL_NAME['show-subject'].handler).not.toHaveBeenCalled();
     expect(() => runningContext.dispatch({ type: 'ANYTHING' })).toThrow(CallAbortedError);
     expect(store.getActions()).toEqual([]);
   });
 
   test('never drops a call without a batch', async () => {
     const runningCall = createDeferred();
-    HANDLERS_BY_TOOL_NAME['jump-to'].mockImplementation(() => runningCall.promise);
+    HANDLERS_BY_TOOL_NAME['jump-to'].handler.mockImplementation(() => runningCall.promise);
     renderAtlasToolsProvider();
 
     const runningResult = atlasTools.callTool('jump-to', JUMP_TO_ARGUMENTS);
@@ -239,7 +239,7 @@ describe('AtlasTools', () => {
 
   test('cancels a running call when its signal aborts', async () => {
     const controller = new AbortController();
-    HANDLERS_BY_TOOL_NAME['jump-to'].mockImplementation(() => new Promise(() => {}));
+    HANDLERS_BY_TOOL_NAME['jump-to'].handler.mockImplementation(() => new Promise(() => {}));
     renderAtlasToolsProvider();
 
     const result = atlasTools.callTool('jump-to', JUMP_TO_ARGUMENTS, { signal: controller.signal });
@@ -252,7 +252,7 @@ describe('AtlasTools', () => {
   test('cancels a waiting call when its signal aborts, without running it', async () => {
     const controller = new AbortController();
     const firstCall = createDeferred();
-    HANDLERS_BY_TOOL_NAME['jump-to'].mockImplementation(() => firstCall.promise);
+    HANDLERS_BY_TOOL_NAME['jump-to'].handler.mockImplementation(() => firstCall.promise);
     renderAtlasToolsProvider();
 
     atlasTools.callTool('jump-to', JUMP_TO_ARGUMENTS);
@@ -261,7 +261,7 @@ describe('AtlasTools', () => {
     firstCall.resolve(toolResult('Moved.'));
 
     expect(readStatus(await waitingResult)).toBe(TOOL_STATUSES.CANCELLED);
-    expect(HANDLERS_BY_TOOL_NAME['fit-bounds']).not.toHaveBeenCalled();
+    expect(HANDLERS_BY_TOOL_NAME['fit-bounds'].handler).not.toHaveBeenCalled();
   });
 
   test('cancels a call whose signal already aborted', async () => {
@@ -272,12 +272,12 @@ describe('AtlasTools', () => {
     const result = await atlasTools.callTool('jump-to', JUMP_TO_ARGUMENTS, { signal: controller.signal });
 
     expect(readStatus(result)).toBe(TOOL_STATUSES.CANCELLED);
-    expect(HANDLERS_BY_TOOL_NAME['jump-to']).not.toHaveBeenCalled();
+    expect(HANDLERS_BY_TOOL_NAME['jump-to'].handler).not.toHaveBeenCalled();
   });
 
   test('moves on from a call that does not finish in time', async () => {
     jest.useFakeTimers();
-    HANDLERS_BY_TOOL_NAME['jump-to'].mockImplementation(() => new Promise(() => {}));
+    HANDLERS_BY_TOOL_NAME['jump-to'].handler.mockImplementation(() => new Promise(() => {}));
     renderAtlasToolsProvider();
 
     const result = atlasTools.callTool('jump-to', JUMP_TO_ARGUMENTS);
@@ -290,7 +290,7 @@ describe('AtlasTools', () => {
   });
 
   test('resolves a call that throws to a failed result', async () => {
-    HANDLERS_BY_TOOL_NAME['jump-to'].mockImplementation(async () => {
+    HANDLERS_BY_TOOL_NAME['jump-to'].handler.mockImplementation(async () => {
       throw new Error('The map is gone');
     });
     renderAtlasToolsProvider();
@@ -301,7 +301,7 @@ describe('AtlasTools', () => {
   });
 
   test('cancels the running and waiting calls once unmounted', async () => {
-    HANDLERS_BY_TOOL_NAME['jump-to'].mockImplementation(() => new Promise(() => {}));
+    HANDLERS_BY_TOOL_NAME['jump-to'].handler.mockImplementation(() => new Promise(() => {}));
     const { unmount } = renderAtlasToolsProvider();
 
     const runningResult = atlasTools.callTool('jump-to', JUMP_TO_ARGUMENTS);
@@ -311,7 +311,7 @@ describe('AtlasTools', () => {
 
     expect(readStatus(await runningResult)).toBe(TOOL_STATUSES.CANCELLED);
     expect(readStatus(await waitingResult)).toBe(TOOL_STATUSES.CANCELLED);
-    await waitFor(() => expect(HANDLERS_BY_TOOL_NAME['fit-bounds']).not.toHaveBeenCalled());
+    await waitFor(() => expect(HANDLERS_BY_TOOL_NAME['fit-bounds'].handler).not.toHaveBeenCalled());
   });
 
   describe('readBrowserHistoryEntry', () => {

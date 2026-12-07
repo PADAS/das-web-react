@@ -2,13 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef } fr
 import { useLocation, useNavigate as useRouterNavigate } from 'react-router';
 import { useStore } from 'react-redux';
 
-import {
-  ATLAS_TOOLS_BY_NAME,
-  LOG_PREFIX,
-  TOOL_CALL_TIMEOUT_MS,
-  TOOL_NAMES_NEEDING_MAP,
-  TOOL_STATUSES,
-} from './utils/constants';
+import { ATLAS_TOOLS_BY_NAME, LOG_PREFIX, TOOL_CALL_TIMEOUT_MS, TOOL_STATUSES } from './utils/constants';
 import { BREAKPOINTS, REACT_APP_ROUTE_PREFIX } from '../constants';
 import CallAbortedError from './utils/CallAbortedError';
 import createCameraHistory from './utils/createCameraHistory';
@@ -126,9 +120,11 @@ const AtlasToolsProvider = ({ children }) => {
       try {
         // Refused before the tool runs, which would otherwise fail midway with
         // its earlier changes made.
-        finish(TOOL_NAMES_NEEDING_MAP.has(call.name) && !context.getEnvironment().map
+        const tool = HANDLERS_BY_TOOL_NAME[call.name];
+
+        finish(tool.needsMap && !context.getEnvironment().map
           ? context.refuse(MAP_MISSING_REASON)
-          : await HANDLERS_BY_TOOL_NAME[call.name](call.params, context));
+          : await tool.handler(call.params, context));
       } catch (error) {
         if (error instanceof CallAbortedError) {
           console.warn(`${LOG_PREFIX} ${call.name}: stopped, the call was given up on`);
