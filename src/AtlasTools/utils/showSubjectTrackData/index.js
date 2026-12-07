@@ -15,8 +15,8 @@ const showSubjectTrackData = async (context, params, layer) => {
   const ids = loadedSubjects.subjects.map((subject) => subject.id);
   const windowText = await applyTrackWindow(context, params);
 
-  const hiddenIds = ids.filter((id) => context.getState().data.mapLayerFilter.hiddenSubjectIDs.includes(id));
-  const description = layer.describe(ids, hiddenIds);
+  const hiddenSubjectIDs = context.getState().data.mapLayerFilter.hiddenSubjectIDs;
+  const description = layer.describe(ids, ids.filter((id) => hiddenSubjectIDs.includes(id)));
   layer.show(context, ids);
 
   const areTracksLoaded = await context.waitForTracks(ids);
