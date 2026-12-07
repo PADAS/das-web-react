@@ -31,7 +31,7 @@ const searchMapLayers = async (params, context) => {
   context.dispatch(setMapLayersFilterTextForSession(params.text));
 
   const searchedText = `Searched Map Layers for "${params.text}"`
-    + `${params.text === textAfterReload ? '' : ' until the page reloads'}`;
+    + (params.text === textAfterReload ? '' : ' until the page reloads');
   if (!params.tab) return toolResult(`${searchedText}.`);
 
   const navigationOutcome = await context.navigateTo(

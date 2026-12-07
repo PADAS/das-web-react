@@ -32,19 +32,22 @@ const setSubjectsVisibility = (params, context) => {
 
   const subjectIDsHiddenAfterReload = getIDsHiddenAfterReload(context.getState(), 'hiddenSubjectIDs');
   const idsHiddenAfterReload = ids.filter((id) => subjectIDsHiddenAfterReload.includes(id));
+  const subjectIDsShownAfterReload = ids.filter((id) => !subjectIDsHiddenAfterReload.includes(id));
 
   if (params.hide) {
     context.dispatch(hideSubjectsForSession(...ids));
 
     return toolResult(`Hid ${describeSubjects(ids)} on the map`
-      + `${describeSessionChange(ids, ids.filter((id) => !idsHiddenAfterReload.includes(id)))}.${unknownText}`);
+      + describeSessionChange(ids, subjectIDsShownAfterReload)
+      + `.${unknownText}`);
   }
 
   if (params.show) {
     context.dispatch(showSubjectsForSession(...ids));
 
     return toolResult(`Showed ${describeSubjects(ids)} on the map`
-      + `${describeSessionChange(ids, idsHiddenAfterReload)}.${unknownText}`);
+      + describeSessionChange(ids, idsHiddenAfterReload)
+      + `.${unknownText}`);
   }
 
   const shownIds = new Set(ids);
@@ -55,9 +58,9 @@ const setSubjectsVisibility = (params, context) => {
   context.dispatch(showSubjectsForSession(...ids));
   if (idsToHide.length) context.dispatch(hideSubjectsForSession(...idsToHide));
 
-  return toolResult(
-    `Showed only ${describeSubjects(ids)} on the map${isUndoneOnReload ? ' until the page reloads' : ''}.${unknownText}`
-  );
+  return toolResult(`Showed only ${describeSubjects(ids)} on the map`
+    + (isUndoneOnReload ? ' until the page reloads' : '')
+    + `.${unknownText}`);
 };
 
 export default setSubjectsVisibility;
