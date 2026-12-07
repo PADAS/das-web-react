@@ -314,6 +314,8 @@
       "subjectsTabTitle": "Appareils Suivis"
     },
     "otusLink": "Atlas",
+    "otusLinkWithUnreadLabel_one": "Atlas, {{count}} conversation non lue",
+    "otusLinkWithUnreadLabel_other": "Atlas, {{count}} conversations non lues",
     "otusTab": {
       "header": {
         "betaBadgeLabel": "Bêta",

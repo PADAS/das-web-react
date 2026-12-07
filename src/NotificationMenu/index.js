@@ -11,6 +11,7 @@ import { SocketContext } from '../withSocketConnection';
 import { TOP_BAR_POPOVER_POPPER_CONFIG } from '../constants';
 
 import Badge from '../Badge';
+import CountAnnouncer from '../CountAnnouncer';
 import NotificationsPopover from './NotificationsPopover';
 
 import * as styles from './styles.module.scss';
@@ -133,6 +134,12 @@ const NotificationMenu = () => {
         data-testid="notificationMenu-unreadBadge"
       />}
     </button>
+
+    <CountAnnouncer
+      count={unreadNotifications.length}
+      isLoaded={news !== null || hasNewsFetchError}
+      message={t('unreadToggleLabel', { count: unreadNotifications.length })}
+    />
 
     <Overlay
       placement="bottom-end"

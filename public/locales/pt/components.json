@@ -314,6 +314,8 @@
       "subjectsTabTitle": "Indivíduos rastreados"
     },
     "otusLink": "Atlas",
+    "otusLinkWithUnreadLabel_one": "Atlas, {{count}} conversa não lida",
+    "otusLinkWithUnreadLabel_other": "Atlas, {{count}} conversas não lidas",
     "otusTab": {
       "header": {
         "betaBadgeLabel": "Beta",
