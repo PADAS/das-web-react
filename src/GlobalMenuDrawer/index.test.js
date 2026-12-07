@@ -93,6 +93,7 @@ describe('GlobalMenuDrawer', () => {
       },
       view: {
         drawer: {},
+        atlasUnreadThreads: { threadIds: [] },
         systemConfig: {
           [SYSTEM_CONFIG_FLAGS.ALERTS]: true,
           [SYSTEM_CONFIG_FLAGS.EVENTS]: true,
@@ -102,6 +103,7 @@ describe('GlobalMenuDrawer', () => {
           [SYSTEM_CONFIG_FLAGS.SUBJECTS]: true,
           [SYSTEM_CONFIG_FLAGS.TABLEAU]: true,
         },
+        updatedEvents: { eventIds: [] },
       },
     };
   });
@@ -111,6 +113,12 @@ describe('GlobalMenuDrawer', () => {
   const renderGlobalMenuDrawer = () => render(<Provider store={mockStore(store)}>
     <GlobalMenuDrawer />
   </Provider>);
+
+  test('renders with the dark theme tokens to match the dark top bar', () => {
+    renderGlobalMenuDrawer();
+
+    expect(screen.getByRole('dialog')).toHaveAttribute('data-theme', 'dark');
+  });
 
   test('hides the drawer when clicking the cross icon', async () => {
     renderGlobalMenuDrawer();
@@ -161,6 +169,35 @@ describe('GlobalMenuDrawer', () => {
     renderGlobalMenuDrawer();
 
     expect(screen.queryByRole('link', { name: 'Atlas' })).not.toBeInTheDocument();
+  });
+
+  test('badges the Events link with its updated events in small screens, naming it with the count', () => {
+    useMatchMedia.mockImplementation(() => false);
+    store.view.updatedEvents = { eventIds: ['event-1', 'event-2'] };
+    renderGlobalMenuDrawer();
+
+    const eventsLink = within(screen.getByRole('navigation')).getByRole('link', { name: 'Events, 2 new or updated' });
+
+    expect(within(eventsLink).getByTestId('badgeIcon')).toHaveTextContent('2');
+  });
+
+  test('badges the Atlas link with its unread threads in small screens, naming it with the count', () => {
+    useMatchMedia.mockImplementation(() => false);
+    store.view.atlasUnreadThreads = { threadIds: ['thread-1'] };
+    store.view.systemConfig.atlasUrl = 'https://atlas.example.com';
+    renderGlobalMenuDrawer();
+
+    const atlasLink = within(screen.getByRole('navigation')).getByRole('link', { name: 'Atlas, 1 unread conversation' });
+
+    expect(within(atlasLink).getByTestId('badgeIcon')).toHaveTextContent('1');
+  });
+
+  test('shows no badge in small screens when nothing is new', () => {
+    useMatchMedia.mockImplementation(() => false);
+    store.view.systemConfig.atlasUrl = 'https://atlas.example.com';
+    renderGlobalMenuDrawer();
+
+    expect(within(screen.getByRole('navigation')).queryByTestId('badgeIcon')).toBeNull();
   });
 
   test('does not show the Events link if events are not enabled', async () => {

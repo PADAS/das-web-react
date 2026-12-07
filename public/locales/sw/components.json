@@ -288,6 +288,8 @@
     "addPatrolButtonLabel": "Unda Doria",
     "addPatrolButtonTitle": "Unda Doria",
     "atlasLink": "Atlas",
+    "atlasLinkWithUnreadLabel_one": "Atlas, mazungumzo {{count}} hayajasomwa",
+    "atlasLinkWithUnreadLabel_other": "Atlas, mazungumzo {{count}} hayajasomwa",
     "atlasTab": {
       "header": {
         "betaBadgeLabel": "Beta",

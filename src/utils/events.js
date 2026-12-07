@@ -11,22 +11,14 @@ import { EVENT_FORM_STATES } from '../constants';
 import { getEventReporters } from '../selectors';
 import store from '../store';
 
-import * as colorVariables from '../common/styles/vars/colors.module.scss';
+const ONE_MINUTE_MS = 60 * 1000;
 
-export const eventWasRecentlyEditedByCurrentUser = (event, currentUser) => {
+export const eventWasRecentlyEditedByCurrentUser = (event, activeUser) => {
   const eventCreationDetails = event?.updates?.[0];
-  const eventCreationUserId = eventCreationDetails?.user?.id;
 
-  if (eventCreationUserId !== currentUser.id) {
-    return false;
-  }
-
-  const isRecentlyCreated = Math.abs(new Date() - new Date(eventCreationDetails.time)) < 60000;
-  if (!isRecentlyCreated) {
-    return false;
-  }
-
-  return true;
+  return !!activeUser?.id
+    && eventCreationDetails?.user?.id === activeUser.id
+    && Math.abs(new Date() - new Date(eventCreationDetails.time)) < ONE_MINUTE_MS;
 };
 
 export const eventTypeTitleForEvent = (event, eventTypes = []) => {
@@ -262,29 +254,6 @@ export const calcDisplayPriorityForReport = (report, eventTypes) => {
   }
 
   return report.priority;
-};
-
-export const PRIORITY_COLOR_MAP = {
-  300: {
-    base: colorVariables.red,
-    background: colorVariables.redBg,
-    key: 'red',
-  },
-  200: {
-    base: colorVariables.amber,
-    background: colorVariables.amberBg,
-    key: 'amber',
-  },
-  100: {
-    base: colorVariables.green,
-    background: colorVariables.greenBg,
-    key: 'green',
-  },
-  0: {
-    base: colorVariables.gray,
-    background: colorVariables.grayBg,
-    key: 'none',
-  },
 };
 
 export const setOriginalTextToEventNotes = (event) => {

@@ -16,6 +16,7 @@ import {
 import MessageContext from '../InReach/context';
 
 import Badge from '../Badge';
+import CountAnnouncer from '../CountAnnouncer';
 import MessagesModal from '../MessagesModal';
 import SleepDetector from '../SleepDetector';
 import StateManagedSocketConsumer from '../StateManagedSocketConsumer';
@@ -34,6 +35,7 @@ const MessageMenu = () => {
 
   const messageContext = useContext(MessageContext);
 
+  const [hasCheckedUnreadMessages, setHasCheckedUnreadMessages] = useState(false);
   const [selectedSubject, setSelectedSubject] = useState(null);
 
   const messageDispatch = messageContext.dispatch;
@@ -50,6 +52,8 @@ const MessageMenu = () => {
     } catch (error) {
       console.warn('error checking for unread messages', { error });
     }
+
+    setHasCheckedUnreadMessages(true);
   }, [messageDispatch]);
 
   const fetchMenuMessages = useCallback(async () => {
@@ -63,6 +67,8 @@ const MessageMenu = () => {
   }, [messageDispatch]);
 
   useEffect(() => {
+    // State is only set once the request settles.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     checkForUnreadMessages();
   }, [checkForUnreadMessages, messageContext.state.results]);
 
@@ -82,6 +88,12 @@ const MessageMenu = () => {
 
       {!!unreadMessagesCount && <Badge aria-hidden="true" className={styles.badge} count={unreadMessagesCount} />}
     </Dropdown.Toggle>
+
+    <CountAnnouncer
+      count={unreadMessagesCount}
+      isLoaded={hasCheckedUnreadMessages}
+      message={t('unreadToggleLabel', { count: unreadMessagesCount })}
+    />
 
     <Dropdown.Menu>
       <MessagesModal onSelectSubject={setSelectedSubject} selectedSubject={selectedSubject} />

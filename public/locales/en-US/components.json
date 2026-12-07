@@ -288,6 +288,8 @@
     "addPatrolButtonLabel": "Create Patrol",
     "addPatrolButtonTitle": "Create Patrol",
     "atlasLink": "Atlas",
+    "atlasLinkWithUnreadLabel_one": "Atlas, {{count}} unread conversation",
+    "atlasLinkWithUnreadLabel_other": "Atlas, {{count}} unread conversations",
     "atlasTab": {
       "header": {
         "betaBadgeLabel": "Beta",

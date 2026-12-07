@@ -38,6 +38,9 @@ import { calcEventFilterForRequest } from '../utils/event-filter';
 import { fetchTableauDashboard } from '../ducks/external-reporting';
 import { hideDrawer } from '../ducks/drawer';
 import { getAlertsEnabled } from '../selectors';
+import { selectActiveUser } from '../selectors/user';
+import { selectAtlasUnreadThreadCount } from '../selectors/atlas';
+import { selectUpdatedEventCount } from '../selectors/updated-events';
 import {
   JIRA_IFRAME_HELP_BUTTON_SELECTOR,
   JIRA_WIDGET_IFRAME_SELECTOR,
@@ -46,6 +49,7 @@ import {
 import { useObservationsPermissions, usePatrolsPermissions } from '../hooks/usePermissions';
 import { useMatchMedia } from '../hooks';
 
+import Badge from '../Badge';
 import EarthRangerLogo from '../EarthRangerLogo';
 import Link from '../Link';
 
@@ -110,12 +114,14 @@ const renderExternalLink = (externalLink) => <a
 const GlobalMenuDrawer = () => {
   const dispatch = useDispatch();
   const { t } = useTranslation('menu-drawer', { keyPrefix: 'globalMenuDrawer' });
+  const { t: tSideBar } = useTranslation('components', { keyPrefix: 'sideBar' });
 
   const { hasObservationsExportPermission } = useObservationsPermissions();
   const { hasPatrolsReadPermission } = usePatrolsPermissions();
   const isMediumLayoutOrLarger = useMatchMedia(BREAKPOINTS.screenIsMediumLayoutOrLarger);
 
   const accessToken = useSelector((state) => state.data.token.access_token);
+  const activeUser = useSelector(selectActiveUser);
   const alertsEnabled = useSelector(getAlertsEnabled);
   const analyzersEnabled = useSelector((state) => state.view.systemConfig[SYSTEM_CONFIG_FLAGS.ANALYZERS]);
   const dailyReportEnabled = useSelector((state) => state.view.systemConfig[SYSTEM_CONFIG_FLAGS.DAILY_REPORT]);
@@ -125,19 +131,18 @@ const GlobalMenuDrawer = () => {
   const hasGear = useSelector((state) => state.data.gear.hasGear);
   const isDrawerOpen = useSelector((state) => state.view.drawer.isOpen);
   const kmlExportEnabled = useSelector((state) => state.view.systemConfig[SYSTEM_CONFIG_FLAGS.KML_EXPORT]);
+  const atlasUnreadThreadCount = useSelector(selectAtlasUnreadThreadCount);
   const atlasUrl = useSelector((state) => state.view.systemConfig.atlasUrl);
   const patrolManagementEnabled = useSelector((state) => state.view.systemConfig[SYSTEM_CONFIG_FLAGS.PATROL_MANAGEMENT]);
-  const selectedUserProfile = useSelector((state) => state.data.selectedUserProfile);
   const serverVersion = useSelector((state) => state.data.systemStatus.server.version);
   const spatialFeaturesEnabled = useSelector((state) => state.view.systemConfig[SYSTEM_CONFIG_FLAGS.SPATIAL_FEATURES]);
   const subjectsEnabled = useSelector((state) => state.view.systemConfig[SYSTEM_CONFIG_FLAGS.SUBJECTS]);
   const tableauEnabled = useSelector((state) => state.view.systemConfig[SYSTEM_CONFIG_FLAGS.TABLEAU]);
-  const user = useSelector((state) => state.data.user);
+  const updatedEventCount = useSelector(selectUpdatedEventCount);
 
   const closeButtonRef = useRef(null);
   const dataPrivacyPolicyLinkRef = useRef(null);
 
-  const activeUser = selectedUserProfile?.id ? selectedUserProfile : user;
   const canReadPatrols = patrolManagementEnabled && hasPatrolsReadPermission;
   const deviceMobileStoreLink = MOBILE_STORE_LINKS
     .find((mobileStoreLink) => mobileStoreLink.userAgentPattern.test(window.navigator.userAgent));
@@ -206,7 +211,13 @@ const GlobalMenuDrawer = () => {
 
   const navigationItems = useMemo(() => [
     ...(eventsEnabled
-      ? [{ Icon: DocumentIcon, sidebarTab: TAB_KEYS.EVENTS, title: t('navigationButton.reports') }]
+      ? [{
+        badgeCount: updatedEventCount,
+        badgeLabel: tSideBar('eventsLinkWithUpdatesLabel', { count: updatedEventCount }),
+        Icon: DocumentIcon,
+        sidebarTab: TAB_KEYS.EVENTS,
+        title: t('navigationButton.reports'),
+      }]
       : []),
     ...(canReadPatrols
       ? [{ Icon: PatrolIcon, sidebarTab: TAB_KEYS.PATROLS, title: t('navigationButton.patrols') }]
@@ -217,9 +228,29 @@ const GlobalMenuDrawer = () => {
     ...(analyzersEnabled || spatialFeaturesEnabled || subjectsEnabled || eventsEnabled
       ? [{ Icon: LayersIcon, sidebarTab: TAB_KEYS.LAYERS, title: t('navigationButton.mapLayers') }]
       : []),
-    ...(atlasUrl ? [{ Icon: AtlasIcon, sidebarTab: TAB_KEYS.ATLAS, title: t('navigationButton.atlas') }] : []),
+    ...(atlasUrl
+      ? [{
+        badgeCount: atlasUnreadThreadCount,
+        badgeLabel: tSideBar('atlasLinkWithUnreadLabel', { count: atlasUnreadThreadCount }),
+        Icon: AtlasIcon,
+        sidebarTab: TAB_KEYS.ATLAS,
+        title: t('navigationButton.atlas'),
+      }]
+      : []),
     { Icon: GearIcon, sidebarTab: TAB_KEYS.SETTINGS, title: t('navigationButton.settings') },
-  ], [analyzersEnabled, canReadPatrols, eventsEnabled, hasGear, atlasUrl, spatialFeaturesEnabled, subjectsEnabled, t]);
+  ], [
+    analyzersEnabled,
+    canReadPatrols,
+    eventsEnabled,
+    hasGear,
+    atlasUnreadThreadCount,
+    atlasUrl,
+    spatialFeaturesEnabled,
+    subjectsEnabled,
+    t,
+    tSideBar,
+    updatedEventCount,
+  ]);
 
   const openTableauReport = async () => {
     tableauAnalysisTracker.track('Click Analysis (via Tableau) menu item');
@@ -309,11 +340,12 @@ const GlobalMenuDrawer = () => {
   }, [isDrawerOpen]);
 
   return <div
-      aria-labelledby="global-menu-drawer-heading"
-      aria-modal="true"
-      className={styles.globalMenuDrawer}
-      role="dialog"
-    >
+    aria-labelledby="global-menu-drawer-heading"
+    aria-modal="true"
+    className={styles.globalMenuDrawer}
+    data-theme="dark"
+    role="dialog"
+  >
     <header className={styles.header}>
       <h2 className="sr-only" id="global-menu-drawer-heading">{t('header')}</h2>
 
@@ -348,10 +380,20 @@ const GlobalMenuDrawer = () => {
       <nav>
         <ul>
           {navigationItems.map((navigationItem) => <li key={navigationItem.title}>
-            <Link onClick={() => dispatch(hideDrawer())} to={`/${navigationItem.sidebarTab}`}>
+            <Link
+              aria-label={navigationItem.badgeCount ? navigationItem.badgeLabel : undefined}
+              onClick={() => dispatch(hideDrawer())}
+              to={`/${navigationItem.sidebarTab}`}
+            >
               <navigationItem.Icon aria-hidden="true" />
 
               <span>{navigationItem.title}</span>
+
+              {!!navigationItem.badgeCount && <Badge
+                aria-hidden="true"
+                className={styles.badge}
+                count={navigationItem.badgeCount}
+              />}
             </Link>
           </li>)}
         </ul>

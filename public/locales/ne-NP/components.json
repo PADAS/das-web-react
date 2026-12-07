@@ -283,6 +283,8 @@
     "addPatrolButtonLabel": "गस्ती सिर्जना गर्नुहोस्",
     "addPatrolButtonTitle": "गस्ती सिर्जना गर्नुहोस्",
     "atlasLink": "Atlas",
+    "atlasLinkWithUnreadLabel_one": "Atlas, {{count}} नपढिएको कुराकानी",
+    "atlasLinkWithUnreadLabel_other": "Atlas, {{count}} नपढिएका कुराकानीहरु",
     "atlasTab": {
       "header": {
         "betaBadgeLabel": "बिटा",

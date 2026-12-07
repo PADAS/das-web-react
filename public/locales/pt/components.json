@@ -283,6 +283,8 @@
     "addPatrolButtonLabel": "Adicionar Patrulha",
     "addPatrolButtonTitle": "Adicionar Patrulha",
     "atlasLink": "Atlas",
+    "atlasLinkWithUnreadLabel_one": "Atlas, {{count}} conversa não lida",
+    "atlasLinkWithUnreadLabel_other": "Atlas, {{count}} conversas não lidas",
     "atlasTab": {
       "header": {
         "betaBadgeLabel": "Beta",

@@ -3,24 +3,35 @@ import { Provider } from 'react-redux';
 import { setupServer } from 'msw/node';
 import userEvent from '@testing-library/user-event';
 
-import { createMapMock } from '../__test-helpers/mocks';
-import { BREAKPOINTS } from '../constants';
+import { act, cleanup, render, screen, waitFor } from '../test-utils';
+import { BREAKPOINTS, MAX_ZOOM } from '../constants';
 import { clearModals } from '../ducks/modals';
-import { clearUserProfile, USER_API_URL, CURRENT_USER_API_URL, USER_PROFILES_API_URL } from '../ducks/user';
-import { hideDrawer } from '../ducks/drawer';
-import { cleanup, render, screen, waitFor } from '../test-utils';
+import { clearUserProfile, CURRENT_USER_API_URL, USER_API_URL, USER_PROFILES_API_URL } from '../ducks/user';
+import { createMapMock } from '../__test-helpers/mocks';
+import { FETCH_MAPS_SUCCESS, setHomeMap } from '../ducks/maps';
 import getWindowLocation from '../utils/getWindowLocation';
-import { NEWS_API_URL } from '../ducks/news';
-import { userWithPin, userWithoutPin, userWithoutEula, userList } from '../__test-helpers/fixtures/users';
-
-import store from '../store';
+import { hideDrawer } from '../ducks/drawer';
 import { MapContext } from '../MapContext';
-import Nav from './';
-import ModalRenderer from '../ModalRenderer';
+import { NEWS_API_URL } from '../ducks/news';
+import { setCurrentUserLocation } from '../ducks/location';
+import store from '../store';
+import * as toastUtils from '../utils/toast';
 import useNavigate from '../hooks/useNavigate';
+import { userList, userWithoutEula, userWithoutPin, userWithPin } from '../__test-helpers/fixtures/users';
+
+import ModalRenderer from '../ModalRenderer';
+
+import Nav from './';
+
 jest.mock('../hooks/useNavigate', () => jest.fn());
 
 jest.mock('../utils/getWindowLocation', () => jest.fn());
+
+const mockTrack = jest.fn();
+jest.mock('../utils/analytics', () => ({
+  ...jest.requireActual('../utils/analytics'),
+  trackEventFactory: () => ({ track: (...args) => mockTrack(...args) }),
+}));
 
 const generateResponse = (data = []) => ({ data });
 
@@ -122,6 +133,73 @@ describe('the Nav component', () => {
     expect(screen.queryByRole('button', { name: /^Notifications/ })).not.toBeInTheDocument();
   });
 
+  test('shows the system status in the right section of the top bar on medium screens and up', () => {
+    expect(screen.getByRole('banner').lastElementChild)
+      .toContainElement(screen.getByRole('button', { name: /^System status:/ }));
+  });
+
+  test('shows the system status in the left section of the top bar on small screens', () => {
+    BREAKPOINTS.screenIsMediumLayoutOrLarger.matches = false;
+
+    cleanup();
+    renderNav();
+
+    expect(screen.getByRole('banner').firstElementChild)
+      .toContainElement(screen.getByRole('button', { name: /^System status:/ }));
+  });
+
+  describe('map quick links', () => {
+    const park = { center: [1, 1], id: 'park', name: 'park', title: 'National Park', zoom: 9 };
+    const reserve = { center: [2, 2], id: 'reserve', name: 'Game Reserve', zoom: 8 };
+
+    beforeEach(() => {
+      mockTrack.mockClear();
+
+      act(() => {
+        store.dispatch({ payload: [reserve, park], type: FETCH_MAPS_SUCCESS });
+        store.dispatch(setHomeMap(reserve));
+      });
+    });
+
+    afterEach(() => {
+      act(() => {
+        store.dispatch({ payload: [], type: FETCH_MAPS_SUCCESS });
+        store.dispatch(setCurrentUserLocation(null));
+        store.dispatch(setHomeMap(null));
+      });
+    });
+
+    test('jumps to the selected link from the main button and tracks it by its displayed title', async () => {
+      await userEvent.click(screen.getByRole('button', { name: 'Jump to Game Reserve' }));
+
+      expect(map.easeTo).toHaveBeenCalledWith(expect.objectContaining({ center: [2, 2], zoom: 8 }));
+      expect(store.getState().view.homeMap).toEqual(reserve);
+      expect(mockTrack).toHaveBeenCalledWith('Jump to Home Area', 'Home Area:Game Reserve');
+    });
+
+    test('jumps to a link picked from the menu, selects it and tracks it by its displayed title', async () => {
+      await userEvent.click(screen.getByRole('button', { name: 'Choose a map quick link' }));
+      await userEvent.click(await screen.findByRole('menuitemradio', { name: 'National Park' }));
+
+      expect(map.easeTo).toHaveBeenCalledWith(expect.objectContaining({ center: [1, 1], zoom: 9 }));
+      expect(store.getState().view.homeMap).toEqual(park);
+      expect(screen.getByRole('button', { name: 'Jump to National Park' })).toBeInTheDocument();
+      expect(mockTrack).toHaveBeenCalledWith('Change Home Area', 'Home Area:National Park');
+    });
+
+    test('flies to the user location picked from the menu instead of easing there', async () => {
+      act(() => {
+        store.dispatch(setCurrentUserLocation({ coords: { latitude: 20.65, longitude: -103.4 } }));
+      });
+
+      await userEvent.click(screen.getByRole('button', { name: 'Choose a map quick link' }));
+      await userEvent.click(await screen.findByRole('menuitem', { name: 'My Current Location' }));
+
+      expect(map.flyTo).toHaveBeenCalledWith(expect.objectContaining({ center: [-103.4, 20.65], zoom: MAX_ZOOM - 2 }));
+      expect(map.easeTo).not.toHaveBeenCalled();
+    });
+  });
+
   describe('changing profiles', () => {
     beforeEach(async () => {
       window.localStorage.setItem('persist:userProfile', '{"username":""profile""}');
@@ -131,21 +209,169 @@ describe('the Nav component', () => {
       await screen.findByRole('menu', { name: 'User settings' });
     });
 
-    test('reloads as the profile the user selects when it has no PIN', async () => {
+    test('reloads as the full record of the profile the user selects when it has no PIN', async () => {
+      const profileRecord = { ...userWithoutPin, permissions: { patrol: ['view'] } };
+      const profileHeaders = [];
+      server.use(http.get(`${USER_API_URL}/${userWithoutPin.id}`, ({ request }) => {
+        profileHeaders.push(request.headers.get('USER-PROFILE'));
+
+        return HttpResponse.json(generateResponse(profileRecord));
+      }));
       jest.useFakeTimers();
-      const nonPinProfileLink = screen.getByRole('menuitemradio', { name: userWithoutPin.username });
+      const user = userEvent.setup({ delay: null });
 
-      nonPinProfileLink.click();
+      await user.click(screen.getByRole('menuitemradio', { name: userWithoutPin.username }));
 
-      const state = store.getState();
-
-      expect(state.data.selectedUserProfile).toEqual(userWithoutPin);
+      await waitFor(() => expect(store.getState().data.selectedUserProfile).toEqual(profileRecord));
+      expect(profileHeaders).toEqual([userWithoutPin.id]);
 
       jest.advanceTimersByTime(500);
 
       expect(reload).toHaveBeenCalled();
 
       jest.useRealTimers();
+    });
+
+    test('stays as the current user and says so when the selected profile cannot be read', async () => {
+      jest.spyOn(console, 'warn').mockImplementation(() => {});
+      jest.spyOn(toastUtils, 'showToast').mockImplementation(() => {});
+      server.use(http.get(`${USER_API_URL}/${userWithoutPin.id}`, () => HttpResponse.json(null, { status: 500 })));
+      jest.useFakeTimers();
+      const user = userEvent.setup({ delay: null });
+
+      await user.click(screen.getByRole('menuitemradio', { name: userWithoutPin.username }));
+
+      await waitFor(() => expect(toastUtils.showToast).toHaveBeenCalledWith({
+        message: `Could not switch to the profile ${userWithoutPin.username}. Please try again.`,
+      }));
+
+      jest.advanceTimersByTime(500);
+
+      expect(store.getState().data.selectedUserProfile).toEqual({});
+      expect(reload).not.toHaveBeenCalled();
+
+      jest.useRealTimers();
+    });
+
+    test('closes the PIN prompt when the protected profile it unlocked cannot be read', async () => {
+      jest.spyOn(console, 'warn').mockImplementation(() => {});
+      jest.spyOn(toastUtils, 'showToast').mockImplementation(() => {});
+      server.use(http.get(`${USER_API_URL}/${anotherPinProfile.id}`, () => HttpResponse.json(null, { status: 500 })));
+      jest.useFakeTimers();
+      const user = userEvent.setup({ delay: null });
+
+      await user.click(screen.getByRole('menuitemradio', { name: anotherPinProfile.username }));
+
+      const pinInputs = await screen.findAllByRole('input');
+      await user.type(pinInputs[0], anotherPinProfile.pin[0]);
+      await user.type(pinInputs[1], anotherPinProfile.pin[1]);
+      await user.type(pinInputs[2], anotherPinProfile.pin[2]);
+      await user.type(pinInputs[3], anotherPinProfile.pin[3]);
+
+      await waitFor(() => expect(toastUtils.showToast).toHaveBeenCalledTimes(1));
+      await waitFor(() => expect(screen.queryByText('Enter Your PIN')).not.toBeInTheDocument());
+      expect(store.getState().data.selectedUserProfile).toEqual({});
+
+      jest.useRealTimers();
+    });
+
+    test('cancels a loading profile pick as soon as the user picks a protected profile', async () => {
+      jest.spyOn(toastUtils, 'showToast').mockImplementation(() => {});
+      let isProfileReadCancelled, releaseProfileRead;
+      const profileReadGate = new Promise((resolve) => {
+        releaseProfileRead = resolve;
+      });
+      server.use(http.get(`${USER_API_URL}/${userWithoutPin.id}`, async ({ request }) => {
+        await profileReadGate;
+        isProfileReadCancelled = request.signal.aborted;
+
+        return HttpResponse.json(generateResponse(userWithoutPin));
+      }));
+      const user = userEvent.setup({ delay: null });
+
+      await user.click(screen.getByRole('menuitemradio', { name: userWithoutPin.username }));
+      await waitFor(() => expect(screen.queryByRole('menu', { name: 'User settings' })).not.toBeInTheDocument());
+      await user.click(screen.getByRole('button', { name: /^User settings:/ }));
+      await user.click(await screen.findByRole('menuitemradio', { name: userWithPin.username }));
+
+      const pinInputs = await screen.findAllByRole('input');
+      releaseProfileRead();
+      await waitFor(() => expect(isProfileReadCancelled).toBe(true));
+
+      expect(store.getState().data.selectedUserProfile).toEqual({});
+
+      jest.useFakeTimers();
+      await user.type(pinInputs[0], userWithPin.pin[0]);
+      await user.type(pinInputs[1], userWithPin.pin[1]);
+      await user.type(pinInputs[2], userWithPin.pin[2]);
+      await user.type(pinInputs[3], userWithPin.pin[3]);
+
+      await waitFor(() => expect(screen.queryByText('Enter Your PIN')).not.toBeInTheDocument());
+      jest.advanceTimersByTime(500);
+
+      expect(store.getState().data.selectedUserProfile).toEqual({});
+      expect(toastUtils.showToast).not.toHaveBeenCalled();
+
+      jest.useRealTimers();
+    });
+
+    test('cancels a loading profile pick when the user logs out', async () => {
+      jest.spyOn(toastUtils, 'showToast').mockImplementation(() => {});
+      let isProfileReadCancelled, releaseProfileRead;
+      const profileReadGate = new Promise((resolve) => {
+        releaseProfileRead = resolve;
+      });
+      server.use(http.get(`${USER_API_URL}/${userWithoutPin.id}`, async ({ request }) => {
+        await profileReadGate;
+        isProfileReadCancelled = request.signal.aborted;
+
+        return HttpResponse.json(generateResponse(userWithoutPin));
+      }));
+      const user = userEvent.setup({ delay: null });
+
+      await user.click(screen.getByRole('menuitemradio', { name: userWithoutPin.username }));
+      await waitFor(() => expect(screen.queryByRole('menu', { name: 'User settings' })).not.toBeInTheDocument());
+      await user.click(screen.getByRole('button', { name: /^User settings:/ }));
+      await user.click(await screen.findByRole('menuitem', { name: 'Log out' }));
+
+      releaseProfileRead();
+      await waitFor(() => expect(isProfileReadCancelled).toBe(true));
+      await waitFor(() => expect(navigate).toHaveBeenCalledWith({ pathname: '/login' }, { replace: true }));
+
+      expect(store.getState().data.selectedUserProfile).toEqual({});
+      expect(toastUtils.showToast).not.toHaveBeenCalled();
+    });
+
+    test('cancels the read of an unlocked profile when the user closes the PIN prompt', async () => {
+      jest.spyOn(toastUtils, 'showToast').mockImplementation(() => {});
+      let isProfileReadCancelled, releaseProfileRead;
+      const profileReadGate = new Promise((resolve) => {
+        releaseProfileRead = resolve;
+      });
+      server.use(http.get(`${USER_API_URL}/${anotherPinProfile.id}`, async ({ request }) => {
+        await profileReadGate;
+        isProfileReadCancelled = request.signal.aborted;
+
+        return HttpResponse.json(generateResponse(anotherPinProfile));
+      }));
+      const user = userEvent.setup({ delay: null });
+
+      await user.click(screen.getByRole('menuitemradio', { name: anotherPinProfile.username }));
+
+      const pinInputs = await screen.findAllByRole('input');
+      await user.type(pinInputs[0], anotherPinProfile.pin[0]);
+      await user.type(pinInputs[1], anotherPinProfile.pin[1]);
+      await user.type(pinInputs[2], anotherPinProfile.pin[2]);
+      await user.type(pinInputs[3], anotherPinProfile.pin[3]);
+      await user.click(screen.getByRole('button', { name: 'Close' }));
+
+      releaseProfileRead();
+      await waitFor(() => expect(isProfileReadCancelled).toBe(true));
+
+      expect(screen.queryByText('Enter Your PIN')).not.toBeInTheDocument();
+      expect(store.getState().data.selectedUserProfile).toEqual({});
+      expect(toastUtils.showToast).not.toHaveBeenCalled();
+      expect(reload).not.toHaveBeenCalled();
     });
 
     test('asks for the PIN of a protected profile before reloading as it', async () => {
@@ -170,9 +396,7 @@ describe('the Nav component', () => {
       await user.type(pinInputs[2], anotherPinProfile.pin[2]);
       await user.type(pinInputs[3], anotherPinProfile.pin[3]);
 
-      state = store.getState();
-
-      expect(state.data.selectedUserProfile).toEqual(anotherPinProfile);
+      await waitFor(() => expect(store.getState().data.selectedUserProfile).toEqual(anotherPinProfile));
 
       jest.advanceTimersByTime(500);
 
@@ -188,9 +412,7 @@ describe('the Nav component', () => {
       const nonPinProfileLink = screen.getByRole('menuitemradio', { name: userWithoutPin.username });
       nonPinProfileLink.click();
 
-      const state = store.getState();
-
-      expect(state.data.selectedUserProfile).toEqual(userWithoutPin);
+      await waitFor(() => expect(store.getState().data.selectedUserProfile).toEqual(userWithoutPin));
 
       jest.advanceTimersByTime(500);
 

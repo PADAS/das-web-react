@@ -12,6 +12,7 @@ import buildPatrolStatusUpdate from '../utils/buildPatrolStatusUpdate';
 import { calcTitleAndSubtitleForPatrol, getTrackedSubjectsForPatrolSegment } from '../../../utils/patrols';
 import { fetchPatrol, updatePatrol, uploadPatrolFile } from '../../../ducks/patrols';
 import { fetchTracksIfNecessary } from '../../../utils/tracks';
+import getPatrolStatusTransition from '../utils/getPatrolStatusTransition';
 import { PATROL_OVERVIEW_CATEGORY, TrackerContext, trackEventFactory } from '../../../utils/analytics';
 import { selectPatrolRosterFallbackSubjects } from '../../../selectors/patrols';
 import { TAB_KEYS as SIDEBAR_TAB_KEYS } from '../../../constants';
@@ -105,6 +106,7 @@ const PatrolOverviewContent = ({ patrol }) => {
     // The status update is built here, and not alongside the other updates,
     // because it stamps the transition with the moment the patrol is saved.
     const statusUpdate = isStateDirty ? buildPatrolStatusUpdate(patrol, state) : null;
+    const statusTransition = isStateDirty ? getPatrolStatusTransition(patrolState, state) : null;
     const patrolUpdatesWithStatusUpdate = { ...patrolUpdates, ...statusUpdate };
     const hasUpdates = Object.keys(patrolUpdatesWithStatusUpdate).length > 0;
 
@@ -117,6 +119,12 @@ const PatrolOverviewContent = ({ patrol }) => {
     const refetchPatrol = dispatch(fetchPatrol(patrol.id)).catch(() => {});
 
     if (patrolUpdateResult.status === 'fulfilled') {
+      // The move is reported once it is saved, since until then the user can
+      // still pick another status, pick this one back or discard it.
+      if (statusTransition) {
+        patrolOverviewTracker.track('Select a status from patrol overview', statusTransition);
+      }
+
       // The patrol update went through. Clear what it saved.
       setEditedState(null);
       setEditedTitle(null);
@@ -145,7 +153,7 @@ const PatrolOverviewContent = ({ patrol }) => {
     console.warn('Error saving patrol: ', failedRequest.reason);
 
     return false;
-  }, [activityEditing, dispatch, isStateDirty, patrol, patrolUpdates, state, t]);
+  }, [activityEditing, dispatch, isStateDirty, patrol, patrolState, patrolUpdates, state, t]);
 
   const onSave = useCallback(async () => {
     patrolOverviewTracker.track('Click the "Save" button in patrol overview');

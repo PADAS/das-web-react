@@ -1,7 +1,7 @@
 import { SIDEBAR_DETAIL_VIEW_WIDTH_PIXELS, SIDEBAR_WIDTH_PIXELS } from '../../constants';
 import { calcMaxAtlasTabWidth } from '../../utils/atlas';
 
-import { selectAtlasTabWidth } from './';
+import { selectAtlasTabWidth, selectAtlasUnreadThreadCount } from './';
 
 describe('selectors - atlas', () => {
   let innerWidth;
@@ -28,6 +28,14 @@ describe('selectors - atlas', () => {
     test('clamps a stored width to the panel bounds', () => {
       expect(selectAtlasTabWidth(buildState(10))).toBe(SIDEBAR_WIDTH_PIXELS);
       expect(selectAtlasTabWidth(buildState(5000))).toBe(calcMaxAtlasTabWidth());
+    });
+  });
+
+  describe('selectAtlasUnreadThreadCount', () => {
+    test('counts the threads answered while the Atlas tab was closed', () => {
+      const state = { view: { atlasUnreadThreads: { threadIds: ['thread-1', 'thread-2'] } } };
+
+      expect(selectAtlasUnreadThreadCount(state)).toBe(2);
     });
   });
 });

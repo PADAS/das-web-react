@@ -20,7 +20,7 @@ import {
 } from '../ducks/patrols';
 import patrolTypesReducer from '../ducks/patrol-types';
 import patrolFilterReducer, { persistenceConfig as patrolFilterPersistenceConfig } from '../ducks/patrol-filter';
-import mapsReducer, { homeMapReducer } from '../ducks/maps';
+import { homeMapReducer, mapsReducer } from '../ducks/maps';
 import mapPositionReducer, { persistenceConfig as mapPositionPersistenceConfig } from '../ducks/map-position';
 import tracksReducer, { trackSettingsReducer } from '../ducks/tracks';
 import mapSubjectReducer, { subjectGroupsReducer, subjectStoreReducer } from '../ducks/subjects';
@@ -67,6 +67,10 @@ import externalReportingReducer from '../ducks/external-reporting';
 import sideBarReducer from '../ducks/side-bar';
 import feedTableSortReducer from '../ducks/feed-table-sort';
 import feedTableViewReducer, { persistenceConfig as feedTableViewPersistenceConfig } from '../ducks/feed-table-view';
+import atlasUnreadThreadsReducer, {
+  persistenceConfig as atlasUnreadThreadsPersistenceConfig,
+} from '../ducks/atlas-unread-threads';
+import updatedEventsReducer from '../ducks/updated-events';
 import locallyEditedEventReducer from '../ducks/locally-edited-event';
 import recentEventDataReceivedReducer from '../ducks/recent-event-data-received';
 import experimentalFeaturesReducer from '../ducks/experimental-features';
@@ -170,6 +174,8 @@ const rootReducer = combineReducers({
     sideBar: sideBarReducer,
     feedTableSort: feedTableSortReducer,
     feedTableView: persistReducer(feedTableViewPersistenceConfig, feedTableViewReducer),
+    atlasUnreadThreads: persistReducer(atlasUnreadThreadsPersistenceConfig, atlasUnreadThreadsReducer),
+    updatedEvents: updatedEventsReducer,
   }),
 });
 

@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useId, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useEffectEvent, useId, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 
@@ -25,6 +25,7 @@ export const ATLAS_MESSAGE_TYPES = {
   COMMAND: 'otus:command',
   CONNECT: 'otus:connect',
   READY: 'otus:ready',
+  REPLY: 'otus:reply',
   THREADS: 'otus:threads',
 };
 // Longer than the 8 seconds Atlas itself waits for the token.
@@ -37,7 +38,7 @@ const WIDTH_BY_RESIZE_KEY = {
   Home: () => SIDEBAR_WIDTH_PIXELS,
 };
 
-const AtlasTab = ({ isActive, url }) => {
+const AtlasTab = ({ isActive, onReply, url }) => {
   const dispatch = useDispatch();
   const { t } = useTranslation('components', { keyPrefix: 'sideBar.atlasTab' });
 
@@ -140,6 +141,8 @@ const AtlasTab = ({ isActive, url }) => {
 
   const onToggleRecent = useCallback(() => postCommand(ATLAS_COMMANDS.TOGGLE_THREADS), [postCommand]);
 
+  const onReplyMessage = useEffectEvent((threadId) => onReply(threadId));
+
   useEffect(() => {
     let latestAtlasTokenRequest = null;
 
@@ -185,6 +188,10 @@ const AtlasTab = ({ isActive, url }) => {
     const onMessage = (event) => {
       if (event.origin === atlasOrigin && event.source === iframeRef.current?.contentWindow) {
         if (event.data?.type === ATLAS_MESSAGE_TYPES.READY) connect();
+
+        if (event.data?.type === ATLAS_MESSAGE_TYPES.REPLY && typeof event.data.thread_id === 'string') {
+          onReplyMessage(event.data.thread_id);
+        }
 
         if (event.data?.type === ATLAS_MESSAGE_TYPES.THREADS) {
           setRecentOpenFrameKey(event.data.open === true ? frameKey : null);

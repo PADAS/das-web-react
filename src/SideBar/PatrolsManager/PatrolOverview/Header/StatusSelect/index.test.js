@@ -4,7 +4,6 @@ import userEvent from '@testing-library/user-event';
 import { mockStore } from '../../../../../__test-helpers/MockStore';
 import { PATROL_UI_STATES, PERMISSION_KEYS, PERMISSIONS } from '../../../../../constants';
 import { render, screen } from '../../../../../test-utils';
-import { TrackerContext } from '../../../../../utils/analytics';
 
 import StatusSelect from './';
 
@@ -39,25 +38,21 @@ const storeWithPermissions = (patrolsPermissions) => ({
 
 describe('SideBar - PatrolsManager - PatrolOverview - Header - StatusSelect', () => {
   let onSelect;
-  let track;
 
   beforeEach(() => {
     onSelect = jest.fn();
-    track = jest.fn();
   });
 
   const renderStatusSelect = ({ store = storeWithPermissions([PERMISSIONS.UPDATE]), ...props } = {}) => render(
     <Provider store={mockStore(store)}>
-      <TrackerContext.Provider value={{ track }}>
-        <StatusSelect
-          isDirty={false}
-          onSelect={onSelect}
-          patrol={activePatrol}
-          patrolState={ACTIVE}
-          state={ACTIVE}
-          {...props}
-        />
-      </TrackerContext.Provider>
+      <StatusSelect
+        isDirty={false}
+        onSelect={onSelect}
+        patrol={activePatrol}
+        patrolState={ACTIVE}
+        state={ACTIVE}
+        {...props}
+      />
     </Provider>
   );
 
@@ -133,15 +128,15 @@ describe('SideBar - PatrolsManager - PatrolOverview - Header - StatusSelect', ()
     expect(screen.getByRole('menuitem', { name: 'Active' })).not.toHaveAttribute('aria-current');
   });
 
-  test('focuses the checked status when the menu opens', async () => {
+  test('focuses the menu, and none of its statuses, when the toggle is clicked', async () => {
     renderStatusSelect({ isDirty: true, state: PAUSED });
 
     await openMenu();
 
-    expect(await screen.findByRole('menuitem', { name: 'Pause' })).toHaveFocus();
+    expect(await screen.findByRole('menu')).toHaveFocus();
   });
 
-  test('opens the menu when ArrowDown is pressed on the toggle', async () => {
+  test('opens the menu on its first status when ArrowDown is pressed on the toggle', async () => {
     renderStatusSelect();
 
     getToggle().focus();
@@ -150,13 +145,13 @@ describe('SideBar - PatrolsManager - PatrolOverview - Header - StatusSelect', ()
     expect(await screen.findByRole('menuitem', { name: 'Active' })).toHaveFocus();
   });
 
-  test('opens the menu when ArrowUp is pressed on the toggle', async () => {
+  test('opens the menu on its last status when ArrowUp is pressed on the toggle', async () => {
     renderStatusSelect();
 
     getToggle().focus();
     await userEvent.keyboard('{ArrowUp}');
 
-    expect(await screen.findByRole('menuitem', { name: 'Active' })).toHaveFocus();
+    expect(await screen.findByRole('menuitem', { name: 'End' })).toHaveFocus();
   });
 
   test('leaves the menu closed when a key it does not handle is pressed on the toggle', async () => {
@@ -173,6 +168,9 @@ describe('SideBar - PatrolsManager - PatrolOverview - Header - StatusSelect', ()
 
     await openMenu();
     await screen.findByRole('menu');
+
+    await userEvent.keyboard('{ArrowDown}');
+    expect(screen.getByRole('menuitem', { name: 'Active' })).toHaveFocus();
 
     await userEvent.keyboard('{ArrowDown}');
     expect(screen.getByRole('menuitem', { name: 'Cancel' })).toHaveFocus();
@@ -216,8 +214,7 @@ describe('SideBar - PatrolsManager - PatrolOverview - Header - StatusSelect', ()
 
     await userEvent.keyboard('a');
 
-    expect(screen.getByRole('menu')).toBeInTheDocument();
-    expect(screen.getByRole('menuitem', { name: 'Active' })).toHaveFocus();
+    expect(screen.getByRole('menu')).toHaveFocus();
   });
 
   test('hides the menu and refocuses the toggle when Escape is pressed', async () => {
@@ -235,9 +232,7 @@ describe('SideBar - PatrolsManager - PatrolOverview - Header - StatusSelect', ()
   test('hides the menu and carries focus on to the next element when Tab is pressed', async () => {
     render(
       <Provider store={mockStore(storeWithPermissions([PERMISSIONS.UPDATE]))}>
-        <TrackerContext.Provider value={{ track }}>
-          <StatusSelect isDirty={false} onSelect={onSelect} patrol={activePatrol} patrolState={ACTIVE} state={ACTIVE} />
-        </TrackerContext.Provider>
+        <StatusSelect isDirty={false} onSelect={onSelect} patrol={activePatrol} patrolState={ACTIVE} state={ACTIVE} />
 
         <button type="button">Next</button>
       </Provider>
@@ -291,15 +286,6 @@ describe('SideBar - PatrolsManager - PatrolOverview - Header - StatusSelect', ()
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Active' }));
 
     expect(onSelect).toHaveBeenCalledWith(ACTIVE);
-  });
-
-  test('tracks the picked status', async () => {
-    renderStatusSelect();
-
-    await openMenu();
-    await userEvent.click(await screen.findByRole('menuitem', { name: 'End' }));
-
-    expect(track).toHaveTrackedAction('Select a status from patrol overview', 'done');
   });
 
   test('italicizes the status while it is unsaved', () => {

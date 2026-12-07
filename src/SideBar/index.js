@@ -1,13 +1,12 @@
-import { memo, useContext, useEffect, useMemo, useState } from 'react';
+import { memo, useCallback, useContext, useEffect, useEffectEvent, useMemo, useState } from 'react';
 import { matchPath, Route, Routes, useLocation } from 'react-router';
-import { useSelector } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 
 import { ReactComponent as ArrowLeftIcon } from '../common/images/icons/arrow-left.svg';
 import { ReactComponent as BulletListIcon } from '../common/images/icons/bullet-list.svg';
 import { ReactComponent as CrossIcon } from '../common/images/icons/cross.svg';
 import { ReactComponent as DocumentIcon } from '../common/images/icons/document.svg';
-import { ReactComponent as ERLogo } from '../common/images/icons/er-logo.svg';
 import { ReactComponent as GearIcon } from '../common/images/icons/gear.svg';
 import { ReactComponent as LayersIcon } from '../common/images/icons/layers.svg';
 import { ReactComponent as MarkerFeedIcon } from '../common/images/icons/marker-feed.svg';
@@ -15,9 +14,13 @@ import { ReactComponent as AtlasIcon } from '../common/images/icons/atlas.svg';
 import { ReactComponent as PatrolIcon } from '../common/images/icons/patrol.svg';
 import { ReactComponent as TableIcon } from '../common/images/icons/table.svg';
 
+import { addAtlasUnreadThread, clearAtlasUnreadThreads } from '../ducks/atlas-unread-threads';
+import { addUpdatedEvent, clearUpdatedEvents } from '../ducks/updated-events';
 import { detailViewPattern, getCurrentIdFromURL, getCurrentTabFromURL, tabPath } from '../utils/navigation';
 import { FEED_CATEGORY } from '../utils/analytics';
 import { PREVIEW_FEATURES, SYSTEM_CONFIG_FLAGS, TAB_KEYS } from '../constants';
+import { selectAtlasUnreadThreadCount } from '../selectors/atlas';
+import { selectUpdatedEventCount } from '../selectors/updated-events';
 import { SocketContext } from '../withSocketConnection';
 import useNavigate from '../hooks/useNavigate';
 import { usePatrolsPermissions } from '../hooks/usePermissions';
@@ -27,6 +30,8 @@ import useReportsFeed from './useReportsFeed';
 
 import AddItemButton from '../AddItemButton';
 import Badge from '../Badge';
+import CountAnnouncer from '../CountAnnouncer';
+import EarthRangerLogo from '../EarthRangerLogo';
 import Link from '../Link';
 import PatrolDetailView from '../PatrolDetailView';
 import SoundNotificationsPlayer from '../SoundNotificationsPlayer';
@@ -44,11 +49,10 @@ import * as styles from './styles.module.scss';
 // A bit longer than the tab's slide out, in case its transitionend never fires.
 const CLOSING_UNMOUNT_DELAY = 450;
 
-const EMPTY_EVENT_IDS = new Set();
-
 const LEGACY_EVENTS_TAB_KEY = 'reports';
 
 const SideBar = () => {
+  const dispatch = useDispatch();
   const location = useLocation();
   const { t } = useTranslation('components', { keyPrefix: 'sideBar' });
 
@@ -64,16 +68,17 @@ const SideBar = () => {
   const isGearInitialLoadInProgress = useSelector((state) => state.data.gear.initialLoadInProgress);
   const isGearLoading = useSelector((state) => state.data.gear.loading);
   const isSideBarShown = useSelector((state) => state.view.sideBar.showSideBar);
+  const atlasUnreadThreadCount = useSelector(selectAtlasUnreadThreadCount);
   const atlasUrl = useSelector((state) => state.view.systemConfig.atlasUrl);
   const patrolManagementEnabled = useSelector((state) => state.view.systemConfig[SYSTEM_CONFIG_FLAGS.PATROL_MANAGEMENT]);
   const spatialFeaturesEnabled = useSelector((state) => state.view.systemConfig[SYSTEM_CONFIG_FLAGS.SPATIAL_FEATURES]);
   const subjectsEnabled = useSelector((state) => state.view.systemConfig[SYSTEM_CONFIG_FLAGS.SUBJECTS]);
+  const updatedEventCount = useSelector(selectUpdatedEventCount);
   const userConfigLoaded = useSelector((state) => state.view.systemConfig.userConfigLoaded);
 
   const socket = useContext(SocketContext);
 
   const [tabLocation, setTabLocation] = useState(null);
-  const [updatedEventIds, setUpdatedEventIds] = useState(EMPTY_EVENT_IDS);
 
   const canReadPatrols = patrolManagementEnabled && hasPatrolsReadPermission;
 
@@ -113,6 +118,11 @@ const SideBar = () => {
     }
   };
 
+  // Decided by the URL, since the panel still shows Atlas while it slides out.
+  const onAtlasReply = useCallback((threadId) => {
+    if (!isAtlasTabActive) dispatch(addAtlasUnreadThread(threadId));
+  }, [dispatch, isAtlasTabActive]);
+
   // The tab keeps rendering its last open location while it slides out.
   if (isSideBarOpen && tabLocation?.key !== location.key) {
     setTabLocation(location);
@@ -142,6 +152,13 @@ const SideBar = () => {
     }
   };
 
+  const onEventUpdate = useEffectEvent((payload) => {
+    if (payload.matches_current_filter
+      && (!isSideBarOpen || currentTab !== TAB_KEYS.EVENTS || isEventDetailViewActive)) {
+      dispatch(addUpdatedEvent(payload.event_id));
+    }
+  });
+
   const onTabTransitionEnd = (event) => {
     if (isSideBarClosing && event.target === event.currentTarget && event.propertyName === 'transform') {
       setTabLocation(null);
@@ -168,33 +185,27 @@ const SideBar = () => {
   }, [currentTab, enabledTabKeys, isGearStillResolving, isLegacyEventURL, navigate, atlasStillResolving]);
 
   useEffect(() => {
-    if (updatedEventIds.size && currentTab === TAB_KEYS.EVENTS && !isEventDetailViewActive) {
-      // Updating state from this effect is intended.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setUpdatedEventIds(EMPTY_EVENT_IDS);
+    if (updatedEventCount && currentTab === TAB_KEYS.EVENTS && !isEventDetailViewActive) {
+      dispatch(clearUpdatedEvents());
     }
-  }, [currentTab, isEventDetailViewActive, updatedEventIds]);
+  }, [currentTab, dispatch, isEventDetailViewActive, updatedEventCount]);
+
+  // Opening Atlas shows the conversations answered while it was closed.
+  useEffect(() => {
+    if (isAtlasTabActive && atlasUnreadThreadCount) dispatch(clearAtlasUnreadThreads());
+  }, [dispatch, isAtlasTabActive, atlasUnreadThreadCount]);
 
   useEffect(() => {
     if (socket) {
-      const addUpdatedEventId = (payload) => {
-        if (payload.matches_current_filter
-          && (!isSideBarOpen || currentTab !== TAB_KEYS.EVENTS || isEventDetailViewActive)) {
-          setUpdatedEventIds((currentUpdatedEventIds) => currentUpdatedEventIds.has(payload.event_id)
-            ? currentUpdatedEventIds
-            : new Set(currentUpdatedEventIds).add(payload.event_id));
-        }
-      };
-
-      const [, newEventFnRef] = socket.on('new_event', addUpdatedEventId);
-      const [, updateEventFnRef] = socket.on('update_event', addUpdatedEventId);
+      const [, newEventFnRef] = socket.on('new_event', onEventUpdate);
+      const [, updateEventFnRef] = socket.on('update_event', onEventUpdate);
 
       return () => {
         socket.off('new_event', newEventFnRef);
         socket.off('update_event', updateEventFnRef);
       };
     }
-  }, [currentTab, isEventDetailViewActive, isSideBarOpen, socket]);
+  }, [socket]);
 
   useEffect(() => {
     if (isSideBarClosing) {
@@ -205,17 +216,28 @@ const SideBar = () => {
   }, [isSideBarClosing]);
 
   return <nav className={`${styles.sideBar} ${isSideBarShown ? '' : 'hidden'}`}>
+    {/* Outside the rail, which small layouts hide. */}
+    {eventsEnabled && <CountAnnouncer
+      count={updatedEventCount}
+      message={t('eventsLinkWithUpdatesLabel', { count: updatedEventCount })}
+    />}
+
+    {shouldShowAtlasTab && <CountAnnouncer
+      count={atlasUnreadThreadCount}
+      message={t('atlasLinkWithUnreadLabel', { count: atlasUnreadThreadCount })}
+    />}
+
     <div className={`${styles.verticalNav} ${isSideBarOpen ? 'open' : ''}`}>
       {eventsEnabled && <Link
-        aria-label={updatedEventIds.size
-          ? t('eventsLinkWithUpdatesLabel', { count: updatedEventIds.size })
+        aria-label={updatedEventCount
+          ? t('eventsLinkWithUpdatesLabel', { count: updatedEventCount })
           : undefined}
         className={`${styles.navItem} ${currentTab === TAB_KEYS.EVENTS ? styles.active : ''}`}
         to={tabPath(TAB_KEYS.EVENTS)}
       >
         <DocumentIcon aria-hidden="true" />
 
-        {!!updatedEventIds.size && <Badge aria-hidden="true" className={styles.badge} count={updatedEventIds.size} />}
+        {!!updatedEventCount && <Badge aria-hidden="true" className={styles.badge} count={updatedEventCount} />}
 
         <SoundNotificationsPlayer />
 
@@ -250,11 +272,20 @@ const SideBar = () => {
       </Link>}
 
       {shouldShowAtlasTab && <Link
+        aria-label={atlasUnreadThreadCount
+          ? t('atlasLinkWithUnreadLabel', { count: atlasUnreadThreadCount })
+          : undefined}
         className={`${styles.navItem} ${currentTab === TAB_KEYS.ATLAS ? styles.active : ''}`}
         onClick={isAtlasTabActive ? onActiveAtlasLinkClick : undefined}
         to={tabPath(TAB_KEYS.ATLAS)}
       >
         <AtlasIcon aria-hidden="true" />
+
+        {!!atlasUnreadThreadCount && <Badge
+          aria-hidden="true"
+          className={styles.badge}
+          count={atlasUnreadThreadCount}
+        />}
 
         <span>{t('atlasLink')}</span>
       </Link>}
@@ -277,7 +308,7 @@ const SideBar = () => {
         onTransitionEnd={onTabTransitionEnd}
       >
         <div className={styles.printLogo}>
-          <ERLogo aria-hidden="true" />
+          <EarthRangerLogo alt="" type="horizontal" />
         </div>
 
         {(isSideBarOpen || isSideBarClosing) && !shouldHideDefaultHeader && <div className={styles.header}>
@@ -336,7 +367,11 @@ const SideBar = () => {
 
         <div className={`${styles.tabBody} ${shouldHideDefaultHeader ? styles.noHeader : ''}`}>
           {/* Outside the routes so a tab switch keeps the frame mounted. */}
-          {shouldShowAtlasTab && <AtlasTab isActive={displayedTab === TAB_KEYS.ATLAS} url={atlasUrl} />}
+          {shouldShowAtlasTab && <AtlasTab
+            isActive={displayedTab === TAB_KEYS.ATLAS}
+            onReply={onAtlasReply}
+            url={atlasUrl}
+          />}
 
           <Routes location={tabLocation ?? location}>
             {/* Gets rid of warning */}
