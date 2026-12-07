@@ -65,9 +65,9 @@ const TimeSlider = () => {
   const isMediumLayoutOrLarger = useMatchMedia(BREAKPOINTS.screenIsMediumLayoutOrLarger);
   const speedMenuToggle = useMenuToggle();
 
+  const atlasTabWidth = useSelector(selectAtlasTabWidth);
   const eventFilterLowerDateRange = useSelector((state) => state.data.eventFilter.filter.date_range.lower);
   const eventFilterUpperDateRange = useSelector((state) => state.data.eventFilter.filter.date_range.upper);
-  const atlasTabWidth = useSelector(selectAtlasTabWidth);
   const virtualDate = useSelector((state) => state.view.timeSliderState.virtualDate);
 
   const dateRangePopoverId = useId();

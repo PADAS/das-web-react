@@ -4,13 +4,13 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 
 import { ReactComponent as ArrowLeftIcon } from '../common/images/icons/arrow-left.svg';
+import { ReactComponent as AtlasIcon } from '../common/images/icons/atlas.svg';
 import { ReactComponent as BulletListIcon } from '../common/images/icons/bullet-list.svg';
 import { ReactComponent as CrossIcon } from '../common/images/icons/cross.svg';
 import { ReactComponent as DocumentIcon } from '../common/images/icons/document.svg';
 import { ReactComponent as GearIcon } from '../common/images/icons/gear.svg';
 import { ReactComponent as LayersIcon } from '../common/images/icons/layers.svg';
 import { ReactComponent as MarkerFeedIcon } from '../common/images/icons/marker-feed.svg';
-import { ReactComponent as AtlasIcon } from '../common/images/icons/atlas.svg';
 import { ReactComponent as PatrolIcon } from '../common/images/icons/patrol.svg';
 import { ReactComponent as TableIcon } from '../common/images/icons/table.svg';
 
@@ -36,10 +36,10 @@ import Link from '../Link';
 import PatrolDetailView from '../PatrolDetailView';
 import SoundNotificationsPlayer from '../SoundNotificationsPlayer';
 
+import AtlasTab from './AtlasTab';
 import EventsManager from './EventsManager';
 import GearTab from './GearTab';
 import MapLayersTab from './MapLayersTab';
-import AtlasTab from './AtlasTab';
 import PatrolsFeed from './PatrolsFeed';
 import PatrolsManager from './PatrolsManager';
 import SettingsPane from './SettingsPane';
@@ -62,14 +62,14 @@ const SideBar = () => {
   const patrolSchemasEnabled = usePreviewFeature(PREVIEW_FEATURES.PATROL_SCHEMAS);
 
   const analyzersEnabled = useSelector((state) => state.view.systemConfig[SYSTEM_CONFIG_FLAGS.ANALYZERS]);
+  const atlasUnreadThreadCount = useSelector(selectAtlasUnreadThreadCount);
+  const atlasUrl = useSelector((state) => state.view.systemConfig.atlasUrl);
   const eventsEnabled = useSelector((state) => state.view.systemConfig[SYSTEM_CONFIG_FLAGS.EVENTS]);
   const hasGear = useSelector((state) => state.data.gear.hasGear);
   const isGearEndpointUnavailable = useSelector((state) => state.data.gear.gearEndpointUnavailable);
   const isGearInitialLoadInProgress = useSelector((state) => state.data.gear.initialLoadInProgress);
   const isGearLoading = useSelector((state) => state.data.gear.loading);
   const isSideBarShown = useSelector((state) => state.view.sideBar.showSideBar);
-  const atlasUnreadThreadCount = useSelector(selectAtlasUnreadThreadCount);
-  const atlasUrl = useSelector((state) => state.view.systemConfig.atlasUrl);
   const patrolManagementEnabled = useSelector((state) => state.view.systemConfig[SYSTEM_CONFIG_FLAGS.PATROL_MANAGEMENT]);
   const spatialFeaturesEnabled = useSelector((state) => state.view.systemConfig[SYSTEM_CONFIG_FLAGS.SPATIAL_FEATURES]);
   const subjectsEnabled = useSelector((state) => state.view.systemConfig[SYSTEM_CONFIG_FLAGS.SUBJECTS]);
@@ -97,16 +97,16 @@ const SideBar = () => {
   const isGearStillResolving = !isGearEndpointUnavailable
     && (isGearInitialLoadInProgress || (isGearLoading && !hasGear));
   // Only the signed-in status request says whether the Atlas tab is on.
-  const atlasStillResolving = !atlasUrl && !userConfigLoaded;
+  const isAtlasStillResolving = !atlasUrl && !userConfigLoaded;
 
   const enabledTabKeys = useMemo(() => ({
     ...TAB_KEYS,
+    ATLAS: shouldShowAtlasTab ? TAB_KEYS.ATLAS : undefined,
     EVENTS: eventsEnabled ? TAB_KEYS.EVENTS : undefined,
     GEAR: hasGear ? TAB_KEYS.GEAR : undefined,
     LAYERS: shouldShowLayersTab ? TAB_KEYS.LAYERS : undefined,
-    ATLAS: shouldShowAtlasTab ? TAB_KEYS.ATLAS : undefined,
     PATROLS: canReadPatrols ? TAB_KEYS.PATROLS : undefined,
-  }), [canReadPatrols, eventsEnabled, hasGear, shouldShowLayersTab, shouldShowAtlasTab]);
+  }), [canReadPatrols, eventsEnabled, hasGear, shouldShowAtlasTab, shouldShowLayersTab]);
 
   const isSideBarOpen = !!currentTab && Object.values(enabledTabKeys).includes(currentTab.toLowerCase());
 
@@ -179,10 +179,10 @@ const SideBar = () => {
       && !Object.values(enabledTabKeys).includes(currentTab.toLowerCase())
       && !isLegacyEventURL
       && !(currentTab === TAB_KEYS.GEAR && isGearStillResolving)
-      && !(currentTab === TAB_KEYS.ATLAS && atlasStillResolving)) {
+      && !(currentTab === TAB_KEYS.ATLAS && isAtlasStillResolving)) {
       navigate('/', { replace: true });
     }
-  }, [currentTab, enabledTabKeys, isGearStillResolving, isLegacyEventURL, navigate, atlasStillResolving]);
+  }, [currentTab, enabledTabKeys, isAtlasStillResolving, isGearStillResolving, isLegacyEventURL, navigate]);
 
   useEffect(() => {
     if (updatedEventCount && currentTab === TAB_KEYS.EVENTS && !isEventDetailViewActive) {
@@ -193,7 +193,7 @@ const SideBar = () => {
   // Opening Atlas shows the conversations answered while it was closed.
   useEffect(() => {
     if (isAtlasTabActive && atlasUnreadThreadCount) dispatch(clearAtlasUnreadThreads());
-  }, [dispatch, isAtlasTabActive, atlasUnreadThreadCount]);
+  }, [atlasUnreadThreadCount, dispatch, isAtlasTabActive]);
 
   useEffect(() => {
     if (socket) {

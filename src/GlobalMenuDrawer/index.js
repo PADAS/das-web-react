@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 import { ReactComponent as AndroidLogoIcon } from '../common/images/icons/android-logo.svg';
 import { ReactComponent as AppleLogoIcon } from '../common/images/icons/apple-logo.svg';
+import { ReactComponent as AtlasIcon } from '../common/images/icons/atlas.svg';
 import { ReactComponent as BarChartIcon } from '../common/images/icons/bar-chart.svg';
 import { ReactComponent as BulletListIcon } from '../common/images/icons/bullet-list.svg';
 import { ReactComponent as CrossIcon } from '../common/images/icons/cross.svg';
@@ -17,7 +18,6 @@ import { ReactComponent as HeadsetIcon } from '../common/images/icons/headset.sv
 import { ReactComponent as InformationIcon } from '../common/images/icons/information.svg';
 import { ReactComponent as LayersIcon } from '../common/images/icons/layers.svg';
 import { ReactComponent as MarkerFeedIcon } from '../common/images/icons/marker-feed.svg';
-import { ReactComponent as AtlasIcon } from '../common/images/icons/atlas.svg';
 import { ReactComponent as PatrolIcon } from '../common/images/icons/patrol.svg';
 import { ReactComponent as PersonIcon } from '../common/images/icons/person-icon.svg';
 import { ReactComponent as PlayCircleIcon } from '../common/images/icons/play-circle.svg';
@@ -124,6 +124,8 @@ const GlobalMenuDrawer = () => {
   const activeUser = useSelector(selectActiveUser);
   const alertsEnabled = useSelector(getAlertsEnabled);
   const analyzersEnabled = useSelector((state) => state.view.systemConfig[SYSTEM_CONFIG_FLAGS.ANALYZERS]);
+  const atlasUnreadThreadCount = useSelector(selectAtlasUnreadThreadCount);
+  const atlasUrl = useSelector((state) => state.view.systemConfig.atlasUrl);
   const dailyReportEnabled = useSelector((state) => state.view.systemConfig[SYSTEM_CONFIG_FLAGS.DAILY_REPORT]);
   const eventFilter = useSelector((state) => state.data.eventFilter);
   const eventsEnabled = useSelector((state) => state.view.systemConfig[SYSTEM_CONFIG_FLAGS.EVENTS]);
@@ -131,8 +133,6 @@ const GlobalMenuDrawer = () => {
   const hasGear = useSelector((state) => state.data.gear.hasGear);
   const isDrawerOpen = useSelector((state) => state.view.drawer.isOpen);
   const kmlExportEnabled = useSelector((state) => state.view.systemConfig[SYSTEM_CONFIG_FLAGS.KML_EXPORT]);
-  const atlasUnreadThreadCount = useSelector(selectAtlasUnreadThreadCount);
-  const atlasUrl = useSelector((state) => state.view.systemConfig.atlasUrl);
   const patrolManagementEnabled = useSelector((state) => state.view.systemConfig[SYSTEM_CONFIG_FLAGS.PATROL_MANAGEMENT]);
   const serverVersion = useSelector((state) => state.data.systemStatus.server.version);
   const spatialFeaturesEnabled = useSelector((state) => state.view.systemConfig[SYSTEM_CONFIG_FLAGS.SPATIAL_FEATURES]);

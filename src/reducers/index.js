@@ -79,7 +79,7 @@ import realtimeOverlayEventsReducer from '../ducks/events-realtime-overlay';
 
 const tokenPersistenceConfig = generateStorageConfig('token');
 const homeMapPersistenceConfig = generateStorageConfig('homeMap');
-const userPrefPersistenceConfig = generateStorageConfig('userPreferences', storage, 0, userPreferencesMigrations);
+export const userPrefPersistenceConfig = generateStorageConfig('userPreferences', storage, 0, userPreferencesMigrations);
 const mapLabelPreferencesPersistenceConfig = generateStorageConfig('mapLabelPreferences');
 const heatmapConfigPersistenceConfig = generateStorageConfig('heatmapConfig');
 const userProfilePersistenceConfig = generateStorageConfig('userProfile');
