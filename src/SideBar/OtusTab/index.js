@@ -230,7 +230,7 @@ const OtusTab = ({ isActive, url }) => {
       window.removeEventListener('message', onMessage);
       atlasMcpServer.closeMcpSession();
     };
-  }, [dispatch, frameKey, atlasMcpServer, otusOrigin]);
+  }, [atlasMcpServer, dispatch, frameKey, otusOrigin]);
 
   useEffect(() => {
     if (isWaitingForConnection) {
