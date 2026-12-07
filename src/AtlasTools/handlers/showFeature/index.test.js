@@ -1,5 +1,5 @@
 import { createAtlasToolsState, createToolContextMock, readMapView } from '../../../__test-helpers/atlasTools';
-import { hideFeatures } from '../../../ducks/map-layer-filter';
+import { hideFeatures, mapLayerFilterPersistenceConfig } from '../../../ducks/map-layer-filter';
 import { hidePopup } from '../../../ducks/popup';
 import { setMapFeatureHighlightIDs } from '../../../ducks/mapFeatureHighlight';
 import { STATUS_META_KEY, TOOL_STATUSES } from '../../utils/constants';
@@ -40,6 +40,8 @@ describe('AtlasTools - handlers - showFeature', () => {
     const view = readMapView(toolContextMock.environment.map);
 
     expect(result._meta[STATUS_META_KEY]).toBe(TOOL_STATUSES.APPLIED);
+    expect(result.content[0].text)
+      .toBe(`Showed feature ${FEATURE_ID} until the page reloads, fitted the map to it and opened its popup.`);
     expect(getState(toolContextMock).data.mapLayerFilter.hiddenFeatureIDs).toEqual([]);
     expect(getState(toolContextMock).view.openMapFeatureTypeNames).toContain('Fences');
     expect(getState(toolContextMock).view.mapFeatureHighlightIDs).toEqual([FEATURE_ID]);
@@ -52,6 +54,18 @@ describe('AtlasTools - handlers - showFeature', () => {
     }));
     expect(view.center[0]).toBeCloseTo(36.5);
     expect(view.center[1]).toBeCloseTo(-1.5);
+  });
+
+  test('shows the feature for the session only, so the stored copy keeps it hidden', async () => {
+    const toolContextMock = createToolContextMock(state);
+    toolContextMock.store.dispatch(hideFeatures(FEATURE_ID));
+
+    await showFeature({ id: FEATURE_ID }, toolContextMock.context);
+    const mapLayerFilter = getState(toolContextMock).data.mapLayerFilter;
+
+    expect(mapLayerFilterPersistenceConfig.transforms
+      .reduce((value, transform) => transform.in(value, 'hiddenFeatureIDs', mapLayerFilter), mapLayerFilter.hiddenFeatureIDs))
+      .toEqual([FEATURE_ID]);
   });
 
   test('clears the highlight once its popup closes', async () => {
@@ -91,7 +105,7 @@ describe('AtlasTools - handlers - showFeature', () => {
     const result = await showFeature({ id: FEATURE_ID }, toolContextMock.context);
 
     expect(result.content[0].text)
-      .toBe(`Showed feature ${FEATURE_ID}; its extent is unknown, so the map did not move.`);
+      .toBe(`Showed feature ${FEATURE_ID} until the page reloads; its extent is unknown, so the map did not move.`);
     expect(readMapView(toolContextMock.environment.map)).toEqual(viewBefore);
   });
 

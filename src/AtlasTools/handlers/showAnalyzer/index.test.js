@@ -1,5 +1,5 @@
 import { createAtlasToolsState, createToolContextMock, readMapView } from '../../../__test-helpers/atlasTools';
-import { hideAnalyzers } from '../../../ducks/map-layer-filter';
+import { hideAnalyzers, mapLayerFilterPersistenceConfig } from '../../../ducks/map-layer-filter';
 import { STATUS_META_KEY, TOOL_STATUSES } from '../../utils/constants';
 
 import showAnalyzer from './';
@@ -36,10 +36,23 @@ describe('AtlasTools - handlers - showAnalyzer', () => {
     const result = await showAnalyzer({ id: ANALYZER_ID }, toolContextMock.context);
     const view = readMapView(toolContextMock.environment.map);
 
-    expect(result.content[0].text).toBe(`Showed analyzer ${ANALYZER_ID} and fitted the map to it.`);
+    expect(result.content[0].text)
+      .toBe(`Showed analyzer ${ANALYZER_ID} until the page reloads and fitted the map to it.`);
     expect(toolContextMock.store.getState().data.mapLayerFilter.hiddenAnalyzerIDs).toEqual([]);
     expect(view.center[0]).toBeCloseTo(36.5);
     expect(view.center[1]).toBeCloseTo(-1.5);
+  });
+
+  test('shows the analyzer for the session only, so the stored copy keeps it hidden', async () => {
+    const toolContextMock = createToolContextMock(state);
+    toolContextMock.store.dispatch(hideAnalyzers(ANALYZER_ID));
+
+    await showAnalyzer({ id: ANALYZER_ID }, toolContextMock.context);
+    const mapLayerFilter = toolContextMock.store.getState().data.mapLayerFilter;
+
+    expect(mapLayerFilterPersistenceConfig.transforms
+      .reduce((value, transform) => transform.in(value, 'hiddenAnalyzerIDs', mapLayerFilter), mapLayerFilter.hiddenAnalyzerIDs))
+      .toEqual([ANALYZER_ID]);
   });
 
   test('leaves the time slider open', async () => {

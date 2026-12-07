@@ -72,6 +72,13 @@ export const hideSubjectsForSession = (...subjectIDs) => ({ ...hideSubjects(...s
 
 export const showSubjectsForSession = (...subjectIDs) => ({ ...showSubjects(...subjectIDs), meta: FOR_SESSION_META });
 
+export const showFeaturesForSession = (...featureIDs) => ({ ...showFeatures(...featureIDs), meta: FOR_SESSION_META });
+
+export const showAnalyzersForSession = (...analyzerFeatureIDs) => ({
+  ...showAnalyzers(...analyzerFeatureIDs),
+  meta: FOR_SESSION_META,
+});
+
 export const setMapLayersFilterTextForSession = (text) => ({
   ...setMapLayersFilterText(text),
   meta: FOR_SESSION_META,
@@ -89,6 +96,8 @@ export const INITIAL_FILTER_STATE = {
   hiddenAnalyzerIDs: [],
   hiddenFeatureIDs: [],
   hiddenSubjectIDs: [],
+  isHiddenByUserByAnalyzerID: {},
+  isHiddenByUserByFeatureID: {},
   isHiddenByUserBySubjectID: {},
   showReportsOnMap: true,
   sortBy: MAP_LAYER_SORT_VALUES.LAST_UPDATE,
@@ -97,14 +106,15 @@ export const INITIAL_FILTER_STATE = {
   userText: null,
 };
 
-const calcUserHiddenSubjectIDs = (state) => [
-  ...state.hiddenSubjectIDs.filter((subjectID) => !Object.hasOwn(state.isHiddenByUserBySubjectID, subjectID)),
-  ...Object.keys(state.isHiddenByUserBySubjectID)
-    .filter((subjectID) => state.isHiddenByUserBySubjectID[subjectID]),
+const calcUserHiddenIDs = (hiddenIDs, isHiddenByUserByID) => [
+  ...hiddenIDs.filter((id) => !Object.hasOwn(isHiddenByUserByID, id)),
+  ...Object.keys(isHiddenByUserByID).filter((id) => isHiddenByUserByID[id]),
 ];
 
 const USER_VALUE_MAP = {
-  hiddenSubjectIDs: calcUserHiddenSubjectIDs,
+  hiddenAnalyzerIDs: (state) => calcUserHiddenIDs(state.hiddenAnalyzerIDs, state.isHiddenByUserByAnalyzerID),
+  hiddenFeatureIDs: (state) => calcUserHiddenIDs(state.hiddenFeatureIDs, state.isHiddenByUserByFeatureID),
+  hiddenSubjectIDs: (state) => calcUserHiddenIDs(state.hiddenSubjectIDs, state.isHiddenByUserBySubjectID),
   text: (state) => state.userText ?? state.text,
 };
 
@@ -120,21 +130,18 @@ const optionalStorageConfig = generateOptionalStorageConfig(MAP_LAYER_FILTER_STO
 
 export const mapLayerFilterPersistenceConfig = {
   ...optionalStorageConfig,
-  blacklist: ['isHiddenByUserBySubjectID', 'userText'],
+  blacklist: ['isHiddenByUserByAnalyzerID', 'isHiddenByUserByFeatureID', 'isHiddenByUserBySubjectID', 'userText'],
   transforms: [withoutSessionChangesTransform, ...optionalStorageConfig.transforms],
 };
 
-// Only the first change for the session to a subject is recorded; a user
-// change drops it.
-const updateIsHiddenByUserBySubjectID = (state, action) => {
-  if (!action.meta?.isForSession) return omit(state.isHiddenByUserBySubjectID, action.payload);
+// Only the first change for the session to an id is recorded; a user change
+// drops it.
+const updateIsHiddenByUserByID = (isHiddenByUserByID, hiddenIDs, action) => {
+  if (!action.meta?.isForSession) return omit(isHiddenByUserByID, action.payload);
 
-  const hiddenSubjectIDs = new Set(state.hiddenSubjectIDs);
+  const hiddenIDSet = new Set(hiddenIDs);
 
-  return {
-    ...Object.fromEntries(action.payload.map((subjectID) => [subjectID, hiddenSubjectIDs.has(subjectID)])),
-    ...state.isHiddenByUserBySubjectID,
-  };
+  return { ...Object.fromEntries(action.payload.map((id) => [id, hiddenIDSet.has(id)])), ...isHiddenByUserByID };
 };
 
 const mapLayerFilterReducer = (state, action) => {
@@ -143,26 +150,44 @@ const mapLayerFilterReducer = (state, action) => {
     return {
       ...state,
       hiddenSubjectIDs: uniq([...action.payload, ...state.hiddenSubjectIDs]),
-      isHiddenByUserBySubjectID: updateIsHiddenByUserBySubjectID(state, action),
+      isHiddenByUserBySubjectID: updateIsHiddenByUserByID(
+        state.isHiddenByUserBySubjectID,
+        state.hiddenSubjectIDs,
+        action
+      ),
     };
 
   case SHOW_SUBJECTS:
     return {
       ...state,
       hiddenSubjectIDs: state.hiddenSubjectIDs.filter((item) => !action.payload.includes(item)),
-      isHiddenByUserBySubjectID: updateIsHiddenByUserBySubjectID(state, action),
+      isHiddenByUserBySubjectID: updateIsHiddenByUserByID(
+        state.isHiddenByUserBySubjectID,
+        state.hiddenSubjectIDs,
+        action
+      ),
     };
 
   case HIDE_FEATURES:
     return {
       ...state,
-      hiddenFeatureIDs: uniq([...action.payload, ...state.hiddenFeatureIDs])
+      hiddenFeatureIDs: uniq([...action.payload, ...state.hiddenFeatureIDs]),
+      isHiddenByUserByFeatureID: updateIsHiddenByUserByID(
+        state.isHiddenByUserByFeatureID,
+        state.hiddenFeatureIDs,
+        action
+      ),
     };
 
   case SHOW_FEATURES:
     return {
       ...state,
       hiddenFeatureIDs: state.hiddenFeatureIDs.filter((item) => !action.payload.includes(item)),
+      isHiddenByUserByFeatureID: updateIsHiddenByUserByID(
+        state.isHiddenByUserByFeatureID,
+        state.hiddenFeatureIDs,
+        action
+      ),
     };
 
   case DISPLAY_REPORTS_ON_MAP:
@@ -171,13 +196,23 @@ const mapLayerFilterReducer = (state, action) => {
   case HIDE_ANALYZERS:
     return {
       ...state,
-      hiddenAnalyzerIDs: uniq([...action.payload, ...state.hiddenAnalyzerIDs])
+      hiddenAnalyzerIDs: uniq([...action.payload, ...state.hiddenAnalyzerIDs]),
+      isHiddenByUserByAnalyzerID: updateIsHiddenByUserByID(
+        state.isHiddenByUserByAnalyzerID,
+        state.hiddenAnalyzerIDs,
+        action
+      ),
     };
 
   case SHOW_ANALYZERS:
     return {
       ...state,
       hiddenAnalyzerIDs: state.hiddenAnalyzerIDs.filter((item) => !action.payload.includes(item)),
+      isHiddenByUserByAnalyzerID: updateIsHiddenByUserByID(
+        state.isHiddenByUserByAnalyzerID,
+        state.hiddenAnalyzerIDs,
+        action
+      ),
     };
 
   case SET_GROUPED:
