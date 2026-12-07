@@ -443,7 +443,7 @@
     {
       "name": "set-subjects-visibility",
       "title": "Set subjects visibility",
-      "description": "Show or hide subjects on the EarthRanger map, giving exactly one of only, hide or show. Lasts until the page reloads: the subjects the user had hidden or shown before come back as they were then. Ids that are not among the user's subjects are named in the result and left out; if none is found, nothing changes.",
+      "description": "Show or hide subjects on the EarthRanger map, giving exactly one of only, hide or show. Lasts until the page reloads: then the subjects the user had hidden or shown before come back as they were, if the user restores map layers, and otherwise every subject shows. Ids that are not among the user's subjects are named in the result and left out; if none is found, nothing changes.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -557,7 +557,7 @@
     {
       "name": "search-map-layers",
       "title": "Search Map Layers",
-      "description": "Search EarthRanger's Map Layers panel, whose matching groups expand, and open it at one of its tabs when tab is given. The search lasts until the page reloads, then the user's own search comes back. If the open record has unsaved edits, the search is set but the panel is not opened.",
+      "description": "Search EarthRanger's Map Layers panel, whose matching groups expand, and open it at one of its tabs when tab is given. The search lasts until the page reloads, then the user's own search comes back if the user restores map layers, and otherwise the search is empty. If the open record has unsaved edits, the search is set but the panel is not opened.",
       "inputSchema": {
         "type": "object",
         "properties": {
