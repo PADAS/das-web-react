@@ -2,17 +2,16 @@ import describeSubjects from '../../utils/describeSubjects';
 import getIDsHiddenAfterReload from '../../utils/getIDsHiddenAfterReload';
 import { getUniqueSubjectGroupSubjectIDs } from '../../../utils/subjects';
 import { hideSubjectsForSession, showSubjectsForSession } from '../../../ducks/map-layer-filter';
-import listSubjects from '../../utils/listSubjects';
 import { selectHydratedSubjectGroupsWithLastPositionTime } from '../../../selectors/subjects';
 import { SYSTEM_CONFIG_FLAGS } from '../../../constants';
 import toolResult from '../../utils/toolResult';
 
-const describeSessionShow = (ids, idsHiddenAfterReload, subjectStore) => {
+const describeSessionShow = (ids, idsHiddenAfterReload) => {
   if (!idsHiddenAfterReload.length) return '';
 
   return idsHiddenAfterReload.length === ids.length
     ? ' until the page reloads'
-    : `, ${listSubjects(idsHiddenAfterReload, subjectStore)} until the page reloads`;
+    : `, ${describeSubjects(idsHiddenAfterReload, { shouldNameEach: true })} until the page reloads`;
 };
 
 // Ids outside the user's subject groups are left out, so a mistyped one
@@ -44,7 +43,7 @@ const setSubjectsVisibility = (params, context) => {
     context.dispatch(showSubjectsForSession(...ids));
 
     return toolResult(`Showed ${describeSubjects(ids)} on the map`
-      + `${describeSessionShow(ids, idsHiddenAfterReload, context.getState().data.subjectStore)}.${unknownText}`);
+      + `${describeSessionShow(ids, idsHiddenAfterReload)}.${unknownText}`);
   }
 
   const shownIds = new Set(ids);

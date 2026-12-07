@@ -27,7 +27,7 @@ describe('AtlasTools - handlers - setSubjectsVisibility', () => {
           subjects: [ATLAS_SUBJECT_ID, ATLAS_OTHER_SUBJECT_ID],
         }],
         subjectStore: {
-          [ATLAS_OTHER_SUBJECT_ID]: createAtlasSubject({ id: ATLAS_OTHER_SUBJECT_ID, name: 'Elephant 2' }),
+          [ATLAS_OTHER_SUBJECT_ID]: createAtlasSubject({ id: ATLAS_OTHER_SUBJECT_ID }),
           [ATLAS_SUBJECT_ID]: createAtlasSubject(),
         },
       },
@@ -96,7 +96,7 @@ describe('AtlasTools - handlers - setSubjectsVisibility', () => {
     const result = setSubjectsVisibility({ show: [ATLAS_SUBJECT_ID, ATLAS_OTHER_SUBJECT_ID] }, toolContextMock.context);
 
     expect(result.content[0].text).toBe('Showed 2 subjects on the map, '
-      + `Elephant 2 (subject ${ATLAS_OTHER_SUBJECT_ID}) until the page reloads.`);
+      + `subject ${ATLAS_OTHER_SUBJECT_ID} until the page reloads.`);
   });
 
   test('does not say showing only some subjects lasts until the page reloads when the user hid every other one', () => {
