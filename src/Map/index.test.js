@@ -70,6 +70,8 @@ jest.mock('../MapImagesLayer', () => () => null);
 
 jest.mock('../PatrolTrackLegend', () => () => null);
 
+jest.mock('../PopupLayer', () => () => null);
+
 jest.mock('../RightClickMarkerDropper', () => () => null);
 
 jest.mock('../SubjectTrackLegend', () => () => null);
@@ -591,6 +593,25 @@ describe('Map', () => {
       });
     });
 
+    test('opens the feature popup of a MultiPoint where it was clicked', () => {
+      const featureMultiPoint = {
+        geometry: { coordinates: [[-103.4, 20.7], [-103.5, 20.8]], type: 'MultiPoint' },
+        properties: { id: 'feature-multi-point', name: 'Water Points' },
+      };
+      renderMap({ onMapLoad: jest.fn() });
+
+      map.__test__.fireHandlers('click', SPATIAL_FEATURES_SYMBOLS_LAYER_ID, {
+        features: [featureMultiPoint],
+        lngLat: { lat: 20.8, lng: -103.5 },
+      });
+
+      expect(showPopupMock).toHaveBeenCalledWith('feature-symbol', {
+        coordinates: [-103.5, 20.8],
+        geometryType: 'MultiPoint',
+        properties: featureMultiPoint.properties,
+      });
+    });
+
     test('does not open the feature popup while the user is picking a location', () => {
       store.view.mapLocationSelection.isPickingLocation = true;
       renderMap({ onMapLoad: jest.fn() });
@@ -673,17 +694,46 @@ describe('Map', () => {
       });
     });
 
-    test('tracks the click on a feature line', () => {
+    test.each([
+      ['line', SPATIAL_FEATURES_LINES_HIT_LAYER_ID, featureLine, 'Feature ID :feature-line, Geometry Type :LineString'],
+      [
+        'polygon border',
+        SPATIAL_FEATURES_POLYGONS_OUTLINE_HIT_LAYER_ID,
+        featurePolygon,
+        'Feature ID :feature-polygon, Geometry Type :Polygon',
+      ],
+    ])('tracks the click on a feature %s with its geometry type', (_, layerId, feature, label) => {
       jest.spyOn(ReactGA4, 'event').mockImplementation(() => {});
       renderMap({ onMapLoad: jest.fn() });
 
-      clickHitLayer(SPATIAL_FEATURES_LINES_HIT_LAYER_ID, featureLine);
+      clickHitLayer(layerId, feature);
 
       expect(ReactGA4.event).toHaveBeenCalledWith({
-        action: 'Click Map Feature Line',
+        action: 'Click Map Feature Line or Border',
         category: MAP_INTERACTION_CATEGORY,
-        label: 'Feature ID :feature-line',
+        label,
       });
+    });
+
+    test('opens the feature popup of a line clicked while another kind of popup is open, without hiding it', () => {
+      store.view.popup = {
+        data: { coordinates: [0, 0], layers: [] },
+        id: 'multi-layer-select-popup-id',
+        type: 'multi-layer-select',
+      };
+      renderMap({ onMapLoad: jest.fn() });
+
+      map.__test__.fireMapEvent('click', [SPATIAL_FEATURES_LINES_HIT_LAYER_ID], {
+        features: [featureLine],
+        lngLat: clickLngLat,
+        point: { x: 100, y: 100 },
+      });
+
+      expect(showPopupMock).toHaveBeenCalledTimes(1);
+      expect(showPopupMock).toHaveBeenCalledWith('feature-symbol', expect.objectContaining({
+        properties: featureLine.properties,
+      }));
+      expect(hidePopupMock).not.toHaveBeenCalled();
     });
 
     test('does not open the feature popup of a line while the user is picking a location', () => {
@@ -1000,42 +1050,6 @@ describe('Map', () => {
       expect(hidePopupMock).not.toHaveBeenCalled();
     });
 
-    test('does not hide popup when clicking on a spatial feature line', async () => {
-      store.view.popup = {
-        id: 'existing-popup-id',
-        type: 'feature-symbol',
-        data: {
-          geometry: { coordinates: [[0, 0], [1, 1]] },
-          properties: { id: 'feature-2' },
-        },
-      };
-      store.data.mapLayerFilter = { hiddenFeatureIDs: [] };
-
-      renderMap();
-
-      // Mock queryRenderedFeatures to return a spatial feature line
-      map.queryRenderedFeatures.mockImplementation((point, options) => {
-        if (!options || !options.layers) {
-          return [
-            {
-              layer: { id: 'spatial-features-lines' },
-              properties: { id: 'feature-2' },
-            }
-          ];
-        }
-        return [];
-      });
-
-      await waitFor(() => {
-        map.__test__.fireHandlers('click', {
-          point: { x: 100, y: 100 },
-          originalEvent: { stopPropagation: jest.fn() },
-        });
-      });
-
-      expect(hidePopupMock).not.toHaveBeenCalled();
-    });
-
     test('does not hide popup when clicking near a spatial feature line, within its hit area', async () => {
       store.view.popup = {
         id: 'existing-popup-id',
@@ -1072,7 +1086,41 @@ describe('Map', () => {
       expect(hidePopupMock).not.toHaveBeenCalled();
     });
 
-    test('does not hide popup when clicking on a spatial feature polygon', async () => {
+    test('does not hide popup when clicking on a spatial feature polygon border, within its hit area', async () => {
+      store.view.popup = {
+        id: 'existing-popup-id',
+        type: 'feature-symbol',
+        data: {
+          coordinates: [0, 0.5],
+          geometry: { coordinates: [[[0, 0], [1, 1], [1, 0], [0, 0]]] },
+          properties: { id: 'feature-3' },
+        },
+      };
+      store.data.mapLayerFilter = { hiddenFeatureIDs: [] };
+
+      renderMap();
+
+      map.queryRenderedFeatures.mockImplementation((point, options) => {
+        if (!options || !options.layers) {
+          return [
+            { layer: { id: SPATIAL_FEATURES_POLYGONS_OUTLINE_HIT_LAYER_ID }, properties: { id: 'feature-3' } },
+            { layer: { id: 'spatial-features-polygons' }, properties: { id: 'feature-3' } },
+          ];
+        }
+        return [];
+      });
+
+      await waitFor(() => {
+        map.__test__.fireHandlers('click', {
+          point: { x: 100, y: 100 },
+          originalEvent: { stopPropagation: jest.fn() },
+        });
+      });
+
+      expect(hidePopupMock).not.toHaveBeenCalled();
+    });
+
+    test('hides popup when clicking inside a spatial feature polygon, away from its border', async () => {
       store.view.popup = {
         id: 'existing-popup-id',
         type: 'feature-symbol',
@@ -1105,7 +1153,7 @@ describe('Map', () => {
         });
       });
 
-      expect(hidePopupMock).not.toHaveBeenCalled();
+      expect(hidePopupMock).toHaveBeenCalledWith('existing-popup-id');
     });
 
     test('hides the unpinned patrol tracks when no subject track is shown', async () => {
