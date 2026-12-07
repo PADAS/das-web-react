@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useId, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useEffectEvent, useId, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 
@@ -48,8 +48,6 @@ const OtusTab = ({ isActive, onReply, url }) => {
 
   const frameWrapperRef = useRef(null);
   const iframeRef = useRef(null);
-  // Read when a reply arrives, so that a new handler does not reset the message listener and its token request.
-  const onReplyRef = useRef(onReply);
 
   const panelId = useId();
   const titleId = useId();
@@ -142,9 +140,7 @@ const OtusTab = ({ isActive, onReply, url }) => {
 
   const onToggleRecent = useCallback(() => postCommand(OTUS_COMMANDS.TOGGLE_THREADS), [postCommand]);
 
-  useEffect(() => {
-    onReplyRef.current = onReply;
-  }, [onReply]);
+  const onReplyMessage = useEffectEvent((threadId) => onReply(threadId));
 
   useEffect(() => {
     let latestAtlasTokenRequest = null;
@@ -193,7 +189,7 @@ const OtusTab = ({ isActive, onReply, url }) => {
         if (event.data?.type === OTUS_MESSAGE_TYPES.READY) connect();
 
         if (event.data?.type === OTUS_MESSAGE_TYPES.REPLY && typeof event.data.thread_id === 'string') {
-          onReplyRef.current(event.data.thread_id);
+          onReplyMessage(event.data.thread_id);
         }
 
         if (event.data?.type === OTUS_MESSAGE_TYPES.THREADS) {

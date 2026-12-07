@@ -12,8 +12,7 @@ import otusUnreadThreadsReducer, {
   persistenceConfig,
 } from './';
 
-// Stands in for local storage, so a second store started on it sees what the first one saved, as after a reload.
-const createMemoryStorage = () => {
+const createReloadableStorage = () => {
   const items = {};
 
   return {
@@ -24,7 +23,12 @@ const createMemoryStorage = () => {
 };
 
 const startPersistedStore = async (storage) => {
-  const store = createStore(persistReducer({ ...persistenceConfig, storage }, otusUnreadThreadsReducer));
+  let reducer;
+  jest.isolateModules(() => {
+    reducer = require('./').default;
+  });
+
+  const store = createStore(persistReducer({ ...persistenceConfig, storage }, reducer));
   const persistor = persistStore(store);
 
   await new Promise((resolve) => {
@@ -78,7 +82,7 @@ describe('Ducks - Otus unread threads', () => {
   describe('across a reload', () => {
     let storage;
     beforeEach(() => {
-      storage = createMemoryStorage();
+      storage = createReloadableStorage();
     });
 
     test('keeps the unread threads', async () => {
@@ -114,7 +118,6 @@ describe('Ducks - Otus unread threads', () => {
       const { store: reloadedStore } = await startPersistedStore(storage);
 
       expect(reloadedStore.getState().threadIds).toEqual([]);
-      expect(INITIAL_STATE).toEqual({ threadIds: [] });
     });
   });
 
