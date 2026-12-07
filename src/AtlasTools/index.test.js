@@ -12,7 +12,7 @@ import UnknownToolError from './utils/UnknownToolError';
 import { usePatrolsPermissions } from '../hooks/usePermissions';
 import useWebMcpTools from './utils/useWebMcpTools';
 
-import AtlasToolsProvider, { AtlasToolsContext } from './';
+import AtlasToolsProvider, { AtlasToolsContext, readBrowserHistoryEntry } from './';
 import { MapContext } from '../MapContext';
 
 jest.mock('./handlers', () => ({
@@ -312,5 +312,30 @@ describe('AtlasTools', () => {
     expect(readStatus(await runningResult)).toBe(TOOL_STATUSES.CANCELLED);
     expect(readStatus(await waitingResult)).toBe(TOOL_STATUSES.CANCELLED);
     await waitFor(() => expect(HANDLERS_BY_TOOL_NAME['fit-bounds']).not.toHaveBeenCalled());
+  });
+
+  describe('readBrowserHistoryEntry', () => {
+    afterEach(() => {
+      window.history.replaceState(null, '', '/');
+    });
+
+    test('reads the browser\'s current entry as BrowserRouter stores it', () => {
+      window.history.pushState({ idx: 1, key: 'entry-1', usr: { atlasCamera: { zoom: 12 } } }, '', '/events/1?a=1#top');
+
+      expect(readBrowserHistoryEntry()).toEqual({
+        hash: '#top',
+        key: 'entry-1',
+        pathname: '/events/1',
+        search: '?a=1',
+        state: { atlasCamera: { zoom: 12 } },
+      });
+    });
+
+    test('gives the entry the page opened on the key React Router gives it', () => {
+      window.history.replaceState(null, '', '/patrols');
+
+      expect(readBrowserHistoryEntry())
+        .toEqual({ hash: '', key: 'default', pathname: '/patrols', search: '', state: null });
+    });
   });
 });

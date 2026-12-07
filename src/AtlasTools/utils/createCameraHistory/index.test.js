@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef } from 'react';
-import { useLocation, useNavigate } from 'react-router';
+import { useContext, useEffect, useMemo, useRef } from 'react';
+import { UNSAFE_NavigationContext, useLocation, useNavigate } from 'react-router';
 
 import { act, render, waitFor } from '../../../test-utils';
 import { ATLAS_CAMERA_STATE_KEY, MOVE_END_TIMEOUT_MS } from '../constants';
 import { FIRST_HISTORY_ENTRY_STATE_KEY } from '../../../constants';
 import { createAnimatedMapMock, MAP_ANIMATION_DURATION_MS, MAP_CANVAS_SIZE } from '../../../__test-helpers/mocks';
+import { createAtlasToolsEnvironment } from '../../../__test-helpers/atlasTools';
 
 import createCameraHistory from './';
 
@@ -20,12 +21,14 @@ describe('AtlasTools - utils - createCameraHistory', () => {
     location = useLocation();
     routerNavigate = useNavigate();
 
+    const navigator = useContext(UNSAFE_NavigationContext).navigator;
+
     const environmentRef = useRef({});
 
     cameraHistory = useMemo(() => createCameraHistory(() => environmentRef.current), []);
 
     useEffect(() => {
-      environmentRef.current = { location, map, routerNavigate };
+      environmentRef.current = { location, map, readHistoryEntry: () => navigator.location, routerNavigate };
     });
 
     return null;
@@ -138,9 +141,8 @@ describe('AtlasTools - utils - createCameraHistory', () => {
     let session;
     await act(async () => {
       session = cameraHistory.begin('reply-1');
-      cameraHistory.recordNavigation('reply-1', session);
+      cameraHistory.recordNavigation('reply-1', session, () => routerNavigate('/events/1'));
     });
-    await act(async () => routerNavigate('/events/1'));
     await act(async () => {
       await cameraHistory.move(session, flyTo([37, -2], 14));
     });
@@ -211,8 +213,7 @@ describe('AtlasTools - utils - createCameraHistory', () => {
     });
     await act(async () => routerNavigate('/patrols'));
     await act(async () => {
-      cameraHistory.recordNavigation('reply-1', session);
-      routerNavigate('/events/1');
+      cameraHistory.recordNavigation('reply-1', session, () => routerNavigate('/events/1'));
     });
     await act(async () => {
       await cameraHistory.move(session, flyTo([37, -2], 14));
@@ -242,12 +243,10 @@ describe('AtlasTools - utils - createCameraHistory', () => {
 
     await act(async () => {
       const session = cameraHistory.begin('reply-1');
-      cameraHistory.recordNavigation('reply-1', session);
-      routerNavigate('/events/1');
+      cameraHistory.recordNavigation('reply-1', session, () => routerNavigate('/events/1'));
     });
     await act(async () => {
-      cameraHistory.recordNavigation('reply-1', null);
-      routerNavigate('/events/2');
+      cameraHistory.recordNavigation('reply-1', null, () => routerNavigate('/events/2'));
     });
     await goBack();
 
@@ -417,6 +416,78 @@ describe('AtlasTools - utils - createCameraHistory', () => {
 
     expect(readCamera()).toEqual(toCamera([canvasCenter.lng, canvasCenter.lat], START_CAMERA.zoom));
     expect(readCamera().center).not.toEqual(START_CAMERA.center);
+  });
+
+  describe('while the app has yet to render the browser\'s entry', () => {
+    let environment;
+    beforeEach(() => {
+      jest.useFakeTimers({ doNotFake: ['nextTick', 'queueMicrotask', 'setImmediate'] });
+      environment = createAtlasToolsEnvironment({
+        location: { hash: '', key: 'default', pathname: '/events', search: '', state: null },
+        map,
+      });
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    const jumpTo = (center, zoom) => () => map.jumpTo({ center, zoom });
+
+    const readEntryCameras = () => environment.history.entries.map((entry) => entry.state?.[ATLAS_CAMERA_STATE_KEY]);
+
+    test('leaves the entries as they were when Back is pressed just before a move ends', async () => {
+      const patrolsLocation = { hash: '', key: 'patrols', pathname: '/patrols', search: '', state: null };
+      environment.history = { entries: [environment.location, patrolsLocation], index: 1 };
+      environment.location = patrolsLocation;
+      const cameraHistory = environment.cameraHistory;
+
+      const moving = cameraHistory.move(cameraHistory.begin('reply-1'), () => {});
+      environment.goBack();
+      map.jumpTo({ center: [37, -2], zoom: 14 });
+      await moving;
+
+      expect(environment.history.index).toBe(0);
+      expect(environment.history.entries.map((entry) => entry.state)).toEqual([null, null]);
+    });
+
+    test('writes a later move of a call on the entry its first move opened, with that entry\'s state', async () => {
+      const cameraHistory = environment.cameraHistory;
+      const session = cameraHistory.begin('reply-1');
+
+      await cameraHistory.move(session, jumpTo([37, -2], 14));
+      await cameraHistory.move(session, jumpTo([38, -3], 12));
+
+      expect(environment.history.entries).toHaveLength(2);
+      expect(environment.history.entries[1].state).toEqual({ [ATLAS_CAMERA_STATE_KEY]: toCamera([38, -3], 12) });
+    });
+
+    test('leaves the entries as they were when Back is pressed between two moves of a call', async () => {
+      const cameraHistory = environment.cameraHistory;
+      const session = cameraHistory.begin('reply-1');
+
+      await cameraHistory.move(session, jumpTo([37, -2], 14));
+      environment.goBack();
+      await cameraHistory.move(session, jumpTo([38, -3], 12));
+
+      expect(environment.history.index).toBe(0);
+      expect(readEntryCameras()).toEqual([START_CAMERA, toCamera([37, -2], 14)]);
+    });
+
+    test('does not mark the entry a tool navigates from as the first when the app opened on another', async () => {
+      const cameraHistory = environment.cameraHistory;
+
+      await cameraHistory.move(cameraHistory.begin('reply-1'), jumpTo([37, -2], 14));
+      cameraHistory.recordNavigation(
+        'reply-1',
+        cameraHistory.begin('reply-1'),
+        () => environment.routerNavigate('/events/1')
+      );
+
+      expect(environment.history.entries.map((entry) => entry.pathname)).toEqual(['/events', '/events', '/events/1']);
+      expect(environment.history.entries[0].state[FIRST_HISTORY_ENTRY_STATE_KEY]).toBe(true);
+      expect(environment.history.entries[1].state).toEqual({ [ATLAS_CAMERA_STATE_KEY]: toCamera([37, -2], 14) });
+    });
   });
 
   test('moves without touching history when the map is missing', async () => {

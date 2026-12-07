@@ -68,12 +68,13 @@ export const mountTimeSliderMock = (store) => {
 };
 
 export const createAtlasToolsEnvironment = (overrides = {}) => {
+  const location = overrides.location ?? toLocation('/');
   const environment = {
     canReadPatrols: true,
-    history: { entries: [toLocation('/')], index: 0 },
+    history: { entries: [location], index: 0 },
     isMediumLayoutOrLarger: true,
     isNavigationBlocked: false,
-    location: toLocation('/'),
+    location,
     map: createAnimatedMapMock(),
     navigationData: null,
     ...overrides,
@@ -95,6 +96,8 @@ export const createAtlasToolsEnvironment = (overrides = {}) => {
     }
     renderLocation();
   });
+
+  environment.readHistoryEntry = () => environment.history.entries[environment.history.index];
 
   environment.goBack = () => {
     environment.history.index -= 1;

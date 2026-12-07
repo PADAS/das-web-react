@@ -9,7 +9,7 @@ import {
   TOOL_NAMES_NEEDING_MAP,
   TOOL_STATUSES,
 } from './utils/constants';
-import { BREAKPOINTS } from '../constants';
+import { BREAKPOINTS, REACT_APP_ROUTE_PREFIX } from '../constants';
 import CallAbortedError from './utils/CallAbortedError';
 import createCameraHistory from './utils/createCameraHistory';
 import createToolContext from './utils/createToolContext';
@@ -32,7 +32,20 @@ const MAP_MISSING_REASON = 'the map is not available, as it has not loaded yet o
 const SUPERSEDED_TEXT = 'Skipped, as a newer Atlas reply arrived.';
 const TIMEOUT_TEXT = `Moved on, as the call did not finish within ${TOOL_CALL_TIMEOUT_MS / 1000} seconds.`;
 
+// Without the trailing slash, so it stops where the app's own paths start.
+const ROUTE_PREFIX_PATH = (REACT_APP_ROUTE_PREFIX ?? '/').replace(/\/$/, '');
+
 export const AtlasToolsContext = createContext(null);
+
+// The browser's current entry, as BrowserRouter stores it, which the app's
+// location matches only once a transition renders it.
+export const readBrowserHistoryEntry = () => ({
+  hash: window.location.hash,
+  key: window.history.state?.key ?? 'default',
+  pathname: window.location.pathname.slice(ROUTE_PREFIX_PATH.length) || '/',
+  search: window.location.search,
+  state: window.history.state?.usr ?? null,
+});
 
 const isOfOlderBatch = (call, batch) => call.batch !== undefined && call.batch !== batch;
 
@@ -215,6 +228,7 @@ const AtlasToolsProvider = ({ children }) => {
       location,
       map,
       navigate,
+      readHistoryEntry: readBrowserHistoryEntry,
       routerNavigate,
       setNavigationData: navigationContext.setNavigationData,
     };

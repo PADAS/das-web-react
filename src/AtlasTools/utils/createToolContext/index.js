@@ -203,8 +203,13 @@ const createToolContext = (options) => {
     const elementFocusedBefore = document.activeElement;
     const textFocusedBefore = elementFocusedBefore?.textContent;
     const shouldMoveFocus = isFocusInOtusFrame(pathnameBefore) || isFocusHeldByAtlas();
-    if (!environment.isNavigationBlocked) options.cameraHistory.recordNavigation(options.batch, getCameraSession());
-    environment.navigate(path, undefined, navigationOptions.navigationData);
+    const navigate = () => environment.navigate(path, undefined, navigationOptions.navigationData);
+
+    if (environment.isNavigationBlocked) {
+      navigate();
+    } else {
+      options.cameraHistory.recordNavigation(options.batch, getCameraSession(), navigate);
+    }
 
     if (environment.isNavigationBlocked) return NAVIGATION_OUTCOMES.PROMPTED;
 
