@@ -80,6 +80,18 @@ describe('SideBar - PatrolsManager - LegManager', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Loading patrol data');
   });
 
+  test.each([
+    ['new', 'legForm'],
+    ['leg-id/edit', 'legForm'],
+    ['leg-id', 'legDetail'],
+  ])('shows the skeleton of the screen it is loading for legs/%s', (legPath, variant) => {
+    fetchPatrol.mockImplementation(() => () => new Promise(() => {}));
+
+    renderLegManager(legPath);
+
+    expect(screen.getByRole('status')).toHaveClass(variant);
+  });
+
   test('shows the loader until the patrol it already holds has been fetched again', async () => {
     let resolveFetchPatrol;
     fetchPatrol.mockImplementation(() => () => new Promise((resolve) => {

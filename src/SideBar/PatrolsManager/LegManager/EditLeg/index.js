@@ -182,7 +182,7 @@ const EditLegContent = ({ patrol, patrolSegment }) => {
   }, [hasSavedLeg, legOverviewPath, navigate]);
 
   if (!canEditLeg) {
-    return <DetailViewLoader />;
+    return <DetailViewLoader variant="legForm" />;
   }
 
   return <TrackerContext.Provider value={editLegTracker}>
@@ -246,7 +246,7 @@ const EditLeg = ({ patrol }) => {
   // next.
   return patrolSegment
     ? <EditLegContent key={patrolSegment.id} patrol={patrol} patrolSegment={patrolSegment} />
-    : <DetailViewLoader />;
+    : <DetailViewLoader variant="legForm" />;
 };
 
 export default EditLeg;

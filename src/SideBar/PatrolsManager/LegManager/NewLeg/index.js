@@ -143,7 +143,7 @@ const NewLeg = ({ patrol }) => {
   }, [hasAddedLeg, navigate, patrol.id]);
 
   if (!canAddLeg) {
-    return <DetailViewLoader />;
+    return <DetailViewLoader variant="legForm" />;
   }
 
   return <TrackerContext.Provider value={newLegTracker}>

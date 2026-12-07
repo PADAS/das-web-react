@@ -4,24 +4,21 @@ import DetailViewLoader from './';
 
 describe('SideBar - DetailViewLoader', () => {
   test('announces what is loading', () => {
-    render(<DetailViewLoader label="Loading event data" />);
+    render(<DetailViewLoader label="Loading event data" variant="eventDetail" />);
 
     expect(screen.getByRole('status')).toHaveTextContent('Loading event data');
-  });
-
-  test('replaces the spinner with a skeleton of the detail view', () => {
-    render(<DetailViewLoader label="Loading event data" />);
-
-    expect(screen.getByRole('status')).toHaveClass('detail');
-    expect(screen.getByRole('status').querySelectorAll('.skeleton').length).toBeGreaterThan(0);
   });
 
   test.each([
     'analyzerLayers',
     'chat',
+    'eventDetail',
     'eventFeed',
     'featureLayers',
+    'legDetail',
+    'legForm',
     'linkTargetFeed',
+    'patrolDetail',
     'patrolFeed',
     'subjectLayers',
   ])('renders the %s skeleton when asked for it', (variant) => {
@@ -39,6 +36,22 @@ describe('SideBar - DetailViewLoader', () => {
       expect(screen.getByRole('status').querySelector('.feedRowActions').children).toHaveLength(actionCount);
     }
   );
+
+  test.each([['eventDetail', 3], ['legDetail', 5], ['legForm', 1], ['patrolDetail', 5]])(
+    'gives the %s header a placeholder for each of its %i action buttons',
+    (variant, actionCount) => {
+      render(<DetailViewLoader label="Loading" variant={variant} />);
+
+      expect(screen.getByRole('status').querySelectorAll('.detailTopAction')).toHaveLength(actionCount);
+    }
+  );
+
+  test('leaves the serial number and subtitle out of a new patrol or leg', () => {
+    render(<DetailViewLoader label="Loading" variant="legForm" />);
+
+    expect(screen.getByRole('status').querySelector('.detailSerialNumber')).toBeNull();
+    expect(screen.getByRole('status').querySelector('.detailSubtitle')).toBeNull();
+  });
 
   test('hides the skeleton shapes from assistive technology', () => {
     render(<DetailViewLoader label="Loading events" variant="eventFeed" />);

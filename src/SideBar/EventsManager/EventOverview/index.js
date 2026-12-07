@@ -133,7 +133,7 @@ const EventOverview = ({
       reportData={reportData}
       reportId={reportId}
       communityInputValue={communityInputValue}
-    /> : <DetailViewLoader label={t('loadingLabel')} />}
+    /> : <DetailViewLoader label={t('loadingLabel')} variant="eventDetail" />}
 
     <DelayedUnmount isMounted={showAddedReport}>
       <ReportDetailView

@@ -17,11 +17,6 @@
     background: var(--er-ui-background-primary-background);
     padding: 1rem;
 
-    .schemaLoader {
-      display: flex;
-      justify-content: center;
-    }
-
     .schemaErrorMessage {
       color: var(--er-ui-status-error-destructive);
       font-size: 0.875rem;

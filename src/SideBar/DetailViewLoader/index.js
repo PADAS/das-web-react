@@ -1,14 +1,106 @@
+import FormFieldsSkeleton from '../FormFieldsSkeleton';
 import Skeleton from '../../Skeleton';
 
 import * as styles from './styles.module.scss';
 
+const ACTIVITY_STAT_COUNT = 5;
 const CHAT_BUBBLE_LINE_WIDTHS = [['100%', '60%'], ['100%'], ['100%', '100%', '40%']];
-const DETAIL_FIELD_VALUE_WIDTHS = ['100%', '60%', '100%', '80%', '45%'];
+const DETAIL_HEADER_BY_VARIANT = {
+  eventDetail: { actionCount: 3, hasSerialNumber: true },
+  legDetail: { actionCount: 5, hasSerialNumber: true },
+  legForm: { actionCount: 1, hasSerialNumber: false },
+  patrolDetail: { actionCount: 5, hasSerialNumber: true },
+};
+const EVENT_SECTION_LINK_COUNT = 2;
+const FOOTER_BUTTONS_BY_VARIANT = {
+  eventDetail: { left: ['footerButton', 'footerWideButton'], right: ['footerSplitButton'] },
+  legDetail: { left: ['footerButton', 'footerWideButton'], right: ['footerButton', 'footerButton'] },
+  legForm: { left: [], right: ['footerButton', 'footerButton'] },
+  patrolDetail: { left: ['footerButton', 'footerWideButton'], right: ['footerButton'] },
+};
 const FEED_ROW_DETAILS_WIDTHS = ['20%', '45%', '30%', '50%', '25%', '40%', '35%', '45%'];
 const FEED_ROW_TITLE_WIDTHS = ['55%', '40%', '65%', '45%', '60%', '35%', '50%', '70%'];
 const LAYERS_ROW_NAME_WIDTHS = ['35%', '50%', '28%', '45%', '32%', '55%', '40%', '25%'];
+const LEG_SCHEMA_FORM_COUNT = 2;
+const LEG_TABLE_COLUMN_COUNT = 4;
 
 const FEED_ACTION_COUNT_BY_VARIANT = { eventFeed: 2, linkTargetFeed: 1, patrolFeed: 3 };
+
+const renderDetailHeader = (variant) => <div className={styles.detailHeader}>
+  <div className={styles.detailTopBar}>
+    <Skeleton className={styles.detailBreadcrumb} />
+
+    <div className={styles.detailTopActions}>
+      {Array.from({ length: DETAIL_HEADER_BY_VARIANT[variant].actionCount }, (_, index) => <Skeleton
+        className={styles.detailTopAction}
+        key={index}
+        shape="block"
+      />)}
+    </div>
+  </div>
+
+  <div className={styles.detailTitleBar}>
+    <Skeleton className={styles.detailIcon} shape="block" />
+
+    {DETAIL_HEADER_BY_VARIANT[variant].hasSerialNumber && <Skeleton className={styles.detailSerialNumber} />}
+
+    <div className={styles.detailTitleStack}>
+      <Skeleton className={styles.detailTitle} />
+
+      {DETAIL_HEADER_BY_VARIANT[variant].hasSerialNumber && <Skeleton className={styles.detailSubtitle} />}
+    </div>
+
+    <Skeleton className={styles.detailStatePill} />
+  </div>
+</div>;
+
+const renderDetailFooter = (variant) => <div className={styles.detailFooter}>
+  {['left', 'right'].map((side) => <div className={styles.detailFooterActions} key={side}>
+    {FOOTER_BUTTONS_BY_VARIANT[variant][side].map((buttonClassName, index) => <Skeleton
+      className={`${styles.detailFooterButton} ${styles[buttonClassName]}`}
+      key={index}
+      shape="block"
+    />)}
+  </div>)}
+</div>;
+
+const renderSectionTitle = ({ hasIcon = false } = {}) => <div className={styles.detailSectionTitle}>
+  {hasIcon && <Skeleton className={styles.detailSectionTitleIcon} shape="block" />}
+
+  <Skeleton className={styles.detailSectionTitleText} />
+</div>;
+
+const renderActivitySection = () => <div className={`${styles.detailSection} ${styles.activitySection}`}>
+  <div className={styles.activityHeader}>
+    {renderSectionTitle()}
+
+    <div className={styles.activityHeaderActions}>
+      <Skeleton className={styles.activitySortLabel} />
+
+      <Skeleton className={styles.activitySortButton} shape="block" />
+
+      <Skeleton className={styles.activityExpandButton} shape="block" />
+    </div>
+  </div>
+
+  <div className={styles.activityStats}>
+    {Array.from({ length: ACTIVITY_STAT_COUNT }, (_, index) => <div className={styles.activityStat} key={index}>
+      <Skeleton className={styles.activityStatLabel} />
+
+      <Skeleton className={styles.activityStatValue} />
+    </div>)}
+  </div>
+
+  <div className={styles.activityList} />
+</div>;
+
+const renderDetail = (variant, body) => <>
+  {renderDetailHeader(variant)}
+
+  <div className={styles.detailBody}>{body}</div>
+
+  {renderDetailFooter(variant)}
+</>;
 
 const renderFeedRows = (variant) => FEED_ROW_TITLE_WIDTHS.map((titleWidth, rowIndex) => <div
   className={styles.feedRow}
@@ -79,37 +171,96 @@ const SKELETON_BY_VARIANT = {
       <Skeleton className={styles.chatComposerSendButton} shape="block" />
     </div>
   </>,
-  detail: () => <>
-    <div className={styles.detailHeader}>
-      <Skeleton className={styles.detailBreadcrumb} />
+  eventDetail: () => renderDetail('eventDetail', <>
+    <div className={styles.eventSectionLinks}>
+      {Array.from({ length: EVENT_SECTION_LINK_COUNT }, (_, index) => <div className={styles.eventSectionLink} key={index}>
+        <Skeleton className={styles.eventSectionLinkIcon} shape="block" />
 
-      <div className={styles.detailTitleBar}>
-        <Skeleton className={styles.detailIcon} shape="block" />
-
-        <Skeleton className={styles.detailTitle} />
-      </div>
-    </div>
-
-    <div className={styles.detailBody}>
-      {DETAIL_FIELD_VALUE_WIDTHS.map((valueWidth, index) => <div className={styles.detailField} key={index}>
-        <Skeleton className={styles.detailFieldLabel} />
-
-        <Skeleton shape="block" style={{ width: valueWidth }} />
+        <Skeleton className={styles.eventSectionLinkLabel} />
       </div>)}
     </div>
-  </>,
+
+    <div className={styles.eventSections}>
+      <div className={styles.detailSection}>
+        {renderSectionTitle({ hasIcon: true })}
+
+        <FormFieldsSkeleton />
+      </div>
+
+      <div className={styles.detailSection}>
+        <FormFieldsSkeleton />
+      </div>
+
+      <div className={styles.detailSection}>
+        {renderSectionTitle({ hasIcon: true })}
+      </div>
+    </div>
+  </>),
   eventFeed: () => renderFeedRows('eventFeed'),
   featureLayers: () => <>
     {renderLayersAllRow()}
 
     {renderLayersRows()}
   </>,
+  legDetail: () => renderDetail('legDetail', <>
+    <div className={styles.detailSection}>
+      <FormFieldsSkeleton fieldCount={6} isReadOnly />
+    </div>
+
+    {Array.from({ length: LEG_SCHEMA_FORM_COUNT }, (_, index) => <div className={styles.detailSection} key={index}>
+      <FormFieldsSkeleton isReadOnly />
+    </div>)}
+
+    {renderActivitySection()}
+  </>),
+  legForm: () => renderDetail('legForm', <>
+    <div className={styles.detailSection}>
+      <FormFieldsSkeleton fieldCount={2} />
+
+      <div className={styles.legFormCheckboxes}>
+        {Array.from({ length: 2 }, (_, index) => <div className={styles.legFormCheckbox} key={index}>
+          <Skeleton className={styles.legFormCheckboxBox} shape="block" />
+
+          <Skeleton className={styles.legFormCheckboxLabel} />
+        </div>)}
+      </div>
+
+      <FormFieldsSkeleton className={styles.legFormStaticFields} fieldCount={6} />
+    </div>
+
+    <div className={styles.detailSection}>
+      <FormFieldsSkeleton />
+    </div>
+
+    <div className={styles.detailSection}>
+      <FormFieldsSkeleton fieldCount={1} />
+    </div>
+  </>),
   linkTargetFeed: () => renderFeedRows('linkTargetFeed'),
+  patrolDetail: () => renderDetail('patrolDetail', <>
+    <div className={styles.patrolTabs}>
+      <Skeleton className={styles.patrolTab} />
+
+      <Skeleton className={styles.patrolTab} />
+    </div>
+
+    <div className={styles.patrolOverview}>
+      <div className={styles.legTable}>
+        {['legTableHeader', 'legTableRow'].map((rowClassName) => <div className={styles[rowClassName]} key={rowClassName}>
+          {Array.from({ length: LEG_TABLE_COLUMN_COUNT }, (_, index) => <Skeleton key={index} />)}
+        </div>)}
+      </div>
+
+      <Skeleton className={styles.newLegButton} shape="block" />
+    </div>
+
+    {renderActivitySection()}
+  </>),
   patrolFeed: () => renderFeedRows('patrolFeed'),
   subjectLayers: () => renderLayersRows(),
 };
 
-const DetailViewLoader = ({ className = '', label, variant = 'detail', ...otherProps }) => <div
+const DetailViewLoader = ({ className = '', label, variant, ...otherProps }) => <div
     className={`${styles.detailViewLoader} ${styles[variant]} ${className}`}
     role="status"
     {...otherProps}

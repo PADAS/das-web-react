@@ -196,7 +196,7 @@ const NewPatrol = () => {
     // Reaching this route again, with another type or start data, must begin a
     // brand new patrol instead of reusing the draft already in the form.
     ? <NewPatrolContent initialPatrolType={patrolType} key={location.state?.temporalId} />
-    : <DetailViewLoader />;
+    : <DetailViewLoader variant="legForm" />;
 };
 
 export default NewPatrol;

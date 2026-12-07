@@ -1,7 +1,6 @@
 import { memo, useCallback, useContext, useId, useState } from 'react';
 import Form from '@rjsf/react-bootstrap';
 import { format, isToday, isValid, parseISO } from 'date-fns';
-import MoonLoader from 'react-spinners/MoonLoader';
 import { useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 
@@ -32,6 +31,7 @@ import {
 } from '../../../../SchemaFields';
 import AreaPicker from './AreaPicker';
 import DatePicker, { EMPTY_DATE_VALUE } from '../../../../DatePicker';
+import FormFieldsSkeleton from '../../../FormFieldsSkeleton';
 import { GeometryPreview } from './AreaPicker/MenuPopover';
 import LocationPicker from '../../../../LocationPicker';
 import ReporterSelect from '../../../../ReporterSelect';
@@ -41,7 +41,6 @@ import TimePicker, { EMPTY_TIME_VALUE, isValidTime } from '../../../../TimePicke
 
 import * as styles from './styles.module.scss';
 
-const SCHEMA_LOADER_SIZE = 40;
 
 const renderPriorityIcon = (priority) => <span
   className={styles.priorityDot}
@@ -278,8 +277,8 @@ const DetailsSection = ({
     />}
 
     {isSchemaLoading && <div className={styles.section}>
-      <div className={styles.schemaLoader} role="status">
-        <MoonLoader color="var(--er-ui-cta-primary)" size={SCHEMA_LOADER_SIZE} />
+      <div role="status">
+        <FormFieldsSkeleton />
 
         <span className="sr-only">{t('schemaLoadingLabel')}</span>
       </div>

@@ -326,7 +326,7 @@ const LegOverview = ({ patrol }) => {
       patrol={patrol}
       patrolSegment={shownLeg.patrolSegment}
     />
-    : <DetailViewLoader />;
+    : <DetailViewLoader variant="legDetail" />;
 };
 
 export default LegOverview;

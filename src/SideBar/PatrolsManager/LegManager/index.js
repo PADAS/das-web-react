@@ -16,7 +16,7 @@ import NewLeg from './NewLeg';
 const LegManager = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const { patrolId } = useParams();
+  const { '*': legPath, patrolId } = useParams();
 
   const patrol = useSelector((state) => state.data.patrolStore[patrolId]);
   const patrolTeamAndTrackingOptions = useSelector((state) => state.data.patrolTeamAndTrackingOptions);
@@ -29,6 +29,7 @@ const LegManager = () => {
   const [fetchedPatrolId, setFetchedPatrolId] = useState(null);
 
   const hasFetchedPatrolData = fetchedPatrolId === patrolId;
+  const isLegFormPath = legPath === 'new' || !!legPath?.endsWith('/edit');
 
   // The roster is awaited below rather than required here: a site that answers
   // with none, or fails to, still has a leg plan and activity to show.
@@ -72,7 +73,7 @@ const LegManager = () => {
         <Route element={<EditLeg patrol={patrol} />} path="edit" />
       </Route>
     </Routes>
-    : <DetailViewLoader />;
+    : <DetailViewLoader variant={isLegFormPath ? 'legForm' : 'legDetail'} />;
 };
 
 export default LegManager;

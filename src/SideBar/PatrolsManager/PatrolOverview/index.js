@@ -315,7 +315,7 @@ const PatrolOverview = () => {
   }, [dispatch, navigate, patrolId]);
 
   return isLoadingPatrol || !patrol
-    ? <DetailViewLoader />
+    ? <DetailViewLoader variant="patrolDetail" />
     : <PatrolOverviewContent patrol={patrol} />;
 };
 
