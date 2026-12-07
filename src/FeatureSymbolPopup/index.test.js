@@ -167,7 +167,7 @@ describe('FeatureSymbolPopup', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Loading attributes…');
 
     expect(await screen.findByRole('region', { name: 'Feature attributes' })).toBeVisible();
-    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
     expect(requestedFeatureIds).toEqual([FEATURE_ID]);
   });
 
@@ -183,7 +183,7 @@ describe('FeatureSymbolPopup', () => {
     renderFeatureSymbolPopup({ properties: FEATURE_PROPERTIES });
 
     expect(screen.getByRole('region', { name: 'Feature attributes' })).toHaveTextContent('Open');
-    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
 
     await waitFor(() => {
       expect(screen.getByRole('region', { name: 'Feature attributes' })).toHaveTextContent('Closed');
@@ -206,7 +206,42 @@ describe('FeatureSymbolPopup', () => {
     await waitFor(() => expect(store.getState().data.featureStore[FEATURE_ID].hasError).toBe(true));
 
     expect(screen.getByRole('region', { name: 'Feature attributes' })).toHaveTextContent('Open');
-    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+  });
+
+  describe('the attributes region', () => {
+    const mockAttributesRegionHeights = (scrollHeight, clientHeight) => {
+      jest.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(scrollHeight);
+      jest.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(clientHeight);
+    };
+
+    beforeEach(() => {
+      featureHandler = () => HttpResponse.json(buildFeatureResponse({ status: 'Open' }));
+    });
+
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    test('takes the keyboard focus when its attributes overflow it', async () => {
+      mockAttributesRegionHeights(300, 144);
+
+      renderFeatureSymbolPopup({ properties: FEATURE_PROPERTIES });
+
+      const attributesRegion = await screen.findByRole('region', { name: 'Feature attributes' });
+
+      await waitFor(() => expect(attributesRegion).toHaveAttribute('tabindex', '0'));
+    });
+
+    test('does not take the keyboard focus when its attributes fit in it', async () => {
+      mockAttributesRegionHeights(100, 100);
+
+      renderFeatureSymbolPopup({ properties: FEATURE_PROPERTIES });
+
+      const attributesRegion = await screen.findByRole('region', { name: 'Feature attributes' });
+
+      expect(attributesRegion).not.toHaveAttribute('tabindex');
+    });
   });
 
   test('shows each attribute of the feature as a term and its value', async () => {
@@ -276,7 +311,7 @@ describe('FeatureSymbolPopup', () => {
     await waitForFeatureResponse();
 
     expect(screen.queryByRole('region', { name: 'Feature attributes' })).toBeNull();
-    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
   });
 
   test('does not show attributes that are not a key and value dictionary', async () => {
@@ -295,9 +330,26 @@ describe('FeatureSymbolPopup', () => {
 
     renderFeatureSymbolPopup({ properties: FEATURE_PROPERTIES });
 
-    expect(await screen.findByText('Could not load the feature\'s attributes.')).toHaveAttribute('role', 'status');
+    expect(await screen.findByText('Could not load the feature\'s attributes.')).toBeVisible();
+    expect(screen.getByRole('status')).toHaveTextContent('Could not load the feature\'s attributes.');
     expect(screen.queryByRole('region', { name: 'Feature attributes' })).toBeNull();
     expect(screen.getByTestId('addItemButton-button')).toBeInTheDocument();
+  });
+
+  test('announces the loading and the failure in the same live region', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    featureHandler = () => new HttpResponse(null, { status: 500 });
+
+    renderFeatureSymbolPopup({ properties: FEATURE_PROPERTIES });
+
+    const status = screen.getByRole('status');
+
+    expect(status).toHaveTextContent('Loading attributes…');
+
+    await screen.findByText('Could not load the feature\'s attributes.');
+
+    expect(screen.getByRole('status')).toBe(status);
+    expect(status).toHaveTextContent('Could not load the feature\'s attributes.');
   });
 
   test('requests the attributes again when a feature that failed to load is opened again', async () => {
@@ -320,6 +372,6 @@ describe('FeatureSymbolPopup', () => {
     renderFeatureSymbolPopup();
 
     expect(store.getState().data.featureStore).toEqual({});
-    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
   });
 });

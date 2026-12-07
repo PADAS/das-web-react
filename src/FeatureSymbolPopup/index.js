@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import isPlainObject from 'lodash/isPlainObject';
 import MoonLoader from 'react-spinners/MoonLoader';
 import { useDispatch, useSelector } from 'react-redux';
@@ -39,6 +39,10 @@ const FeatureSymbolPopup = ({ data, id }) => {
 
   const storedFeature = useSelector((state) => selectStoredFeature(state, data.properties.id));
 
+  const attributesRegionRef = useRef();
+
+  const [isAttributesRegionScrollable, setIsAttributesRegionScrollable] = useState(false);
+
   const attributeEntries = Object.entries(
     isPlainObject(storedFeature?.attributes) ? storedFeature.attributes : EMPTY_ATTRIBUTES
   );
@@ -53,6 +57,23 @@ const FeatureSymbolPopup = ({ data, id }) => {
       dispatch(fetchFeature(featureId));
     }
   }, [dispatch, featureId]);
+
+  useEffect(() => {
+    const attributesRegion = attributesRegionRef.current;
+
+    if (attributesRegion) {
+      const updateIsAttributesRegionScrollable = () => setIsAttributesRegionScrollable(
+        attributesRegion.scrollHeight > attributesRegion.clientHeight
+      );
+      const resizeObserver = new ResizeObserver(updateIsAttributesRegionScrollable);
+
+      updateIsAttributesRegionScrollable();
+      resizeObserver.observe(attributesRegion);
+      resizeObserver.observe(attributesRegion.firstElementChild);
+
+      return () => resizeObserver.disconnect();
+    }
+  }, [storedFeature?.attributes]);
 
   return <>
     <h4 className={styles.title}>
@@ -69,8 +90,9 @@ const FeatureSymbolPopup = ({ data, id }) => {
     {!!attributeEntries.length && <div
       aria-label={t('attributesRegionLabel')}
       className={styles.attributes}
+      ref={attributesRegionRef}
       role="region"
-      tabIndex={0}
+      tabIndex={isAttributesRegionScrollable ? 0 : undefined}
     >
       <dl className={styles.attributesList}>
         {attributeEntries.map(([attributeKey, attributeValue]) => <div
@@ -84,15 +106,17 @@ const FeatureSymbolPopup = ({ data, id }) => {
       </dl>
     </div>}
 
-    {!!storedFeature?.isLoading && !hasStoredAttributes && <div className={styles.attributesLoader} role="status">
-      <MoonLoader aria-hidden color="var(--er-ui-cta-primary)" size={ATTRIBUTES_LOADER_SIZE} />
+    <div role="status">
+      {!!storedFeature?.isLoading && !hasStoredAttributes && <div className={styles.attributesLoader}>
+        <MoonLoader aria-hidden color="var(--er-ui-cta-primary)" size={ATTRIBUTES_LOADER_SIZE} />
 
-      <span className="sr-only">{t('attributesLoadingLabel')}</span>
-    </div>}
+        <span className="sr-only">{t('attributesLoadingLabel')}</span>
+      </div>}
 
-    {!!storedFeature?.hasError && !hasStoredAttributes && <p className={styles.attributesError} role="status">
-      {t('attributesErrorMessage')}
-    </p>}
+      {!!storedFeature?.hasError && !hasStoredAttributes && <p className={styles.attributesError}>
+        {t('attributesErrorMessage')}
+      </p>}
+    </div>
 
     <hr />
 
