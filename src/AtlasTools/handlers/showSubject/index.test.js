@@ -36,7 +36,8 @@ describe('AtlasTools - handlers - showSubject', () => {
     expect(subjectPixel.y).toBeCloseTo(MAP_CANVAS_SIZE.height * 2 / 3);
     expect(toolContextMock.environment.history.entries).toHaveLength(2);
     expect(result.content[0].text)
-      .toBe(`Moved the map to subject ${ATLAS_SUBJECT_ID} at its last known position and opened its popup.`);
+      .toBe(`Showed subject ${ATLAS_SUBJECT_ID} until the page reloads, moved the map to its last known position `
+        + 'and opened its popup.');
   });
 
   test('shows a subject the user hid', async () => {

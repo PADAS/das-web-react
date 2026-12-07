@@ -102,8 +102,8 @@ describe('AtlasTools - utils - applyTrackWindow', () => {
     expect(getState().view.timeSliderState).toMatchObject({ active: true, virtualDate: params.until });
     expect(getState().data.eventFilter.filter.date_range).toMatchObject({ lower: params.since, upper: params.until });
     expect(text).toBe(' Opened the time slider at 2026-11-22T00:00:00.000Z, with the Events and Patrols date range at '
-      + '2026-11-20T00:00:00.000Z to 2026-11-22T00:00:00.000Z; the user\'s own date range and Track Settings come '
-      + 'back when the slider closes.');
+      + '2026-11-20T00:00:00.000Z to 2026-11-22T00:00:00.000Z; the date range and Track Settings give way to the '
+      + 'user\'s own when the time slider closes, the page reloads or the user changes them.');
   });
 
   test('lets tracks span a past window longer than the track length set for the session', async () => {

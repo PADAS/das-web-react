@@ -29,7 +29,8 @@ const showSubject = async (params, context) => {
   }));
   await moved;
 
-  const text = `Moved the map to subject ${params.id} at its last known position and opened its popup`;
+  const text = `Showed subject ${params.id} until the page reloads, moved the map to its last known position `
+    + 'and opened its popup';
   if (!params.track) return toolResult(`${text}.${closedText}`);
 
   if (subjectIsStatic(subject) || !canShowTrackForSubject(subject)) {

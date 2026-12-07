@@ -35,7 +35,8 @@ const applyTrackWindow = async (context, params) => {
 
   return ` Opened the time slider at ${until}, with the Events and Patrols date range at ${params.since} to ${until}`
     + (shouldSpanWindow ? ' and tracks spanning it' : '')
-    + '; the user\'s own date range and Track Settings come back when the slider closes.';
+    + '; the date range and Track Settings give way to the user\'s own when the time slider closes, the page '
+    + 'reloads or the user changes them.';
 };
 
 export default applyTrackWindow;
