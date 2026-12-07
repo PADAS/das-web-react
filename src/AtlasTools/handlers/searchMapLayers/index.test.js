@@ -1,4 +1,9 @@
-import { createAtlasToolsState, createToolContextMock } from '../../../__test-helpers/atlasTools';
+import {
+  createAtlasToolsState,
+  createToolContextMock,
+  setMapLayersRestoredOnReload,
+} from '../../../__test-helpers/atlasTools';
+import { setMapLayersFilterText } from '../../../ducks/map-layer-filter';
 import { STATUS_META_KEY, TOOL_STATUSES } from '../../utils/constants';
 
 import searchMapLayers from './';
@@ -7,12 +12,14 @@ describe('AtlasTools - handlers - searchMapLayers', () => {
   let state, toolContextMock, warn;
   beforeEach(() => {
     warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    setMapLayersRestoredOnReload(true);
     state = createAtlasToolsState();
     toolContextMock = createToolContextMock(state);
   });
 
   afterEach(() => {
     warn.mockRestore();
+    window.localStorage.clear();
   });
 
   const getSearchText = () => toolContextMock.store.getState().data.mapLayerFilter.text;
@@ -23,6 +30,41 @@ describe('AtlasTools - handlers - searchMapLayers', () => {
     expect(getSearchText()).toBe('rhino');
     expect(result.content[0].text).toBe('Searched Map Layers for "rhino" until the page reloads.');
     expect(toolContextMock.environment.history.entries).toHaveLength(1);
+  });
+
+  test('does not say a search for the user\'s own text lasts until the page reloads', async () => {
+    toolContextMock.store.dispatch(setMapLayersFilterText('rhino'));
+
+    const result = await searchMapLayers({ text: 'rhino' }, toolContextMock.context);
+
+    expect(result.content[0].text).toBe('Searched Map Layers for "rhino".');
+  });
+
+  test('says a search for other text than the user\'s lasts until the page reloads', async () => {
+    toolContextMock.store.dispatch(setMapLayersFilterText('fence'));
+
+    const result = await searchMapLayers({ text: 'rhino' }, toolContextMock.context);
+
+    expect(result.content[0].text).toBe('Searched Map Layers for "rhino" until the page reloads.');
+  });
+
+  test('says a search for the user\'s text lasts until reload when map layers are not restored', async () => {
+    setMapLayersRestoredOnReload(false);
+    toolContextMock.store.dispatch(setMapLayersFilterText('rhino'));
+
+    const result = await searchMapLayers({ text: 'rhino' }, toolContextMock.context);
+
+    expect(result.content[0].text).toBe('Searched Map Layers for "rhino" until the page reloads.');
+  });
+
+  test('does not say clearing the search lasts until the page reloads when map layers are not restored', async () => {
+    setMapLayersRestoredOnReload(false);
+    toolContextMock.store.dispatch(setMapLayersFilterText('rhino'));
+
+    const result = await searchMapLayers({ text: '' }, toolContextMock.context);
+
+    expect(getSearchText()).toBe('');
+    expect(result.content[0].text).toBe('Searched Map Layers for "".');
   });
 
   test('opens the tab asked for once, through the navigation data', async () => {

@@ -1,5 +1,11 @@
+import { getKeyIsRestorable } from '../../../reducers/storage-config';
+import {
+  INITIAL_FILTER_STATE,
+  MAP_LAYER_FILTER_STORAGE_KEY,
+  setMapLayersFilterTextForSession,
+} from '../../../ducks/map-layer-filter';
 import { NAVIGATION_OUTCOMES, TOOL_STATUSES } from '../../utils/constants';
-import { setMapLayersFilterTextForSession } from '../../../ducks/map-layer-filter';
+import { selectUserMapLayersFilterText } from '../../../selectors/map-layer-filter';
 import { SYSTEM_CONFIG_FLAGS, TAB_KEYS } from '../../../constants';
 import toolResult from '../../utils/toolResult';
 
@@ -18,9 +24,14 @@ const searchMapLayers = async (params, context) => {
     return context.refuse(`the ${params.tab} tab of Map Layers is turned off on this site`);
   }
 
+  // Map layers come back on reload only for a user who chose to restore them.
+  const textAfterReload = getKeyIsRestorable(MAP_LAYER_FILTER_STORAGE_KEY)
+    ? selectUserMapLayersFilterText(context.getState())
+    : INITIAL_FILTER_STATE.text;
   context.dispatch(setMapLayersFilterTextForSession(params.text));
 
-  const searchedText = `Searched Map Layers for "${params.text}" until the page reloads`;
+  const searchedText = `Searched Map Layers for "${params.text}"`
+    + `${params.text === textAfterReload ? '' : ' until the page reloads'}`;
   if (!params.tab) return toolResult(`${searchedText}.`);
 
   const navigationOutcome = await context.navigateTo(

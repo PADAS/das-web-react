@@ -4,13 +4,24 @@ import mapLayerFilterReducer, {
   hideSubjects,
   hideSubjectsForSession,
   INITIAL_FILTER_STATE,
+  setMapLayersFilterText,
+  setMapLayersFilterTextForSession,
   showFeaturesForSession,
   showSubjectsForSession,
 } from '../../ducks/map-layer-filter';
 
-import { selectUserHiddenIDs } from './';
+import { selectUserHiddenIDs, selectUserMapLayersFilterText } from './';
 
 describe('selectors - map-layer-filter', () => {
+  describe('selectUserMapLayersFilterText', () => {
+    test('reads the text the user searched for, not one searched for the session', () => {
+      const mapLayerFilter = [setMapLayersFilterText('fence'), setMapLayersFilterTextForSession('rhino')]
+        .reduce(mapLayerFilterReducer, INITIAL_FILTER_STATE);
+
+      expect(selectUserMapLayersFilterText({ data: { mapLayerFilter } })).toBe('fence');
+    });
+  });
+
   describe('selectUserHiddenIDs', () => {
     const selectAfter = (hiddenIDsKey, ...actions) => selectUserHiddenIDs(
       { data: { mapLayerFilter: actions.reduce(mapLayerFilterReducer, INITIAL_FILTER_STATE) } },
