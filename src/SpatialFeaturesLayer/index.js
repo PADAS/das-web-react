@@ -2,6 +2,7 @@ import { memo, useContext, useMemo, useCallback, useEffect } from 'react';
 import { useSelector } from 'react-redux';
 import { MapContext } from '../MapContext';
 import { addMapImage, buildGeoSpanFilter } from '../utils/map';
+import { isClickableLayerId } from '../utils/map-handlers';
 import {
   API_URL,
   DEFAULT_SYMBOL_LAYOUT,
@@ -33,29 +34,6 @@ const HIT_LAYER_IDS = [LINES_HIT_LAYER_ID, POLYGONS_OUTLINE_HIT_LAYER_ID];
 const LABELS_LAYER_IDS = [SYMBOLS_LABELS_LAYER_ID, LINES_LABELS_LAYER_ID, POLYGONS_LABELS_LAYER_ID];
 const POINTER_LAYER_IDS = [SYMBOLS_LAYER_ID, ...HIT_LAYER_IDS];
 
-// The map's layers that open something when clicked, matched by id prefix.
-const CLICKABLE_LAYER_ID_PREFIXES = [
-  LAYER_IDS.ANALYZER_LINES_CRITICAL,
-  LAYER_IDS.ANALYZER_LINES_WARNING,
-  LAYER_IDS.ANALYZER_POLYS_CRITICAL,
-  LAYER_IDS.ANALYZER_POLYS_WARNING,
-  LAYER_IDS.CLUSTERED_STATIC_SENSORS_LAYER,
-  LAYER_IDS.CLUSTERS_LAYER_ID,
-  LAYER_IDS.CURRENT_USER_LOCATION_ICON,
-  LAYER_IDS.EVENT_GEOMETRY_LAYER,
-  LAYER_IDS.EVENT_SYMBOLS,
-  LAYER_IDS.EVENTS_REALTIME_OVERLAY_GEOMETRY,
-  LAYER_IDS.EVENTS_VECTOR_GEOMETRY,
-  LAYER_IDS.EVENTS_VECTOR_SYMBOLS,
-  LAYER_IDS.GEAR_LINE_HIT,
-  LAYER_IDS.GEAR_POINT,
-  LAYER_IDS.MESSAGE_BADGES,
-  LAYER_IDS.SUBJECT_SYMBOLS,
-  LAYER_IDS.TRACK_TIMEPOINTS,
-  LAYER_IDS.UNCLUSTERED_STATIC_SENSORS_LAYER,
-  SYMBOLS_LAYER_ID,
-  ...HIT_LAYER_IDS,
-];
 
 const BEFORE_LAYER_ID = 'feature-separation-layer';
 
@@ -153,8 +131,8 @@ const SpatialFeaturesLayer = ({ onFeatureClick }) => {
 
   // Only a layer that opens something can take a line's click from above it.
   const onLineClick = useCallback((event) => {
-    const topmostFeature = map.queryRenderedFeatures(event.point).find((feature) => CLICKABLE_LAYER_ID_PREFIXES
-      .some((layerIdPrefix) => feature.layer?.id?.startsWith(layerIdPrefix)));
+    const topmostFeature = map.queryRenderedFeatures(event.point)
+      .find((feature) => POINTER_LAYER_IDS.includes(feature.layer?.id) || isClickableLayerId(feature.layer?.id));
 
     if (HIT_LAYER_IDS.includes(topmostFeature?.layer?.id)) {
       onFeatureClick(event.features[0], event);

@@ -40,27 +40,7 @@ jest.mock('../constants', () => ({
   DEFAULT_SYMBOL_PAINT: {
     'text-color': '#000000'
   },
-  LAYER_IDS: {
-    ANALYZER_LINES_CRITICAL: 'analyzer-line-critical',
-    ANALYZER_LINES_WARNING: 'analyzer-line-warning',
-    ANALYZER_POLYS_CRITICAL: 'analyzer-polygon-critical',
-    ANALYZER_POLYS_WARNING: 'analyzer-polygon-warning',
-    CLUSTERED_STATIC_SENSORS_LAYER: 'clustered_static_sensors_layer',
-    CLUSTERS_LAYER_ID: 'clusters-layer',
-    CURRENT_USER_LOCATION_ICON: 'current-user-location-icon-layer',
-    EVENT_GEOMETRY_LAYER: 'event-geometry-layer',
-    EVENT_SYMBOLS: 'event_symbols',
-    EVENTS_REALTIME_OVERLAY_GEOMETRY: 'events-realtime-overlay-geometry',
-    EVENTS_VECTOR_GEOMETRY: 'events-vector-geometry',
-    EVENTS_VECTOR_SYMBOLS: 'events-vector-symbols',
-    GEAR_LINE_HIT: 'gear-line-hit-layer',
-    GEAR_POINT: 'gear-point-layer',
-    MESSAGE_BADGES: 'MESSAGE_BADGES_LAYER',
-    SPATIAL_FEATURE_LABELS: 'spatial-features-labels',
-    SUBJECT_SYMBOLS: 'subject-symbol-layer',
-    TRACK_TIMEPOINTS: 'track-layer-points',
-    UNCLUSTERED_STATIC_SENSORS_LAYER: 'unclustered_static_sensors_layer',
-  },
+  LAYER_IDS: jest.requireActual('../constants').LAYER_IDS,
   SOURCE_IDS: {
     ANALYZER_LINES_CRITICAL_SOURCE: 'analyzer-line-critical-source',
     ANALYZER_LINES_WARNING_SOURCE: 'analyzer-line-warning-source',
@@ -577,6 +557,7 @@ describe('SpatialFeaturesLayer', () => {
       ['a patrol track', 'track-layer-patrol-1'],
       ['the subject heatmap', 'heatmap'],
       ['the events heatmap', 'reports-heatmap'],
+      ['the line between form location markers', 'form-location-markers-layer-lines-_r_1_'],
     ])('opens the line under %s, which takes no clicks', (_, layerId) => {
       const event = renderAndClickLineUnder([{ layer: { id: layerId } }, { layer: { id: LINES_HIT_LAYER_ID } }]);
 
@@ -601,6 +582,7 @@ describe('SpatialFeaturesLayer', () => {
       ['an analyzer', 'analyzer-line-warning'],
       ['a message badge', 'MESSAGE_BADGES_LAYER'],
       ['the current user location', 'current-user-location-icon-layer'],
+      ['a form location marker', 'form-location-markers-layer-_r_1_'],
     ])('leaves the click to %s drawn above the line', (_, layerId) => {
       renderAndClickLineUnder([{ layer: { id: layerId } }, { layer: { id: LINES_HIT_LAYER_ID } }]);
 

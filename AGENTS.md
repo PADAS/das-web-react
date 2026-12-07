@@ -445,7 +445,7 @@ Ducks call Axios directly with `API_URL` / `API_V2_URL` from `src/constants/`. `
 
 ### Map
 
-One Mapbox instance, created by `EarthRangerMap/`, is shared through `MapContext`. Register sources and layers with `useMapSources` / `useMapLayers`, which add and remove them with the component, and keep their ids in `SOURCE_IDS` / `LAYER_IDS`.
+One Mapbox instance, created by `EarthRangerMap/`, is shared through `MapContext`. Register sources and layers with `useMapSources` / `useMapLayers`, which add and remove them with the component, and keep their ids in `SOURCE_IDS` / `LAYER_IDS`. A layer that opens something when clicked is also registered in `isClickableLayerId` (`utils/map-handlers.js`), or a spatial feature line beneath it takes the click as well.
 
 ### Form Schemas
 
