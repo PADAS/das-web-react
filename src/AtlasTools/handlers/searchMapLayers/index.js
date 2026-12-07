@@ -1,5 +1,5 @@
 import { NAVIGATION_OUTCOMES, TOOL_STATUSES } from '../../utils/constants';
-import { setMapLayersFilterTextFromAtlas } from '../../../ducks/map-layer-filter';
+import { setMapLayersFilterTextForSession } from '../../../ducks/map-layer-filter';
 import { SYSTEM_CONFIG_FLAGS, TAB_KEYS } from '../../../constants';
 import toolResult from '../../utils/toolResult';
 
@@ -18,7 +18,7 @@ const searchMapLayers = async (params, context) => {
     return context.refuse(`the ${params.tab} tab of Map Layers is turned off on this site`);
   }
 
-  context.dispatch(setMapLayersFilterTextFromAtlas(params.text));
+  context.dispatch(setMapLayersFilterTextForSession(params.text));
 
   const searchedText = `Searched Map Layers for "${params.text}" until the page reloads`;
   if (!params.tab) return toolResult(`${searchedText}.`);

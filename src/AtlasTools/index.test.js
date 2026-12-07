@@ -2,11 +2,11 @@ import { useContext } from 'react';
 import { Provider } from 'react-redux';
 
 import { act, render, waitFor } from '../test-utils';
-import { ATLAS_STEP_TIMEOUT_MS, STATUS_META_KEY, TOOL_STATUSES } from './utils/constants';
+import CallAbortedError from './utils/CallAbortedError';
 import { createMapMock } from '../__test-helpers/mocks';
 import HANDLERS_BY_TOOL_NAME from './handlers';
 import { mockStore } from '../__test-helpers/MockStore';
-import StepAbortedError from './utils/StepAbortedError';
+import { STATUS_META_KEY, TOOL_CALL_TIMEOUT_MS, TOOL_STATUSES } from './utils/constants';
 import toolResult from './utils/toolResult';
 import UnknownToolError from './utils/UnknownToolError';
 import { usePatrolsPermissions } from '../hooks/usePermissions';
@@ -189,7 +189,7 @@ describe('AtlasTools', () => {
     expect(readStatus(await waitingResult)).toBe(TOOL_STATUSES.SUPERSEDED);
     expect(readStatus(await newerResult)).toBe(TOOL_STATUSES.APPLIED);
     expect(HANDLERS_BY_TOOL_NAME['show-subject']).not.toHaveBeenCalled();
-    expect(() => runningContext.dispatch({ type: 'ANYTHING' })).toThrow(StepAbortedError);
+    expect(() => runningContext.dispatch({ type: 'ANYTHING' })).toThrow(CallAbortedError);
     expect(store.getActions()).toEqual([]);
   });
 
@@ -252,7 +252,7 @@ describe('AtlasTools', () => {
 
     const result = atlasTools.callTool('jump-to', JUMP_TO_ARGUMENTS);
     await act(async () => {
-      jest.advanceTimersByTime(ATLAS_STEP_TIMEOUT_MS);
+      jest.advanceTimersByTime(TOOL_CALL_TIMEOUT_MS);
     });
 
     expect(readStatus(await result)).toBe(TOOL_STATUSES.TIMEOUT);

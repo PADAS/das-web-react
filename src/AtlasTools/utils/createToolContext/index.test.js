@@ -1,3 +1,4 @@
+import CallAbortedError from '../CallAbortedError';
 import { createAnimatedMapMock } from '../../../__test-helpers/mocks';
 import {
   createAtlasToolsState,
@@ -7,7 +8,6 @@ import {
 import { NAVIGATION_OUTCOMES, ROUTE_CHANGE_TIMEOUT_MS, STATUS_META_KEY, TOOL_STATUSES } from '../constants';
 import { setTrackSettingsForSession } from '../../../ducks/tracks';
 import { SIDEBAR_PANEL_ID } from '../../../constants';
-import StepAbortedError from '../StepAbortedError';
 import { updateGlobalDateRangeForSession } from '../../../ducks/global-date-range';
 
 import createToolContext from './';
@@ -35,8 +35,8 @@ describe('AtlasTools - utils - createToolContext', () => {
     toolContextMock.context.dispatch({ type: 'FIRST' });
     controller.abort();
 
-    expect(() => toolContextMock.context.dispatch({ type: 'SECOND' })).toThrow(StepAbortedError);
-    expect(() => toolContextMock.context.guardedStore.dispatch({ type: 'THIRD' })).toThrow(StepAbortedError);
+    expect(() => toolContextMock.context.dispatch({ type: 'SECOND' })).toThrow(CallAbortedError);
+    expect(() => toolContextMock.context.guardedStore.dispatch({ type: 'THIRD' })).toThrow(CallAbortedError);
     expect(toolContextMock.store.getActions()).toEqual([{ type: 'FIRST' }]);
   });
 
@@ -181,7 +181,7 @@ describe('AtlasTools - utils - createToolContext', () => {
       controller.abort();
 
       await expect(toolContextMock.context.moveCamera(() => toolContextMock.context.flyTo([36, -1])))
-        .rejects.toThrow(StepAbortedError);
+        .rejects.toThrow(CallAbortedError);
       expect(readMapView(toolContextMock.environment.map)).toEqual({ center: [0, 0], zoom: 10 });
     });
   });
@@ -272,7 +272,7 @@ describe('AtlasTools - utils - createToolContext', () => {
       const toolContextMock = createMock();
       controller.abort();
 
-      await expect(toolContextMock.context.navigateTo('/events')).rejects.toThrow(StepAbortedError);
+      await expect(toolContextMock.context.navigateTo('/events')).rejects.toThrow(CallAbortedError);
       expect(toolContextMock.environment.navigate).not.toHaveBeenCalled();
     });
 

@@ -4,7 +4,7 @@ import { fetchTracksIfNecessary } from '../../../utils/tracks';
 import loadSubjects from '../../utils/loadSubjects';
 import setTimeSliderAt from '../../utils/setTimeSliderAt';
 import { showPopup } from '../../../ducks/popup';
-import { showSubjectsFromAtlas } from '../../../ducks/map-layer-filter';
+import { showSubjectsForSession } from '../../../ducks/map-layer-filter';
 import { SYSTEM_CONFIG_FLAGS } from '../../../constants';
 import toolResult from '../../utils/toolResult';
 
@@ -35,7 +35,7 @@ const showSubjectAtTime = async (params, context) => {
   const rangeText = ` The date range the Events and Patrols filters share is ${dateRange.lower} to ${dateRange.upper}`
     + ' until the time slider closes or the page reloads.';
 
-  context.dispatch(showSubjectsFromAtlas(params.id));
+  context.dispatch(showSubjectsForSession(params.id));
   await setTimeSliderAt(context.guardedStore, dateRange, moment);
 
   context.checkNotAborted();

@@ -1,4 +1,5 @@
 import { calcSidebarPaddingLeft } from '../../../utils/map';
+import CallAbortedError from '../CallAbortedError';
 import {
   FIT_MAX_ZOOM,
   LOG_PREFIX,
@@ -20,7 +21,6 @@ import {
   TAB_KEYS,
   VERTICAL_NAV_RAIL_WIDTH_PIXELS,
 } from '../../../constants';
-import StepAbortedError from '../StepAbortedError';
 import toolResult from '../toolResult';
 import { USER_DATE_RANGE } from '../../../ducks/global-date-range';
 import waitUntil from '../waitUntil';
@@ -73,7 +73,7 @@ const createToolContext = (options) => {
   let cameraSession;
 
   const checkNotAborted = () => {
-    if (signal.aborted) throw new StepAbortedError();
+    if (signal.aborted) throw new CallAbortedError();
   };
 
   const dispatch = (action) => {

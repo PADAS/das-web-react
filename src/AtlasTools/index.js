@@ -2,12 +2,12 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef } fr
 import { useLocation, useNavigate as useRouterNavigate } from 'react-router';
 import { useStore } from 'react-redux';
 
-import { ATLAS_STEP_TIMEOUT_MS, ATLAS_TOOLS_BY_NAME, LOG_PREFIX, TOOL_STATUSES } from './utils/constants';
+import { ATLAS_TOOLS_BY_NAME, LOG_PREFIX, TOOL_CALL_TIMEOUT_MS, TOOL_STATUSES } from './utils/constants';
 import { BREAKPOINTS } from '../constants';
+import CallAbortedError from './utils/CallAbortedError';
 import createCameraHistory from './utils/createCameraHistory';
 import createToolContext from './utils/createToolContext';
 import HANDLERS_BY_TOOL_NAME from './handlers';
-import StepAbortedError from './utils/StepAbortedError';
 import toolResult from './utils/toolResult';
 import UnknownToolError from './utils/UnknownToolError';
 import useJumpToCameraOnHistoryPop from './utils/useJumpToCameraOnHistoryPop';
@@ -23,7 +23,7 @@ import { NavigationContext } from '../NavigationContextProvider';
 
 const CANCELLED_TEXT = 'Cancelled, so nothing more changed.';
 const SUPERSEDED_TEXT = 'Skipped, as a newer Atlas reply arrived.';
-const TIMEOUT_TEXT = `Moved on, as the call did not finish within ${ATLAS_STEP_TIMEOUT_MS / 1000} seconds.`;
+const TIMEOUT_TEXT = `Moved on, as the call did not finish within ${TOOL_CALL_TIMEOUT_MS / 1000} seconds.`;
 
 export const AtlasToolsContext = createContext(null);
 
@@ -85,10 +85,10 @@ const AtlasToolsProvider = ({ children }) => {
     runningCallRef.current = { call, stop };
 
     timeoutId = setTimeout(() => {
-      console.warn(`${LOG_PREFIX} ${call.name}: moving on after ${ATLAS_STEP_TIMEOUT_MS} ms without finishing`);
+      console.warn(`${LOG_PREFIX} ${call.name}: moving on after ${TOOL_CALL_TIMEOUT_MS} ms without finishing`);
 
       stop(toolResult(TIMEOUT_TEXT, TOOL_STATUSES.TIMEOUT));
-    }, ATLAS_STEP_TIMEOUT_MS);
+    }, TOOL_CALL_TIMEOUT_MS);
 
     reportProgress(call, 1, 'started');
 
@@ -106,7 +106,7 @@ const AtlasToolsProvider = ({ children }) => {
       try {
         finish(await HANDLERS_BY_TOOL_NAME[call.name](call.params, context));
       } catch (error) {
-        if (error instanceof StepAbortedError) {
+        if (error instanceof CallAbortedError) {
           console.warn(`${LOG_PREFIX} ${call.name}: stopped, the call was given up on`);
 
           finish(toolResult(CANCELLED_TEXT, TOOL_STATUSES.CANCELLED));

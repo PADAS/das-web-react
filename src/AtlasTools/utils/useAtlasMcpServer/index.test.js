@@ -4,11 +4,11 @@ import { OTUS_MCP_MESSAGE_TYPE } from '../constants';
 import toolResult from '../toolResult';
 
 import { AtlasToolsContext } from '../../';
-import useOtusMcpServer from './';
+import useAtlasMcpServer from './';
 
 const ORIGIN = 'https://otus.example.org';
 
-describe('AtlasTools - utils - useOtusMcpServer', () => {
+describe('AtlasTools - utils - useAtlasMcpServer', () => {
   let atlasTools, callTool, frameWindow;
   beforeEach(() => {
     callTool = jest.fn(async () => toolResult('Moved the map.'));
@@ -16,7 +16,7 @@ describe('AtlasTools - utils - useOtusMcpServer', () => {
     frameWindow = { postMessage: jest.fn() };
   });
 
-  const renderUseOtusMcpServer = () => renderHook(() => useOtusMcpServer(), {
+  const renderUseAtlasMcpServer = () => renderHook(() => useAtlasMcpServer(), {
     wrapper: ({ children }) => <AtlasToolsContext.Provider value={atlasTools}>{children}</AtlasToolsContext.Provider>,
   });
 
@@ -39,7 +39,7 @@ describe('AtlasTools - utils - useOtusMcpServer', () => {
     .find((message) => message.id === id);
 
   test('serves the tools to the frame over postMessage once the session opens', async () => {
-    const { result } = renderUseOtusMcpServer();
+    const { result } = renderUseAtlasMcpServer();
 
     let isOpen;
     await act(async () => {
@@ -68,7 +68,7 @@ describe('AtlasTools - utils - useOtusMcpServer', () => {
   });
 
   test('answers the handshake with protocol version 2025-11-25', async () => {
-    const { result } = renderUseOtusMcpServer();
+    const { result } = renderUseAtlasMcpServer();
 
     await openSession(result);
     await initialize();
@@ -77,7 +77,7 @@ describe('AtlasTools - utils - useOtusMcpServer', () => {
   });
 
   test('accepts a new handshake from the same frame once a new session opens', async () => {
-    const { result } = renderUseOtusMcpServer();
+    const { result } = renderUseAtlasMcpServer();
 
     await openSession(result);
     await initialize(1);
@@ -90,7 +90,7 @@ describe('AtlasTools - utils - useOtusMcpServer', () => {
 
   test('answers a handshake it refuses with a JSON-RPC error', async () => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
-    const { result } = renderUseOtusMcpServer();
+    const { result } = renderUseAtlasMcpServer();
 
     await openSession(result);
     await postFromFrame({ id: 1, method: 'initialize', params: { protocolVersion: 7 } });
@@ -107,7 +107,7 @@ describe('AtlasTools - utils - useOtusMcpServer', () => {
 
       return new Promise(() => {});
     });
-    const { result } = renderUseOtusMcpServer();
+    const { result } = renderUseAtlasMcpServer();
 
     await openSession(result);
     await initialize();
@@ -129,7 +129,7 @@ describe('AtlasTools - utils - useOtusMcpServer', () => {
 
   test('ignores the cancellation of a call that already finished', async () => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
-    const { result } = renderUseOtusMcpServer();
+    const { result } = renderUseAtlasMcpServer();
 
     await openSession(result);
     await initialize();
@@ -145,7 +145,7 @@ describe('AtlasTools - utils - useOtusMcpServer', () => {
 
   test('stops answering the frame of a session once a new one opens', async () => {
     const otherFrameWindow = { postMessage: jest.fn() };
-    const { result } = renderUseOtusMcpServer();
+    const { result } = renderUseAtlasMcpServer();
 
     await act(async () => {
       await result.current.openMcpSession(ORIGIN, frameWindow);
@@ -159,7 +159,7 @@ describe('AtlasTools - utils - useOtusMcpServer', () => {
   });
 
   test('resolves false for a session closed while it was opening', async () => {
-    const { result } = renderUseOtusMcpServer();
+    const { result } = renderUseAtlasMcpServer();
 
     let isOpen;
     await act(async () => {
@@ -174,7 +174,7 @@ describe('AtlasTools - utils - useOtusMcpServer', () => {
   });
 
   test('closes the session once unmounted', async () => {
-    const { result, unmount } = renderUseOtusMcpServer();
+    const { result, unmount } = renderUseAtlasMcpServer();
 
     await act(async () => {
       await result.current.openMcpSession(ORIGIN, frameWindow);
@@ -186,7 +186,7 @@ describe('AtlasTools - utils - useOtusMcpServer', () => {
   });
 
   test('keeps the same functions across renders', () => {
-    const { rerender, result } = renderUseOtusMcpServer();
+    const { rerender, result } = renderUseAtlasMcpServer();
     const firstResult = result.current;
 
     rerender();

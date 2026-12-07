@@ -15,9 +15,9 @@ import { calcMaxOtusTabWidth, clampOtusTabWidth } from '../../utils/otus';
 import { clearAuth } from '../../ducks/auth';
 import { selectOtusTabWidth } from '../../selectors/otus';
 import { updateUserPreferences } from '../../ducks/user-preferences';
+import useAtlasMcpServer from '../../AtlasTools/utils/useAtlasMcpServer';
 import { useMatchMedia } from '../../hooks';
 import useNavigate from '../../hooks/useNavigate';
-import useOtusMcpServer from '../../AtlasTools/utils/useOtusMcpServer';
 
 import LoadingOverlay from '../../LoadingOverlay';
 
@@ -54,7 +54,7 @@ const OtusTab = ({ isActive, url }) => {
 
   const isMediumLayoutOrLarger = useMatchMedia(BREAKPOINTS.screenIsMediumLayoutOrLarger);
   const navigate = useNavigate();
-  const otusMcpServer = useOtusMcpServer();
+  const atlasMcpServer = useAtlasMcpServer();
 
   const otusTabWidth = useSelector(selectOtusTabWidth);
 
@@ -159,7 +159,7 @@ const OtusTab = ({ isActive, url }) => {
     let latestAtlasTokenRequest = null;
 
     const connect = async () => {
-      otusMcpServer.preloadMcpServer();
+      atlasMcpServer.preloadMcpServer();
       const atlasTokenRequest = dispatch(fetchAtlasToken());
       latestAtlasTokenRequest = atlasTokenRequest;
 
@@ -176,7 +176,7 @@ const OtusTab = ({ isActive, url }) => {
       // The tools are served before Otus hears of them, as it may call at once.
       const isMcpSessionOpen = atlasTokenRequest === latestAtlasTokenRequest
         && !!atlasToken?.token
-        && await otusMcpServer.openMcpSession(otusOrigin, iframeRef.current?.contentWindow);
+        && await atlasMcpServer.openMcpSession(otusOrigin, iframeRef.current?.contentWindow);
 
       // A newer ready message, a reload or an unmount makes this result stale.
       if (atlasTokenRequest === latestAtlasTokenRequest) {
@@ -228,9 +228,9 @@ const OtusTab = ({ isActive, url }) => {
       latestAtlasTokenRequest = null;
 
       window.removeEventListener('message', onMessage);
-      otusMcpServer.closeMcpSession();
+      atlasMcpServer.closeMcpSession();
     };
-  }, [dispatch, frameKey, otusMcpServer, otusOrigin]);
+  }, [dispatch, frameKey, atlasMcpServer, otusOrigin]);
 
   useEffect(() => {
     if (isWaitingForConnection) {

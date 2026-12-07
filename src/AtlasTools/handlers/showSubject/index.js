@@ -3,7 +3,7 @@ import { canShowTrackForSubject, subjectIsStatic } from '../../../utils/subjects
 import loadSubjects from '../../utils/loadSubjects';
 import { pinSubjectTracks } from '../../../ducks/map-ui';
 import { showPopup } from '../../../ducks/popup';
-import { showSubjectsFromAtlas } from '../../../ducks/map-layer-filter';
+import { showSubjectsForSession } from '../../../ducks/map-layer-filter';
 import { SYSTEM_CONFIG_FLAGS } from '../../../constants';
 import toolResult from '../../utils/toolResult';
 
@@ -19,7 +19,7 @@ const showSubject = async (params, context) => {
   if (!feature?.geometry) return context.refuse(`subject ${params.id} has no known position`);
 
   const closedText = context.closeTimeSlider();
-  context.dispatch(showSubjectsFromAtlas(params.id));
+  context.dispatch(showSubjectsForSession(params.id));
 
   const moved = context.moveCamera(() => context.frameSubject(feature.geometry.coordinates));
   context.dispatch(showPopup('subject', {

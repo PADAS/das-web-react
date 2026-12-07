@@ -14,9 +14,9 @@ import {
 import { fetchAtlasToken } from '../../ducks/atlas-token';
 import { mockStore } from '../../__test-helpers/MockStore';
 import { updateUserPreferences } from '../../ducks/user-preferences';
+import useAtlasMcpServer from '../../AtlasTools/utils/useAtlasMcpServer';
 import { useMatchMedia } from '../../hooks';
 import useNavigate from '../../hooks/useNavigate';
-import useOtusMcpServer from '../../AtlasTools/utils/useOtusMcpServer';
 
 import OtusTab, { OTUS_READY_TIMEOUT_MS } from './';
 
@@ -37,7 +37,7 @@ jest.mock('../../hooks', () => ({
 
 jest.mock('../../hooks/useNavigate', () => jest.fn());
 
-jest.mock('../../AtlasTools/utils/useOtusMcpServer', () => jest.fn());
+jest.mock('../../AtlasTools/utils/useAtlasMcpServer', () => jest.fn());
 
 const ATLAS_TOKEN = { expiresAt: '2026-11-18T20:00:00Z', expiresIn: 28800, token: 'the-atlas-token' };
 const OTUS_URL = 'https://otus.example.com';
@@ -60,8 +60,8 @@ describe('SideBar - OtusTab', () => {
     closeMcpSession = jest.fn();
     openMcpSession = jest.fn(async () => true);
     preloadMcpServer = jest.fn();
-    const otusMcpServer = { closeMcpSession, openMcpSession, preloadMcpServer };
-    useOtusMcpServer.mockImplementation(() => otusMcpServer);
+    const atlasMcpServer = { closeMcpSession, openMcpSession, preloadMcpServer };
+    useAtlasMcpServer.mockImplementation(() => atlasMcpServer);
     navigate = jest.fn();
     useNavigate.mockImplementation(() => navigate);
     useMatchMedia.mockImplementation(() => true);

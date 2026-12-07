@@ -3,7 +3,7 @@ import mapLayerFilterReducer, {
   hideAnalyzers,
   hideFeatures,
   hideSubjects,
-  hideSubjectsFromAtlas,
+  hideSubjectsForSession,
   INITIAL_FILTER_STATE,
   mapLayerFilterPersistenceConfig,
   SET_GROUPED,
@@ -11,14 +11,14 @@ import mapLayerFilterReducer, {
   SET_SORT_DIRECTION,
   SET_TEXT,
   setMapLayersFilterText,
-  setMapLayersFilterTextFromAtlas,
+  setMapLayersFilterTextForSession,
   setMapLayersGrouped,
   setMapLayersSortBy,
   setMapLayersSortDirection,
   showAnalyzers,
   showFeatures,
   showSubjects,
-  showSubjectsFromAtlas,
+  showSubjectsForSession,
 } from '.';
 import { MAP_LAYER_SORT_VALUES, SORT_DIRECTION } from '../../constants';
 
@@ -139,37 +139,37 @@ describe('mapLayerFilterReducer', () => {
     });
   });
 
-  describe('when Atlas changes the filter', () => {
+  describe('when the filter changes for the session', () => {
     const calcStoredValue = (state, key) => mapLayerFilterPersistenceConfig.transforms
       .reduce((value, transform) => transform.in(value, key, state), state[key]);
 
     const reduce = (state, ...actions) => actions.reduce(mapLayerFilterReducer, state);
 
-    test('applies the subjects Atlas hides and shows', () => {
+    test('applies the subjects hidden and shown for the session', () => {
       const state = reduce(
         { ...INITIAL_FILTER_STATE, hiddenSubjectIDs: ['kito'] },
-        hideSubjectsFromAtlas('zawadi'),
-        showSubjectsFromAtlas('kito')
+        hideSubjectsForSession('zawadi'),
+        showSubjectsForSession('kito')
       );
 
       expect(state.hiddenSubjectIDs).toEqual(['zawadi']);
     });
 
-    test('stores the hidden subjects as they were before Atlas changed them', () => {
+    test('stores the hidden subjects as they were before the session changed them', () => {
       const state = reduce(
         { ...INITIAL_FILTER_STATE, hiddenSubjectIDs: ['kito', 'tumaini'] },
-        hideSubjectsFromAtlas('zawadi', 'kito'),
-        showSubjectsFromAtlas('tumaini'),
-        hideSubjectsFromAtlas('tumaini')
+        hideSubjectsForSession('zawadi', 'kito'),
+        showSubjectsForSession('tumaini'),
+        hideSubjectsForSession('tumaini')
       );
 
       expect(calcStoredValue(state, 'hiddenSubjectIDs').sort()).toEqual(['kito', 'tumaini']);
     });
 
-    test('stores a subject the user changes after Atlas as the user left it', () => {
+    test('stores a subject the user changes after the session did as the user left it', () => {
       const state = reduce(
         INITIAL_FILTER_STATE,
-        hideSubjectsFromAtlas('zawadi', 'kito'),
+        hideSubjectsForSession('zawadi', 'kito'),
         showSubjects('zawadi'),
         hideSubjects('zawadi')
       );
@@ -177,32 +177,32 @@ describe('mapLayerFilterReducer', () => {
       expect(calcStoredValue(state, 'hiddenSubjectIDs')).toEqual(['zawadi']);
     });
 
-    test('stores the search text as it was before Atlas changed it', () => {
+    test('stores the search text as it was before the session changed it', () => {
       const state = reduce(
         { ...INITIAL_FILTER_STATE, text: 'boma' },
-        setMapLayersFilterTextFromAtlas('Kito'),
-        setMapLayersFilterTextFromAtlas('fence')
+        setMapLayersFilterTextForSession('Kito'),
+        setMapLayersFilterTextForSession('fence')
       );
 
       expect(state.text).toBe('fence');
       expect(calcStoredValue(state, 'text')).toBe('boma');
     });
 
-    test('stores the search text the user types after Atlas', () => {
+    test('stores the search text the user types after the session changed it', () => {
       const state = reduce(
         { ...INITIAL_FILTER_STATE, text: 'boma' },
-        setMapLayersFilterTextFromAtlas('Kito'),
+        setMapLayersFilterTextForSession('Kito'),
         setMapLayersFilterText('fence')
       );
 
       expect(calcStoredValue(state, 'text')).toBe('fence');
     });
 
-    test('does not store the record of what Atlas replaced', () => {
+    test('does not store the record of what the session replaced', () => {
       const state = reduce(
         INITIAL_FILTER_STATE,
-        hideSubjectsFromAtlas('zawadi'),
-        setMapLayersFilterTextFromAtlas('Kito')
+        hideSubjectsForSession('zawadi'),
+        setMapLayersFilterTextForSession('Kito')
       );
       const changedKeys = Object.keys(state).filter((key) => state[key] !== INITIAL_FILTER_STATE[key]);
 

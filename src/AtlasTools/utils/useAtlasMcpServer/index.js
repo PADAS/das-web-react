@@ -8,7 +8,7 @@ import { AtlasToolsContext } from '../../';
 // Only the Atlas tab needs the MCP SDK, so it stays out of the main bundle.
 const loadCreateMcpServer = () => import('../createMcpServer');
 
-const useOtusMcpServer = () => {
+const useAtlasMcpServer = () => {
   const atlasTools = useContext(AtlasToolsContext);
 
   const serverRef = useRef(null);
@@ -63,4 +63,4 @@ const useOtusMcpServer = () => {
   );
 };
 
-export default useOtusMcpServer;
+export default useAtlasMcpServer;
