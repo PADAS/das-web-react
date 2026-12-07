@@ -98,7 +98,7 @@ const LABELS_PAINT = {
 };
 
 // Each tile labels its own piece of a polygon; padding crowds out the repeats.
-const POLYGON_LABELS_TEXT_PADDING = 96;
+const POLYGON_LABELS_TEXT_PADDING = 32;
 
 // Clears the icon's top edge at every zoom of the icon and text size expressions.
 const POINT_LABELS_TEXT_OFFSET = [

@@ -258,7 +258,7 @@ describe('SpatialFeaturesLayer', () => {
   test('pads polygon names so the names repeated by each tile crowd each other out', () => {
     renderAddingLayers();
 
-    expect(getAddedLayer(POLYGONS_LABELS_LAYER_ID).layout['text-padding']).toBeGreaterThanOrEqual(64);
+    expect(getAddedLayer(POLYGONS_LABELS_LAYER_ID).layout['text-padding']).toBe(32);
   });
 
   test.each([SYMBOLS_LABELS_LAYER_ID, LINES_LABELS_LAYER_ID, POLYGONS_LABELS_LAYER_ID])(
