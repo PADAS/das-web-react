@@ -2,7 +2,6 @@ import { useId } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 
-import { getBrowserTimeZone } from '../../../../utils/datetime';
 import getWindowLocation from '../../../../utils/getWindowLocation';
 import persistor from '../../../../persistor';
 import { SETTINGS_CATEGORY, trackEventFactory } from '../../../../utils/analytics';
@@ -20,7 +19,6 @@ const TimeZoneFieldSet = () => {
   const serverTimeZoneName = useSelector((state) => state.view.systemConfig.serverTimeZoneName);
 
   const checkboxId = useId();
-  const descriptionId = useId();
 
   const onSiteTimeZoneCheckboxChange = async (event) => {
     dispatch(updateUserPreferences({ displayTimeZone: event.target.checked ? serverTimeZoneName : null }));
@@ -40,14 +38,13 @@ const TimeZoneFieldSet = () => {
     return null;
   }
 
-  return <fieldset aria-describedby={descriptionId} className={styles.section}>
+  // America/Los_Angeles reads as Los Angeles.
+  const siteCity = (displayTimeZone ?? serverTimeZoneName).split('/').pop().replaceAll('_', ' ');
+
+  return <fieldset className={styles.section}>
     <legend className={styles.title}>{t('legend')}</legend>
 
     <div className={styles.sectionWrapper}>
-      <p className={styles.sectionDescription} id={descriptionId}>
-        {t('description', { browserTimeZone: getBrowserTimeZone() })}
-      </p>
-
       <div className={styles.checkboxWrapper}>
         <input
           checked={!!displayTimeZone}
@@ -58,7 +55,7 @@ const TimeZoneFieldSet = () => {
         />
 
         <label className={styles.label} htmlFor={checkboxId}>
-          {t('siteTimeZoneCheckboxLabel', { timeZone: displayTimeZone ?? serverTimeZoneName })}
+          {t('siteTimeZoneCheckboxLabel', { city: siteCity })}
         </label>
       </div>
     </div>

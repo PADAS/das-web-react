@@ -360,9 +360,8 @@
           "radioStateChangeToRedCheckboxLabel": "Quando um estado de rádio muda para vermelho (alarme)"
         },
         "timeZoneFieldSet": {
-          "description": "Datas e horários aparecem no fuso horário deste navegador ({{browserTimeZone}}), a menos que você escolha o do site. A página é recarregada para aplicar a alteração.",
           "legend": "Fuso horário",
-          "siteTimeZoneCheckboxLabel": "Usar o fuso horário do site ({{timeZone}})"
+          "siteTimeZoneCheckboxLabel": "Usar o horário do site ({{city}})"
         }
       },
       "generalTabTitle": "Características Gerais",

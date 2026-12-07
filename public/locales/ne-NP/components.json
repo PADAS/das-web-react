@@ -360,9 +360,8 @@
           "radioStateChangeToRedCheckboxLabel": "जब रेडियोको अवस्था रातोमा परिवर्तन हुन्छ (सावधानी)"
         },
         "timeZoneFieldSet": {
-          "description": "तपाईंले साइटको समय क्षेत्र नछान्नुभएसम्म मिति र समय यो ब्राउजरको समय क्षेत्र ({{browserTimeZone}}) अनुसार देखाइन्छ। परिवर्तन लागू गर्न पृष्ठ फेरि लोड हुन्छ।",
           "legend": "समय क्षेत्र",
-          "siteTimeZoneCheckboxLabel": "साइटको समय क्षेत्र ({{timeZone}}) प्रयोग गर्नुहोस्"
+          "siteTimeZoneCheckboxLabel": "साइटको समय प्रयोग गर्नुहोस् ({{city}})"
         }
       },
       "generalTabTitle": "सामान्य",

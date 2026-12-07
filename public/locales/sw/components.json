@@ -365,9 +365,8 @@
           "radioStateChangeToRedCheckboxLabel": "Wakati hali ya redio inabadilika kuwa nyekundu (kengele)"
         },
         "timeZoneFieldSet": {
-          "description": "Tarehe na saa zinaonyeshwa kwa eneo la saa la kivinjari hiki ({{browserTimeZone}}) isipokuwa uchague la tovuti. Ukurasa hupakiwa upya ili kutekeleza mabadiliko.",
           "legend": "Eneo la saa",
-          "siteTimeZoneCheckboxLabel": "Tumia eneo la saa la tovuti ({{timeZone}})"
+          "siteTimeZoneCheckboxLabel": "Tumia saa ya tovuti ({{city}})"
         }
       },
       "generalTabTitle": "Jumla",

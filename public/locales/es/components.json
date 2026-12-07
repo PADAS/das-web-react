@@ -360,9 +360,8 @@
           "radioStateChangeToRedCheckboxLabel": "Cuando un radio cambia de estado a rojo (alarma)"
         },
         "timeZoneFieldSet": {
-          "description": "Las fechas y horas se muestran en la zona horaria de este navegador ({{browserTimeZone}}), a menos que elija la del sitio. La página se recarga para aplicar el cambio.",
           "legend": "Zona horaria",
-          "siteTimeZoneCheckboxLabel": "Usar la zona horaria del sitio ({{timeZone}})"
+          "siteTimeZoneCheckboxLabel": "Usar la hora del sitio ({{city}})"
         }
       },
       "generalTabTitle": "General",

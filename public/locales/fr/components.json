@@ -360,9 +360,8 @@
           "radioStateChangeToRedCheckboxLabel": "Lorsqu’un état radio passe au rouge (alarme)"
         },
         "timeZoneFieldSet": {
-          "description": "Les dates et heures s’affichent dans le fuseau horaire de ce navigateur ({{browserTimeZone}}), sauf si vous choisissez celui du site. La page se recharge pour appliquer le changement.",
           "legend": "Fuseau horaire",
-          "siteTimeZoneCheckboxLabel": "Utiliser le fuseau horaire du site ({{timeZone}})"
+          "siteTimeZoneCheckboxLabel": "Utiliser l’heure du site ({{city}})"
         }
       },
       "generalTabTitle": "Actualisation & Langue",
