@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useId, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useEffectEvent, useId, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 
@@ -33,6 +33,7 @@ export const OTUS_MESSAGE_TYPES = {
   COMMAND: 'otus:command',
   CONNECT: 'otus:connect',
   READY: 'otus:ready',
+  REPLY: 'otus:reply',
   THREADS: 'otus:threads',
 };
 // Longer than the 8 seconds Otus itself waits for the token.
@@ -48,7 +49,7 @@ const WIDTH_BY_RESIZE_KEY = {
   Home: () => SIDEBAR_WIDTH_PIXELS,
 };
 
-const OtusTab = ({ isActive, url }) => {
+const OtusTab = ({ isActive, onReply, url }) => {
   const dispatch = useDispatch();
   const { t } = useTranslation('components', { keyPrefix: 'sideBar.otusTab' });
 
@@ -155,6 +156,8 @@ const OtusTab = ({ isActive, url }) => {
 
   const onToggleRecent = useCallback(() => postCommand(OTUS_COMMANDS.TOGGLE_THREADS), [postCommand]);
 
+  const onReplyMessage = useEffectEvent((threadId) => onReply(threadId));
+
   useEffect(() => {
     let latestAtlasTokenRequest = null;
 
@@ -213,6 +216,10 @@ const OtusTab = ({ isActive, url }) => {
 
         if (event.data?.type === OTUS_MESSAGE_TYPES.BOOTING) {
           setBootingFrameKey(event.data.booting === true ? frameKey : null);
+        }
+
+        if (event.data?.type === OTUS_MESSAGE_TYPES.REPLY && typeof event.data.thread_id === 'string') {
+          onReplyMessage(event.data.thread_id);
         }
 
         if (event.data?.type === OTUS_MESSAGE_TYPES.THREADS) {

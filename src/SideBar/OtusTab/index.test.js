@@ -53,7 +53,7 @@ const UNAUTHORIZED_ERROR = Object.assign(new Error('Request failed with status c
 const MAX_WIDTH = 1440 - VERTICAL_NAV_RAIL_WIDTH_PIXELS - MIN_VISIBLE_MAP_WIDTH_PIXELS;
 
 describe('SideBar - OtusTab', () => {
-  let closeMcpSession, navigate, openMcpSession, preloadMcpServer, reduxStore, store, user;
+  let closeMcpSession, navigate, onReply, openMcpSession, preloadMcpServer, reduxStore, store, user;
   beforeEach(() => {
     clearAuth.mockImplementation(() => () => {});
     fetchAtlasToken.mockImplementation(() => () => Promise.resolve(ATLAS_TOKEN));
@@ -63,6 +63,7 @@ describe('SideBar - OtusTab', () => {
     const atlasMcpServer = { closeMcpSession, openMcpSession, preloadMcpServer };
     useAtlasMcpServer.mockImplementation(() => atlasMcpServer);
     navigate = jest.fn();
+    onReply = jest.fn();
     useNavigate.mockImplementation(() => navigate);
     useMatchMedia.mockImplementation(() => true);
     Element.prototype.setPointerCapture = jest.fn();
@@ -76,7 +77,7 @@ describe('SideBar - OtusTab', () => {
   });
 
   const otusTabTree = (props = {}) => <Provider store={reduxStore}>
-    <OtusTab isActive url={OTUS_URL} {...props} />
+    <OtusTab isActive onReply={onReply} url={OTUS_URL} {...props} />
   </Provider>;
 
   const renderOtusTab = (props = {}) => {
@@ -125,6 +126,11 @@ describe('SideBar - OtusTab', () => {
     source: getFrame().contentWindow,
     ...overrides,
   })));
+
+  const dispatchReplyMessage = (data, overrides = {}) => dispatchFrameMessage(
+    { type: 'otus:reply', ...data },
+    overrides
+  );
 
   const dispatchThreadsMessage = (data, overrides = {}) => dispatchFrameMessage(
     { type: 'otus:threads', ...data },
@@ -326,6 +332,77 @@ describe('SideBar - OtusTab', () => {
     dispatchThreadsMessage({ open: true }, { source: window });
 
     expect(screen.getByRole('button', { name: 'Recent' })).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  test('reports the thread of each reply the frame announces', () => {
+    renderOtusTab();
+
+    dispatchReplyMessage({ thread_id: 'thread-1' });
+
+    expect(onReply).toHaveBeenCalledTimes(1);
+    expect(onReply).toHaveBeenCalledWith('thread-1');
+  });
+
+  test('ignores a reply message from another origin', () => {
+    renderOtusTab();
+
+    dispatchReplyMessage({ thread_id: 'thread-1' }, { origin: 'https://evil.example.com' });
+
+    expect(onReply).not.toHaveBeenCalled();
+  });
+
+  test('ignores a reply message that does not come from the frame window', () => {
+    renderOtusTab();
+
+    dispatchReplyMessage({ thread_id: 'thread-1' }, { source: window });
+
+    expect(onReply).not.toHaveBeenCalled();
+  });
+
+  test('ignores a reply message that names no thread', () => {
+    renderOtusTab();
+
+    dispatchReplyMessage({});
+
+    expect(onReply).not.toHaveBeenCalled();
+  });
+
+  test('keeps connecting the frame when it is given a new reply handler during the Atlas token request', async () => {
+    const atlasTokenRequest = deferAtlasToken();
+    const { rerender } = renderOtusTab();
+    const postMessage = mockFramePostMessage();
+    await dispatchReadyMessage();
+
+    rerender(otusTabTree({ onReply: jest.fn() }));
+    await atlasTokenRequest.resolve(ATLAS_TOKEN);
+
+    expect(postMessage).toHaveBeenCalledWith(...connectMessage());
+  });
+
+  test('keeps its tools session when the tab closes and opens again, with a new reply handler each time', async () => {
+    const atlasTokenRequest = deferAtlasToken();
+    const { rerender } = renderOtusTab();
+    const postMessage = mockFramePostMessage();
+    await dispatchReadyMessage();
+
+    rerender(otusTabTree({ isActive: false, onReply: jest.fn() }));
+    await atlasTokenRequest.resolve(ATLAS_TOKEN);
+    rerender(otusTabTree({ onReply: jest.fn() }));
+
+    expect(postMessage).toHaveBeenCalledWith(...connectMessage());
+    expect(openMcpSession).toHaveBeenCalledTimes(1);
+    expect(closeMcpSession).not.toHaveBeenCalled();
+  });
+
+  test('reports a reply to the latest reply handler', () => {
+    const latestOnReply = jest.fn();
+    const { rerender } = renderOtusTab();
+
+    rerender(otusTabTree({ onReply: latestOnReply }));
+    dispatchReplyMessage({ thread_id: 'thread-1' });
+
+    expect(onReply).not.toHaveBeenCalled();
+    expect(latestOnReply).toHaveBeenCalledWith('thread-1');
   });
 
   test('requests an Atlas token when the frame announces it is ready', async () => {
