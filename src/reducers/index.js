@@ -44,6 +44,7 @@ import {
   openMapFeatureTypesReducer,
   mapClusterConfigReducer,
   mapClusterConfigMigrations,
+  mapLabelPreferencesMigrations,
 } from '../ducks/map-ui';
 import { mapFeatureHighlightIdReducer } from '../ducks/mapFeatureHighlight';
 import popupReducer from '../ducks/popup';
@@ -76,7 +77,12 @@ import realtimeOverlayEventsReducer from '../ducks/events-realtime-overlay';
 const tokenPersistenceConfig = generateStorageConfig('token');
 const homeMapPersistenceConfig = generateStorageConfig('homeMap');
 const userPrefPersistenceConfig = generateStorageConfig('userPreferences');
-const mapLabelPreferencesPersistenceConfig = generateStorageConfig('mapLabelPreferences');
+const mapLabelPreferencesPersistenceConfig = generateStorageConfig(
+  'mapLabelPreferences',
+  storage,
+  0,
+  mapLabelPreferencesMigrations
+);
 const heatmapConfigPersistenceConfig = generateStorageConfig('heatmapConfig');
 const userProfilePersistenceConfig = generateStorageConfig('userProfile');
 const mapsPersistenceConfig = generateStorageConfig('maps');

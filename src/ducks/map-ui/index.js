@@ -1,6 +1,7 @@
+import omit from 'lodash/omit';
 import uniq from 'lodash/uniq';
 
-import { DEFAULT_SHOW_NAMES_IN_MAP_CONFIG } from '../../constants';
+import { DEFAULT_SHOW_NAMES_IN_MAP_CONFIG, LAYER_IDS } from '../../constants';
 import globallyResettableReducer from '../../reducers/global-resettable';
 
 // Actions
@@ -254,6 +255,25 @@ export const mapDataZoomSimplificationReducer = (state = { enabled: false }, act
   return state;
 };
 
+
+// Saved before features had names, so features follow when every other name was on.
+export const mapLabelPreferencesMigrations = {
+  0: (state) => {
+    if (state && !state[LAYER_IDS.SPATIAL_FEATURE_LABELS]) {
+      const savedMarkerNames = Object.values(omit(state, '_persist'));
+
+      return {
+        ...state,
+        [LAYER_IDS.SPATIAL_FEATURE_LABELS]: {
+          ...DEFAULT_SHOW_NAMES_IN_MAP_CONFIG[LAYER_IDS.SPATIAL_FEATURE_LABELS],
+          enabled: !!savedMarkerNames.length && savedMarkerNames.every((markerNames) => markerNames.enabled),
+        },
+      };
+    }
+
+    return state;
+  },
+};
 
 export const displayMapNamesReducer = (state = DEFAULT_SHOW_NAMES_IN_MAP_CONFIG, action) => {
   const { type, payload } = action;

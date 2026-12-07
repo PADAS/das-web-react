@@ -1,9 +1,11 @@
 import { persistReducer, REHYDRATE } from 'redux-persist';
+import storage from 'redux-persist/lib/storage';
 
 import { generateStorageConfig } from '../../reducers/storage-config';
 import { LAYER_IDS } from '../../constants';
 import {
   displayMapNamesReducer,
+  mapLabelPreferencesMigrations,
   INITIAL_MAP_CLUSTER_STATE,
   mapClusterConfigReducer,
   SET_MAP_CLUSTER_DATA,
@@ -72,24 +74,34 @@ describe('Ducks - Map UI', () => {
   });
 
   describe('displayMapNamesReducer', () => {
-    test('keeps the default of a marker names option missing from an older persisted state', () => {
-      const persistedDisplayMapNamesReducer = persistReducer(
-        generateStorageConfig('mapLabelPreferences'),
-        displayMapNamesReducer
-      );
+    const OLDER_PERSISTED_STATE = {
+      [LAYER_IDS.EVENT_SYMBOLS]: { key: 'reports', enabled: false },
+      [LAYER_IDS.PATROL_SYMBOLS]: { key: 'patrols', enabled: true },
+      [LAYER_IDS.STATIC_SENSOR]: { key: 'stationary_subjects', enabled: true },
+      [LAYER_IDS.SUBJECT_SYMBOLS]: { key: 'subjects', enabled: false },
+      _persist: { rehydrated: true, version: -1 },
+    };
+
+    const rehydrate = async (persistedState) => {
+      const storageConfig = generateStorageConfig('mapLabelPreferences', storage, 0, mapLabelPreferencesMigrations);
+      const persistedDisplayMapNamesReducer = persistReducer(storageConfig, displayMapNamesReducer);
 
       const initialState = persistedDisplayMapNamesReducer(undefined, { type: '@@INIT' });
-      const state = persistedDisplayMapNamesReducer(initialState, {
+
+      return persistedDisplayMapNamesReducer(initialState, {
         key: 'mapLabelPreferences',
-        payload: {
-          [LAYER_IDS.EVENT_SYMBOLS]: { key: 'reports', enabled: false },
-          [LAYER_IDS.PATROL_SYMBOLS]: { key: 'patrols', enabled: true },
-          [LAYER_IDS.STATIC_SENSOR]: { key: 'stationary_subjects', enabled: true },
-          [LAYER_IDS.SUBJECT_SYMBOLS]: { key: 'subjects', enabled: false },
-          _persist: { rehydrated: true, version: -1 },
-        },
+        payload: await storageConfig.migrate(persistedState, 0),
         type: REHYDRATE,
       });
+    };
+
+    test('leaves the features names off for a new user', () => {
+      expect(displayMapNamesReducer(undefined, { type: '@@INIT' })[LAYER_IDS.SPATIAL_FEATURE_LABELS])
+        .toEqual({ key: 'features', enabled: false });
+    });
+
+    test('keeps the default of a marker names option missing from an older persisted state', async () => {
+      const state = await rehydrate(OLDER_PERSISTED_STATE);
 
       expect(state).toEqual(expect.objectContaining({
         [LAYER_IDS.EVENT_SYMBOLS]: { key: 'reports', enabled: false },
@@ -98,6 +110,29 @@ describe('Ducks - Map UI', () => {
         [LAYER_IDS.STATIC_SENSOR]: { key: 'stationary_subjects', enabled: true },
         [LAYER_IDS.SUBJECT_SYMBOLS]: { key: 'subjects', enabled: false },
       }));
+    });
+
+    test('turns the features names on for an older persisted state that had every other name on', async () => {
+      const state = await rehydrate({
+        [LAYER_IDS.EVENT_SYMBOLS]: { key: 'reports', enabled: true },
+        [LAYER_IDS.PATROL_SYMBOLS]: { key: 'patrols', enabled: true },
+        [LAYER_IDS.STATIC_SENSOR]: { key: 'stationary_subjects', enabled: true },
+        [LAYER_IDS.SUBJECT_SYMBOLS]: { key: 'subjects', enabled: true },
+        _persist: { rehydrated: true, version: -1 },
+      });
+
+      expect(state['spatial-features-labels']).toEqual({ key: 'features', enabled: true });
+    });
+
+    test('keeps the features names of a persisted state that already has them', async () => {
+      const state = await rehydrate({
+        ...OLDER_PERSISTED_STATE,
+        [LAYER_IDS.EVENT_SYMBOLS]: { key: 'reports', enabled: true },
+        [LAYER_IDS.SPATIAL_FEATURE_LABELS]: { key: 'features', enabled: false },
+        [LAYER_IDS.SUBJECT_SYMBOLS]: { key: 'subjects', enabled: true },
+      });
+
+      expect(state['spatial-features-labels']).toEqual({ key: 'features', enabled: false });
     });
   });
 });
