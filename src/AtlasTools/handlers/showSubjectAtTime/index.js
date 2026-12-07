@@ -71,7 +71,10 @@ const showSubjectAtTime = async (params, context) => {
   }));
   await moved;
 
-  return toolResult(`Showed subject ${params.id} where it was at ${moment}, with the time slider there.${rangeText}`);
+  return toolResult(
+    `Showed subject ${params.id} until the page reloads, where it was at ${moment}, with the time slider there.`
+      + rangeText
+  );
 };
 
 export default showSubjectAtTime;

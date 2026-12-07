@@ -57,6 +57,7 @@ describe('AtlasTools - handlers - showSubjectTracks', () => {
 
     expect(viewBeforeLastTrack).toEqual({ center: [0, 0], zoom: 10 });
     expect(result._meta[STATUS_META_KEY]).toBe(TOOL_STATUSES.APPLIED);
+    expect(result.content[0].text).toMatch(/^Pinned the track of .*, showing them on the map until the page reloads, /);
     expect(view.center[0]).toBeCloseTo(37.5);
     expect(view.center[1]).toBeCloseTo(-2.5);
     expect(toolContextMock.store.getState().view.subjectTrackState.pinned)
@@ -93,7 +94,8 @@ describe('AtlasTools - handlers - showSubjectTracks', () => {
       toolContextMock.context
     );
 
-    expect(result.content[0].text).toBe(`Pinned the track of subject ${ATLAS_SUBJECT_ID}, and moved the map to it. `
+    expect(result.content[0].text).toBe(`Pinned the track of subject ${ATLAS_SUBJECT_ID}, showing it on the map until `
+      + 'the page reloads, and moved the map to it. '
       + `Left out: subject ${ATLAS_OTHER_SUBJECT_ID} has no track to show.`);
   });
 

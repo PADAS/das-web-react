@@ -94,8 +94,9 @@ describe('AtlasTools - handlers - showSubjectAtTime', () => {
     expect(getState().view.timeSliderState).toMatchObject({ active: true, virtualDate: TIME });
     expect(getState().data.eventFilter.filter.date_range)
       .toMatchObject({ lower: '2026-11-19T10:00:00.000Z', upper: '2026-11-21T10:00:00.000Z' });
-    expect(result.content[0].text).toBe(`Showed subject ${ATLAS_SUBJECT_ID} where it was at ${TIME}, with the time `
-      + 'slider there. The date range the Events and Patrols filters share is 2026-11-19T10:00:00.000Z to '
+    expect(result.content[0].text).toBe(`Showed subject ${ATLAS_SUBJECT_ID} until the page reloads, where it was at `
+      + `${TIME}, with the time slider there. The date range the Events and Patrols filters share is `
+      + '2026-11-19T10:00:00.000Z to '
       + '2026-11-21T10:00:00.000Z until the time slider closes or the page reloads.');
     expect(fetchTracksIfNecessary).toHaveBeenCalledWith([ATLAS_SUBJECT_ID]);
   });
