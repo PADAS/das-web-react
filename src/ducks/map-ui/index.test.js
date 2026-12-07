@@ -90,7 +90,7 @@ describe('Ducks - Map UI', () => {
 
       return persistedDisplayMapNamesReducer(initialState, {
         key: 'mapLabelPreferences',
-        payload: await storageConfig.migrate(persistedState, 0),
+        payload: await storageConfig.migrate(persistedState, storageConfig.version),
         type: REHYDRATE,
       });
     };
@@ -122,6 +122,29 @@ describe('Ducks - Map UI', () => {
       });
 
       expect(state['spatial-features-labels']).toEqual({ key: 'features', enabled: true });
+    });
+
+    test('turns the features names on for a stored state with every other name on and no persist version', async () => {
+      const state = await rehydrate({
+        [LAYER_IDS.EVENT_SYMBOLS]: { key: 'reports', enabled: true },
+        [LAYER_IDS.PATROL_SYMBOLS]: { key: 'patrols', enabled: true },
+        [LAYER_IDS.STATIC_SENSOR]: { key: 'stationary_subjects', enabled: true },
+        [LAYER_IDS.SUBJECT_SYMBOLS]: { key: 'subjects', enabled: true },
+      });
+
+      expect(state['spatial-features-labels']).toEqual({ key: 'features', enabled: true });
+    });
+
+    test('does not migrate a persisted state already at the current version again', async () => {
+      const state = await rehydrate({
+        [LAYER_IDS.EVENT_SYMBOLS]: { key: 'reports', enabled: true },
+        [LAYER_IDS.PATROL_SYMBOLS]: { key: 'patrols', enabled: true },
+        [LAYER_IDS.STATIC_SENSOR]: { key: 'stationary_subjects', enabled: true },
+        [LAYER_IDS.SUBJECT_SYMBOLS]: { key: 'subjects', enabled: true },
+        _persist: { rehydrated: true, version: 0 },
+      });
+
+      expect(state['spatial-features-labels']).toEqual({ key: 'features', enabled: false });
     });
 
     test('keeps the features names of a persisted state that already has them', async () => {
