@@ -1,3 +1,5 @@
+import keyBy from 'lodash/keyBy';
+
 import applyTrackWindow from '../applyTrackWindow';
 import fitMapToTracks from '../fitMapToTracks';
 import getIDsHiddenAfterReload from '../getIDsHiddenAfterReload';
@@ -17,7 +19,11 @@ const showSubjectTrackData = async (context, params, layer) => {
   const windowText = await applyTrackWindow(context, params);
 
   const subjectIDsHiddenAfterReload = getIDsHiddenAfterReload(context.getState(), 'hiddenSubjectIDs');
-  const description = layer.describe(ids, ids.filter((id) => subjectIDsHiddenAfterReload.includes(id)));
+  const description = layer.describe(
+    ids,
+    ids.filter((id) => subjectIDsHiddenAfterReload.includes(id)),
+    keyBy(loadedSubjects.subjects, 'id')
+  );
   layer.show(context, ids);
 
   const areTracksLoaded = await context.waitForTracks(ids);

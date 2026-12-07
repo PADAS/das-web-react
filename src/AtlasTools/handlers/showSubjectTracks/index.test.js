@@ -141,19 +141,24 @@ describe('AtlasTools - handlers - showSubjectTracks', () => {
         + 'and moved the map to them.');
   });
 
-  test('says only the subjects the user hid show until the page reloads, when some of them were', async () => {
+  test('names the subjects the user hid as shown until the page reloads, when some of them were', async () => {
+    const thirdSubjectId = '8b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d6e';
+    state.data.subjectStore[ATLAS_OTHER_SUBJECT_ID].name = 'Elephant 2';
+    state.data.subjectStore[thirdSubjectId] = createAtlasSubject({ id: thirdSubjectId, name: 'Elephant 3' });
     const toolContextMock = createToolContextMock(state);
     storeTrack(toolContextMock, ATLAS_SUBJECT_ID, [{ coordinates: [37, -2], time: '2026-12-02T00:00:00.000Z' }]);
     storeTrack(toolContextMock, ATLAS_OTHER_SUBJECT_ID, [{ coordinates: [38, -3], time: '2026-12-01T00:00:00.000Z' }]);
-    toolContextMock.store.dispatch(hideSubjects(ATLAS_OTHER_SUBJECT_ID));
+    storeTrack(toolContextMock, thirdSubjectId, [{ coordinates: [38, -2], time: '2026-12-01T00:00:00.000Z' }]);
+    toolContextMock.store.dispatch(hideSubjects(ATLAS_OTHER_SUBJECT_ID, thirdSubjectId));
 
     const result = await showSubjectTracks(
-      { ids: [ATLAS_SUBJECT_ID, ATLAS_OTHER_SUBJECT_ID] },
+      { ids: [ATLAS_SUBJECT_ID, ATLAS_OTHER_SUBJECT_ID, thirdSubjectId] },
       toolContextMock.context
     );
 
-    expect(result.content[0].text).toBe(`Pinned the track of 2 subjects, showing subject ${ATLAS_OTHER_SUBJECT_ID} on `
-      + 'the map until the page reloads, and moved the map to them.');
+    expect(result.content[0].text).toBe('Pinned the track of 3 subjects, showing '
+      + `Elephant 2 (subject ${ATLAS_OTHER_SUBJECT_ID}) and Elephant 3 (subject ${thirdSubjectId}) on the map `
+      + 'until the page reloads, and moved the map to them.');
   });
 
   test('refuses when no subject has a track to show', async () => {
