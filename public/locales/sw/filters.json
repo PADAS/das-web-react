@@ -111,8 +111,8 @@
       "ungrouped": "Hazijapangwa"
     },
     "groupButtonLabel": {
-      "grouped": "Tenganisha tabaka",
-      "ungrouped": "Panga tabaka"
+      "grouped": "Tenganisha orodha",
+      "ungrouped": "Weka orodha katika vikundi"
     },
     "searchBarLabel": "Tafuta tabaka",
     "searchBarPlaceholder": "Tafuta tabaka...",
@@ -120,19 +120,19 @@
       "alphabetical": "Alfabeti",
       "last_update": "Sasisho la mwisho"
     },
-    "setSortByButtonLabel": "Fungua chaguzi za kupanga tabaka",
+    "setSortByButtonLabel": "Fungua chaguzi za kupanga",
     "sortDirectionButtonLabel": {
-      "down": "Panga tabaka kwa mpangilio wa kupanda",
-      "up": "Panga tabaka kwa mpangilio wa kushuka"
+      "down": "Panga kwa mpangilio wa kupanda",
+      "up": "Panga kwa mpangilio wa kushuka"
     },
-    "sortByMenuLabel": "Chaguzi za kupanga tabaka",
+    "sortByMenuLabel": "Chaguzi za kupanga",
     "sortByMenuOption": {
       "alphabetical": "Alfabeti",
       "lastUpdate": "Sasisho la mwisho"
     },
     "sortByMenuOptionLabel": {
-      "alphabetical": "Panga tabaka kwa mpangilio wa alfabeti",
-      "lastUpdate": "Panga tabaka kwa sasisho la mwisho"
+      "alphabetical": "Panga kwa mpangilio wa alfabeti",
+      "lastUpdate": "Panga kwa sasisho la mwisho"
     }
   },
   "patrolFilters": {

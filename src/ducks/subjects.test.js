@@ -8,18 +8,33 @@ import mapSubjectsReducer, {
   cancelMapSubjectsFetch,
   COVERED_SCAN_MAX_AGE_MS,
   FETCH_MAP_SUBJECTS_SUCCESS,
+  FETCH_SUBJECT_GROUPS_FAILURE,
+  FETCH_SUBJECT_GROUPS_SUCCESS,
   FETCH_SUBJECT_SUCCESS,
+  FETCH_SUBJECTS_FAILURE,
+  FETCH_SUBJECTS_START,
+  FETCH_SUBJECTS_SUCCESS,
   fetchMapSubjects,
   fetchSubject,
+  fetchSubjectGroups,
+  fetchSubjects,
   INITIAL_MAP_SUBJECT_STATE,
+  INITIAL_SUBJECT_GROUPS_STATUS_STATE,
+  INITIAL_SUBJECTS_STATUS_STATE,
   SOCKET_DELETE_SUBJECT,
   SOCKET_NEW_SUBJECT,
   socketDeleteSubject,
   socketNewSubject,
   SUBJECT_API_URL,
   subjectGroupsReducer,
+  SUBJECT_GROUPS_API_URL,
+  subjectGroupsStatusReducer,
+  SUBJECTS_API_URL,
+  subjectsStatusReducer,
   subjectStoreReducer,
 } from './subjects';
+
+const server = setupServer();
 
 // Plain action constructor for use in reducer tests (bypasses the thunk).
 const makeNewSubjectAction = (payload) => ({ type: SOCKET_NEW_SUBJECT, payload });
@@ -95,7 +110,7 @@ describe('socketNewSubject thunk', () => {
     await store.dispatch(socketNewSubject(payload));
     const actionTypes = store.getActions().map((a) => a.type);
     expect(actionTypes).toContain(SOCKET_NEW_SUBJECT);
-    expect(actionTypes).toContain('FETCH_SUBJECT_GROUPS_SUCCESS');
+    expect(actionTypes).toContain(FETCH_SUBJECT_GROUPS_SUCCESS);
   });
 
   test('does NOT refetch when all subject_group_ids are already in the loaded tree', () => {
@@ -696,13 +711,13 @@ describe('fetchMapSubjects thunk', () => {
 });
 
 describe('fetchSubject thunk', () => {
-  const server = setupServer();
+  beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 
-  beforeAll(() => server.listen());
   afterEach(() => {
-    server.resetHandlers();
     jest.restoreAllMocks();
+    server.resetHandlers();
   });
+
   afterAll(() => server.close());
 
   test('resolves to the subject the API returns', async () => {
@@ -737,5 +752,164 @@ describe('fetchSubject thunk', () => {
     await expect(mockStore({}).dispatch(fetchSubject(SUBJECT_A_ID)))
       .rejects.toMatchObject({ response: { status: 404 } });
     expect(console.warn).toHaveBeenCalledWith('error fetching subject', expect.anything());
+  });
+});
+
+describe('fetchSubjectGroups thunk', () => {
+  beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+    server.resetHandlers();
+  });
+
+  afterAll(() => server.close());
+
+  test('dispatches the fetched subject groups', async () => {
+    server.use(http.get(SUBJECT_GROUPS_API_URL, () => HttpResponse.json({ data: makeGroupTree() })));
+    const store = mockStore({ data: { subjectGroups: [] } });
+
+    await store.dispatch(fetchSubjectGroups());
+
+    expect(store.getActions()).toEqual([{ payload: makeGroupTree(), type: FETCH_SUBJECT_GROUPS_SUCCESS }]);
+  });
+
+  test('dispatches the failure when the request fails', async () => {
+    server.use(http.get(SUBJECT_GROUPS_API_URL, () => new HttpResponse(null, { status: 500 })));
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const store = mockStore({ data: { subjectGroups: [] } });
+
+    await store.dispatch(fetchSubjectGroups());
+
+    expect(store.getActions()).toEqual([{ payload: expect.any(Error), type: FETCH_SUBJECT_GROUPS_FAILURE }]);
+    expect(console.warn).toHaveBeenCalledWith('error fetching the subject groups', expect.any(Error));
+  });
+});
+
+describe('subjectGroupsStatusReducer', () => {
+  test('starts unloaded', () => {
+    expect(subjectGroupsStatusReducer(undefined, {})).toEqual(INITIAL_SUBJECT_GROUPS_STATUS_STATE);
+  });
+
+  test('marks the subject groups loaded when they are fetched', () => {
+    const state = subjectGroupsStatusReducer(
+      { error: new Error('Network error'), isLoaded: true },
+      { payload: makeGroupTree(), type: FETCH_SUBJECT_GROUPS_SUCCESS }
+    );
+
+    expect(state).toEqual({ error: null, isLoaded: true });
+  });
+
+  test('keeps the error when the subject groups fail to load', () => {
+    const error = new Error('Network error');
+
+    const state = subjectGroupsStatusReducer(
+      INITIAL_SUBJECT_GROUPS_STATUS_STATE,
+      { payload: error, type: FETCH_SUBJECT_GROUPS_FAILURE }
+    );
+
+    expect(state).toEqual({ error, isLoaded: true });
+  });
+});
+
+describe('fetchSubjects thunk', () => {
+  beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+    server.resetHandlers();
+  });
+
+  afterAll(() => server.close());
+
+  test('fetches every subject the user can see, with no bounding box', async () => {
+    let requestUrl;
+    server.use(http.get(SUBJECTS_API_URL, ({ request }) => {
+      requestUrl = new URL(request.url);
+
+      return HttpResponse.json({ data: [subjectA, subjectB] });
+    }));
+    const store = mockStore({});
+
+    await store.dispatch(fetchSubjects());
+
+    expect(requestUrl.search).toBe('');
+    expect(store.getActions()).toEqual([
+      { type: FETCH_SUBJECTS_START },
+      { payload: [subjectA, subjectB], type: FETCH_SUBJECTS_SUCCESS },
+    ]);
+  });
+
+  test('dispatches the failure when the request fails', async () => {
+    server.use(http.get(SUBJECTS_API_URL, () => new HttpResponse(null, { status: 500 })));
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const store = mockStore({});
+
+    await store.dispatch(fetchSubjects());
+
+    expect(store.getActions()).toEqual([
+      { type: FETCH_SUBJECTS_START },
+      { payload: expect.any(Error), type: FETCH_SUBJECTS_FAILURE },
+    ]);
+    expect(console.warn).toHaveBeenCalledWith('error fetching the subjects', expect.any(Error));
+  });
+});
+
+describe('subjectsStatusReducer', () => {
+  test('starts unloaded', () => {
+    expect(subjectsStatusReducer(undefined, {})).toEqual(INITIAL_SUBJECTS_STATUS_STATE);
+  });
+
+  test('marks the subjects loading while they are fetched', () => {
+    expect(subjectsStatusReducer(INITIAL_SUBJECTS_STATUS_STATE, { type: FETCH_SUBJECTS_START }))
+      .toEqual({ error: null, isLoaded: false, isLoading: true });
+  });
+
+  test('marks the subjects loaded when they are fetched', () => {
+    const state = subjectsStatusReducer(
+      { error: null, isLoaded: false, isLoading: true },
+      { payload: [subjectA], type: FETCH_SUBJECTS_SUCCESS }
+    );
+
+    expect(state).toEqual({ error: null, isLoaded: true, isLoading: false });
+  });
+
+  test('keeps the error when the subjects fail to load', () => {
+    const error = new Error('Network error');
+
+    const state = subjectsStatusReducer(
+      { error: null, isLoaded: false, isLoading: true },
+      { payload: error, type: FETCH_SUBJECTS_FAILURE }
+    );
+
+    expect(state).toEqual({ error, isLoaded: true, isLoading: false });
+  });
+});
+
+describe('subjectStoreReducer - fetched subjects', () => {
+  const lastPosition = { properties: { name: 'Device name', title: 'Subject title' } };
+
+  test('adds every fetched subject, naming its last position by its title', () => {
+    const subjectWithPosition = makeSubject(SUBJECT_C_ID, { last_position: lastPosition });
+
+    const state = subjectStoreReducer(
+      { [SUBJECT_A_ID]: subjectA },
+      { payload: [subjectB, subjectWithPosition], type: FETCH_SUBJECTS_SUCCESS }
+    );
+
+    expect(Object.keys(state)).toEqual([SUBJECT_A_ID, SUBJECT_B_ID, SUBJECT_C_ID]);
+    expect(state[SUBJECT_C_ID].last_position.properties.name).toBe('Subject title');
+  });
+
+  test('names the last position of the map subjects by their title, leaving the response untouched', () => {
+    const subjectWithPosition = makeSubject(SUBJECT_C_ID, { last_position: lastPosition });
+
+    const state = subjectStoreReducer(
+      {},
+      { payload: { data: [subjectWithPosition], fetchedQuery: null }, type: FETCH_MAP_SUBJECTS_SUCCESS }
+    );
+
+    expect(state[SUBJECT_C_ID].last_position.properties.name).toBe('Subject title');
+    expect(subjectWithPosition.last_position.properties.name).toBe('Device name');
   });
 });

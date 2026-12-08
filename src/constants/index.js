@@ -77,6 +77,7 @@ export const TAB_KEYS = {
   OTUS: 'atlas',
   PATROLS: 'patrols',
   SETTINGS: 'settings',
+  SUBJECTS: 'subjects',
 };
 
 // Set on the entry the app opened on once its state is replaced, as that
@@ -237,6 +238,7 @@ export const SYSTEM_CONFIG_FLAGS = {
 export const PREVIEW_FEATURES = {
   EVENTS_VECTOR_TILES: 'events_vector_tiles',
   PATROL_SCHEMAS: 'patrol_schemas',
+  SUBJECT_SCHEMAS: 'subject_schemas',
 };
 
 export const IF_IS_GENERIC = (ifGeneric, ifNonGeneric) => ['case',

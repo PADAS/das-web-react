@@ -70,7 +70,7 @@ An event can also belong to a **patrol**, when filed during one, and be **linked
 
 **Subjects** are what EarthRanger tracks on the map, such as collared animals, rangers, vehicles, aircraft, and stationary objects like camera traps or weather stations. The devices assigned to them locate and describe them. A `subject_subtype` (`elephant`, `ranger`, `stationary-radio`) classifies a subject and implies its broad `subject_type` (`wildlife`, `person`, `vehicle`, `stationary-object`); sites define both vocabularies. A subject carries its `last_position` and when it was reported, whether `tracks_available`, and `device_status_properties`, the device's latest labeled readings (battery, temperature, radio state), one of which may be the default.
 
-**Subject groups** are a nested hierarchy configured in the admin. They decide which subjects a user can see and organize the Map Layers subject list. A subject may belong to several groups.
+**Subject groups** are a nested hierarchy configured in the admin, with names unique per site. Along with source groups, they decide which subjects a user can see, and they organize the Subjects tab and, without it, the Map Layers subject list. A subject may belong to several groups or to none, and a group may sit under several others, so either can show more than once; that Map Layers list leaves out subjects in no group. Subtypes classify subjects but never group them in a list.
 
 **Sources and observations.** A **source**, the physical device (a GPS collar, a radio, a satellite tag), sends **observations**, timestamped positions with telemetry, which the server attributes to a subject. The client never handles sources: it reads everything by subject.
 
@@ -93,7 +93,9 @@ While the time slider is active, each subject sits at its last track point befor
 - **Tracks**: a line in the subject's color. Clicking a timepoint opens that observation, with an Add button stamped with its time.
 - **Subject popup**: the latest position and readings, and controls for the track, heatmap, messages and the **subject history** modal of its observations.
 - **Track and heatmap legends**: the subjects shown, the time-of-day coloring toggle, and Track Settings for track length.
-- **Map Layers → Subjects** (`/layers`): the group tree or a flat list. A row controls a subject's visibility, track, heatmap and messages; a group row, all its subjects'.
+- **Map Layers → Subjects** (`/layers`): with the Subjects tab, the last sub-tab, a single row that shows or hides every subject and toggles their heatmap. Without it, the first sub-tab: the group tree or a flat list, where a row controls a subject's visibility, track, heatmap and messages, and a group row, all its subjects'.
+- **Subjects tab** (`/subjects?type=:value`), behind the `subject_schemas` preview feature: a tab for each of the first four subject types and an Other tab for the rest, leaving out the subjects of disabled types and subtypes. Each is a tree of the subject groups holding that type's subjects, nested as in the admin, then its subjects in no group, with its own search, where a matching group name brings its whole subtree; ungrouping flattens it to its subjects, searched by name, and sorting moves only subjects, while groups stay in name order and types in their Event Form Builder order. Rows show, track and heatmap the subjects under them; a group row opens its page. Until a reload, the tab reopens on the type, expanded rows and scroll the user left.
+- **Subject group page** (`/subjects/groups/:subjectGroupId`): a table of the group's own subjects, then one for each group directly under it, whatever their type: its subjects, with a column for each field their subtypes' schemas feature, then its own groups as rows that open their pages, never expanding in place. Its search matches the group's direct children, subjects and groups alike, or once ungrouped, every subject under it, and a search naming the group itself lists everything, as in the tab. Groups are addressed by id, since only that stays stable, and nesting never shows in the URL or the breadcrumbs.
 
 **Key files**
 - `ducks/subjects.js`: fetching map subjects and subject groups; the subject store; socket updates.
@@ -106,6 +108,7 @@ While the time slider is active, each subject sits at its last track point befor
 - `SubjectPopup/`, `SubjectControls/`, `TimepointPopup/`, `SubjectHistoricalDataModal/`: the popups, their controls, and the history modal.
 - `TrackLegend/`, `SubjectTrackLegend/`, `SubjectHeatmapLegend/`: the legends and Track Settings.
 - `SideBar/MapLayersTab/SubjectsTab/`: the Map Layers subject list.
+- `SideBar/SubjectsManager/`: the Subjects tab and subject group page; `ducks/subject-types/`, `ducks/subject-subtype-schemas/`, `ducks/subject-list-filter/`, `ducks/subjects-tab/` and `selectors/subject-types/` hold their types, schemas, list filter, and the tab and rows left open.
 - `Map/index.js`: fetching map subjects as the map moves, subject clicks, and clearing unpinned tracks.
 
 ### Patrols
@@ -368,6 +371,7 @@ The map fills the screen, framed by a top bar, a sidebar and a global menu. On s
 |---|---|
 | **Events** | `EVENTS` flag |
 | **Patrols** | `PATROL_MANAGEMENT` flag + patrol read permission |
+| **Subjects** | `SUBJECTS` flag + `subject_schemas` preview feature |
 | **Gear** | the site has gear |
 | **Map Layers** | `ANALYZERS`, `SPATIAL_FEATURES`, `SUBJECTS` or `EVENTS` flag |
 | **Otus** | an Otus URL; see Otus |
@@ -428,7 +432,7 @@ All application source is `.js`, including JSX — Vite compiles every source `.
 
 ### Routing
 
-The app is served under `REACT_APP_ROUTE_PREFIX`, `/` on a site. In the image, nginx falls back to `index.html` for the app's top-level paths, such as `/events` or `/login`, and answers an empty `config.js` when the deployment provides none. `constants/routes.js` holds the top-level routes: login, EULA and community sit above the shell, and everything else falls through to the authenticated app. Inside it, `SideBar/` routes each tab by its `TAB_KEYS` segment (`events`, `patrols`, `gear`, `layers`, `atlas` for the Otus tab, `settings`), and the Events and Patrols managers nest their own routes. Elsewhere, read the tab and item from the URL with `getCurrentTabFromURL` / `getCurrentIdFromURL` in `utils/navigation.js`.
+The app is served under `REACT_APP_ROUTE_PREFIX`, `/` on a site. In the image, nginx falls back to `index.html` only for the top-level paths `mt-nginx.conf` lists, such as `/events` or `/login`, so a new one must be added there and to `CLIENT_NAVIGATION_PATTERN` in `src/sw-custom.js`, and it answers an empty `config.js` when the deployment provides none. `constants/routes.js` holds the top-level routes: login, EULA and community sit above the shell, and everything else falls through to the authenticated app. Inside it, `SideBar/` routes each tab by its `TAB_KEYS` segment (`events`, `patrols`, `subjects`, `gear`, `layers`, `atlas` for the Otus tab, `settings`), and the Events, Patrols and Subjects managers nest their own routes. Elsewhere, read the tab and item from the URL with `getCurrentTabFromURL` / `getCurrentIdFromURL` in `utils/navigation.js`.
 
 Navigate with the app's `hooks/useNavigate`, not React Router's, so a form with unsaved changes can prompt before the user leaves.
 

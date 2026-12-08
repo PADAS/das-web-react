@@ -40,7 +40,7 @@ if ('function' === typeof importScripts) {
 
     // Only the client's paths, as in mt-nginx.conf; keep the two in step.
     const CLIENT_NAVIGATION_PATTERN =
-      /^\/(?:(?:login|reports|events|gear|patrols|layers|atlas|settings|eula|community)(?:\/[^?]*)?)?(?:\?.*)?$/;
+      /^\/(?:(?:atlas|community|eula|events|gear|layers|login|patrols|reports|settings|subjects)(?:\/[^?]*)?)?(?:\?.*)?$/;
     const networkOnly = new workbox.strategies.NetworkOnly();
     // Ahead of precacheAndRoute, whose cached index.html outlives a deploy.
     workbox.routing.registerRoute(

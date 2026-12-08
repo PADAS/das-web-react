@@ -140,9 +140,10 @@ export const unpinSubjectTracks = (...subjectIDs) => (dispatch, getState) => {
 export const showSubjectTracks = (...subjectIDs) => (dispatch, getState) => {
   const { view: { subjectTrackState: { pinned, visible } } } = getState();
 
+  // A pinned track is already shown, so showing it must not unpin it.
   return dispatch(updateTrackState({
-    visible: uniq([...subjectIDs, ...visible]),
-    pinned: pinned.filter(id => !subjectIDs.includes(id)),
+    visible: uniq([...subjectIDs.filter((subjectId) => !pinned.includes(subjectId)), ...visible]),
+    pinned,
   }));
 };
 
