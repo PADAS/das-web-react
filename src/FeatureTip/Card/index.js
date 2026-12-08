@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ReactComponent as CloseButtonIcon } from '../../common/images/icons/close-button.svg';
@@ -27,10 +28,18 @@ const renderMedia = (step) => {
 const Card = ({ doneButtonLabel, onBack, onClose, onDone, onNext, step, stepCount, stepIndex, titleId }) => {
   const { t } = useTranslation('components', { keyPrefix: 'featureTip.card' });
 
+  const primaryButtonRef = useRef(null);
+
   const isLastStep = stepIndex === stepCount - 1;
   const isBadgeInline = step.badgePlacement === 'inline';
 
   const badge = !!step.badge && <span className={styles.badge}>{step.badge}</span>;
+
+  // Back leaves on the first step, so focus moves on before it does.
+  const onBackClick = () => {
+    if (stepIndex === 1) primaryButtonRef.current?.focus();
+    onBack();
+  };
 
   return <div className={styles.card}>
     <div className={styles.header}>
@@ -61,11 +70,16 @@ const Card = ({ doneButtonLabel, onBack, onClose, onDone, onNext, step, stepCoun
           {t('stepCountLabel', { current: stepIndex + 1, total: stepCount })}
         </span>}
 
-        {stepIndex > 0 && <button className={styles.backButton} onClick={onBack} type="button">
+        {stepIndex > 0 && <button className={styles.backButton} onClick={onBackClick} type="button">
           {t('backButtonLabel')}
         </button>}
 
-        <button className={styles.primaryButton} onClick={isLastStep ? onDone : onNext} type="button">
+        <button
+          className={styles.primaryButton}
+          onClick={isLastStep ? onDone : onNext}
+          ref={primaryButtonRef}
+          type="button"
+        >
           {isLastStep ? doneButtonLabel ?? t('closeButtonLabel') : t('nextButtonLabel')}
         </button>
       </div>

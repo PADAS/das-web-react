@@ -118,7 +118,11 @@ const SideBar = () => {
   const isOtusTabActive = shouldShowOtusTab && currentTab === TAB_KEYS.OTUS;
 
   // The rail that holds the Atlas link is hidden below the medium layout.
-  const isOtusTipShown = shouldShowOtusTab && shouldShowOtusTip && isMediumLayoutOrLarger && !isOtusTabActive;
+  const isOtusTipShown = shouldShowOtusTab
+    && shouldShowOtusTip
+    && isMediumLayoutOrLarger
+    && isSideBarShown
+    && !isOtusTabActive;
 
   const isGearStillResolving = !isGearEndpointUnavailable
     && (isGearInitialLoadInProgress || (isGearLoading && !hasGear));

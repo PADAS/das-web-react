@@ -186,7 +186,7 @@ describe('SideBar', () => {
         otusUnreadThreads: { threadIds: [] },
         updatedEvents: { eventIds: [] },
         userPreferences: {},
-        sideBar: {},
+        sideBar: { showSideBar: true },
         systemConfig: {
           [SYSTEM_CONFIG_FLAGS.ANALYZERS]: true,
           [SYSTEM_CONFIG_FLAGS.EVENTS]: true,
@@ -508,6 +508,23 @@ describe('SideBar', () => {
 
       expect(screen.queryByRole('dialog', { name: 'Meet Atlas' })).toBeNull();
       await waitFor(() => expect(window.localStorage.getItem(`featureTipSeen:${OTUS_TIP_KEY}`)).toBe('true'));
+    });
+
+    test('is not shown, and does not count as seen, while the side bar is hidden', () => {
+      store.view.sideBar.showSideBar = false;
+
+      renderSideBar();
+
+      expect(screen.queryByRole('dialog', { name: 'Meet Atlas' })).toBeNull();
+      expect(window.localStorage.getItem(`featureTipSeen:${OTUS_TIP_KEY}`)).not.toBe('true');
+    });
+
+    test('returns focus to the Atlas link when dismissed', async () => {
+      renderSideBar();
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Dismiss tip' }));
+
+      expect(screen.getByRole('link', { name: 'Atlas' })).toHaveFocus();
     });
 
     test('is not shown below the medium layout', () => {

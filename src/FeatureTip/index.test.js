@@ -116,6 +116,50 @@ describe('FeatureTip', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  test('moves focus to Next when going back to the first step removes Back', async () => {
+    renderFeatureTip();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Next' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Back' }));
+
+    expect(screen.getByRole('button', { name: 'Next' })).toHaveFocus();
+  });
+
+  test('returns focus to its target when closed on Escape', async () => {
+    renderFeatureTip();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Next' }));
+    await userEvent.keyboard('{Escape}');
+
+    expect(target).toHaveFocus();
+  });
+
+  test('returns focus to its target when dismissed', async () => {
+    renderFeatureTip();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Dismiss tip' }));
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(target).toHaveFocus();
+  });
+
+  test('returns focus to its target when done without an onDone', async () => {
+    renderFeatureTip({ steps: [steps[0]] });
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Close' }));
+
+    expect(target).toHaveFocus();
+  });
+
+  test('returns focus to the element focused before it appeared when it has no pointer', async () => {
+    target.focus();
+    renderFeatureTip({ hasPointer: false, target: undefined });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Dismiss tip' }));
+
+    expect(target).toHaveFocus();
+  });
+
   test('does not take focus when it appears', async () => {
     renderFeatureTip();
 

@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Overlay from 'react-bootstrap/Overlay';
 import Popover from 'react-bootstrap/Popover';
@@ -23,24 +23,39 @@ const FeatureTip = ({
   steps,
   target,
 }) => {
+  const previouslyFocusedElementRef = useRef(null);
+
   const titleId = useId();
 
   const [stepIndex, setStepIndex] = useState(0);
 
   const step = steps[stepIndex];
 
+  // Closing removes the focused button, which would drop focus to the page.
+  const closeTip = (event) => {
+    if (event?.currentTarget.closest('[role="dialog"]')?.contains(document.activeElement)) {
+      const targetElement = typeof target === 'function' ? target() : target?.current ?? target;
+      (targetElement ?? previouslyFocusedElementRef.current)?.focus();
+    }
+    onClose();
+  };
+
   const onKeyDown = (event) => {
     if (event.key === 'Escape') {
       event.stopPropagation();
-      onClose();
+      closeTip(event);
     }
   };
+
+  useEffect(() => {
+    if (show) previouslyFocusedElementRef.current = document.activeElement;
+  }, [show]);
 
   const renderCard = () => <Card
     doneButtonLabel={doneButtonLabel}
     onBack={() => setStepIndex(stepIndex - 1)}
-    onClose={onClose}
-    onDone={onDone ?? onClose}
+    onClose={closeTip}
+    onDone={onDone ?? closeTip}
     onNext={() => setStepIndex(stepIndex + 1)}
     step={step}
     stepCount={steps.length}
