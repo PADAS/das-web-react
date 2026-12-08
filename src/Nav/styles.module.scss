@@ -35,7 +35,6 @@
 
     .logoWrapper {
       display: none;
-      margin-left: 0.5rem;
 
       .logo {
         display: block;
@@ -94,11 +93,9 @@
     }
   }
 
-  @media (min-width: layout.$md-layout-width-min) {
-    padding: 0 1rem;
-  }
-
   @media (min-width: layout.$lg-layout-width-min) {
+    padding: 0 0.75rem;
+
     .leftControls .logoWrapper {
       display: block;
     }
