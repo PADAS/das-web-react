@@ -97,6 +97,7 @@ const SideBar = () => {
 
   const socket = useContext(SocketContext);
 
+  const navigationMenuBodyRef = useRef(null);
   const navigationMenuCloseButtonRef = useRef(null);
 
   const [tabLocation, setTabLocation] = useState(null);
@@ -223,6 +224,13 @@ const SideBar = () => {
     }
   }, [isMediumLayoutOrLarger, isNavigationMenuExpanded]);
 
+  // Scrolls back as it collapses, or the tab links would pop in at the end.
+  useEffect(() => {
+    if (!isNavigationMenuExpanded) {
+      navigationMenuBodyRef.current.scrollTop = 0;
+    }
+  }, [isNavigationMenuExpanded]);
+
   useEffect(() => {
     if (isLegacyEventURL){
       navigate(
@@ -320,10 +328,10 @@ const SideBar = () => {
         tabIndex={-1}
       >
         {isMediumLayoutOrLarger
-          ? <NavigationMenuButton className={styles.menuButton} iconClassName={styles.menuButtonIcon} />
+          ? <div className={styles.menuButtonBar}>
+            <NavigationMenuButton className={styles.menuButton} iconClassName={styles.menuButtonIcon} />
+          </div>
           : <div className={styles.navigationMenuHeader}>
-            <EarthRangerLogo className={styles.navigationMenuLogo} />
-
             <button
               aria-label={t('navigationMenuCloseButtonLabel')}
               className={styles.navigationMenuCloseButton}
@@ -334,50 +342,54 @@ const SideBar = () => {
             >
               <CrossIcon aria-hidden="true" className={styles.navigationMenuCloseButtonIcon} />
             </button>
+
+            <EarthRangerLogo className={styles.navigationMenuLogo} />
           </div>}
 
-        <nav aria-label={t('navigationLabel')}>
-          <ul className={styles.tabLinks}>
-            {eventsEnabled && renderTabLink(TAB_KEYS.EVENTS, DocumentIcon, t('eventsLink'), {
-              ariaLabel: updatedEventCount
-                ? t('eventsLinkWithUpdatesLabel', { count: updatedEventCount })
-                : undefined,
-              children: <>
-                {!!updatedEventCount && <Badge
+        <div className={styles.navigationMenuBody} ref={navigationMenuBodyRef}>
+          <nav aria-label={t('navigationLabel')}>
+            <ul className={styles.tabLinks}>
+              {eventsEnabled && renderTabLink(TAB_KEYS.EVENTS, DocumentIcon, t('eventsLink'), {
+                ariaLabel: updatedEventCount
+                  ? t('eventsLinkWithUpdatesLabel', { count: updatedEventCount })
+                  : undefined,
+                children: <>
+                  {!!updatedEventCount && <Badge
+                    aria-hidden="true"
+                    className={styles.badge}
+                    count={updatedEventCount}
+                  />}
+
+                  <SoundNotificationsPlayer />
+                </>,
+              })}
+
+              {canReadPatrols && renderTabLink(TAB_KEYS.PATROLS, PatrolIcon, t('patrolsLink'))}
+
+              {shouldShowSubjectsTab && renderTabLink(TAB_KEYS.SUBJECTS, SubjectsIcon, t('subjectsLink'))}
+
+              {hasGear && renderTabLink(TAB_KEYS.GEAR, MarkerFeedIcon, t('gearLink'))}
+
+              {shouldShowLayersTab && renderTabLink(TAB_KEYS.LAYERS, LayersIcon, t('layersLink'))}
+
+              {shouldShowOtusTab && renderTabLink(TAB_KEYS.OTUS, OtusIcon, t('otusLink'), {
+                ariaLabel: otusUnreadThreadCount
+                  ? t('otusLinkWithUnreadLabel', { count: otusUnreadThreadCount })
+                  : undefined,
+                children: !!otusUnreadThreadCount && <Badge
                   aria-hidden="true"
                   className={styles.badge}
-                  count={updatedEventCount}
-                />}
+                  count={otusUnreadThreadCount}
+                />,
+                onClick: isOtusTabActive ? onActiveOtusLinkClick : undefined,
+              })}
 
-                <SoundNotificationsPlayer />
-              </>,
-            })}
+              {renderTabLink(TAB_KEYS.SETTINGS, GearIcon, t('settingsLink'))}
+            </ul>
+          </nav>
 
-            {canReadPatrols && renderTabLink(TAB_KEYS.PATROLS, PatrolIcon, t('patrolsLink'))}
-
-            {shouldShowSubjectsTab && renderTabLink(TAB_KEYS.SUBJECTS, SubjectsIcon, t('subjectsLink'))}
-
-            {hasGear && renderTabLink(TAB_KEYS.GEAR, MarkerFeedIcon, t('gearLink'))}
-
-            {shouldShowLayersTab && renderTabLink(TAB_KEYS.LAYERS, LayersIcon, t('layersLink'))}
-
-            {shouldShowOtusTab && renderTabLink(TAB_KEYS.OTUS, OtusIcon, t('otusLink'), {
-              ariaLabel: otusUnreadThreadCount
-                ? t('otusLinkWithUnreadLabel', { count: otusUnreadThreadCount })
-                : undefined,
-              children: !!otusUnreadThreadCount && <Badge
-                aria-hidden="true"
-                className={styles.badge}
-                count={otusUnreadThreadCount}
-              />,
-              onClick: isOtusTabActive ? onActiveOtusLinkClick : undefined,
-            })}
-
-            {renderTabLink(TAB_KEYS.SETTINGS, GearIcon, t('settingsLink'))}
-          </ul>
-        </nav>
-
-        <GlobalMenu className={styles.globalMenu} inert={!isNavigationMenuExpanded} />
+          <GlobalMenu className={styles.globalMenu} inert={!isNavigationMenuExpanded} />
+        </div>
       </div>
 
       <div

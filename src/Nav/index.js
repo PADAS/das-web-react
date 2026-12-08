@@ -4,6 +4,8 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 
+import { ReactComponent as MenuIcon } from '../common/images/icons/menu.svg';
+
 import { addModal, removeModal } from '../ducks/modals';
 import { APP_ROUTES } from '../constants/routes';
 import { BREAKPOINTS, MAX_ZOOM, REACT_APP_ROUTE_PREFIX } from '../constants';
@@ -166,10 +168,9 @@ const Nav = () => {
   // On small layouts the expanded navigation menu covers the top bar.
   return <header className={styles.primaryNav} inert={isNavigationMenuExpanded && !isMediumLayoutOrLarger}>
     <div className={styles.leftControls}>
-      {!isMediumLayoutOrLarger && <NavigationMenuButton
-        className={styles.navigationMenuButton}
-        iconClassName={styles.navigationMenuButtonIcon}
-      />}
+      {!isMediumLayoutOrLarger && <NavigationMenuButton className={styles.navigationMenuButton}>
+        <MenuIcon aria-hidden="true" className={styles.navigationMenuButtonIcon} />
+      </NavigationMenuButton>}
 
       <div className={styles.logoWrapper}>
         <EarthRangerLogo className={styles.logo} />

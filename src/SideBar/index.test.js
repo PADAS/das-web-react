@@ -11,6 +11,7 @@ import {
   BREAKPOINTS,
   FIRST_HISTORY_ENTRY_STATE_KEY,
   NAVIGATION_MENU_BUTTON_ID,
+  NAVIGATION_MENU_ID,
   PERMISSION_KEYS,
   PERMISSIONS,
   PREVIEW_FEATURES,
@@ -1289,6 +1290,20 @@ describe('SideBar', () => {
       expect(screen.getByRole('link', { name: 'Patrols' })).toHaveFocus();
     });
 
+    test('scrolls back to its top when it collapses, where the rail shows the tab links', () => {
+      const scrollTopSetter = jest.spyOn(Element.prototype, 'scrollTop', 'set');
+      const { rerender } = renderSideBar(mockStore({
+        ...store,
+        view: { ...store.view, sideBar: { ...store.view.sideBar, isNavigationMenuExpanded: true } },
+      }));
+
+      expect(scrollTopSetter).not.toHaveBeenCalled();
+
+      rerender(sideBarTree(mockStore(store)));
+
+      expect(scrollTopSetter).toHaveBeenCalledWith(0);
+    });
+
     test('titles the tab links with their labels while collapsed', () => {
       renderWithNavigationMenu();
 
@@ -1329,7 +1344,7 @@ describe('SideBar', () => {
       test('heads the menu with the logo, since it covers the top bar', () => {
         renderWithNavigationMenu(true);
 
-        expect(screen.getByTestId('globalMenu').parentElement)
+        expect(document.getElementById(NAVIGATION_MENU_ID))
           .toContainElement(screen.getByRole('img', { name: 'EarthRanger Logo' }));
       });
 

@@ -7,7 +7,7 @@ import { ReactComponent as PanelLeftOpenIcon } from '../../common/images/icons/p
 import { NAVIGATION_MENU_BUTTON_ID, NAVIGATION_MENU_ID } from '../../constants';
 import { setIsNavigationMenuExpanded } from '../../ducks/side-bar';
 
-const NavigationMenuButton = ({ className = '', iconClassName = '', ...otherProps }) => {
+const NavigationMenuButton = ({ children, className = '', iconClassName = '', ...otherProps }) => {
   const dispatch = useDispatch();
   const { t } = useTranslation('components', { keyPrefix: 'sideBar.navigationMenuButton' });
 
@@ -26,9 +26,9 @@ const NavigationMenuButton = ({ className = '', iconClassName = '', ...otherProp
     type="button"
     {...otherProps}
   >
-    {isNavigationMenuExpanded
+    {children ?? (isNavigationMenuExpanded
       ? <PanelLeftCloseIcon aria-hidden="true" className={iconClassName} />
-      : <PanelLeftOpenIcon aria-hidden="true" className={iconClassName} />}
+      : <PanelLeftOpenIcon aria-hidden="true" className={iconClassName} />)}
   </button>;
 };
 

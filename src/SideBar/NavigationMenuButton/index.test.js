@@ -48,6 +48,13 @@ describe('SideBar - NavigationMenuButton', () => {
     expect(getButton().querySelector('svg')).toHaveClass('iconClass');
   });
 
+  test('shows the icon it is given in place of its own, such as the top bar hamburger', () => {
+    renderNavigationMenuButton({ children: <svg className="givenIcon" />, iconClassName: 'iconClass' });
+
+    expect(getButton().querySelector('svg')).toHaveClass('givenIcon');
+    expect(getButton().querySelector('svg')).not.toHaveClass('iconClass');
+  });
+
   test('expands the navigation menu when clicked while collapsed', async () => {
     const mockedStore = renderNavigationMenuButton();
 
