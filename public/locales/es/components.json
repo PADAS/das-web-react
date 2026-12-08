@@ -124,6 +124,15 @@
       "rowCheckboxLabel": "Seleccionar {{title}}"
     }
   },
+  "featureTip": {
+    "card": {
+      "backButtonLabel": "Atrás",
+      "closeButtonLabel": "Cerrar",
+      "dismissButtonLabel": "Descartar consejo",
+      "nextButtonLabel": "Siguiente",
+      "stepCountLabel": "{{current}} de {{total}}"
+    }
+  },
   "geoLocationWatcher": {
     "shareLocationToastMessage": "Comparte tu ubicación para ver datos con permisos geográficos.",
     "shareLocationToastTitle": "Aprende cómo"
@@ -331,6 +340,15 @@
       "resizeHandleLabel": "Redimensionar el panel de Atlas",
       "retryButtonLabel": "Reintentar",
       "sessionExpiringMessage": "Su sesión terminará pronto. Vuelva a iniciar sesión para usar Atlas."
+    },
+    "otusTip": {
+      "animationAgentMessage": "Estoy aquí para ayudarle. ¿Qué está revisando hoy?",
+      "animationButtonLabel": "Abrir Atlas",
+      "animationUserMessage": "¡Hola, Atlas!",
+      "badgeLabel": "Nuevo en beta",
+      "bodyMessage": "Haga preguntas sobre sus eventos y patrullas en lenguaje sencillo y obtenga respuestas y gráficos.",
+      "title": "Conozca Atlas",
+      "tryItButtonLabel": "Pruébelo"
     },
     "patrolsLink": "Patrullas",
     "settingsLink": "Preferencias",

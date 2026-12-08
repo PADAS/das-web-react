@@ -124,6 +124,15 @@
       "rowCheckboxLabel": "{{title}} चयन गर्नुहोस्"
     }
   },
+  "featureTip": {
+    "card": {
+      "backButtonLabel": "फर्कनुहोस्",
+      "closeButtonLabel": "बन्द गर्नुहोस्",
+      "dismissButtonLabel": "सुझाव हटाउनुहोस्",
+      "nextButtonLabel": "अर्को",
+      "stepCountLabel": "{{total}} मध्ये {{current}}"
+    }
+  },
   "geoLocationWatcher": {
     "shareLocationToastMessage": "भू–अनुमतिबाट डाटा हेर्न तपाईंको लोकेसन सेयर गर्नुहोस्",
     "shareLocationToastTitle": "कसरी भनेर जान्नुहोस्"
@@ -331,6 +340,15 @@
       "resizeHandleLabel": "Atlas प्यानलको आकार बदल्नुहोस्",
       "retryButtonLabel": "फेरि प्रयास गर्नुहोस्",
       "sessionExpiringMessage": "तपाईंको सत्र छिट्टै समाप्त हुँदैछ। Atlas प्रयोग गर्न फेरि लग इन गर्नुहोस्।"
+    },
+    "otusTip": {
+      "animationAgentMessage": "म सहयोग गर्न यहाँ छु। आज तपाईं के हेर्दै हुनुहुन्छ?",
+      "animationButtonLabel": "Atlas खोल्नुहोस्",
+      "animationUserMessage": "नमस्ते Atlas!",
+      "badgeLabel": "बिटामा नयाँ",
+      "bodyMessage": "आफ्ना घटनाहरु र गस्तीबारे सरल भाषामा प्रश्न सोध्नुहोस् र उत्तर तथा चार्टहरू पाउनुहोस्।",
+      "title": "Atlas सँग परिचित हुनुहोस्",
+      "tryItButtonLabel": "प्रयोग गर्नुहोस्"
     },
     "patrolsLink": "गस्ती",
     "settingsLink": "सेटिङ",

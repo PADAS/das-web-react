@@ -1,4 +1,4 @@
-import { memo, useCallback, useContext, useEffect, useEffectEvent, useMemo, useState } from 'react';
+import { memo, useCallback, useContext, useEffect, useEffectEvent, useId, useMemo, useState } from 'react';
 import { matchPath, Route, Routes, useLocation } from 'react-router';
 import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
@@ -18,13 +18,14 @@ import { addOtusUnreadThread, clearOtusUnreadThreads } from '../ducks/otus-unrea
 import { addUpdatedEvent, clearUpdatedEvents } from '../ducks/updated-events';
 import { detailViewPattern, getCurrentIdFromURL, getCurrentTabFromURL, tabPath } from '../utils/navigation';
 import { FEED_CATEGORY } from '../utils/analytics';
-import { PREVIEW_FEATURES, SYSTEM_CONFIG_FLAGS, TAB_KEYS } from '../constants';
+import { BREAKPOINTS, PREVIEW_FEATURES, SYSTEM_CONFIG_FLAGS, TAB_KEYS } from '../constants';
 import { selectOtusUnreadThreadCount } from '../selectors/otus';
 import { selectUpdatedEventCount } from '../selectors/updated-events';
 import { SocketContext } from '../withSocketConnection';
 import useNavigate from '../hooks/useNavigate';
 import { usePatrolsPermissions } from '../hooks/usePermissions';
-import { usePreviewFeature } from '../hooks';
+import { useMatchMedia, usePreviewFeature } from '../hooks';
+import useOneTimeTip from '../hooks/useOneTimeTip';
 import useFeedTableView, { useTableViewLink } from '../FeedTable/useFeedTableView';
 import useReportsFeed from './useReportsFeed';
 
@@ -32,6 +33,7 @@ import AddItemButton from '../AddItemButton';
 import Badge from '../Badge';
 import CountAnnouncer from '../CountAnnouncer';
 import EarthRangerLogo from '../EarthRangerLogo';
+import FeatureTip from '../FeatureTip';
 import Link from '../Link';
 import PatrolDetailView from '../PatrolDetailView';
 import SoundNotificationsPlayer from '../SoundNotificationsPlayer';
@@ -40,6 +42,7 @@ import EventsManager from './EventsManager';
 import GearTab from './GearTab';
 import MapLayersTab from './MapLayersTab';
 import OtusTab from './OtusTab';
+import OtusTipAnimation from './OtusTipAnimation';
 import PatrolsFeed from './PatrolsFeed';
 import PatrolsManager from './PatrolsManager';
 import SettingsPane from './SettingsPane';
@@ -51,6 +54,8 @@ const CLOSING_UNMOUNT_DELAY = 450;
 
 const LEGACY_EVENTS_TAB_KEY = 'reports';
 
+export const OTUS_TIP_KEY = 'atlasIntroduction';
+
 const SideBar = () => {
   const dispatch = useDispatch();
   const location = useLocation();
@@ -58,8 +63,10 @@ const SideBar = () => {
 
   const eventsFeed = useReportsFeed();
   const { hasPatrolsReadPermission } = usePatrolsPermissions();
+  const isMediumLayoutOrLarger = useMatchMedia(BREAKPOINTS.screenIsMediumLayoutOrLarger);
   const navigate = useNavigate();
   const patrolSchemasEnabled = usePreviewFeature(PREVIEW_FEATURES.PATROL_SCHEMAS);
+  const [shouldShowOtusTip, markOtusTipSeen] = useOneTimeTip(OTUS_TIP_KEY);
 
   const analyzersEnabled = useSelector((state) => state.view.systemConfig[SYSTEM_CONFIG_FLAGS.ANALYZERS]);
   const eventsEnabled = useSelector((state) => state.view.systemConfig[SYSTEM_CONFIG_FLAGS.EVENTS]);
@@ -78,6 +85,8 @@ const SideBar = () => {
 
   const socket = useContext(SocketContext);
 
+  const otusLinkId = useId();
+
   const [tabLocation, setTabLocation] = useState(null);
 
   const canReadPatrols = patrolManagementEnabled && hasPatrolsReadPermission;
@@ -93,6 +102,9 @@ const SideBar = () => {
   const shouldShowOtusTab = !!otusUrl;
 
   const isOtusTabActive = shouldShowOtusTab && currentTab === TAB_KEYS.OTUS;
+
+  // The rail that holds the Atlas link is hidden below the medium layout.
+  const isOtusTipShown = shouldShowOtusTab && shouldShowOtusTip && isMediumLayoutOrLarger && !isOtusTabActive;
 
   const isGearStillResolving = !isGearEndpointUnavailable
     && (isGearInitialLoadInProgress || (isGearLoading && !hasGear));
@@ -117,6 +129,27 @@ const SideBar = () => {
       navigate('/');
     }
   };
+
+  // Link keeps its ref to itself, so the tip finds the link by its id.
+  const getOtusLink = useCallback(() => document.getElementById(otusLinkId), [otusLinkId]);
+
+  const openOtusFromTip = useCallback(() => {
+    markOtusTipSeen();
+    navigate(tabPath(TAB_KEYS.OTUS));
+  }, [markOtusTipSeen, navigate]);
+
+  const otusTipSteps = useMemo(() => [{
+    badge: t('otusTip.badgeLabel'),
+    badgePlacement: 'inline',
+    body: t('otusTip.bodyMessage'),
+    media: <OtusTipAnimation
+      agentMessage={t('otusTip.animationAgentMessage')}
+      userMessage={t('otusTip.animationUserMessage')}
+    />,
+    mediaLabel: t('otusTip.animationButtonLabel'),
+    onMediaClick: openOtusFromTip,
+    title: t('otusTip.title'),
+  }], [openOtusFromTip, t]);
 
   // Decided by the URL, since the panel still shows Atlas while it slides out.
   const onOtusReply = useCallback((threadId) => {
@@ -194,6 +227,11 @@ const SideBar = () => {
   useEffect(() => {
     if (isOtusTabActive && otusUnreadThreadCount) dispatch(clearOtusUnreadThreads());
   }, [dispatch, isOtusTabActive, otusUnreadThreadCount]);
+
+  // Opening Atlas introduces it better than the tip would.
+  useEffect(() => {
+    if (isOtusTabActive && shouldShowOtusTip) markOtusTipSeen();
+  }, [isOtusTabActive, markOtusTipSeen, shouldShowOtusTip]);
 
   useEffect(() => {
     if (socket) {
@@ -276,6 +314,7 @@ const SideBar = () => {
           ? t('otusLinkWithUnreadLabel', { count: otusUnreadThreadCount })
           : undefined}
         className={`${styles.navItem} ${currentTab === TAB_KEYS.OTUS ? styles.active : ''}`}
+        id={otusLinkId}
         onClick={isOtusTabActive ? onActiveOtusLinkClick : undefined}
         to={tabPath(TAB_KEYS.OTUS)}
       >
@@ -289,6 +328,16 @@ const SideBar = () => {
 
         <span>{t('otusLink')}</span>
       </Link>}
+
+      {shouldShowOtusTab && <FeatureTip
+        doneButtonLabel={t('otusTip.tryItButtonLabel')}
+        onClose={markOtusTipSeen}
+        onDone={openOtusFromTip}
+        placement="right-start"
+        show={isOtusTipShown}
+        steps={otusTipSteps}
+        target={getOtusLink}
+      />}
 
       <Link
         className={`${styles.navItem} ${currentTab === TAB_KEYS.SETTINGS ? styles.active : ''}`}

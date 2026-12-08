@@ -1,0 +1,182 @@
+@use '../../common/styles/buttons';
+@use '../../common/styles/colors';
+
+@mixin tip-button($background-color, $hover-background-color, $color) {
+  background-color: $background-color;
+  border: none;
+  border-radius: 0.3125rem;
+  color: $color;
+  flex-shrink: 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: normal;
+  padding: 0.625rem 1rem;
+
+  &:hover {
+    background-color: $hover-background-color;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--er-ui-cta-primary);
+    outline-offset: 2px;
+  }
+}
+
+.card {
+  color: var(--er-ui-text-primary-text);
+  display: flex;
+  flex-direction: column;
+  padding: 1rem 0;
+
+  .header {
+    align-items: flex-end;
+    display: flex;
+    gap: 0.25rem;
+    padding: 0 1rem 0.5rem;
+
+    .headings {
+      align-items: flex-start;
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      gap: 0.5rem;
+      min-width: 0;
+
+      .badge {
+        background-color: var(--er-ui-status-bg-draft-bg);
+        border-radius: 0.25rem;
+        color: var(--er-ui-text-secondary-text-reversed);
+        font-size: 0.8125rem;
+        line-height: 1.25rem;
+        padding: 0 0.5rem;
+      }
+
+      .titleRow {
+        align-items: center;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.25rem;
+        min-height: 2.25rem;
+      }
+
+      .tipIcon {
+        color: var(--er-ui-text-primary-text);
+        flex-shrink: 0;
+      }
+
+      .title {
+        font-size: 1.0625rem;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+        line-height: normal;
+        margin: 0;
+      }
+    }
+
+    .dismissButton {
+      @include buttons.unstyled-button;
+
+      border-radius: 0.3125rem;
+      color: var(--er-ui-icons);
+      display: flex;
+      flex-shrink: 0;
+      margin-right: -0.5rem;
+      padding: 0;
+
+      &:hover {
+        background-color: var(--er-ui-background-elevated-component-0);
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--er-ui-cta-primary);
+      }
+    }
+  }
+
+  .content {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0 1rem;
+
+    .image {
+      aspect-ratio: 311 / 144;
+      background-color: var(--er-ui-background-elevated-component-0);
+      border-radius: 0.5rem;
+      display: block;
+      object-fit: cover;
+      width: 100%;
+    }
+
+    // Keeps the image's shape, but grows if translated text needs more room.
+    .media,
+    .mediaButton {
+      background-color: var(--er-ui-background-elevated-component-0);
+      border-radius: 0.5rem;
+      display: flex;
+      min-height: 9rem;
+      overflow: hidden;
+
+      .image {
+        border-radius: 0;
+      }
+    }
+
+    .mediaButton {
+      @include buttons.unstyled-button;
+
+      background-color: var(--er-ui-background-elevated-component-0);
+      color: inherit;
+      padding: 0;
+      text-align: inherit;
+      transition: box-shadow 0.15s;
+      width: 100%;
+
+      &:hover {
+        box-shadow: 0 0 0 2px var(--er-ui-cta-primary);
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--er-ui-cta-primary);
+        outline-offset: 2px;
+      }
+    }
+
+    .body {
+      font-size: 0.9375rem;
+      line-height: normal;
+      margin: 0;
+    }
+
+    .footer {
+      align-items: center;
+      display: flex;
+      gap: 1rem;
+      justify-content: flex-end;
+      margin-top: 0.5rem;
+
+      .stepCount {
+        color: var(--er-ui-text-secondary-text);
+        flex: 1;
+        font-size: 0.9375rem;
+      }
+
+      .backButton {
+        @include tip-button(
+          var(--er-ui-background-elevated-component-0),
+          colors.shade(var(--er-ui-background-elevated-component-0), colors.$surface-hover-shade),
+          var(--er-ui-text-primary-text)
+        );
+      }
+
+      .primaryButton {
+        @include tip-button(
+          var(--er-ui-cta-secondary),
+          colors.deepen(var(--er-ui-cta-secondary), var(--er-ui-cta-primary), colors.$tint-hover-deepen),
+          var(--er-ui-cta-text)
+        );
+      }
+    }
+  }
+}

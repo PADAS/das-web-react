@@ -19,7 +19,7 @@ import { mockStore } from '../__test-helpers/MockStore';
 import patrols from '../__test-helpers/fixtures/patrols';
 import patrolTypes from '../__test-helpers/fixtures/patrol-types';
 import { act, createEvent, fireEvent, render, screen, waitFor, within } from '../test-utils';
-import SideBar from '.';
+import SideBar, { OTUS_TIP_KEY } from '.';
 import { BREAKPOINTS, PERMISSION_KEYS, PERMISSIONS, PREVIEW_FEATURES, SYSTEM_CONFIG_FLAGS } from '../constants';
 import { SET_FEED_TABLE_VIEW, setFeedTableView } from '../ducks/feed-table-view';
 import { addOtusUnreadThread, clearOtusUnreadThreads } from '../ducks/otus-unread-threads';
@@ -97,6 +97,8 @@ afterAll(() => server.close());
 describe('SideBar', () => {
   let fetchPatrolsMock, map, navigate, store, useLocationMock, useNavigateMock;
   beforeEach(() => {
+    window.localStorage.clear();
+
     fetchPatrolsMock = jest.fn(() => () => ({ request: Promise.resolve() }));
     fetchPatrols.mockImplementation(fetchPatrolsMock);
     useLocationMock = jest.fn((() => ({ pathname: '/events' })));
@@ -416,6 +418,76 @@ describe('SideBar', () => {
     expect(screen.getByTitle('Atlas chat')).toBe(otusFrame);
     expect(otusFrame).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Atlas' })).not.toHaveClass('active');
+  });
+
+  describe('Otus tip', () => {
+    beforeEach(() => {
+      store.view.systemConfig.otusUrl = 'https://otus.example.com';
+    });
+
+    test('introduces Atlas beside its link the first time', async () => {
+      renderSideBar();
+
+      expect(await screen.findByRole('dialog', { name: 'Meet Atlas' })).toBeVisible();
+      expect(screen.getByText('New in beta')).toBeVisible();
+      expect(screen.getByText('Hey Atlas!')).toBeVisible();
+      expect(screen.getByText('I’m here to help. What are you looking at today?')).toBeVisible();
+    });
+
+    test('opens Atlas from its Try it button', async () => {
+      renderSideBar();
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Try it' }));
+
+      expect(navigate).toHaveBeenCalledWith('/atlas');
+      expect(window.localStorage.getItem(`featureTipSeen:${OTUS_TIP_KEY}`)).toBe('true');
+    });
+
+    test('opens Atlas when the user clicks its animation', async () => {
+      renderSideBar();
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Open Atlas' }));
+
+      expect(navigate).toHaveBeenCalledWith('/atlas');
+      expect(window.localStorage.getItem(`featureTipSeen:${OTUS_TIP_KEY}`)).toBe('true');
+    });
+
+    test('does not show again once it is dismissed', async () => {
+      const { unmount } = renderSideBar();
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Dismiss tip' }));
+      expect(navigate).not.toHaveBeenCalled();
+      unmount();
+      renderSideBar();
+
+      expect(screen.queryByRole('dialog', { name: 'Meet Atlas' })).toBeNull();
+    });
+
+    test('is not shown, and counts as seen, while the Otus tab is open', async () => {
+      useLocation.mockImplementation(jest.fn(() => ({ pathname: '/atlas' })));
+      renderSideBar();
+
+      expect(screen.queryByRole('dialog', { name: 'Meet Atlas' })).toBeNull();
+      await waitFor(() => expect(window.localStorage.getItem(`featureTipSeen:${OTUS_TIP_KEY}`)).toBe('true'));
+    });
+
+    test('is not shown below the medium layout', () => {
+      BREAKPOINTS.screenIsMediumLayoutOrLarger.matches = false;
+
+      renderSideBar();
+
+      expect(screen.queryByRole('dialog', { name: 'Meet Atlas' })).toBeNull();
+
+      BREAKPOINTS.screenIsMediumLayoutOrLarger.matches = true;
+    });
+
+    test('is not shown without an Otus URL', () => {
+      store.view.systemConfig.otusUrl = undefined;
+
+      renderSideBar();
+
+      expect(screen.queryByRole('dialog', { name: 'Meet Atlas' })).toBeNull();
+    });
   });
 
   test('navigates home when the user clicks the active Otus tab link', async () => {

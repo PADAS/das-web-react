@@ -1,0 +1,104 @@
+import userEvent from '@testing-library/user-event';
+
+import { render, screen } from '../test-utils';
+
+import FeatureTip from './';
+
+describe('FeatureTip', () => {
+  let onClose, onDone, steps, target;
+  beforeEach(() => {
+    onClose = jest.fn();
+    onDone = jest.fn();
+    steps = [
+      { body: 'Tap Sync to check for updates.', title: 'Sync Your Device' },
+      { body: 'Press and hold on the map.', title: 'Create An Event' },
+      { body: 'Tap the pencil icon.', title: 'Edit Event Location' },
+    ];
+
+    target = document.createElement('button');
+    document.body.appendChild(target);
+  });
+
+  afterEach(() => {
+    target.remove();
+  });
+
+  const renderFeatureTip = (props) => render(
+    <FeatureTip onClose={onClose} show steps={steps} target={target} {...props} />
+  );
+
+  test('points at its target with a dialog named by the first step', async () => {
+    renderFeatureTip();
+
+    expect(await screen.findByRole('dialog', { name: 'Sync Your Device' })).toBeVisible();
+    expect(screen.getByTestId('featureTip-popover')).toBeInTheDocument();
+  });
+
+  test('floats as a box without a pointer when it has none', () => {
+    renderFeatureTip({ hasPointer: false, target: undefined });
+
+    expect(screen.getByRole('dialog', { name: 'Sync Your Device' })).toBeVisible();
+    expect(screen.getByTestId('featureTip-box')).toBeInTheDocument();
+    expect(screen.queryByTestId('featureTip-popover')).toBeNull();
+  });
+
+  test('does not render while it is not shown', () => {
+    renderFeatureTip({ show: false });
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  test('does not render a box without a pointer while it is not shown', () => {
+    renderFeatureTip({ hasPointer: false, show: false });
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  test('walks forward and back through the steps of a tutorial', async () => {
+    renderFeatureTip();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Next' }));
+
+    expect(screen.getByRole('dialog', { name: 'Create An Event' })).toBeVisible();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Back' }));
+
+    expect(screen.getByRole('dialog', { name: 'Sync Your Device' })).toBeVisible();
+  });
+
+  test('closes from the last step of a tutorial', async () => {
+    renderFeatureTip();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Next' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }));
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  test('calls onDone instead of onClose from the last step when given one', async () => {
+    renderFeatureTip({ doneButtonLabel: 'Try it', onDone, steps: [steps[0]] });
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Try it' }));
+
+    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  test('closes on Escape while focus is inside it', async () => {
+    renderFeatureTip({ hasPointer: false });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+    await userEvent.keyboard('{Escape}');
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  test('does not take focus when it appears', async () => {
+    renderFeatureTip();
+
+    await screen.findByRole('dialog');
+
+    expect(document.body).toHaveFocus();
+  });
+});

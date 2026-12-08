@@ -1,0 +1,26 @@
+@use '../common/styles/colors';
+
+.featureTip {
+  --bs-popover-arrow-height: 0.7071rem;
+  --bs-popover-arrow-width: 1.4142rem;
+  --bs-popover-bg: var(--er-ui-background-elevated-component);
+  --bs-popover-border-color: var(--er-ui-background-elevated-component);
+  --bs-popover-border-radius: 0.5rem;
+  --bs-popover-max-width: 21.4375rem;
+
+  background-color: var(--er-ui-background-elevated-component);
+  border-radius: 0.5rem;
+  box-shadow:
+    0 1px 2px colors.with-opacity(var(--er-ui-text-primary-text), 10%),
+    0 1px 2px colors.with-opacity(var(--er-ui-text-primary-text), 5%);
+  max-width: calc(100vw - 2rem);
+  width: 21.4375rem;
+
+  &.floating {
+    left: 50%;
+    position: fixed;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 1070;
+  }
+}

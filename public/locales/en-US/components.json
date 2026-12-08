@@ -129,6 +129,15 @@
       "rowCheckboxLabel": "Select {{title}}"
     }
   },
+  "featureTip": {
+    "card": {
+      "backButtonLabel": "Back",
+      "closeButtonLabel": "Close",
+      "dismissButtonLabel": "Dismiss tip",
+      "nextButtonLabel": "Next",
+      "stepCountLabel": "{{current}} of {{total}}"
+    }
+  },
   "geoLocationWatcher": {
     "shareLocationToastMessage": "Share your location to view data with geo-permissions",
     "shareLocationToastTitle": "Learn how"
@@ -336,6 +345,15 @@
       "resizeHandleLabel": "Resize Atlas panel",
       "retryButtonLabel": "Try again",
       "sessionExpiringMessage": "Your session ends soon. Log in again to use Atlas."
+    },
+    "otusTip": {
+      "animationAgentMessage": "I’m here to help. What are you looking at today?",
+      "animationButtonLabel": "Open Atlas",
+      "animationUserMessage": "Hey Atlas!",
+      "badgeLabel": "New in beta",
+      "bodyMessage": "Ask questions about your events and patrols in plain language and get answers and charts back.",
+      "title": "Meet Atlas",
+      "tryItButtonLabel": "Try it"
     },
     "patrolsLink": "Patrols",
     "settingsLink": "Settings",

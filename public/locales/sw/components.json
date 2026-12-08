@@ -129,6 +129,15 @@
       "rowCheckboxLabel": "Chagua {{title}}"
     }
   },
+  "featureTip": {
+    "card": {
+      "backButtonLabel": "Nyuma",
+      "closeButtonLabel": "Funga",
+      "dismissButtonLabel": "Ondoa kidokezo",
+      "nextButtonLabel": "Ifuatayo",
+      "stepCountLabel": "{{current}} kati ya {{total}}"
+    }
+  },
   "geoLocationWatcher": {
     "shareLocationToastMessage": "Shiriki eneo lako ili uone data yenye idhini ya kijiografia",
     "shareLocationToastTitle": "Jifunze zaidi"
@@ -336,6 +345,15 @@
       "resizeHandleLabel": "Badilisha ukubwa wa kidirisha cha Atlas",
       "retryButtonLabel": "Jaribu tena",
       "sessionExpiringMessage": "Kipindi chako kinaisha hivi karibuni. Ingia tena ili kutumia Atlas."
+    },
+    "otusTip": {
+      "animationAgentMessage": "Niko hapa kukusaidia. Unaangalia nini leo?",
+      "animationButtonLabel": "Fungua Atlas",
+      "animationUserMessage": "Habari Atlas!",
+      "badgeLabel": "Mpya katika beta",
+      "bodyMessage": "Uliza maswali kuhusu matukio na doria zako kwa lugha rahisi na upate majibu na chati.",
+      "title": "Karibu Atlas",
+      "tryItButtonLabel": "Jaribu"
     },
     "patrolsLink": "Doria",
     "settingsLink": "Mipangilio",
