@@ -77,7 +77,20 @@ export const TAB_KEYS = {
   OTUS: 'atlas',
   PATROLS: 'patrols',
   SETTINGS: 'settings',
+  SUBJECTS: 'subjects',
 };
+
+// Set on the entry the app opened on once its state is replaced, as that
+// drops the 'default' key that tells it apart.
+export const FIRST_HISTORY_ENTRY_STATE_KEY = 'isFirstHistoryEntry';
+
+// The open sidebar panel, and its title: a tab's heading, or a record's title,
+// marked with data-sidebar-panel-title.
+export const SIDEBAR_PANEL_ID = 'side-bar-panel';
+export const SIDEBAR_PANEL_TITLE_ID = 'side-bar-tab-header';
+export const SIDEBAR_PANEL_TITLE_SELECTOR = '[data-sidebar-panel-title]';
+
+export const TIME_SLIDER_ID = 'time-slider';
 
 export const MAP_ICON_SIZE = 30;
 export const MAP_ICON_SCALE = 2;
@@ -225,6 +238,7 @@ export const SYSTEM_CONFIG_FLAGS = {
 export const PREVIEW_FEATURES = {
   EVENTS_VECTOR_TILES: 'events_vector_tiles',
   PATROL_SCHEMAS: 'patrol_schemas',
+  SUBJECT_SCHEMAS: 'subject_schemas',
 };
 
 export const IF_IS_GENERIC = (ifGeneric, ifNonGeneric) => ['case',

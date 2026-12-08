@@ -26,5 +26,70 @@
     "micActivityHeader": "Activité du microphone",
     "noHistoricalDataSpan": "Aucune donnée historique",
     "subjectIconAlt": "Icône de l'appareil {{name}}"
+  },
+  "subjectsManager": {
+    "subjectGroup": {
+      "breadcrumbLabel": "Navigation des appareils suivis",
+      "loadingLabel": "Chargement du groupe d'appareils suivis",
+      "noMatchingSubjectsMessage": "Aucun appareil suivi ne correspond à votre recherche.",
+      "noSubjectsMessage": "Il n'y a aucun appareil suivi dans ce groupe.",
+      "subjectGroupCrumbLabel": "{{name}} (Groupe d'appareils suivis)",
+      "subjectGroupTable": {
+        "actionsColumnTitle": "Actions",
+        "lastUpdateColumnTitle": "Dernière mise à jour",
+        "nameColumnTitle": "Nom",
+        "tableCaption": "Appareils suivis",
+        "updatedByColumnTitle": "Mis à jour par",
+        "viewSubjectButtonLabel": "Voir {{name}}",
+        "viewSubjectGroupButtonLabel": "Voir {{name}}",
+        "visibilityCheckboxLabel": "Afficher {{name}} sur la carte",
+        "visibilityColumnTitle": "Affiché sur la carte"
+      },
+      "subjectsCrumbLabel": "Appareils Suivis",
+      "subtitle": "Groupe d'appareils suivis"
+    },
+    "subjectListFilters": {
+      "searchBarLabel": "Rechercher des appareils suivis",
+      "searchBarPlaceholder": "Rechercher des appareils suivis...",
+      "searchLandmarkLabel": "Appareils suivis"
+    },
+    "subjectsMapActions": {
+      "fitToBoundsButtonLabel": "Ajuster aux limites de {{name}}",
+      "heatmapButtonLabel": {
+        "mixed": "Ajouter tout {{name}} à la carte thermique",
+        "off": "Ajouter {{name}} à la carte thermique",
+        "on": "Retirer {{name}} de la carte thermique"
+      },
+      "jumpToLocationButtonLabel": "Aller à {{name}}",
+      "moreOptionsButtonLabel": "Plus d'options pour {{name}}",
+      "trackButtonLabel": {
+        "hidden_one": "Afficher la piste de {{name}}",
+        "hidden_other": "Afficher les pistes de {{name}}",
+        "mixed_one": "Afficher toutes les pistes de {{name}}",
+        "mixed_other": "Afficher toutes les pistes de {{name}}",
+        "partiallyPinned_one": "Verrouiller toutes les pistes de {{name}}",
+        "partiallyPinned_other": "Verrouiller toutes les pistes de {{name}}",
+        "pinned_one": "Masquer la piste de {{name}}",
+        "pinned_other": "Masquer les pistes de {{name}}",
+        "visible_one": "Verrouiller la piste de {{name}}",
+        "visible_other": "Verrouiller les pistes de {{name}}"
+      }
+    },
+    "subjectsTab": {
+      "loadErrorMessage": "Les appareils suivis n'ont pas pu être chargés.",
+      "loadingLabel": "Chargement des appareils suivis",
+      "noMatchingSubjectsMessage": "Aucun appareil suivi ne correspond à votre recherche.",
+      "noSubjectsMessage": "Il n'y a aucun appareil suivi de ce type.",
+      "noSubjectTypesMessage": "Il n'y a aucun type d'appareil suivi.",
+      "otherSubjectTypesTabTitle": "Autres",
+      "retryButtonLabel": "Réessayez",
+      "subjectTree": {
+        "allSubjectsOfTypeLabel": "Tous : {{subjectType}}",
+        "expandButtonLabel": "Contenu de {{name}}",
+        "listLabel": "Appareils suivis",
+        "visibilityCheckboxLabel": "Afficher {{name}} sur la carte"
+      },
+      "tabsLabel": "Types d'appareils suivis"
+    }
   }
 }

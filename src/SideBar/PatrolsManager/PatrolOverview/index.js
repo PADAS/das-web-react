@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { isCancel } from 'axios';
+import omit from 'lodash/omit';
 import Tab from 'react-bootstrap/Tab';
 import Tabs from 'react-bootstrap/Tabs';
 import { toast } from 'react-toastify';
@@ -24,6 +25,7 @@ import DetailViewLoader from '../DetailViewLoader';
 import Footer from './Footer';
 import Header from './Header';
 import History from './History';
+import { NavigationContext } from '../../../NavigationContextProvider';
 import NavigationPromptModal from '../../../NavigationPromptModal';
 import Overview from './Overview';
 
@@ -289,30 +291,47 @@ const PatrolOverview = () => {
 
   const patrol = useSelector((state) => state.data.patrolStore[patrolId]);
 
-  const fetchedPatrolIdRef = useRef(null);
-  const isMountedRef = useRef(true);
+  const { navigationData, setNavigationData } = useContext(NavigationContext);
 
-  const [isLoadingPatrol, setIsLoadingPatrol] = useState(true);
+  const isMountedRef = useRef(true);
+  const requestedPatrolIdRef = useRef(null);
+
+  // Whoever navigated here may have just fetched the patrol, which holds for
+  // this navigation only, so Back or Forward to it later fetches it again.
+  const isPatrolFetched = !!patrol && navigationData?.fetchedPatrolId === patrolId;
+
+  const [loadedPatrolId, setLoadedPatrolId] = useState(isPatrolFetched ? patrolId : null);
+
+  if (isPatrolFetched && loadedPatrolId !== patrolId) setLoadedPatrolId(patrolId);
+
+  const isLoadingPatrol = loadedPatrolId !== patrolId;
 
   useEffect(() => () => {
     isMountedRef.current = false;
   }, []);
 
+  // A request for a patrol left before it loaded neither shows nor redirects.
   useEffect(() => {
-    if (patrolId && fetchedPatrolIdRef.current !== patrolId) {
-      fetchedPatrolIdRef.current = patrolId;
+    if (isPatrolFetched) setNavigationData(omit(navigationData, 'fetchedPatrolId'));
 
-      dispatch(fetchPatrol(patrolId))
-        .then(() => setIsLoadingPatrol(false))
-        .catch((error) => {
-          // A cancelled request means the session is being torn down. Redirect
-          // if the component has not been unmounted yet.
-          if (isMountedRef.current && !isCancel(error)) {
-            navigate(`/${SIDEBAR_TAB_KEYS.PATROLS}`, { replace: true });
-          }
-        });
+    if (patrolId && requestedPatrolIdRef.current !== patrolId) {
+      requestedPatrolIdRef.current = patrolId;
+
+      if (!isPatrolFetched) {
+        dispatch(fetchPatrol(patrolId))
+          .then(() => {
+            if (requestedPatrolIdRef.current === patrolId) setLoadedPatrolId(patrolId);
+          })
+          .catch((error) => {
+            // A cancelled request means the session is ending, so it only
+            // redirects an overview still mounted.
+            if (isMountedRef.current && requestedPatrolIdRef.current === patrolId && !isCancel(error)) {
+              navigate(`/${SIDEBAR_TAB_KEYS.PATROLS}`, { replace: true });
+            }
+          });
+      }
     }
-  }, [dispatch, navigate, patrolId]);
+  }, [dispatch, isPatrolFetched, navigate, navigationData, patrolId, setNavigationData]);
 
   return isLoadingPatrol || !patrol
     ? <DetailViewLoader />

@@ -315,6 +315,10 @@
     },
     "layersLink": "Calques",
     "mapLayersTab": {
+      "allSubjectsTab": {
+        "title": "Appareils Suivis",
+        "visibilityButtonLabel": "Afficher tous les appareils suivis sur la carte"
+      },
       "analyzersTabTitle": "Barriere Virtuelle",
       "clearAllMapLayersButton": "Tout Désélectionner",
       "clearAllMapLayersButtonLabel": "Effacer toutes les couches de la carte",
@@ -331,6 +335,7 @@
         "closeButtonLabel": "Fermer Atlas",
         "newConversationButtonLabel": "Nouvelle conversation",
         "recentButtonLabel": "Récentes",
+        "startingTooltip": "Atlas démarre…",
         "title": "Atlas"
       },
       "iframeTitle": "Discussion avec Atlas",
@@ -350,6 +355,7 @@
       "title": "Découvrez Atlas",
       "tryItButtonLabel": "Essayer"
     },
+    "panelLabel": "Barre latérale",
     "patrolsLink": "Patrouilles",
     "settingsLink": "Réglages",
     "settingsPane": {
@@ -463,6 +469,7 @@
     },
     "showListButtonLabel": "Afficher en liste",
     "showTableButtonLabel": "Afficher en tableau",
+    "subjectsLink": "Appareils Suivis",
     "titleInput": {
       "editButtonLabel": "Modifier le titre"
     }

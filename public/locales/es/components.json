@@ -315,6 +315,10 @@
     },
     "layersLink": "Capas de mapa",
     "mapLayersTab": {
+      "allSubjectsTab": {
+        "title": "Sujetos",
+        "visibilityButtonLabel": "Mostrar todos los sujetos en el mapa"
+      },
       "analyzersTabTitle": "Analizadores",
       "clearAllMapLayersButton": "Limpiar todo",
       "clearAllMapLayersButtonLabel": "Limpiar todas las capas del mapa",
@@ -331,6 +335,7 @@
         "closeButtonLabel": "Cerrar Atlas",
         "newConversationButtonLabel": "Nueva conversación",
         "recentButtonLabel": "Recientes",
+        "startingTooltip": "Atlas se está iniciando…",
         "title": "Atlas"
       },
       "iframeTitle": "Chat de Atlas",
@@ -350,6 +355,7 @@
       "title": "Conozca Atlas",
       "tryItButtonLabel": "Pruébelo"
     },
+    "panelLabel": "Barra lateral",
     "patrolsLink": "Patrullas",
     "settingsLink": "Preferencias",
     "settingsPane": {
@@ -463,6 +469,7 @@
     },
     "showListButtonLabel": "Mostrar como lista",
     "showTableButtonLabel": "Mostrar como tabla",
+    "subjectsLink": "Sujetos",
     "titleInput": {
       "editButtonLabel": "Editar título"
     }

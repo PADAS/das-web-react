@@ -320,12 +320,16 @@
     },
     "layersLink": "Safu za Ramani",
     "mapLayersTab": {
+      "allSubjectsTab": {
+        "title": "Mada",
+        "visibilityButtonLabel": "Onyesha mada zote kwenye ramani"
+      },
       "analyzersTabTitle": "Wachambuzi",
       "clearAllMapLayersButton": "Ondoa Yote",
       "clearAllMapLayersButtonLabel": "Futa tabaka zote za ramani",
       "eventsTabTitle": "Matukio",
       "featuresTabTitle": "Vipengele",
-      "subjectsTabTitle": "Masomo"
+      "subjectsTabTitle": "Mada"
     },
     "otusLink": "Atlas",
     "otusLinkWithUnreadLabel_one": "Atlas, mazungumzo {{count}} hayajasomwa",
@@ -336,6 +340,7 @@
         "closeButtonLabel": "Funga Atlas",
         "newConversationButtonLabel": "Mazungumzo mapya",
         "recentButtonLabel": "Za hivi karibuni",
+        "startingTooltip": "Atlas inaanza…",
         "title": "Atlas"
       },
       "iframeTitle": "Gumzo na Atlas",
@@ -355,6 +360,7 @@
       "title": "Karibu Atlas",
       "tryItButtonLabel": "Jaribu"
     },
+    "panelLabel": "Upau wa pembeni",
     "patrolsLink": "Doria",
     "settingsLink": "Mipangilio",
     "settingsPane": {
@@ -468,6 +474,7 @@
     },
     "showListButtonLabel": "Onyesha kama orodha",
     "showTableButtonLabel": "Onyesha kama jedwali",
+    "subjectsLink": "Mada",
     "titleInput": {
       "editButtonLabel": "Hariri kichwa"
     }

@@ -57,16 +57,6 @@
     min-height: 1.5rem;
   }
 
-  [class*='ripple'] {
-    height: auto;
-    margin-right: 0.5rem;
-    width: auto;
-
-    &:hover {
-      background: transparent;
-    }
-  }
-
   label > [class*='icon'] {
     height: 1rem;
     width: 1rem;

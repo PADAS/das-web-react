@@ -35,10 +35,6 @@
     text-overflow: ellipsis;
     white-space: nowrap;
 
-    &:hover {
-      text-decoration: underline;
-    }
-
     &:focus-visible {
       color: var(--er-ui-cta-primary);
       outline: 2px solid var(--er-ui-cta-primary);

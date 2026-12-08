@@ -111,8 +111,8 @@
       "ungrouped": "Ungrouped"
     },
     "groupButtonLabel": {
-      "grouped": "Ungroup layers",
-      "ungrouped": "Group layers"
+      "grouped": "Ungroup the list",
+      "ungrouped": "Group the list"
     },
     "searchBarLabel": "Search layers",
     "searchBarPlaceholder": "Search Layers...",
@@ -120,19 +120,19 @@
       "alphabetical": "Alphabetical",
       "last_update": "Last update"
     },
-    "setSortByButtonLabel": "Open sort options for layers",
+    "setSortByButtonLabel": "Open sort options",
     "sortDirectionButtonLabel": {
-      "down": "Sort layers in ascending order",
-      "up": "Sort layers in descending order"
+      "down": "Sort in ascending order",
+      "up": "Sort in descending order"
     },
-    "sortByMenuLabel": "Sort options for layers",
+    "sortByMenuLabel": "Sort options",
     "sortByMenuOption": {
       "alphabetical": "Alphabetical",
       "lastUpdate": "Last update"
     },
     "sortByMenuOptionLabel": {
-      "alphabetical": "Sort layers alphabetically",
-      "lastUpdate": "Sort layers by last update"
+      "alphabetical": "Sort alphabetically",
+      "lastUpdate": "Sort by last update"
     }
   },
   "patrolFilters": {

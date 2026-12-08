@@ -1,0 +1,95 @@
+@use '../../../common/styles/buttons';
+@use '../../shared';
+
+.subjectsTab {
+  @include shared.default-view-width;
+
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+
+  .loader {
+    flex: 1;
+    max-width: 100%;
+  }
+
+  .tabs {
+    background: var(--er-ui-background-primary-background);
+    border-bottom: 1px solid var(--er-ui-divider-lines);
+    flex-shrink: 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 0 1rem;
+    scrollbar-width: none;
+
+    button[role="tab"] {
+      border-top-left-radius: 0.25rem !important;
+      border-top-right-radius: 0.25rem !important;
+      color: var(--er-ui-text-secondary-text);
+      font-size: 1.125rem;
+      font-weight: 500;
+      padding: 0.25rem 0.375rem;
+      white-space: nowrap;
+
+      &:hover {
+        border-bottom: 3px solid var(--er-ui-field-outline);
+      }
+
+      &:focus-visible {
+        background-color: var(--er-ui-background-selected-background);
+        box-shadow: none;
+      }
+
+      &[aria-selected="true"] {
+        border-bottom: 3px solid var(--er-ui-cta-primary);
+        color: var(--er-ui-text-primary-text);
+      }
+    }
+  }
+
+  // stylelint-disable-next-line selector-class-pattern -- Bootstrap names it.
+  :global(.tab-content) {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+
+    .tab {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      min-height: 0;
+    }
+  }
+
+  .filters {
+    border-bottom: 1px solid var(--er-ui-divider-lines);
+    flex-shrink: 0;
+    padding: 0.75rem;
+  }
+
+  .treeContainer {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .message {
+    color: var(--er-ui-text-secondary-text);
+    margin: 0;
+    padding: 1rem;
+  }
+
+  .loadError {
+    align-items: flex-start;
+    display: flex;
+    flex-direction: column;
+
+    .retryButton {
+      @include buttons.chip-text-button;
+
+      margin: 0 1rem;
+    }
+  }
+}
