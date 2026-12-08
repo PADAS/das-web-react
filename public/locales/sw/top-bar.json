@@ -13,7 +13,6 @@
     "restrictedOptionLabel": "ILIZUIWA"
   },
   "nav": {
-    "hamburgerMenuLabel": "Fungua Menyu Kuu",
     "messageMenu": {
       "toggleLabel": "Ujumbe",
       "unreadToggleLabel_one": "Ujumbe, {{count}} haijasomwa",

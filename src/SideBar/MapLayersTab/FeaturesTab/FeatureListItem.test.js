@@ -1,19 +1,28 @@
 import { Provider } from 'react-redux';
 import userEvent from '@testing-library/user-event';
 
-import { MapContext } from '../../../MapContext';
-import { createMapMock } from '../../../__test-helpers/mocks';
-import { mockStore } from '../../../__test-helpers/MockStore';
 import { act, render, screen } from '../../../test-utils';
+import { createMapMock } from '../../../__test-helpers/mocks';
+import {
+  EXPANDED_VERTICAL_NAV_WIDTH_PIXELS,
+  SIDEBAR_WIDTH_PIXELS,
+  VERTICAL_NAV_RAIL_WIDTH_PIXELS,
+} from '../../../constants';
+import getWindowLocation from '../../../utils/getWindowLocation';
+import { MapContext } from '../../../MapContext';
+import { mockStore } from '../../../__test-helpers/MockStore';
 
 import FeatureListItem from './FeatureListItem';
+
+jest.mock('../../../utils/getWindowLocation', () => jest.fn());
 
 describe('SideBar - MapLayersTab - FeaturesTab - FeatureListItem', () => {
   let map, store;
   beforeEach(() => {
+    getWindowLocation.mockReturnValue({ pathname: '/layers' });
     map = createMapMock();
     map.queryRenderedFeatures.mockReturnValue([]);
-    store = mockStore({ data: {}, view: {} });
+    store = mockStore({ data: {}, view: { sideBar: { isNavigationMenuExpanded: false }, userPreferences: {} } });
   });
 
   const renderFeatureListItem = (props = {}) => render(<Provider store={store}>
@@ -58,6 +67,24 @@ describe('SideBar - MapLayersTab - FeaturesTab - FeatureListItem', () => {
       await jumpToFeature();
 
       expect(map.fitBounds).toHaveBeenCalledWith([0, 0, 1, 1], expect.objectContaining({ maxZoom: 16, minZoom: 5 }));
+    });
+
+    test('leaves room for the Map Layers panel and the rail beside it', async () => {
+      await jumpToFeature();
+
+      expect(map.fitBounds).toHaveBeenCalledWith([0, 0, 1, 1], expect.objectContaining({
+        padding: { bottom: 20, left: SIDEBAR_WIDTH_PIXELS + VERTICAL_NAV_RAIL_WIDTH_PIXELS + 20, right: 20, top: 20 },
+      }));
+    });
+
+    test('leaves room for the expanded main menu instead of the rail', async () => {
+      store = mockStore({ data: {}, view: { sideBar: { isNavigationMenuExpanded: true }, userPreferences: {} } });
+
+      await jumpToFeature();
+
+      expect(map.fitBounds).toHaveBeenCalledWith([0, 0, 1, 1], expect.objectContaining({
+        padding: { bottom: 20, left: SIDEBAR_WIDTH_PIXELS + EXPANDED_VERTICAL_NAV_WIDTH_PIXELS + 20, right: 20, top: 20 },
+      }));
     });
 
     test('opens the feature popup at the center of its bounds, with the geometry type of the feature', async () => {

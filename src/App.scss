@@ -44,13 +44,18 @@ $map-canvas: '.mapboxgl-canvas';
 :root {
   --nav-height: 2.75rem;
 
-  // Keep in sync with VERTICAL_NAV_RAIL_WIDTH_PIXELS.
-  --vertical-nav-width: 4.375rem;
+  // Keep in sync with EXPANDED_VERTICAL_NAV_WIDTH_PIXELS.
+  --expanded-vertical-nav-width: 16rem;
+
+  // The rail shows from medium layouts up.
+  --vertical-nav-width: 0rem;
 
   // Keep in sync with SIDEBAR_WIDTH_PIXELS.
-  --sidebar-width: calc(100vw);
+  --sidebar-width: 100vw;
 
   @media (min-width: layout.$md-layout-width-min) {
+    // Keep in sync with VERTICAL_NAV_RAIL_WIDTH_PIXELS.
+    --vertical-nav-width: 2.75rem;
     --sidebar-width: min(#{layout.$sidebar-width-base}, calc(100vw - var(--vertical-nav-width)));
   }
 }
@@ -269,6 +274,23 @@ body {
   width: 100vw;
   z-index: 1;
 
+  // On small layouts the menu covers the top bar until it finishes sliding out.
+  transition: z-index 0s linear 0.3s;
+
+  // What sits beside the rail makes room for the expanded menu, except on
+  // small layouts, where the menu covers the whole screen instead.
+  &.navigation-menu-expanded {
+    @media (max-width: layout.$sm-layout-width-max) {
+      transition-delay: 0s;
+      z-index: 3;
+    }
+
+    @media (min-width: layout.$md-layout-width-min) {
+      --sidebar-width: min(#{layout.$sidebar-width-base}, calc(100vw - var(--vertical-nav-width)));
+      --vertical-nav-width: var(--expanded-vertical-nav-width);
+    }
+  }
+
   .mapboxgl-map {
     height: 100%;
     width: 100vw;
@@ -426,21 +448,6 @@ div.mapboxgl-popup-tip {
   [class*="sideBar"] {
     print-color-adjust: exact !important;
     -webkit-print-color-adjust: exact !important;
-  }
-}
-
-#nprogress {
-  .spinner {
-    left: 0.42rem;
-    pointer-events: none;
-    right: unset;
-    top: 0.785rem;
-  }
-
-  .spinner-icon {
-    animation: nprogress-spinner 800ms linear infinite;
-    height: 1rem;
-    width: 1rem;
   }
 }
 

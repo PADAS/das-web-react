@@ -1,7 +1,7 @@
 import { Provider } from 'react-redux';
 import userEvent from '@testing-library/user-event';
 
-import { render, screen, within } from '../test-utils';
+import { act, render, screen, within } from '../test-utils';
 import { createMapMock } from '../__test-helpers/mocks';
 import { hideSideBar, showSideBar } from '../ducks/side-bar';
 import { MapContext } from '../MapContext';
@@ -138,6 +138,17 @@ describe('PickMapLocationButton', () => {
     expect(showSideBar).toHaveBeenCalledTimes(1);
     expect(onPick).not.toHaveBeenCalled();
     expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  test('returns focus to the button when the user cancels picking after focus was lost', async () => {
+    renderPickMapLocationButton();
+
+    const button = screen.getByRole('button', { name: 'Pick a location on the map' });
+    await userEvent.click(button);
+    act(() => button.blur());
+    await userEvent.keyboard('{Escape}');
+
+    expect(button).toHaveFocus();
   });
 
   test('renders the button content', async () => {

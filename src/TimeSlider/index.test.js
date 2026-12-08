@@ -2,7 +2,14 @@ import { Provider } from 'react-redux';
 import userEvent from '@testing-library/user-event';
 
 import { act, createEvent, fireEvent, render, screen, waitFor } from '../test-utils';
-import { BREAKPOINTS, TIME_SLIDER_ID } from '../constants';
+import {
+  BREAKPOINTS,
+  EXPANDED_VERTICAL_NAV_WIDTH_PIXELS,
+  SIDEBAR_DETAIL_VIEW_WIDTH_PIXELS,
+  SIDEBAR_WIDTH_PIXELS,
+  TIME_SLIDER_ID,
+  VERTICAL_NAV_RAIL_WIDTH_PIXELS,
+} from '../constants';
 import {
   clearVirtualDate,
   setVirtualDate,
@@ -48,6 +55,7 @@ describe('TimeSlider', () => {
         },
       },
       view: {
+        sideBar: { isNavigationMenuExpanded: false },
         timeSliderState: {
           virtualDate: null,
         },
@@ -101,13 +109,37 @@ describe('TimeSlider', () => {
   test('offsets for the sidebar width when a tab is open', () => {
     renderTimeSlider(undefined, { initialEntries: ['/events'] });
 
-    expect(screen.getByTestId('timeSlider-wrapper')).toHaveStyle({ '--sidebar-offset': '646px' });
+    expect(screen.getByTestId('timeSlider-wrapper')).toHaveStyle({
+      '--sidebar-offset': `${SIDEBAR_WIDTH_PIXELS + VERTICAL_NAV_RAIL_WIDTH_PIXELS}px`,
+    });
   });
 
   test('offsets for the wider detail view width when an item is open', () => {
     renderTimeSlider(undefined, { initialEntries: ['/events/some-event-id'] });
 
-    expect(screen.getByTestId('timeSlider-wrapper')).toHaveStyle({ '--sidebar-offset': '806px' });
+    expect(screen.getByTestId('timeSlider-wrapper')).toHaveStyle({
+      '--sidebar-offset': `${SIDEBAR_DETAIL_VIEW_WIDTH_PIXELS + VERTICAL_NAV_RAIL_WIDTH_PIXELS}px`,
+    });
+  });
+
+  test('offsets for the expanded main menu instead of the rail when a tab is open', () => {
+    store.view.sideBar.isNavigationMenuExpanded = true;
+
+    renderTimeSlider(undefined, { initialEntries: ['/events'] });
+
+    expect(screen.getByTestId('timeSlider-wrapper')).toHaveStyle({
+      '--sidebar-offset': `${SIDEBAR_WIDTH_PIXELS + EXPANDED_VERTICAL_NAV_WIDTH_PIXELS}px`,
+    });
+  });
+
+  test('offsets for the expanded main menu when no tab is open', () => {
+    store.view.sideBar.isNavigationMenuExpanded = true;
+
+    renderTimeSlider(undefined, { initialEntries: ['/'] });
+
+    expect(screen.getByTestId('timeSlider-wrapper')).toHaveStyle({
+      '--sidebar-offset': `${EXPANDED_VERTICAL_NAV_WIDTH_PIXELS}px`,
+    });
   });
 
   test('has no sidebar offset below the medium layout breakpoint, regardless of the URL', () => {
@@ -141,6 +173,14 @@ describe('TimeSlider', () => {
     renderTimeSlider(undefined, { initialEntries: ['/'] });
 
     expect(screen.getByRole('button', { name: 'Play timeslider' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Close timeslider' })).toBeVisible();
+  });
+
+  test('keeps showing the other controls while only the main menu is expanded', () => {
+    store.view.sideBar.isNavigationMenuExpanded = true;
+
+    renderTimeSlider(undefined, { initialEntries: ['/'] });
+
     expect(screen.getByRole('button', { name: 'Close timeslider' })).toBeVisible();
   });
 

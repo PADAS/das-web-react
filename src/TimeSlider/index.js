@@ -24,6 +24,7 @@ import {
   SHORTENED_DATE_FORMAT,
   STANDARD_DATE_FORMAT,
 } from '../utils/datetime';
+import { getCurrentIdFromURL, getCurrentTabFromURL } from '../utils/navigation';
 import { INITIAL_FILTER_STATE } from '../ducks/event-filter';
 import {
   MAP_INTERACTION_CATEGORY,
@@ -67,6 +68,7 @@ const TimeSlider = () => {
 
   const eventFilterLowerDateRange = useSelector((state) => state.data.eventFilter.filter.date_range.lower);
   const eventFilterUpperDateRange = useSelector((state) => state.data.eventFilter.filter.date_range.upper);
+  const isNavigationMenuExpanded = useSelector((state) => state.view.sideBar.isNavigationMenuExpanded);
   const otusTabWidth = useSelector(selectOtusTabWidth);
   const virtualDate = useSelector((state) => state.view.timeSliderState.virtualDate);
 
@@ -79,11 +81,14 @@ const TimeSlider = () => {
 
   const sidebarOffsetPixels = calcSidebarPaddingLeft({
     isMediumLayoutOrLarger,
+    isNavigationMenuExpanded,
     otusTabWidth,
     pathname: location.pathname,
   }) ?? 0;
 
-  const isCompact = sidebarOffsetPixels > 0;
+  // The expanded menu alone leaves room for every control; a tab does not.
+  const isCompact = isMediumLayoutOrLarger
+    && !!(getCurrentTabFromURL(location.pathname) || getCurrentIdFromURL(location.pathname));
 
   const hideSpeedMenu = speedMenuToggle.menuProps.onHide;
 

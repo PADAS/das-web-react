@@ -161,9 +161,11 @@ export const createClusterHTMLMarker = (
 
 export const calcClusterZoomPadding = () => {
   const isMediumLayoutOrLarger = BREAKPOINTS.screenIsMediumLayoutOrLarger.matches;
+  const state = store.getState();
   const left = calcSidebarPaddingLeft({
     isMediumLayoutOrLarger,
-    otusTabWidth: selectOtusTabWidth(store.getState()),
+    isNavigationMenuExpanded: state.view.sideBar.isNavigationMenuExpanded,
+    otusTabWidth: selectOtusTabWidth(state),
     pathname: getWindowLocation().pathname,
   }) ?? 0;
 

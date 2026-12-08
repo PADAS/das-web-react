@@ -1,4 +1,5 @@
-import { memo, useCallback, useContext, useEffect, useEffectEvent, useMemo, useState } from 'react';
+import { memo, useCallback, useContext, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { matchPath, Route, Routes, useLocation } from 'react-router';
 import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
@@ -20,7 +21,10 @@ import { addUpdatedEvent, clearUpdatedEvents } from '../ducks/updated-events';
 import { detailViewPattern, getCurrentIdFromURL, getCurrentTabFromURL, tabPath } from '../utils/navigation';
 import { FEED_CATEGORY } from '../utils/analytics';
 import {
+  BREAKPOINTS,
   FIRST_HISTORY_ENTRY_STATE_KEY,
+  NAVIGATION_MENU_BUTTON_ID,
+  NAVIGATION_MENU_ID,
   PREVIEW_FEATURES,
   SIDEBAR_PANEL_ID,
   SIDEBAR_PANEL_TITLE_ID,
@@ -29,10 +33,11 @@ import {
 } from '../constants';
 import { selectOtusUnreadThreadCount } from '../selectors/otus';
 import { selectUpdatedEventCount } from '../selectors/updated-events';
+import { setIsNavigationMenuExpanded } from '../ducks/side-bar';
 import { SocketContext } from '../withSocketConnection';
 import useNavigate from '../hooks/useNavigate';
 import { usePatrolsPermissions } from '../hooks/usePermissions';
-import { usePreviewFeature } from '../hooks';
+import { useMatchMedia, usePreviewFeature } from '../hooks';
 import useFeedTableView, { useTableViewLink } from '../FeedTable/useFeedTableView';
 import useReportsFeed from './useReportsFeed';
 
@@ -46,7 +51,9 @@ import SoundNotificationsPlayer from '../SoundNotificationsPlayer';
 
 import EventsManager from './EventsManager';
 import GearTab from './GearTab';
+import GlobalMenu from './GlobalMenu';
 import MapLayersTab from './MapLayersTab';
+import NavigationMenuButton from './NavigationMenuButton';
 import OtusTab from './OtusTab';
 import PatrolsFeed from './PatrolsFeed';
 import PatrolsManager from './PatrolsManager';
@@ -67,6 +74,7 @@ const SideBar = () => {
 
   const eventsFeed = useReportsFeed();
   const { hasPatrolsReadPermission } = usePatrolsPermissions();
+  const isMediumLayoutOrLarger = useMatchMedia(BREAKPOINTS.screenIsMediumLayoutOrLarger);
   const navigate = useNavigate();
   const patrolSchemasEnabled = usePreviewFeature(PREVIEW_FEATURES.PATROL_SCHEMAS);
   const subjectSchemasEnabled = usePreviewFeature(PREVIEW_FEATURES.SUBJECT_SCHEMAS);
@@ -77,6 +85,7 @@ const SideBar = () => {
   const isGearEndpointUnavailable = useSelector((state) => state.data.gear.gearEndpointUnavailable);
   const isGearInitialLoadInProgress = useSelector((state) => state.data.gear.initialLoadInProgress);
   const isGearLoading = useSelector((state) => state.data.gear.loading);
+  const isNavigationMenuExpanded = useSelector((state) => state.view.sideBar.isNavigationMenuExpanded);
   const isSideBarShown = useSelector((state) => state.view.sideBar.showSideBar);
   const otusUnreadThreadCount = useSelector(selectOtusUnreadThreadCount);
   const otusUrl = useSelector((state) => state.view.systemConfig.otusUrl);
@@ -87,6 +96,8 @@ const SideBar = () => {
   const userConfigLoaded = useSelector((state) => state.view.systemConfig.userConfigLoaded);
 
   const socket = useContext(SocketContext);
+
+  const navigationMenuCloseButtonRef = useRef(null);
 
   const [tabLocation, setTabLocation] = useState(null);
 
@@ -171,6 +182,12 @@ const SideBar = () => {
     }
   };
 
+  // The top bar is inert on small layouts until the menu collapses.
+  const collapseNavigationMenu = () => {
+    flushSync(() => dispatch(setIsNavigationMenuExpanded(false)));
+    document.getElementById(NAVIGATION_MENU_BUTTON_ID).focus();
+  };
+
   const onEventUpdate = useEffectEvent((payload) => {
     if (payload.matches_current_filter
       && (!isSideBarOpen || currentTab !== TAB_KEYS.EVENTS || isEventDetailViewActive)) {
@@ -178,11 +195,33 @@ const SideBar = () => {
     }
   });
 
+  const onNavigationMenuKeyDown = (event) => {
+    if (event.key === 'Escape' && isNavigationMenuExpanded) {
+      collapseNavigationMenu();
+    }
+  };
+
+  // On small layouts the expanded menu leaves no room for the tab it opens.
+  const onTabLinkClick = (event, onClick) => {
+    onClick?.(event);
+
+    if (isNavigationMenuExpanded && !isMediumLayoutOrLarger) {
+      collapseNavigationMenu();
+    }
+  };
+
   const onTabTransitionEnd = (event) => {
     if (isSideBarClosing && event.target === event.currentTarget && event.propertyName === 'transform') {
       setTabLocation(null);
     }
   };
+
+  // On small layouts the menu covers the whole screen, top bar included.
+  useEffect(() => {
+    if (isNavigationMenuExpanded && !isMediumLayoutOrLarger) {
+      navigationMenuCloseButtonRef.current.focus();
+    }
+  }, [isMediumLayoutOrLarger, isNavigationMenuExpanded]);
 
   useEffect(() => {
     if (isLegacyEventURL){
@@ -243,8 +282,25 @@ const SideBar = () => {
     }
   }, [isSideBarClosing]);
 
-  return <nav className={`${styles.sideBar} ${isSideBarShown ? '' : 'hidden'}`}>
-    {/* Outside the rail, which small layouts hide. */}
+  const renderTabLink = (tabKey, Icon, label, { children, onClick, ...otherLinkProps } = {}) => <li>
+    <Link
+      aria-current={currentTab === tabKey ? 'page' : undefined}
+      className={styles.tabLink}
+      onClick={(event) => onTabLinkClick(event, onClick)}
+      title={isNavigationMenuExpanded ? undefined : label}
+      to={tabPath(tabKey)}
+      {...otherLinkProps}
+    >
+      <Icon aria-hidden="true" className={styles.tabLinkIcon} />
+
+      {children}
+
+      <span className={styles.tabLinkLabel}>{label}</span>
+    </Link>
+  </li>;
+
+  return <div className={`${styles.sideBar} ${isSideBarShown ? '' : styles.hidden}`} inert={!isSideBarShown}>
+    {/* Outside the menu, which small layouts hide while it is collapsed. */}
     {eventsEnabled && <CountAnnouncer
       count={updatedEventCount}
       message={t('eventsLinkWithUpdatesLabel', { count: updatedEventCount })}
@@ -255,89 +311,77 @@ const SideBar = () => {
       message={t('otusLinkWithUnreadLabel', { count: otusUnreadThreadCount })}
     />}
 
-    <div className={`${styles.verticalNav} ${isSideBarOpen ? 'open' : ''}`}>
-      {eventsEnabled && <Link
-        aria-label={updatedEventCount
-          ? t('eventsLinkWithUpdatesLabel', { count: updatedEventCount })
-          : undefined}
-        className={`${styles.navItem} ${currentTab === TAB_KEYS.EVENTS ? styles.active : ''}`}
-        to={tabPath(TAB_KEYS.EVENTS)}
-      >
-        <DocumentIcon aria-hidden="true" />
+    <div
+      className={`${styles.navigationMenu} ${isNavigationMenuExpanded ? styles.expanded : ''}`}
+      id={NAVIGATION_MENU_ID}
+      onKeyDown={onNavigationMenuKeyDown}
+    >
+      {isMediumLayoutOrLarger
+        ? <NavigationMenuButton className={styles.menuButton} iconClassName={styles.menuButtonIcon} />
+        : <div className={styles.navigationMenuHeader}>
+          <EarthRangerLogo className={styles.navigationMenuLogo} />
 
-        {!!updatedEventCount && <Badge aria-hidden="true" className={styles.badge} count={updatedEventCount} />}
+          <button
+            aria-label={t('navigationMenuCloseButtonLabel')}
+            className={styles.navigationMenuCloseButton}
+            onClick={collapseNavigationMenu}
+            ref={navigationMenuCloseButtonRef}
+            title={t('navigationMenuCloseButtonLabel')}
+            type="button"
+          >
+            <CrossIcon aria-hidden="true" className={styles.navigationMenuCloseButtonIcon} />
+          </button>
+        </div>}
 
-        <SoundNotificationsPlayer />
+      <nav aria-label={t('navigationLabel')}>
+        <ul className={styles.tabLinks}>
+          {eventsEnabled && renderTabLink(TAB_KEYS.EVENTS, DocumentIcon, t('eventsLink'), {
+            'aria-label': updatedEventCount
+              ? t('eventsLinkWithUpdatesLabel', { count: updatedEventCount })
+              : undefined,
+            children: <>
+              {!!updatedEventCount && <Badge
+                aria-hidden="true"
+                className={styles.badge}
+                count={updatedEventCount}
+              />}
 
-        <span>{t('eventsLink')}</span>
-      </Link>}
+              <SoundNotificationsPlayer />
+            </>,
+          })}
 
-      {canReadPatrols && <Link
-        className={`${styles.navItem} ${currentTab === TAB_KEYS.PATROLS ? styles.active : ''}`}
-        to={tabPath(TAB_KEYS.PATROLS)}
-      >
-        <PatrolIcon aria-hidden="true" />
+          {canReadPatrols && renderTabLink(TAB_KEYS.PATROLS, PatrolIcon, t('patrolsLink'))}
 
-        <span>{t('patrolsLink')}</span>
-      </Link>}
+          {shouldShowSubjectsTab && renderTabLink(TAB_KEYS.SUBJECTS, SubjectsIcon, t('subjectsLink'))}
 
-      {shouldShowSubjectsTab && <Link
-        className={`${styles.navItem} ${currentTab === TAB_KEYS.SUBJECTS ? styles.active : ''}`}
-        to={tabPath(TAB_KEYS.SUBJECTS)}
-      >
-        <SubjectsIcon aria-hidden="true" />
+          {hasGear && renderTabLink(TAB_KEYS.GEAR, MarkerFeedIcon, t('gearLink'))}
 
-        <span>{t('subjectsLink')}</span>
-      </Link>}
+          {shouldShowLayersTab && renderTabLink(TAB_KEYS.LAYERS, LayersIcon, t('layersLink'))}
 
-      {hasGear && <Link
-        className={`${styles.navItem} ${currentTab === TAB_KEYS.GEAR ? styles.active : ''}`}
-        to={tabPath(TAB_KEYS.GEAR)}
-      >
-        <MarkerFeedIcon aria-hidden="true" />
+          {shouldShowOtusTab && renderTabLink(TAB_KEYS.OTUS, OtusIcon, t('otusLink'), {
+            'aria-label': otusUnreadThreadCount
+              ? t('otusLinkWithUnreadLabel', { count: otusUnreadThreadCount })
+              : undefined,
+            children: !!otusUnreadThreadCount && <Badge
+              aria-hidden="true"
+              className={styles.badge}
+              count={otusUnreadThreadCount}
+            />,
+            onClick: isOtusTabActive ? onActiveOtusLinkClick : undefined,
+          })}
 
-        <span>{t('gearLink')}</span>
-      </Link>}
+          {renderTabLink(TAB_KEYS.SETTINGS, GearIcon, t('settingsLink'))}
+        </ul>
+      </nav>
 
-      {shouldShowLayersTab && <Link
-        className={`${styles.navItem} ${currentTab === TAB_KEYS.LAYERS ? styles.active : ''}`}
-        to={tabPath(TAB_KEYS.LAYERS)}
-      >
-        <LayersIcon aria-hidden="true" />
-
-        <span>{t('layersLink')}</span>
-      </Link>}
-
-      {shouldShowOtusTab && <Link
-        aria-label={otusUnreadThreadCount
-          ? t('otusLinkWithUnreadLabel', { count: otusUnreadThreadCount })
-          : undefined}
-        className={`${styles.navItem} ${currentTab === TAB_KEYS.OTUS ? styles.active : ''}`}
-        onClick={isOtusTabActive ? onActiveOtusLinkClick : undefined}
-        to={tabPath(TAB_KEYS.OTUS)}
-      >
-        <OtusIcon aria-hidden="true" />
-
-        {!!otusUnreadThreadCount && <Badge
-          aria-hidden="true"
-          className={styles.badge}
-          count={otusUnreadThreadCount}
-        />}
-
-        <span>{t('otusLink')}</span>
-      </Link>}
-
-      <Link
-        className={`${styles.navItem} ${currentTab === TAB_KEYS.SETTINGS ? styles.active : ''}`}
-        to={tabPath(TAB_KEYS.SETTINGS)}
-      >
-        <GearIcon aria-hidden="true" />
-
-        <span>{t('settingsLink')}</span>
-      </Link>
+      <GlobalMenu className={styles.globalMenu} inert={!isNavigationMenuExpanded} />
     </div>
 
-    <div className={`${styles.tabsContainer} ${isSideBarOpen ? 'open' : ''} ${isFeedDisplayed && isTableView ? styles.tableView : ''}`}>
+    <div
+      className={`${styles.tabsContainer} ${isSideBarOpen ? 'open' : ''} `
+        + (isFeedDisplayed && isTableView ? styles.tableView : '')}
+      inert={isNavigationMenuExpanded && !isMediumLayoutOrLarger}
+    >
       <div
         aria-label={isSideBarOpen ? t('panelLabel') : undefined}
         className={`${styles.tab} ${isSideBarOpen ? 'open' : ''}`}
@@ -451,7 +495,7 @@ const SideBar = () => {
         </div>
       </div>
     </div>
-  </nav>;
+  </div>;
 };
 
 export default memo(SideBar);

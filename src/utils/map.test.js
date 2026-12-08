@@ -1,5 +1,11 @@
 import { calcImgIdFromUrlForMapImages, imgElFromSrc } from './img';
 import { createMapMock } from '../__test-helpers/mocks';
+import {
+  EXPANDED_VERTICAL_NAV_WIDTH_PIXELS,
+  SIDEBAR_DETAIL_VIEW_WIDTH_PIXELS,
+  SIDEBAR_WIDTH_PIXELS,
+  VERTICAL_NAV_RAIL_WIDTH_PIXELS,
+} from '../constants';
 
 import {
   addFeatureCollectionImagesToMap,
@@ -298,18 +304,37 @@ describe('calcSidebarPaddingLeft', () => {
   });
 
   test('pads for the sidebar width, plus the vertical nav rail, when a tab is open', () => {
-    expect(calcSidebarPaddingLeft({ pathname: '/events', isMediumLayoutOrLarger: true })).toBe(646);
+    expect(calcSidebarPaddingLeft({ pathname: '/events', isMediumLayoutOrLarger: true }))
+      .toBe(SIDEBAR_WIDTH_PIXELS + VERTICAL_NAV_RAIL_WIDTH_PIXELS);
   });
 
   test('pads for the wider detail view when an item is open', () => {
-    expect(calcSidebarPaddingLeft({ pathname: '/events/some-event-id', isMediumLayoutOrLarger: true })).toBe(806);
+    expect(calcSidebarPaddingLeft({ pathname: '/events/some-event-id', isMediumLayoutOrLarger: true }))
+      .toBe(SIDEBAR_DETAIL_VIEW_WIDTH_PIXELS + VERTICAL_NAV_RAIL_WIDTH_PIXELS);
   });
 
   test('prioritizes the detail-view width over the tab width when both are present', () => {
-    expect(calcSidebarPaddingLeft({ pathname: '/patrols/some-patrol-id', isMediumLayoutOrLarger: true })).toBe(806);
+    expect(calcSidebarPaddingLeft({ pathname: '/patrols/some-patrol-id', isMediumLayoutOrLarger: true }))
+      .toBe(SIDEBAR_DETAIL_VIEW_WIDTH_PIXELS + VERTICAL_NAV_RAIL_WIDTH_PIXELS);
   });
 
   test('pads for the Otus panel width, plus the vertical nav rail, when the Otus tab is open', () => {
-    expect(calcSidebarPaddingLeft({ isMediumLayoutOrLarger: true, otusTabWidth: 900, pathname: '/atlas' })).toBe(970);
+    expect(calcSidebarPaddingLeft({ isMediumLayoutOrLarger: true, otusTabWidth: 900, pathname: '/atlas' }))
+      .toBe(900 + VERTICAL_NAV_RAIL_WIDTH_PIXELS);
+  });
+
+  test('pads for the expanded main menu instead of the rail when a tab is open', () => {
+    expect(calcSidebarPaddingLeft({ isMediumLayoutOrLarger: true, isNavigationMenuExpanded: true, pathname: '/events' }))
+      .toBe(SIDEBAR_WIDTH_PIXELS + EXPANDED_VERTICAL_NAV_WIDTH_PIXELS);
+  });
+
+  test('pads for the expanded main menu alone when no tab is open', () => {
+    expect(calcSidebarPaddingLeft({ isMediumLayoutOrLarger: true, isNavigationMenuExpanded: true, pathname: '/' }))
+      .toBe(EXPANDED_VERTICAL_NAV_WIDTH_PIXELS);
+  });
+
+  test('returns undefined below the medium layout breakpoint while the main menu is expanded', () => {
+    expect(calcSidebarPaddingLeft({ isMediumLayoutOrLarger: false, isNavigationMenuExpanded: true, pathname: '/events' }))
+      .toBeUndefined();
   });
 });

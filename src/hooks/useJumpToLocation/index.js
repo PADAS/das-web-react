@@ -21,9 +21,14 @@ const MIN_UNPADDED_MAP_WIDTH_PIXELS = 150;
 
 const flattenToCoordinatePairs = (coords) => (Array.isArray(coords[0]) ? coords.flatMap(flattenToCoordinatePairs) : [coords]);
 
-const calcLocationJumpPadding = (isMediumLayoutOrLarger, otusTabWidth, pathname, bottomInsetPixels = 0) => {
+const calcLocationJumpPadding = (isMediumLayoutOrLarger, state, pathname, bottomInsetPixels = 0) => {
   const right = isMediumLayoutOrLarger ? MAP_CONTROLS_PADDING_PIXELS : DEFAULT_LOCATION_JUMP_PADDING.right;
-  const sidebarPaddingLeft = calcSidebarPaddingLeft({ isMediumLayoutOrLarger, otusTabWidth, pathname });
+  const sidebarPaddingLeft = calcSidebarPaddingLeft({
+    isMediumLayoutOrLarger,
+    isNavigationMenuExpanded: state.view.sideBar.isNavigationMenuExpanded,
+    otusTabWidth: selectOtusTabWidth(state),
+    pathname,
+  });
 
   return {
     ...DEFAULT_LOCATION_JUMP_PADDING,
@@ -50,7 +55,7 @@ const useJumpToLocation = () => {
     // Read when jumping, since a panel resize never needs to re-render the caller.
     const padding = calcLocationJumpPadding(
       isMediumLayoutOrLarger,
-      selectOtusTabWidth(store.getState()),
+      store.getState(),
       routerLocation.pathname,
       options.bottomInsetPixels
     );

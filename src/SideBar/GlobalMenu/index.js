@@ -1,31 +1,23 @@
-import { lazy, useCallback, useEffect, useMemo, useRef } from 'react';
+import { lazy, useCallback, useMemo } from 'react';
 import { getYear } from 'date-fns';
 import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 
-import { ReactComponent as AndroidLogoIcon } from '../common/images/icons/android-logo.svg';
-import { ReactComponent as AppleLogoIcon } from '../common/images/icons/apple-logo.svg';
-import { ReactComponent as BarChartIcon } from '../common/images/icons/bar-chart.svg';
-import { ReactComponent as BulletListIcon } from '../common/images/icons/bullet-list.svg';
-import { ReactComponent as CrossIcon } from '../common/images/icons/cross.svg';
-import { ReactComponent as DocumentIcon } from '../common/images/icons/document.svg';
-import { ReactComponent as EarthRangerMarkIcon } from '../common/images/icons/er-mark.svg';
-import { ReactComponent as EcoscopeLogoIcon } from '../common/images/icons/ecoscope-logo.svg';
-import { ReactComponent as GearIcon } from '../common/images/icons/gear.svg';
-import { ReactComponent as GundiLogoIcon } from '../common/images/icons/gundi-logo.svg';
-import { ReactComponent as HeadsetIcon } from '../common/images/icons/headset.svg';
-import { ReactComponent as InformationIcon } from '../common/images/icons/information.svg';
-import { ReactComponent as LayersIcon } from '../common/images/icons/layers.svg';
-import { ReactComponent as MarkerFeedIcon } from '../common/images/icons/marker-feed.svg';
-import { ReactComponent as OtusIcon } from '../common/images/icons/otus.svg';
-import { ReactComponent as PatrolIcon } from '../common/images/icons/patrol.svg';
-import { ReactComponent as PersonIcon } from '../common/images/icons/person-icon.svg';
-import { ReactComponent as PlayCircleIcon } from '../common/images/icons/play-circle.svg';
-import { ReactComponent as StarIcon } from '../common/images/icons/star.svg';
-import { ReactComponent as SubjectsIcon } from '../common/images/icons/subjects.svg';
-import { ReactComponent as TriangleExclamationIcon } from '../common/images/icons/triangle-exclamation.svg';
+import { ReactComponent as AndroidLogoIcon } from '../../common/images/icons/android-logo.svg';
+import { ReactComponent as AppleLogoIcon } from '../../common/images/icons/apple-logo.svg';
+import { ReactComponent as BarChartIcon } from '../../common/images/icons/bar-chart.svg';
+import { ReactComponent as BulletListIcon } from '../../common/images/icons/bullet-list.svg';
+import { ReactComponent as EarthRangerMarkIcon } from '../../common/images/icons/er-mark.svg';
+import { ReactComponent as EcoscopeLogoIcon } from '../../common/images/icons/ecoscope-logo.svg';
+import { ReactComponent as GundiLogoIcon } from '../../common/images/icons/gundi-logo.svg';
+import { ReactComponent as HeadsetIcon } from '../../common/images/icons/headset.svg';
+import { ReactComponent as InformationIcon } from '../../common/images/icons/information.svg';
+import { ReactComponent as PersonIcon } from '../../common/images/icons/person-icon.svg';
+import { ReactComponent as PlayCircleIcon } from '../../common/images/icons/play-circle.svg';
+import { ReactComponent as StarIcon } from '../../common/images/icons/star.svg';
+import { ReactComponent as TriangleExclamationIcon } from '../../common/images/icons/triangle-exclamation.svg';
 
-import { addModal } from '../ducks/modals';
+import { addModal } from '../../ducks/modals';
 import {
   ALERTS_CATEGORY,
   MAIN_TOOLBAR_CATEGORY,
@@ -33,40 +25,25 @@ import {
   TABLEAU_ANALYSIS_CATEGORY,
   trackEvent,
   trackEventFactory,
-} from '../utils/analytics';
-import {
-  BREAKPOINTS,
-  CLIENT_BUILD_VERSION,
-  DAS_HOST,
-  PREVIEW_FEATURES,
-  SYSTEM_CONFIG_FLAGS,
-  TAB_KEYS,
-} from '../constants';
-import { calcEventFilterForRequest } from '../utils/event-filter';
-import { fetchTableauDashboard } from '../ducks/external-reporting';
-import { hideDrawer } from '../ducks/drawer';
-import { getAlertsEnabled } from '../selectors';
-import { selectActiveUser } from '../selectors/user';
-import { selectOtusUnreadThreadCount } from '../selectors/otus';
-import { selectUpdatedEventCount } from '../selectors/updated-events';
+} from '../../utils/analytics';
+import { calcEventFilterForRequest } from '../../utils/event-filter';
+import { CLIENT_BUILD_VERSION, DAS_HOST, SYSTEM_CONFIG_FLAGS } from '../../constants';
+import { fetchTableauDashboard } from '../../ducks/external-reporting';
+import { getAlertsEnabled } from '../../selectors';
 import {
   JIRA_IFRAME_HELP_BUTTON_SELECTOR,
   JIRA_WIDGET_IFRAME_SELECTOR,
   selectSupportFormFieldByLabelText,
-} from '../JiraSupportWidget';
-import { useObservationsPermissions, usePatrolsPermissions } from '../hooks/usePermissions';
-import { useMatchMedia, usePreviewFeature } from '../hooks';
-
-import Badge from '../Badge';
-import EarthRangerLogo from '../EarthRangerLogo';
-import Link from '../Link';
+} from '../../JiraSupportWidget';
+import { selectActiveUser } from '../../selectors/user';
+import { useObservationsPermissions } from '../../hooks/usePermissions';
 
 import * as styles from './styles.module.scss';
 
-const AlertsModal = lazy(() => import('../AlertsModal'));
-const DailyReportModal = lazy(() => import('../DailyReportModal'));
-const DataExportModal = lazy(() => import('../DataExportModal'));
-const KMLExportModal = lazy(() => import('../KMLExportModal'));
+const AlertsModal = lazy(() => import('../../AlertsModal'));
+const DailyReportModal = lazy(() => import('../../DailyReportModal'));
+const DataExportModal = lazy(() => import('../../DataExportModal'));
+const KMLExportModal = lazy(() => import('../../KMLExportModal'));
 
 const mainToolbarTracker = trackEventFactory(MAIN_TOOLBAR_CATEGORY);
 const tableauAnalysisTracker = trackEventFactory(TABLEAU_ANALYSIS_CATEGORY);
@@ -119,47 +96,26 @@ const renderExternalLink = (externalLink) => <a
   {!!externalLink.tag && <>{' '}<span className={styles.tag}>{externalLink.tag}</span></>}
 </a>;
 
-const GlobalMenuDrawer = () => {
+const GlobalMenu = ({ className = '', ...otherProps }) => {
   const dispatch = useDispatch();
-  const { t } = useTranslation('menu-drawer', { keyPrefix: 'globalMenuDrawer' });
-  const { t: tSideBar } = useTranslation('components', { keyPrefix: 'sideBar' });
+  const { t } = useTranslation('components', { keyPrefix: 'sideBar.globalMenu' });
 
   const { hasObservationsExportPermission } = useObservationsPermissions();
-  const { hasPatrolsReadPermission } = usePatrolsPermissions();
-  const isMediumLayoutOrLarger = useMatchMedia(BREAKPOINTS.screenIsMediumLayoutOrLarger);
-  const subjectSchemasEnabled = usePreviewFeature(PREVIEW_FEATURES.SUBJECT_SCHEMAS);
 
   const accessToken = useSelector((state) => state.data.token.access_token);
   const activeUser = useSelector(selectActiveUser);
   const alertsEnabled = useSelector(getAlertsEnabled);
-  const analyzersEnabled = useSelector((state) => state.view.systemConfig[SYSTEM_CONFIG_FLAGS.ANALYZERS]);
   const dailyReportEnabled = useSelector((state) => state.view.systemConfig[SYSTEM_CONFIG_FLAGS.DAILY_REPORT]);
   const eventFilter = useSelector((state) => state.data.eventFilter);
   const eventsEnabled = useSelector((state) => state.view.systemConfig[SYSTEM_CONFIG_FLAGS.EVENTS]);
   const eventTypes = useSelector((state) => state.data.eventTypes);
-  const hasGear = useSelector((state) => state.data.gear.hasGear);
-  const isDrawerOpen = useSelector((state) => state.view.drawer.isOpen);
   const kmlExportEnabled = useSelector((state) => state.view.systemConfig[SYSTEM_CONFIG_FLAGS.KML_EXPORT]);
-  const otusUnreadThreadCount = useSelector(selectOtusUnreadThreadCount);
-  const otusUrl = useSelector((state) => state.view.systemConfig.otusUrl);
-  const patrolManagementEnabled = useSelector((state) => state.view.systemConfig[SYSTEM_CONFIG_FLAGS.PATROL_MANAGEMENT]);
   const serverVersion = useSelector((state) => state.data.systemStatus.server.version);
-  const spatialFeaturesEnabled = useSelector((state) => state.view.systemConfig[SYSTEM_CONFIG_FLAGS.SPATIAL_FEATURES]);
   const subjectsEnabled = useSelector((state) => state.view.systemConfig[SYSTEM_CONFIG_FLAGS.SUBJECTS]);
   const tableauEnabled = useSelector((state) => state.view.systemConfig[SYSTEM_CONFIG_FLAGS.TABLEAU]);
-  const updatedEventCount = useSelector(selectUpdatedEventCount);
 
-  const closeButtonRef = useRef(null);
-  const dataPrivacyPolicyLinkRef = useRef(null);
-
-  const canReadPatrols = patrolManagementEnabled && hasPatrolsReadPermission;
   const deviceMobileStoreLink = MOBILE_STORE_LINKS
     .find((mobileStoreLink) => mobileStoreLink.userAgentPattern.test(window.navigator.userAgent));
-
-  const jiraIframeHelpButton = useMemo(() => {
-    const jiraWidgetIframe = document.querySelector(JIRA_WIDGET_IFRAME_SELECTOR);
-    return jiraWidgetIframe?.contentDocument?.querySelector(JIRA_IFRAME_HELP_BUTTON_SELECTOR);
-  }, []);
 
   const exportModals = useMemo(() => {
     const exportModals = [];
@@ -218,53 +174,6 @@ const GlobalMenuDrawer = () => {
     t,
   ]);
 
-  const navigationItems = useMemo(() => [
-    ...(eventsEnabled
-      ? [{
-        badgeCount: updatedEventCount,
-        badgeLabel: tSideBar('eventsLinkWithUpdatesLabel', { count: updatedEventCount }),
-        Icon: DocumentIcon,
-        sidebarTab: TAB_KEYS.EVENTS,
-        title: t('navigationButton.reports'),
-      }]
-      : []),
-    ...(canReadPatrols
-      ? [{ Icon: PatrolIcon, sidebarTab: TAB_KEYS.PATROLS, title: t('navigationButton.patrols') }]
-      : []),
-    ...(subjectsEnabled && subjectSchemasEnabled
-      ? [{ Icon: SubjectsIcon, sidebarTab: TAB_KEYS.SUBJECTS, title: t('navigationButton.subjects') }]
-      : []),
-    ...(hasGear
-      ? [{ Icon: MarkerFeedIcon, sidebarTab: TAB_KEYS.GEAR, title: t('navigationButton.gear') }]
-      : []),
-    ...(analyzersEnabled || spatialFeaturesEnabled || subjectsEnabled || eventsEnabled
-      ? [{ Icon: LayersIcon, sidebarTab: TAB_KEYS.LAYERS, title: t('navigationButton.mapLayers') }]
-      : []),
-    ...(otusUrl
-      ? [{
-        badgeCount: otusUnreadThreadCount,
-        badgeLabel: tSideBar('otusLinkWithUnreadLabel', { count: otusUnreadThreadCount }),
-        Icon: OtusIcon,
-        sidebarTab: TAB_KEYS.OTUS,
-        title: t('navigationButton.otus'),
-      }]
-      : []),
-    { Icon: GearIcon, sidebarTab: TAB_KEYS.SETTINGS, title: t('navigationButton.settings') },
-  ], [
-    analyzersEnabled,
-    canReadPatrols,
-    eventsEnabled,
-    hasGear,
-    otusUnreadThreadCount,
-    otusUrl,
-    spatialFeaturesEnabled,
-    subjectSchemasEnabled,
-    subjectsEnabled,
-    t,
-    tSideBar,
-    updatedEventCount,
-  ]);
-
   const openTableauReport = async () => {
     tableauAnalysisTracker.track('Click Analysis (via Tableau) menu item');
 
@@ -280,18 +189,25 @@ const GlobalMenuDrawer = () => {
     }
   };
 
-  const onContactSupportClick = () => {
+  // The Jira widget loads after the menu, so each click looks it up.
+  const onContactSupportClick = (event) => {
     mainToolbarTracker.track('Click \'Contact Support\'');
 
-    jiraIframeHelpButton.click();
+    const jiraIframeHelpButton = document.querySelector(JIRA_WIDGET_IFRAME_SELECTOR)
+      ?.contentDocument?.querySelector(JIRA_IFRAME_HELP_BUTTON_SELECTOR);
+    if (jiraIframeHelpButton) {
+      event.preventDefault();
 
-    const siteInput = selectSupportFormFieldByLabelText('ER Site');
-    if (siteInput) {
-      siteInput.value = window.location.hostname;
-    }
-    const userInput = selectSupportFormFieldByLabelText('ER Requestor Name');
-    if (userInput) {
-      userInput.value = activeUser?.username;
+      jiraIframeHelpButton.click();
+
+      const siteInput = selectSupportFormFieldByLabelText('ER Site');
+      if (siteInput) {
+        siteInput.value = window.location.hostname;
+      }
+      const userInput = selectSupportFormFieldByLabelText('ER Requestor Name');
+      if (userInput) {
+        userInput.value = activeUser?.username;
+      }
     }
   };
 
@@ -321,60 +237,8 @@ const GlobalMenuDrawer = () => {
     })}
   </li>;
 
-  useEffect(() => {
-    if (isDrawerOpen) {
-      const openerElement = document.activeElement;
-
-      closeButtonRef.current.focus();
-
-      // Tab wraps between the first and the last control, keeping focus inside.
-      const onKeyDown = (event) => {
-        if (event.key === 'Tab') {
-          if (event.shiftKey && document.activeElement === closeButtonRef.current) {
-            event.preventDefault();
-
-            dataPrivacyPolicyLinkRef.current.focus();
-          } else if (!event.shiftKey && document.activeElement === dataPrivacyPolicyLinkRef.current) {
-            event.preventDefault();
-
-            closeButtonRef.current.focus();
-          }
-        }
-      };
-
-      document.addEventListener('keydown', onKeyDown);
-
-      return () => {
-        document.removeEventListener('keydown', onKeyDown);
-
-        openerElement?.focus();
-      };
-    }
-  }, [isDrawerOpen]);
-
-  return <div
-    aria-labelledby="global-menu-drawer-heading"
-    aria-modal="true"
-    className={styles.globalMenuDrawer}
-    data-theme="dark"
-    role="dialog"
-  >
-    <header className={styles.header}>
-      <h2 className="sr-only" id="global-menu-drawer-heading">{t('header')}</h2>
-
-      <EarthRangerLogo className={styles.logo} />
-
-      <button
-        aria-label={t('closeButtonLabel')}
-        className={styles.closeButton}
-        onClick={() => dispatch(hideDrawer())}
-        ref={closeButtonRef}
-        title={t('closeButtonLabel')}
-        type="button"
-      >
-        <CrossIcon aria-hidden="true" className={styles.closeButtonIcon} />
-      </button>
-    </header>
+  return <div className={`${styles.globalMenu} ${className}`} data-theme="dark" {...otherProps}>
+    <h2 className="sr-only">{t('title')}</h2>
 
     {!!deviceMobileStoreLink && <>
       <hr aria-hidden="true" className={styles.separator} />
@@ -384,33 +248,6 @@ const GlobalMenuDrawer = () => {
       <ul>
         {renderMobileStoreLink(deviceMobileStoreLink, 'top link')}
       </ul>
-    </>}
-
-    {/* On small layouts the sidebar's icon rail moves into this menu. */}
-    {!isMediumLayoutOrLarger && <>
-      <hr aria-hidden="true" className={styles.separator} />
-
-      <nav>
-        <ul>
-          {navigationItems.map((navigationItem) => <li key={navigationItem.title}>
-            <Link
-              aria-label={navigationItem.badgeCount ? navigationItem.badgeLabel : undefined}
-              onClick={() => dispatch(hideDrawer())}
-              to={`/${navigationItem.sidebarTab}`}
-            >
-              <navigationItem.Icon aria-hidden="true" />
-
-              <span>{navigationItem.title}</span>
-
-              {!!navigationItem.badgeCount && <Badge
-                aria-hidden="true"
-                className={styles.badge}
-                count={navigationItem.badgeCount}
-              />}
-            </Link>
-          </li>)}
-        </ul>
-      </nav>
     </>}
 
     <hr aria-hidden="true" className={styles.separator} />
@@ -433,20 +270,11 @@ const GlobalMenuDrawer = () => {
       </li>}
 
       <li>
-        {jiraIframeHelpButton ? <button onClick={onContactSupportClick} type="button">
+        <a href={CONTACT_US_URL} onClick={onContactSupportClick} rel="noopener noreferrer" target="_blank">
           <HeadsetIcon aria-hidden="true" />
 
           <span>{t('contactSupportButton')}</span>
-        </button> : <a
-          href={CONTACT_US_URL}
-          onClick={() => mainToolbarTracker.track('Click \'Contact Support\'')}
-          rel="noopener noreferrer"
-          target="_blank"
-        >
-          <HeadsetIcon aria-hidden="true" />
-
-          <span>{t('contactSupportButton')}</span>
-        </a>}
+        </a>
       </li>
 
       <li>
@@ -508,7 +336,9 @@ const GlobalMenuDrawer = () => {
 
       <ul>
         {exportModals.map((modal) => <li key={modal.title}>
-          <button onClick={() => onModalClick(modal)} type="button">{modal.title}</button>
+          <button onClick={() => onModalClick(modal)} type="button">
+            {modal.title}
+          </button>
         </li>)}
       </ul>
     </>}
@@ -582,7 +412,6 @@ const GlobalMenuDrawer = () => {
         <li>
           <a
             href={DATA_PRIVACY_POLICY_URL}
-            ref={dataPrivacyPolicyLinkRef}
             rel="noreferrer"
             target="_blank"
           >
@@ -606,4 +435,4 @@ const GlobalMenuDrawer = () => {
   </div>;
 };
 
-export default GlobalMenuDrawer;
+export default GlobalMenu;

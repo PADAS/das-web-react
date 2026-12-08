@@ -3,6 +3,7 @@ import { featureCollection } from '@turf/turf';
 import store from '../store';
 import { addImageToMapIfNecessary } from '../ducks/map-images';
 import {
+  EXPANDED_VERTICAL_NAV_WIDTH_PIXELS,
   MAP_ICON_SIZE,
   MAP_ICON_SCALE,
   SIDEBAR_DETAIL_VIEW_WIDTH_PIXELS,
@@ -14,17 +15,24 @@ import { format, formatEventSymbolDate } from './datetime';
 import { getCurrentIdFromURL, getCurrentTabFromURL } from './navigation';
 import { imgElFromSrc, calcUrlForImage, calcImgIdFromUrlForMapImages } from './img';
 
-export const calcSidebarPaddingLeft = ({ isMediumLayoutOrLarger, otusTabWidth, pathname }) => {
+export const calcSidebarPaddingLeft = ({ isMediumLayoutOrLarger, isNavigationMenuExpanded, otusTabWidth, pathname }) => {
   if (isMediumLayoutOrLarger) {
     const currentTab = getCurrentTabFromURL(pathname);
     const itemId = getCurrentIdFromURL(pathname);
+    const navigationMenuWidth = isNavigationMenuExpanded
+      ? EXPANDED_VERTICAL_NAV_WIDTH_PIXELS
+      : VERTICAL_NAV_RAIL_WIDTH_PIXELS;
 
     if (currentTab === TAB_KEYS.OTUS) {
-      return otusTabWidth + VERTICAL_NAV_RAIL_WIDTH_PIXELS;
+      return otusTabWidth + navigationMenuWidth;
     }
 
     if (currentTab || itemId) {
-      return (itemId ? SIDEBAR_DETAIL_VIEW_WIDTH_PIXELS : SIDEBAR_WIDTH_PIXELS) + VERTICAL_NAV_RAIL_WIDTH_PIXELS;
+      return (itemId ? SIDEBAR_DETAIL_VIEW_WIDTH_PIXELS : SIDEBAR_WIDTH_PIXELS) + navigationMenuWidth;
+    }
+
+    if (isNavigationMenuExpanded) {
+      return navigationMenuWidth;
     }
   }
 

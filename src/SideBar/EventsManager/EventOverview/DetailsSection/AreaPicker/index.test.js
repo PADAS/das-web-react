@@ -1,7 +1,7 @@
 import { Provider } from 'react-redux';
 import userEvent from '@testing-library/user-event';
 
-import { fireEvent, render, screen, waitFor } from '../../../../../test-utils';
+import { act, fireEvent, render, screen, waitFor } from '../../../../../test-utils';
 import { eventsWithGeometries } from '../../../../../__test-helpers/fixtures/events';
 import { hideSideBar, showSideBar } from '../../../../../ducks/side-bar';
 import { MAP_LOCATION_SELECTION_MODES } from '../../../../../ducks/map-ui';
@@ -53,6 +53,7 @@ describe('SideBar - EventsManager - EventOverview - DetailsSection - AreaPicker'
           isPickingLocation: false,
           mode: MAP_LOCATION_SELECTION_MODES.DEFAULT,
         },
+        sideBar: { showSideBar: true },
       },
     };
   });
@@ -61,20 +62,28 @@ describe('SideBar - EventsManager - EventOverview - DetailsSection - AreaPicker'
     jest.restoreAllMocks();
   });
 
-  const renderAreaPicker = (props, overrideStore) => render(
-    <Provider store={mockStore({ ...store, ...overrideStore })}>
-      <MapDrawingToolsContextProvider>
-        <AreaPicker
-          data-testid="areaPicker"
-          event={event}
-          id="areaPicker"
-          onChange={onChange}
-          value={event.geometry}
-          {...props}
-        />
-      </MapDrawingToolsContextProvider>
-    </Provider>
-  );
+  const areaPickerTree = (props, overrideStore) => <Provider store={mockStore({ ...store, ...overrideStore })}>
+    <MapDrawingToolsContextProvider>
+      <AreaPicker
+        data-testid="areaPicker"
+        event={event}
+        id="areaPicker"
+        onChange={onChange}
+        value={event.geometry}
+        {...props}
+      />
+    </MapDrawingToolsContextProvider>
+  </Provider>;
+
+  const renderAreaPicker = (props, overrideStore) => render(areaPickerTree(props, overrideStore));
+
+  const drawingStore = () => ({
+    view: {
+      ...store.view,
+      mapLocationSelection: { isPickingLocation: true, mode: MAP_LOCATION_SELECTION_MODES.EVENT_GEOMETRY },
+      sideBar: { showSideBar: false },
+    },
+  });
 
   test('adds a custom class name', async () => {
     renderAreaPicker({ className: 'className' });
@@ -310,6 +319,43 @@ describe('SideBar - EventsManager - EventOverview - DetailsSection - AreaPicker'
     expect(setModalVisibilityState).toHaveBeenCalledTimes(2);
     expect(setModalVisibilityState).toHaveBeenCalledWith(false);
     expect(hideSideBar).toHaveBeenCalledTimes(1);
+  });
+
+  test('returns focus to the set area button once the user finishes drawing and the sidebar shows', async () => {
+    const { rerender } = renderAreaPicker({ value: null });
+
+    const setAreaButton = screen.getByRole('button', { name: 'Create area on the map' });
+    await userEvent.click(setAreaButton);
+    act(() => setAreaButton.blur());
+    rerender(areaPickerTree({ value: null }, drawingStore()));
+
+    expect(setAreaButton).not.toHaveFocus();
+
+    rerender(areaPickerTree({ value: null }));
+
+    expect(setAreaButton).toHaveFocus();
+  });
+
+  test('returns focus to the edit area button once the user finishes editing and the sidebar shows', async () => {
+    const { rerender } = renderAreaPicker();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Open the area picker menu' }));
+    const editAreaButton = screen.getByRole('button', { name: 'Edit area on the map' });
+    await userEvent.click(editAreaButton);
+    act(() => editAreaButton.blur());
+    rerender(areaPickerTree({}, drawingStore()));
+    rerender(areaPickerTree());
+
+    expect(editAreaButton).toHaveFocus();
+  });
+
+  test('does not move focus when the sidebar shows without the user having drawn an area', async () => {
+    const { rerender } = renderAreaPicker();
+
+    rerender(areaPickerTree({}, { view: { ...store.view, sideBar: { showSideBar: false } } }));
+    rerender(areaPickerTree());
+
+    expect(screen.getByRole('button', { name: 'Open the area picker menu' })).not.toHaveFocus();
   });
 
   test('updates the value once the user finishes drawing a new area', async () => {

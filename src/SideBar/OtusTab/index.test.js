@@ -7,6 +7,7 @@ import { clearAuth } from '../../ducks/auth';
 import {
   CLIENT_BUILD_VERSION,
   DAS_HOST,
+  EXPANDED_VERTICAL_NAV_WIDTH_PIXELS,
   MIN_VISIBLE_MAP_WIDTH_PIXELS,
   SIDEBAR_WIDTH_PIXELS,
   VERTICAL_NAV_RAIL_WIDTH_PIXELS,
@@ -51,6 +52,7 @@ const UNAUTHORIZED_ERROR = Object.assign(new Error('Request failed with status c
   response: { data: { detail: 'Invalid token.' }, status: 401 },
 });
 const MAX_WIDTH = 1440 - VERTICAL_NAV_RAIL_WIDTH_PIXELS - MIN_VISIBLE_MAP_WIDTH_PIXELS;
+const MAX_WIDTH_BESIDE_EXPANDED_MENU = 1440 - EXPANDED_VERTICAL_NAV_WIDTH_PIXELS - MIN_VISIBLE_MAP_WIDTH_PIXELS;
 
 describe('SideBar - OtusTab', () => {
   let closeMcpSession, navigate, onReply, openMcpSession, preloadMcpServer, reduxStore, store, user;
@@ -72,7 +74,7 @@ describe('SideBar - OtusTab', () => {
 
     store = {
       data: { token: { access_token: 'the-user-token' } },
-      view: { userPreferences: {} },
+      view: { sideBar: { isNavigationMenuExpanded: false }, userPreferences: {} },
     };
   });
 
@@ -1042,6 +1044,15 @@ describe('SideBar - OtusTab', () => {
     expect(getPanel()).toHaveStyle({ width: `${MAX_WIDTH}px` });
   });
 
+  test('narrows the panel to leave some map beside the expanded main menu', () => {
+    store.view.sideBar.isNavigationMenuExpanded = true;
+    store.view.userPreferences.otusTabWidth = 5000;
+    renderOtusTab();
+
+    expect(getPanel()).toHaveStyle({ width: `${MAX_WIDTH_BESIDE_EXPANDED_MENU}px` });
+    expect(getResizeHandle()).toHaveAttribute('aria-valuemax', `${MAX_WIDTH_BESIDE_EXPANDED_MENU}`);
+  });
+
   test('shows the width bounds of the panel in the resize handle', () => {
     renderOtusTab();
 
@@ -1103,6 +1114,17 @@ describe('SideBar - OtusTab', () => {
     expect(reduxStore.getActions()).toEqual([updateUserPreferences({ otusTabWidth: MAX_WIDTH })]);
   });
 
+  test('widens the panel no further than leaves some map beside the expanded main menu', async () => {
+    store.view.sideBar.isNavigationMenuExpanded = true;
+    renderOtusTab();
+
+    getResizeHandle().focus();
+    await userEvent.keyboard('{End}');
+
+    expect(reduxStore.getActions())
+      .toEqual([updateUserPreferences({ otusTabWidth: MAX_WIDTH_BESIDE_EXPANDED_MENU })]);
+  });
+
   test('ignores other keys pressed on the resize handle', async () => {
     renderOtusTab();
 
@@ -1116,7 +1138,18 @@ describe('SideBar - OtusTab', () => {
     renderOtusTab();
 
     await pressResizeHandle();
-    await movePointerTo(870);
+    await movePointerTo(800);
+    await releaseResizeHandle();
+
+    expect(reduxStore.getActions()).toEqual([updateUserPreferences({ otusTabWidth: 800 })]);
+  });
+
+  test('measures the dragged width from the left edge of the panel, wherever the expanded menu leaves it', async () => {
+    renderOtusTab();
+    jest.spyOn(getPanel(), 'getBoundingClientRect').mockReturnValue({ left: 256 });
+
+    await pressResizeHandle();
+    await movePointerTo(1056);
     await releaseResizeHandle();
 
     expect(reduxStore.getActions()).toEqual([updateUserPreferences({ otusTabWidth: 800 })]);
@@ -1126,7 +1159,7 @@ describe('SideBar - OtusTab', () => {
     renderOtusTab();
 
     await pressResizeHandle();
-    await movePointerTo(870);
+    await movePointerTo(800);
 
     expect(getPanel()).toHaveStyle({ width: '800px' });
     expect(getPanel()).toHaveClass('resizing');

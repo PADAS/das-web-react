@@ -1,4 +1,5 @@
-import { memo, useCallback, useContext, useEffect, useState } from 'react';
+import { memo, useCallback, useContext, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useDispatch } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 
@@ -27,6 +28,9 @@ const PickMapLocationButton = ({
 
   const map = useContext(MapContext);
 
+  const buttonRef = useRef();
+  useImperativeHandle(ref, () => buttonRef.current);
+
   const [isPickingMapLocation, setIsPickingMapLocation] = useState(false);
 
   // Update the store so the application shows or hides the views over the map so the user can pick a location in it.
@@ -35,6 +39,12 @@ const PickMapLocationButton = ({
     dispatch(setModalVisibilityState(!showMapMode));
     dispatch(showMapMode ? hideSideBar() : showSideBar());
   }, [dispatch]);
+
+  // The hidden sidebar is inert, so show it before focus returns to it.
+  const stopPicking = useCallback(() => {
+    flushSync(() => setAppToShowMapMode(false));
+    setIsPickingMapLocation(false);
+  }, [setAppToShowMapMode]);
 
   const onButtonClick = () => {
     setAppToShowMapMode();
@@ -48,8 +58,7 @@ const PickMapLocationButton = ({
     // operation and make sure to clean the listeners.
     if (isPickingMapLocation) {
       const onMapClick = (event) => {
-        setAppToShowMapMode(false);
-        setIsPickingMapLocation(false);
+        stopPicking();
 
         onPick(event);
       };
@@ -58,8 +67,8 @@ const PickMapLocationButton = ({
         event.preventDefault();
         event.stopPropagation();
 
-        setAppToShowMapMode(false);
-        setIsPickingMapLocation(false);
+        stopPicking();
+        buttonRef.current?.focus();
 
         onCancel?.();
       };
@@ -72,7 +81,7 @@ const PickMapLocationButton = ({
         document.removeEventListener('keydown', onKeyDown);
       };
     }
-  }, [isPickingMapLocation, map, onCancel, onPick, setAppToShowMapMode]);
+  }, [isPickingMapLocation, map, onCancel, onPick, stopPicking]);
 
   if (!map) {
     return null;
@@ -82,7 +91,7 @@ const PickMapLocationButton = ({
     <button
         aria-label={t('pickLocationButtonLabel')}
         onClick={onButtonClick}
-        ref={ref}
+        ref={buttonRef}
         title={t('pickLocationButtonLabel')}
         type="button"
         {...otherProps}

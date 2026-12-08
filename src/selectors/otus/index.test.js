@@ -14,7 +14,9 @@ describe('selectors - otus', () => {
     window.innerWidth = innerWidth;
   });
 
-  const buildState = (otusTabWidth) => ({ view: { userPreferences: { otusTabWidth } } });
+  const buildState = (otusTabWidth, isNavigationMenuExpanded = false) => ({
+    view: { sideBar: { isNavigationMenuExpanded }, userPreferences: { otusTabWidth } },
+  });
 
   describe('selectOtusTabWidth', () => {
     test('falls back to the detail view width when the user has not resized the panel', () => {
@@ -28,6 +30,10 @@ describe('selectors - otus', () => {
     test('clamps a stored width to the panel bounds', () => {
       expect(selectOtusTabWidth(buildState(10))).toBe(SIDEBAR_WIDTH_PIXELS);
       expect(selectOtusTabWidth(buildState(5000))).toBe(calcMaxOtusTabWidth());
+    });
+
+    test('narrows a stored width to leave some map beside the expanded main menu', () => {
+      expect(selectOtusTabWidth(buildState(5000, true))).toBe(calcMaxOtusTabWidth(true));
     });
   });
 
