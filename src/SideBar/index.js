@@ -87,6 +87,8 @@ const SideBar = () => {
 
   const otusLinkId = useId();
 
+  const [otusTipContainer, setOtusTipContainer] = useState(null);
+  const [shouldFocusOtusInput, setShouldFocusOtusInput] = useState(false);
   const [tabLocation, setTabLocation] = useState(null);
 
   const canReadPatrols = patrolManagementEnabled && hasPatrolsReadPermission;
@@ -133,10 +135,14 @@ const SideBar = () => {
   // Link keeps its ref to itself, so the tip finds the link by its id.
   const getOtusLink = useCallback(() => document.getElementById(otusLinkId), [otusLinkId]);
 
+  // Someone who chose to try Atlas lands in its message box, ready to type.
   const openOtusFromTip = useCallback(() => {
     markOtusTipSeen();
+    setShouldFocusOtusInput(true);
     navigate(tabPath(TAB_KEYS.OTUS));
   }, [markOtusTipSeen, navigate]);
+
+  const onFocusOtusInput = useCallback(() => setShouldFocusOtusInput(false), []);
 
   const otusTipSteps = useMemo(() => [{
     badge: t('otusTip.badgeLabel'),
@@ -265,7 +271,7 @@ const SideBar = () => {
       message={t('otusLinkWithUnreadLabel', { count: otusUnreadThreadCount })}
     />}
 
-    <div className={`${styles.verticalNav} ${isSideBarOpen ? 'open' : ''}`}>
+    <div className={`${styles.verticalNav} ${isSideBarOpen ? 'open' : ''} ${isOtusTipShown ? styles.withTip : ''}`}>
       {eventsEnabled && <Link
         aria-label={updatedEventCount
           ? t('eventsLinkWithUpdatesLabel', { count: updatedEventCount })
@@ -329,7 +335,11 @@ const SideBar = () => {
         <span>{t('otusLink')}</span>
       </Link>}
 
-      {shouldShowOtusTab && <FeatureTip
+      {/* Right after the link, so the tip is the next stop for keyboards and screen readers. */}
+      {shouldShowOtusTab && <div ref={setOtusTipContainer} />}
+
+      {!!otusTipContainer && <FeatureTip
+        container={otusTipContainer}
         doneButtonLabel={t('otusTip.tryItButtonLabel')}
         onClose={markOtusTipSeen}
         onDone={openOtusFromTip}
@@ -418,7 +428,9 @@ const SideBar = () => {
           {/* Outside the routes so a tab switch keeps the frame mounted. */}
           {shouldShowOtusTab && <OtusTab
             isActive={displayedTab === TAB_KEYS.OTUS}
+            onFocusInput={onFocusOtusInput}
             onReply={onOtusReply}
+            shouldFocusInput={shouldFocusOtusInput}
             url={otusUrl}
           />}
 

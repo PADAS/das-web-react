@@ -98,6 +98,13 @@
     }
   }
 
+  // The tip renders inside the rail, so the rail rises above an open panel while
+  // it shows; otherwise the panel would paint over the tip.
+  &.withTip {
+    position: relative;
+    z-index: 1;
+  }
+
   &[class*="open"] {
     a[class*="active"] {
       background: colors.with-opacity(var(--er-ui-background-primary-background), 10%);

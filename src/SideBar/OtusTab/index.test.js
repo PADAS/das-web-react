@@ -340,6 +340,49 @@ describe('SideBar - OtusTab', () => {
     expect(latestOnReply).toHaveBeenCalledWith('thread-1');
   });
 
+  describe('when asked to focus the message box', () => {
+    let onFocusInput;
+    beforeEach(() => {
+      onFocusInput = jest.fn();
+    });
+
+    const focusInputMessage = [{ command: 'focus-input', type: 'otus:command' }, OTUS_URL];
+
+    test('focuses the frame and asks Otus to focus its message box once connected', async () => {
+      renderOtusTab({ onFocusInput, shouldFocusInput: true });
+      const postMessage = mockFramePostMessage();
+
+      expect(postMessage).not.toHaveBeenCalledWith(...focusInputMessage);
+
+      await dispatchReadyMessage();
+
+      expect(postMessage).toHaveBeenCalledWith(...focusInputMessage);
+      expect(getFrame()).toHaveFocus();
+      expect(onFocusInput).toHaveBeenCalledTimes(1);
+    });
+
+    test('waits until the tab is active', async () => {
+      const { rerender } = renderOtusTab({ isActive: false, onFocusInput, shouldFocusInput: true });
+      rerender(otusTabTree({ isActive: true, onFocusInput, shouldFocusInput: true }));
+      rerender(otusTabTree({ isActive: false, onFocusInput, shouldFocusInput: true }));
+      const postMessage = mockFramePostMessage();
+
+      await dispatchReadyMessage();
+
+      expect(postMessage).not.toHaveBeenCalledWith(...focusInputMessage);
+      expect(onFocusInput).not.toHaveBeenCalled();
+    });
+
+    test('does not ask when it is not asked to', async () => {
+      renderOtusTab({ onFocusInput });
+      const postMessage = mockFramePostMessage();
+
+      await dispatchReadyMessage();
+
+      expect(postMessage).not.toHaveBeenCalledWith(...focusInputMessage);
+    });
+  });
+
   test('requests an Atlas token when the frame announces it is ready', async () => {
     renderOtusTab();
     mockFramePostMessage();

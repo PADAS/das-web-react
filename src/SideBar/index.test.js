@@ -434,6 +434,14 @@ describe('SideBar', () => {
       expect(screen.getByText('I’m here to help. What are you looking at today?')).toBeVisible();
     });
 
+    test('comes right after the Atlas link in the page, so it is the next stop', async () => {
+      renderSideBar();
+
+      const dialog = await screen.findByRole('dialog', { name: 'Meet Atlas' });
+
+      expect(screen.getByRole('link', { name: 'Atlas' }).nextElementSibling).toContainElement(dialog);
+    });
+
     test('opens Atlas from its Try it button', async () => {
       renderSideBar();
 

@@ -42,6 +42,28 @@ describe('FeatureTip', () => {
     expect(screen.queryByTestId('featureTip-popover')).toBeNull();
   });
 
+  test('renders inside the container it is given', async () => {
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+
+    renderFeatureTip({ container });
+
+    expect(container).toContainElement(await screen.findByRole('dialog', { name: 'Sync Your Device' }));
+
+    container.remove();
+  });
+
+  test('renders a box without a pointer inside the container it is given', () => {
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+
+    renderFeatureTip({ container, hasPointer: false, target: undefined });
+
+    expect(container).toContainElement(screen.getByRole('dialog', { name: 'Sync Your Device' }));
+
+    container.remove();
+  });
+
   test('does not render while it is not shown', () => {
     renderFeatureTip({ show: false });
 

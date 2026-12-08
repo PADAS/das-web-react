@@ -10,8 +10,10 @@ import * as styles from './styles.module.scss';
 const POPPER_CONFIG = { modifiers: [{ name: 'offset', options: { offset: [0, 12] } }] };
 
 // A tutorial is a tip with more than one step. With a pointer it points at its
-// target; without one it floats centered over the page. It never takes focus.
+// target; without one it floats centered over the page. It never takes focus, so
+// a container right after its target puts it next in the reading and Tab order.
 const FeatureTip = ({
+  container,
   doneButtonLabel,
   hasPointer = true,
   onClose,
@@ -55,10 +57,16 @@ const FeatureTip = ({
       role="dialog"
     >
       {renderCard()}
-    </div>, document.body);
+    </div>, container ?? document.body);
   }
 
-  return <Overlay placement={placement} popperConfig={POPPER_CONFIG} show={show && !!step} target={target}>
+  return <Overlay
+    container={container}
+    placement={placement}
+    popperConfig={POPPER_CONFIG}
+    show={show && !!step}
+    target={target}
+  >
     <Popover
       aria-labelledby={titleId}
       className={styles.featureTip}

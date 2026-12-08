@@ -19,7 +19,7 @@ import * as styles from './styles.module.scss';
 
 const KEYBOARD_RESIZE_STEP_PIXELS = 16;
 
-export const OTUS_COMMANDS = { NEW_THREAD: 'new-thread', TOGGLE_THREADS: 'toggle-threads' };
+export const OTUS_COMMANDS = { FOCUS_INPUT: 'focus-input', NEW_THREAD: 'new-thread', TOGGLE_THREADS: 'toggle-threads' };
 export const OTUS_MESSAGE_TYPES = {
   COMMAND: 'otus:command',
   CONNECT: 'otus:connect',
@@ -37,7 +37,7 @@ const WIDTH_BY_RESIZE_KEY = {
   Home: () => SIDEBAR_WIDTH_PIXELS,
 };
 
-const OtusTab = ({ isActive, onReply, url }) => {
+const OtusTab = ({ isActive, onFocusInput, onReply, shouldFocusInput = false, url }) => {
   const dispatch = useDispatch();
   const { t } = useTranslation('components', { keyPrefix: 'sideBar.otusTab' });
 
@@ -142,6 +142,8 @@ const OtusTab = ({ isActive, onReply, url }) => {
 
   const onReplyMessage = useEffectEvent((threadId) => onReply(threadId));
 
+  const onFocusInputSent = useEffectEvent(() => onFocusInput?.());
+
   useEffect(() => {
     let latestAtlasTokenRequest = null;
 
@@ -207,6 +209,17 @@ const OtusTab = ({ isActive, onReply, url }) => {
       window.removeEventListener('message', onMessage);
     };
   }, [dispatch, frameKey, otusOrigin]);
+
+  // Otus holds the command until its session is ready. A cross-origin frame
+  // cannot take focus from its parent on its own, so the frame is focused first.
+  useEffect(() => {
+    if (isActive && shouldFocusInput && connectedFrameKey === frameKey) {
+      iframeRef.current?.focus();
+      postCommand(OTUS_COMMANDS.FOCUS_INPUT);
+
+      onFocusInputSent();
+    }
+  }, [connectedFrameKey, frameKey, isActive, postCommand, shouldFocusInput]);
 
   useEffect(() => {
     if (isWaitingForConnection) {
