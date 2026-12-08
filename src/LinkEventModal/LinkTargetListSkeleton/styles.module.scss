@@ -1,0 +1,40 @@
+@use '../shared';
+
+.linkTargetListSkeleton {
+  overflow: hidden;
+
+  .linkTargetOption {
+    @include shared.link-target-option;
+
+    .serialNumber {
+      height: 1rem;
+      width: 2.5rem;
+    }
+
+    .title {
+      height: 1rem;
+    }
+
+    .details {
+      height: 0.75rem;
+    }
+
+    .status {
+      .statusTitle {
+        height: 0.875rem;
+        width: 3.5rem;
+      }
+
+      .statusDate {
+        height: 0.75rem;
+        width: 5.5rem;
+      }
+    }
+
+    .addButtonPlaceholder {
+      grid-area: action;
+      grid-row: 1 / -1;
+      width: shared.$add-button-min-width;
+    }
+  }
+}

@@ -14,7 +14,7 @@ import { TAB_KEYS } from '../../../constants';
 import useNavigate from '../../../hooks/useNavigate';
 
 import DetailViewHeader from '../../DetailViewHeader';
-import DetailViewLoader from '../../DetailViewLoader';
+import SubjectGroupSkeleton from './Skeleton';
 import SubjectGroupTable from './SubjectGroupTable';
 import SubjectListFilters from '../SubjectListFilters';
 import SubjectsMapActions from '../SubjectsMapActions';
@@ -88,7 +88,7 @@ const SubjectGroup = () => {
 
   // Until the types load, every subject reads as one of a disabled subtype.
   if (!isLoaded) {
-    return <DetailViewLoader label={t('loadingLabel')} />;
+    return <SubjectGroupSkeleton />;
   }
   return <div className={styles.subjectGroup}>
     <DetailViewHeader

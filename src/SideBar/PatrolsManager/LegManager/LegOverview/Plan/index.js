@@ -16,7 +16,6 @@ import StaticFields from './StaticFields';
 
 import * as styles from './styles.module.scss';
 
-
 const Plan = ({ patrol, patrolSegment }) => {
   const dispatch = useDispatch();
   const { t } = useTranslation('patrols', { keyPrefix: 'legOverview.plan' });

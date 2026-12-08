@@ -20,6 +20,18 @@ describe('SideBar - PatrolsManager - NewPatrol - Footer', () => {
     expect(screen.getByRole('link', { name: 'Cancel' })).toHaveAttribute('href', '/patrols');
   });
 
+  test('disables the save button while there is no form to save yet', () => {
+    renderFooter({ disableSaveButton: true });
+
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+  });
+
+  test('enables the save button by default', () => {
+    renderFooter();
+
+    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
+  });
+
   test('shows the save button as busy while the patrol is being created', () => {
     renderFooter({ isSaving: true });
 

@@ -23,7 +23,6 @@ import * as styles from './styles.module.scss';
 // schema driven fields live.
 const EMPTY_METADATA = {};
 
-
 const ERRORS_CLEARED_BY_LEG_DRAFT_FIELD = {
   endDate: ['endDateTime', 'endTime'],
   endTime: ['endDateTime', 'endTime'],

@@ -21,13 +21,13 @@ import useNavigate from '../../../hooks/useNavigate';
 import usePatrolActivityEditing from '../utils/usePatrolActivityEditing';
 import usePatrolState from '../../../hooks/usePatrolState';
 
-import DetailViewLoader from '../DetailViewLoader';
 import Footer from './Footer';
 import Header from './Header';
 import History from './History';
 import { NavigationContext } from '../../../NavigationContextProvider';
 import NavigationPromptModal from '../../../NavigationPromptModal';
 import Overview from './Overview';
+import PatrolOverviewSkeleton from './Skeleton';
 
 import * as styles from './styles.module.scss';
 
@@ -334,7 +334,7 @@ const PatrolOverview = () => {
   }, [dispatch, isPatrolFetched, navigate, navigationData, patrolId, setNavigationData]);
 
   return isLoadingPatrol || !patrol
-    ? <DetailViewLoader variant="patrolDetail" />
+    ? <PatrolOverviewSkeleton />
     : <PatrolOverviewContent patrol={patrol} />;
 };
 

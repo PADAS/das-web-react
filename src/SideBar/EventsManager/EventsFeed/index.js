@@ -15,7 +15,9 @@ import DetailViewLoader from '../../DetailViewLoader';
 import ErrorBoundary from '../../../ErrorBoundary';
 import ErrorMessage from '../../../ErrorMessage';
 import EventFilter from '../../../EventFilter';
+import EventListSkeleton from './EventListSkeleton';
 import EventRow from './EventRow';
+import FeedTableSkeleton from '../../../FeedTable/FeedTableSkeleton';
 import LinkEventModal from '../../../LinkEventModal';
 import { ScrollRestoration, SidebarScrollContext } from '../../../SidebarScrollContext';
 import SortControls from './SortControls';
@@ -86,7 +88,9 @@ const EventsFeed = ({ eventsFeed }) => {
   };
 
   return <ErrorBoundary>
-    <div className={`${styles.eventsFeed} ${isTableView ? styles.tableView : ''} ${isListReturning ? styles.listReturning : ''}`}>
+    <div className={`${styles.eventsFeed} ${isTableView ? styles.tableView : ''} ${
+      isListReturning ? styles.listReturning : ''
+    }`}>
       <EventFilter isSortable summaryActionsRef={isTableView ? setTableToolbarContainer : undefined}>
         <SortControls isTableView={isTableView} />
       </EventFilter>
@@ -99,17 +103,21 @@ const EventsFeed = ({ eventsFeed }) => {
         </button>
       </div>}
 
-      {!eventsFeed.events.error && isTableView && <Suspense
-        fallback={<DetailViewLoader className={styles.loader} label={t('loadingLabel')} variant="eventFeed" />}
+      {!eventsFeed.events.error && isTableView && <Suspense fallback={<DetailViewLoader
+        className={styles.loader}
+        label={t('loadingLabel')}
       >
+        <FeedTableSkeleton />
+      </DetailViewLoader>}>
         <EventsTable events={events} eventsFeed={eventsFeed} toolbarContainer={tableToolbarContainer} />
       </Suspense>}
 
       {!eventsFeed.events.error && !isTableView && eventsFeed.loadingEventFeed && <DetailViewLoader
         className={styles.loader}
         label={t('loadingLabel')}
-        variant="eventFeed"
-      />}
+      >
+        <EventListSkeleton />
+      </DetailViewLoader>}
 
       {!eventsFeed.events.error && !isTableView && !eventsFeed.loadingEventFeed && events.length === 0 && <p
         className={styles.emptyStateMessage}

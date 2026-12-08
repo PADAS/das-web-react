@@ -35,8 +35,8 @@ describe('SideBar - MapLayersTab - AnalyzersTab', () => {
     <Provider store={mockStore({
       data: {
         analyzerFeatures: { data: analyzers, hasFailures },
+        analyzersStatus: { error: null, isLoaded },
         mapLayerFilter: { hiddenAnalyzerIDs: [], text: '' },
-        mapLayersLoaded: { analyzers: isLoaded },
       },
       view: {},
     })}>
@@ -55,20 +55,21 @@ describe('SideBar - MapLayersTab - AnalyzersTab', () => {
     renderAnalyzersTab({ isLoaded: false });
 
     expect(screen.getByRole('status')).toHaveTextContent('Loading analyzers');
-    expect(screen.queryByRole('checkbox', { name: 'Show all analyzers' })).toBeNull();
+    expect(screen.getByTestId('analyzersTabSkeleton')).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
   });
 
   test('keeps listing the stored analyzers while they load again', () => {
     renderAnalyzersTab({ analyzers: [analyzerFixture('a', 'Alpha')], isLoaded: false });
 
-    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
     expect(screen.getByText('Alpha')).toBeVisible();
   });
 
   test('does not show an error when the analyzers loaded', () => {
     renderAnalyzersTab({ analyzers: [analyzerFixture('a', 'Alpha')] });
 
-    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   test('tells the user when no analyzers could be loaded', () => {

@@ -119,6 +119,16 @@ describe('LinkEventModal', () => {
     expect(screen.getByRole('status')).toHaveTextContent('2 patrols');
   });
 
+  test('shows a skeleton of the link targets while they load', async () => {
+    renderLinkEventModal();
+
+    expect(await screen.findByText('Loading patrols')).toBeInTheDocument();
+    expect(screen.getAllByTestId('linkTargetListSkeleton-addButton')).not.toHaveLength(0);
+
+    expect(await screen.findByRole('list', { name: 'Patrols' })).toBeInTheDocument();
+    expect(screen.queryByTestId('linkTargetListSkeleton')).not.toBeInTheDocument();
+  });
+
   test('focuses the search box when it opens', async () => {
     renderLinkEventModal();
 

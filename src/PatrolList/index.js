@@ -9,6 +9,7 @@ import { trackEventFactory, PATROL_LIST_ITEM_CATEGORY } from '../utils/analytics
 
 import DetailViewLoader from '../SideBar/DetailViewLoader';
 import PatrolListItem from '../PatrolListItem';
+import PatrolListSkeleton from './PatrolListSkeleton';
 
 import * as styles from './styles.module.scss';
 
@@ -35,7 +36,9 @@ const PatrolList = ({ patrols = [], loading, onItemClick }) => {
   const { t } = useTranslation('patrols', { keyPrefix: 'patrolList' });
 
   if (loading) {
-    return <DetailViewLoader className={styles.loader} label={t('loadingLabel')} variant="patrolFeed" />;
+    return <DetailViewLoader className={styles.loader} label={t('loadingLabel')}>
+      <PatrolListSkeleton />
+    </DetailViewLoader>;
   }
 
   return <>

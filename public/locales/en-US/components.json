@@ -104,6 +104,7 @@
     "headerCell": {
       "allRowsCheckboxLabel": "Select all rows"
     },
+    "loadingLabel": "Loading rows",
     "moveColumnHintMessage": "Press Alt and the left or right arrow on a column header to move the column.",
     "objectViewModal": {
       "breadcrumbLabel": "Path",

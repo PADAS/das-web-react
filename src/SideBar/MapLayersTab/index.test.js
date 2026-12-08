@@ -33,20 +33,18 @@ describe('SideBar - MapLayersTab', () => {
 
     store = {
       data: {
+        analyzersStatus: { error: null, isLoaded: true },
         featureSets: {
           data: [],
         },
+        featureSetsStatus: { error: null, isLoaded: true },
         mapLayerFilter: {
           hiddenFeatureIDs: [],
           hiddenSubjectIDs: [],
           text: '',
         },
-        mapLayersLoaded: {
-          analyzers: true,
-          featureSets: true,
-          subjectGroups: true,
-        },
         subjectGroups: [],
+        subjectGroupsStatus: { error: null, isLoaded: true },
         subjectsStatus: { error: null, isLoaded: true, isLoading: false },
         subjectStore: {},
         user: {
@@ -86,13 +84,14 @@ describe('SideBar - MapLayersTab', () => {
   });
 
   test('shows a loading skeleton in the features tab until the feature sets have loaded', async () => {
-    store.data.mapLayersLoaded.featureSets = false;
+    store.data.featureSetsStatus.isLoaded = false;
     renderMapLayersTab();
 
     await userEvent.click(screen.getByRole('tab', { name: 'Features' }));
 
     expect(screen.getByRole('status')).toHaveTextContent('Loading features');
-    expect(screen.queryByRole('checkbox', { name: 'Show all features' })).toBeNull();
+    expect(screen.getByTestId('featuresTabSkeleton')).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: 'Show all features' })).not.toBeInTheDocument();
   });
 
   test('shows the features tab once the feature sets have loaded', async () => {
@@ -100,7 +99,17 @@ describe('SideBar - MapLayersTab', () => {
 
     await userEvent.click(screen.getByRole('tab', { name: 'Features' }));
 
-    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'Show all features' })).toBeInTheDocument();
+  });
+
+  test('shows the features tab once the feature sets request fails', async () => {
+    store.data.featureSetsStatus.error = new Error('Network Error');
+    renderMapLayersTab();
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Features' }));
+
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
     expect(screen.getByRole('checkbox', { name: 'Show all features' })).toBeInTheDocument();
   });
 

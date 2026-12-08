@@ -21,6 +21,7 @@ import useNavigate from '../../hooks/useNavigate';
 
 import DetailViewLoader from '../DetailViewLoader';
 import Header from './Header';
+import OtusTabSkeleton from './Skeleton';
 
 import * as styles from './styles.module.scss';
 
@@ -283,7 +284,9 @@ const OtusTab = ({ isActive, onReply, url }) => {
         </button>
       </div>}
 
-      {isLoading && <DetailViewLoader className={styles.loader} label={t('loadingMessage')} variant="chat" />}
+      {isLoading && <DetailViewLoader className={styles.loader} label={t('loadingMessage')}>
+        <OtusTabSkeleton />
+      </DetailViewLoader>}
 
       <iframe
         allow="clipboard-write"

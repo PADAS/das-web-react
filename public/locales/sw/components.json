@@ -104,6 +104,7 @@
     "headerCell": {
       "allRowsCheckboxLabel": "Chagua safu mlalo zote"
     },
+    "loadingLabel": "Inapakia safu",
     "moveColumnHintMessage": "Bonyeza Alt na mshale wa kushoto au kulia kwenye kichwa cha safu wima ili kuisogeza.",
     "objectViewModal": {
       "breadcrumbLabel": "Njia",

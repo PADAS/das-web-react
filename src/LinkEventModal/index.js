@@ -14,6 +14,7 @@ import useReport from '../hooks/useReport';
 import DetailViewLoader from '../SideBar/DetailViewLoader';
 import ErrorMessage from '../ErrorMessage';
 import IncidentOption from './IncidentOption';
+import LinkTargetListSkeleton from './LinkTargetListSkeleton';
 import PatrolOption from './PatrolOption';
 import SearchBar from '../SearchBar';
 
@@ -167,8 +168,9 @@ const LinkEventModal = ({
       {!linkTargets.error && linkTargets.isLoading && <DetailViewLoader
         className={styles.loader}
         label={t('loadingLabel')}
-        variant="linkTargetFeed"
-      />}
+      >
+        <LinkTargetListSkeleton className={styles.results} />
+      </DetailViewLoader>}
 
       {canShowLinkTargets && <div className={styles.results} ref={resultsRef}>
         {!linkTargets.linkTargets.length && <div className={styles.emptyState} id={emptyStateId}>

@@ -53,7 +53,6 @@ describe('SideBar - MapLayersTab - SubjectsTab', () => {
           sortDirection: SORT_DIRECTION.down,
           text: '',
         },
-        mapLayersLoaded: { subjectGroups: true },
         subjectGroups: [{
           id: 'subject-group-1',
           name: 'Subjects Group 1',
@@ -70,6 +69,7 @@ describe('SideBar - MapLayersTab - SubjectsTab', () => {
           subgroups: [],
           subjects: ['subject-4'],
         }],
+        subjectGroupsStatus: { error: null, isLoaded: true },
         subjectStore: {
           'subject-1': {
             id: 'subject-1',
@@ -138,10 +138,25 @@ describe('SideBar - MapLayersTab - SubjectsTab', () => {
   );
 
   it('shows a loading skeleton until the subject groups have loaded', () => {
-    renderSubjectsTab(undefined, { data: { ...store.data, mapLayersLoaded: { subjectGroups: false } } });
+    renderSubjectsTab(undefined, {
+      data: { ...store.data, subjectGroups: [], subjectGroupsStatus: { error: null, isLoaded: false } },
+    });
 
     expect(screen.getByRole('status')).toHaveTextContent('Loading subjects');
-    expect(screen.queryByRole('heading')).toBeNull();
+    expect(screen.getByTestId('subjectsTabSkeleton')).toBeInTheDocument();
+    expect(screen.queryByRole('heading')).not.toBeInTheDocument();
+  });
+
+  it('drops the loading skeleton when the subject groups request fails', () => {
+    renderSubjectsTab(undefined, {
+      data: {
+        ...store.data,
+        subjectGroups: [],
+        subjectGroupsStatus: { error: new Error('Network Error'), isLoaded: true },
+      },
+    });
+
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 
   it('shows the list of subjects', () => {

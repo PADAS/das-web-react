@@ -18,7 +18,9 @@
 
     .loader {
       inset: 0;
+      max-width: 100%;
       position: absolute;
+      width: 100%;
       z-index: 1;
     }
 

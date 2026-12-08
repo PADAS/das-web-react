@@ -60,19 +60,18 @@ import popupReducer from '../ducks/popup';
 import mapImagesReducer from '../ducks/map-images';
 import userPreferencesReducer from '../ducks/user-preferences';
 import eventFilterReducer, { persistenceConfig as eventFilterPersistenceConfig } from '../ducks/event-filter';
-import mapLayersLoadedReducer from '../ducks/map-layers-loaded';
 import mapLayerFilterReducer, { mapLayerFilterPersistenceConfig } from '../ducks/map-layer-filter';
 import userReducer, { userProfilesReducer, selectedUserProfileReducer, userLocationAccessGrantedReducer } from '../ducks/user';
 import modalsReducer from '../ducks/modals';
 import drawerReducer from '../ducks/drawer';
 import eulaReducer from '../ducks/eula';
 import eventSchemaReducer from '../ducks/event-schemas';
-import { featureSetsReducer, featureStoreReducer } from '../ducks/features';
+import { featureSetsReducer, featureSetsStatusReducer, featureStoreReducer } from '../ducks/features';
 import userLocationReducer from '../ducks/location';
 import socketActivityReducer from '../ducks/realtime';
 import userNotificationReducer from '../ducks/user-notifications';
 import baseLayersReducer, { currentBaseLayerReducer } from '../ducks/layers';
-import analyzersReducer from '../ducks/analyzers';
+import analyzersReducer, { analyzersStatusReducer } from '../ducks/analyzers';
 import timeSliderReducer from '../ducks/timeslider';
 import externalReportingReducer from '../ducks/external-reporting';
 import sideBarReducer from '../ducks/side-bar';
@@ -125,6 +124,7 @@ const rootReducer = combineReducers({
     eventCategories: eventCategoriesReducer,
     eventTypes: eventTypesReducer,
     featureSets: persistReducer(featureSetsPersistenceConfig, featureSetsReducer),
+    featureSetsStatus: featureSetsStatusReducer,
     featureStore: featureStoreReducer,
     gear: gearReducer,
     mapLayerFilter: persistReducer(
@@ -132,7 +132,7 @@ const rootReducer = combineReducers({
       mapLayerFilterReducer,
     ),
     analyzerFeatures: persistReducer(analyzersPersistenceConfig, analyzersReducer),
-    mapLayersLoaded: mapLayersLoadedReducer,
+    analyzersStatus: analyzersStatusReducer,
     mapPosition: persistReducer(mapPositionPersistenceConfig, mapPositionReducer),
     maps: persistReducer(mapsPersistenceConfig, mapsReducer),
     mapSubjects: mapSubjectReducer,

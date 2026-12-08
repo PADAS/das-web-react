@@ -222,6 +222,12 @@ describe('SideBar - EventsManager - EventsFeed', () => {
     expect(screen.queryByRole('list', { name: 'Event list' })).toBeNull();
   });
 
+  test('shows skeleton event rows while the feed is loading', () => {
+    renderEventsFeed({ loadingEventFeed: true });
+
+    expect(within(screen.getByRole('status')).getByTestId('eventListSkeleton')).toBeInTheDocument();
+  });
+
   test('shows an error message when the feed could not be loaded', () => {
     renderEventsFeed({ events: { ...eventsFeed.events, error: 'Network error' } });
 

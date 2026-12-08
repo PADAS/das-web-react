@@ -41,7 +41,6 @@ import TimePicker, { EMPTY_TIME_VALUE, isValidTime } from '../../../../TimePicke
 
 import * as styles from './styles.module.scss';
 
-
 const renderPriorityIcon = (priority) => <span
   className={styles.priorityDot}
   style={{ backgroundColor: tokenVar(PRIORITY_COLOR_MAP[priority.value].baseToken) }}

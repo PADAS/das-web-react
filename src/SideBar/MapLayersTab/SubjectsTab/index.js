@@ -7,12 +7,16 @@ import { hideSubjects, showSubjects } from '../../../ducks/map-layer-filter';
 import { MAP_LAYERS_CATEGORY, trackEventFactory } from '../../../utils/analytics';
 import { MapContext } from '../../../MapContext';
 import { MAP_LAYER_SORT_VALUES, SORT_DIRECTION } from '../../../constants';
-import { selectHydratedSubjectGroupsWithLastPositionTime } from '../../../selectors/subjects';
+import {
+  selectHydratedSubjectGroupsWithLastPositionTime,
+  selectIsSubjectGroupListLoading,
+} from '../../../selectors/subjects';
 
 import CheckableList from '../../../CheckableList';
 import Content from './Content';
 import DetailViewLoader from '../../DetailViewLoader';
 import SubjectListItem from './SubjectListItem';
+import SubjectsTabSkeleton from './Skeleton';
 
 import * as styles from '../styles.module.scss';
 
@@ -76,7 +80,7 @@ const SubjectsTab = () => {
   const dispatch = useDispatch();
   const { t } = useTranslation('layers', { keyPrefix: 'layerList' });
 
-  const isSubjectGroupListLoading = useSelector((state) => !state.data.mapLayersLoaded.subjectGroups);
+  const isSubjectGroupListLoading = useSelector(selectIsSubjectGroupListLoading);
   const mapLayerFilter = useSelector((state) => state.data.mapLayerFilter);
   const subjectGroups = useSelector(selectHydratedSubjectGroupsWithLastPositionTime);
 
@@ -175,7 +179,9 @@ const SubjectsTab = () => {
   };
 
   if (isSubjectGroupListLoading) {
-    return <DetailViewLoader label={t('subjectsLoadingLabel')} variant="subjectLayers" />;
+    return <DetailViewLoader className={styles.loader} label={t('subjectsLoadingLabel')}>
+      <SubjectsTabSkeleton isGrouped={mapLayerFilter.grouped} />
+    </DetailViewLoader>;
   }
 
   if (sortedSubjectGroups.length === 0) {

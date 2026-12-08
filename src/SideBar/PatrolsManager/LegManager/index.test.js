@@ -80,16 +80,30 @@ describe('SideBar - PatrolsManager - LegManager', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Loading patrol data');
   });
 
-  test.each([
-    ['new', 'legForm'],
-    ['leg-id/edit', 'legForm'],
-    ['leg-id', 'legDetail'],
-  ])('shows the skeleton of the screen it is loading for legs/%s', (legPath, variant) => {
+  test('shows the New Leg skeleton while it loads a new leg', () => {
     fetchPatrol.mockImplementation(() => () => new Promise(() => {}));
 
-    renderLegManager(legPath);
+    renderLegManager('new');
 
-    expect(screen.getByRole('status')).toHaveClass(variant);
+    expect(screen.getByRole('heading', { name: 'New Patrol Leg' })).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Cancel' })).toHaveAttribute('href', `/patrols/${patrol.id}`);
+  });
+
+  test('shows the Edit Leg skeleton while it loads a leg to edit', () => {
+    fetchPatrol.mockImplementation(() => () => new Promise(() => {}));
+
+    renderLegManager('leg-id/edit');
+
+    expect(screen.getByRole('link', { name: 'Cancel' })).toHaveAttribute('href', `/patrols/${patrol.id}/legs/leg-id`);
+  });
+
+  test('shows the Leg Overview skeleton while it loads a leg', () => {
+    fetchPatrol.mockImplementation(() => () => new Promise(() => {}));
+
+    renderLegManager('leg-id');
+
+    expect(screen.getByTestId('legOverviewSkeleton')).toBeVisible();
+    expect(screen.queryByRole('link', { name: 'Cancel' })).not.toBeInTheDocument();
   });
 
   test('shows the loader until the patrol it already holds has been fetched again', async () => {
