@@ -213,10 +213,10 @@ They come in three levels:
 
 **UI**
 - **Map Layers → Features** (`/layers`): the featureset → type → feature tree, with visibility at every level. Jumping to a feature shows it and opens its popup.
-- **Map**: clicking a point opens the **feature popup**, whose Add button creates an event or patrol there. Lines and polygons open nothing.
+- **Map**: features can be labeled with their names from Settings → Map. Clicking a point, a line or a polygon's border opens the **feature popup** there, with the feature's attributes and an Add button that creates an event or patrol at that spot. A polygon's fill counts as empty map, and anything above a line that opens something when clicked, such as a point, a subject or an event, takes the click, while tracks and heatmaps let it through. The popup shows the attributes it last loaded at once and refreshes them each time it opens.
 
 **Key files**
-- `ducks/features.js`: the featureset summary.
+- `ducks/features.js`, `selectors/features/`: the featureset summary, and fetching each feature's attributes, kept until sign-out.
 - `SideBar/MapLayersTab/FeaturesTab/`: the Map Layers feature tree.
 - `SpatialFeaturesLayer/`: the vector tile source and its layers.
 - `FeatureSymbolPopup/`: the feature popup.
@@ -448,7 +448,7 @@ Ducks call Axios directly with `API_URL` / `API_V2_URL` from `src/constants/`. `
 
 ### Map
 
-One Mapbox instance, created by `EarthRangerMap/`, is shared through `MapContext`. Register sources and layers with `useMapSources` / `useMapLayers`, which add and remove them with the component, and keep their ids in `SOURCE_IDS` / `LAYER_IDS`.
+One Mapbox instance, created by `EarthRangerMap/`, is shared through `MapContext`. Register sources and layers with `useMapSources` / `useMapLayers`, which add and remove them with the component, and keep their ids in `SOURCE_IDS` / `LAYER_IDS`. A layer that opens something when clicked is also registered in `isClickableLayerId` (`utils/map-handlers.js`), or a spatial feature line beneath it takes the click as well.
 
 ### Atlas Tools
 

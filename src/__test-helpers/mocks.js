@@ -2,6 +2,11 @@ import isString from 'lodash/isString';
 
 const mapControls = ['boxZoom', 'scrollZoom', 'dragPan', 'dragRotate', 'touchZoomRotate', 'touchZoomRotate', 'doubleClickZoom', 'keyboard'];
 
+const getTargetLayerIds = (target) => {
+  if (isString(target)) return [target];
+  return Array.isArray(target) ? target : [];
+};
+
 export const createMapMock = (override = {}) => {
   let boundEvents = [];
 
@@ -37,21 +42,19 @@ export const createMapMock = (override = {}) => {
       renderWorldCopies: jest.fn(),
     },
     on: jest.fn((name, ...rest) => {
-      const layerId = isString(rest[0]) ? rest[0] : '';
-      const callback = layerId ? rest[1] : rest[0];
+      const layerIds = getTargetLayerIds(rest[0]);
+      const callback = layerIds.length ? rest[1] : rest[0];
 
-      const eventId = `${name}-${layerId}`;
-
-      boundEvents.push({ callback: callback, id: eventId });
+      boundEvents.push({ callback, layerIds, name });
     }),
     once: jest.fn(),
     off: jest.fn((name, ...rest) => {
-      const layerId = isString(rest[0]) ? rest[0] : '';
-      const callback = layerId ? rest[1] : rest[0];
+      const layerIds = getTargetLayerIds(rest[0]);
+      const callback = layerIds.length ? rest[1] : rest[0];
 
-      const eventId = `${name}-${layerId}`;
-
-      boundEvents = boundEvents.filter((boundEvent) => boundEvent.id !== eventId || boundEvent.callback !== callback);
+      boundEvents = boundEvents.filter((boundEvent) => boundEvent.name !== name
+        || boundEvent.callback !== callback
+        || boundEvent.layerIds.join() !== layerIds.join());
     }),
     setLayerZoomRange: jest.fn(),
     getLayer: jest.fn(),
@@ -86,11 +89,18 @@ export const createMapMock = (override = {}) => {
         const layerId = isString(rest[0]) ? rest[0] : '';
         const eventObj = layerId ? rest[1] : rest[0];
 
-        const eventId = `${handlerName}-${layerId}`;
-
         boundEvents.forEach((boundEvent) => {
-          const matchesId = !layerId ? boundEvent.id.startsWith(eventId) : boundEvent.id === eventId;
-          if (matchesId) {
+          if (boundEvent.name === handlerName && (!layerId || boundEvent.layerIds.includes(layerId))) {
+            boundEvent.callback(createMockMapInteractionEvent(eventObj));
+          }
+        });
+      },
+      fireMapEvent: (handlerName, hitLayerIds, eventObj) => {
+        boundEvents.forEach((boundEvent) => {
+          const isHit = !boundEvent.layerIds.length
+            || boundEvent.layerIds.some((layerId) => hitLayerIds.includes(layerId));
+
+          if (boundEvent.name === handlerName && isHit) {
             boundEvent.callback(createMockMapInteractionEvent(eventObj));
           }
         });
