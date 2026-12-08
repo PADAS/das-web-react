@@ -13,7 +13,7 @@ import {
   patrolDefaultStoreData
 } from '../../__test-helpers/fixtures/patrols';
 import { updatePatrol } from '../../ducks/patrols';
-import { render, screen, waitFor } from '../../test-utils';
+import { render, screen, waitFor, within } from '../../test-utils';
 
 jest.mock('../../ducks/patrols', () => ({
   ...jest.requireActual('../../ducks/patrols'),
@@ -138,7 +138,7 @@ describe('Header', () => {
     await userEvent.clear(titleTextBox);
     await userEvent.tab();
 
-    expect(titleTextBox.querySelector('img')).toBeNull();
+    expect(within(titleTextBox).queryByRole('img')).not.toBeInTheDocument();
     expect(titleTextBox).toHaveTextContent(markupTitle);
     expect(onChangeTitle).toHaveBeenCalledWith(markupTitle);
   });
