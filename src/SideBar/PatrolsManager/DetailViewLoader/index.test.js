@@ -4,7 +4,7 @@ import DetailViewLoader from './';
 
 describe('SideBar - PatrolsManager - DetailViewLoader', () => {
   test('announces that the patrol data is loading', () => {
-    render(<DetailViewLoader variant="patrolDetail" />);
+    render(<DetailViewLoader />);
 
     expect(screen.getByRole('status')).toHaveTextContent('Loading patrol data');
   });

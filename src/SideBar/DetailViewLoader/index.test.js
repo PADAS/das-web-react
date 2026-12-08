@@ -4,60 +4,27 @@ import DetailViewLoader from './';
 
 describe('SideBar - DetailViewLoader', () => {
   test('announces what is loading', () => {
-    render(<DetailViewLoader label="Loading event data" variant="eventDetail" />);
+    render(<DetailViewLoader label="Loading event data" />);
 
     expect(screen.getByRole('status')).toHaveTextContent('Loading event data');
   });
 
-  test.each([
-    'analyzerLayers',
-    'chat',
-    'eventDetail',
-    'eventFeed',
-    'featureLayers',
-    'legDetail',
-    'legForm',
-    'linkTargetFeed',
-    'patrolDetail',
-    'patrolFeed',
-    'subjectLayers',
-  ])('renders the %s skeleton when asked for it', (variant) => {
-    render(<DetailViewLoader label="Loading" variant={variant} />);
+  test('shows the skeleton it is given', () => {
+    render(<DetailViewLoader label="Loading event data"><p>Event skeleton</p></DetailViewLoader>);
 
-    expect(screen.getByRole('status')).toHaveClass(variant);
-    expect(screen.getByRole('status').querySelectorAll('.skeleton').length).toBeGreaterThan(0);
+    expect(screen.getByText('Event skeleton')).toBeInTheDocument();
+    expect(screen.queryByTestId('formFieldsSkeleton')).not.toBeInTheDocument();
   });
 
-  test.each([['eventFeed', 2], ['linkTargetFeed', 1], ['patrolFeed', 3]])(
-    'gives each %s row a placeholder for its %i action buttons',
-    (variant, actionCount) => {
-      render(<DetailViewLoader label="Loading" variant={variant} />);
+  test('shows form fields when it is given no skeleton', () => {
+    render(<DetailViewLoader label="Loading event data" />);
 
-      expect(screen.getByRole('status').querySelector('.feedRowActions').children).toHaveLength(actionCount);
-    }
-  );
-
-  test.each([['eventDetail', 3], ['legDetail', 5], ['legForm', 1], ['patrolDetail', 5]])(
-    'gives the %s header a placeholder for each of its %i action buttons',
-    (variant, actionCount) => {
-      render(<DetailViewLoader label="Loading" variant={variant} />);
-
-      expect(screen.getByRole('status').querySelectorAll('.detailTopAction')).toHaveLength(actionCount);
-    }
-  );
-
-  test('leaves the serial number and subtitle out of a new patrol or leg', () => {
-    render(<DetailViewLoader label="Loading" variant="legForm" />);
-
-    expect(screen.getByRole('status').querySelector('.detailSerialNumber')).toBeNull();
-    expect(screen.getByRole('status').querySelector('.detailSubtitle')).toBeNull();
+    expect(screen.getByTestId('formFieldsSkeleton')).toBeInTheDocument();
   });
 
-  test('hides the skeleton shapes from assistive technology', () => {
-    render(<DetailViewLoader label="Loading events" variant="eventFeed" />);
+  test('passes other props to its element', () => {
+    render(<DetailViewLoader data-testid="detailViewLoader-wrapper" label="Loading event data" />);
 
-    screen.getByRole('status').querySelectorAll('.skeleton').forEach((skeleton) => {
-      expect(skeleton).toHaveAttribute('aria-hidden', 'true');
-    });
+    expect(screen.getByTestId('detailViewLoader-wrapper')).toHaveAttribute('role', 'status');
   });
 });
