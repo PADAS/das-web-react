@@ -310,16 +310,19 @@
       "clearAllMapLayersButton": "Limpiar todo",
       "clearAllMapLayersButtonLabel": "Limpiar todas las capas del mapa",
       "eventsTabTitle": "Eventos",
-      "featuresTabTitle": "Funcionalidades",
+      "featuresTabTitle": "Elementos",
       "subjectsTabTitle": "Sujetos"
     },
     "otusLink": "Atlas",
+    "otusLinkWithUnreadLabel_one": "Atlas, {{count}} conversación sin leer",
+    "otusLinkWithUnreadLabel_other": "Atlas, {{count}} conversaciones sin leer",
     "otusTab": {
       "header": {
         "betaBadgeLabel": "Beta",
         "closeButtonLabel": "Cerrar Atlas",
         "newConversationButtonLabel": "Nueva conversación",
         "recentButtonLabel": "Recientes",
+        "startingTooltip": "Atlas se está iniciando…",
         "title": "Atlas"
       },
       "iframeTitle": "Chat de Atlas",
@@ -330,6 +333,7 @@
       "retryButtonLabel": "Reintentar",
       "sessionExpiringMessage": "Su sesión terminará pronto. Vuelva a iniciar sesión para usar Atlas."
     },
+    "panelLabel": "Barra lateral",
     "patrolsLink": "Patrullas",
     "settingsLink": "Preferencias",
     "settingsPane": {
@@ -428,6 +432,7 @@
             "legend": "Marcadores del mapa",
             "markerNamesAllCheckboxLabel": "Todos",
             "markerNamesCheckboxLabel": {
+              "features": "Elementos",
               "patrols": "Patrullas",
               "reports": "Eventos",
               "stationary_subjects": "Sujetos estacionarios",

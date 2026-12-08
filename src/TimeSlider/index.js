@@ -10,7 +10,7 @@ import { ReactComponent as CrossIcon } from '../common/images/icons/cross.svg';
 import { ReactComponent as PauseIcon } from '../common/images/icons/pause.svg';
 import { ReactComponent as PlayIcon } from '../common/images/icons/play.svg';
 
-import { BREAKPOINTS, POPOVER_POPPER_CONFIG } from '../constants';
+import { BREAKPOINTS, POPOVER_POPPER_CONFIG, TIME_SLIDER_ID } from '../constants';
 import { calcSidebarPaddingLeft } from '../utils/map';
 import {
   clearVirtualDate,
@@ -214,6 +214,7 @@ const TimeSlider = () => {
   return <div
       className={`${styles.wrapper} ${isCompact ? styles.compact : ''}`}
       data-testid="timeSlider-wrapper"
+      id={TIME_SLIDER_ID}
       style={{ '--sidebar-offset': `${sidebarOffsetPixels}px` }}
     >
     <button

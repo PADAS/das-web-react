@@ -99,7 +99,7 @@ While the time slider is active, each subject sits at its last track point befor
 - `ducks/subjects.js`: fetching map subjects and subject groups; the subject store; socket updates.
 - `selectors/subjects/`: the map's subject features, positioned for the time slider; the groups Map Layers renders.
 - `utils/subjects.js`: which subjects are static, radios or gear, which can show a track, and positions at the virtual date.
-- `ducks/tracks/`, `utils/tracks.js`, `selectors/tracks/`: fetching, caching and extending tracks, track settings, and trimming to the track length and the time slider.
+- `ducks/tracks/`, `utils/tracks.js`, `selectors/tracks/`: fetching, caching and extending tracks, track settings, and trimming to the track length and the time slider. The store keeps the user's own track length beside any set for the session, so read the one in effect through `selectTrackSettings`.
 - `ducks/map-ui/`: track state, heatmap subjects, and the map display toggles.
 - `ducks/observations.js`: observations for the history modal and timepoint popups.
 - `SubjectsLayer/`, `StaticSensorsLayer/`, `TracksLayer/`, `SubjectHeatLayer/`, `MessageBadgeLayer/`: the map layers.
@@ -213,10 +213,10 @@ They come in three levels:
 
 **UI**
 - **Map Layers → Features** (`/layers`): the featureset → type → feature tree, with visibility at every level. Jumping to a feature shows it and opens its popup.
-- **Map**: clicking a point opens the **feature popup**, whose Add button creates an event or patrol there. Lines and polygons open nothing.
+- **Map**: features can be labeled with their names from Settings → Map. Clicking a point, a line or a polygon's border opens the **feature popup** there, with the feature's attributes and an Add button that creates an event or patrol at that spot. A polygon's fill counts as empty map, and anything above a line that opens something when clicked, such as a point, a subject or an event, takes the click, while tracks and heatmaps let it through. The popup shows the attributes it last loaded at once and refreshes them each time it opens.
 
 **Key files**
-- `ducks/features.js`: the featureset summary.
+- `ducks/features.js`, `selectors/features/`: the featureset summary, and fetching each feature's attributes, kept until sign-out.
 - `SideBar/MapLayersTab/FeaturesTab/`: the Map Layers feature tree.
 - `SpatialFeaturesLayer/`: the vector tile source and its layers.
 - `FeatureSymbolPopup/`: the feature popup.
@@ -342,11 +342,14 @@ Either way the client gets an access token, Auth0's used as is, kept in a cookie
 
 **Conversations** belong to Otus, per user and site, so they survive a reload. Since Otus starts a sandbox per user, the frame loads on the tab's first visit, then stays alive while the user switches tabs.
 
+**Tools.** Atlas shows its answers in the client by calling the client's tools, such as setting the events filter, opening a patrol or moving the map. Each call says what it did, or why it did nothing, such as a feature the site has turned off. A filter Atlas sets is the user's filter, date range included, as if they had set it themselves. Its side effects last only for the session: the track length a track window sets, and the date range a tool moves the time slider over, give way to the user's own when the slider closes, on reload, or once they change the setting, while tracks reach back at most 365 days and a longer window opens the time slider. Only tools whose result depends on the present close the time slider, and say so: showing a subject, and track or heatmap windows that run to now. Others leave it open and say when it hides what they showed. The map moves of one Atlas reply make one browser history entry, so Back returns the map to where it was, unless the user navigated while it moved. Reloading or opening a shared link does not move it back. Browser agents get the same tools through WebMCP, for every signed-in user, with no flag.
+
 **UI**
-- **Otus tab** (`/atlas`): the client's own header, whose New conversation and Recent buttons it relays to the frame, and whose Recent button shows pressed while Otus reports its conversation list open, above the Otus frame. On medium layouts and up the panel resizes by drag or keyboard, its width survives a reload, and the map's padding follows it.
+- **Otus tab** (`/atlas`): the client's own header, whose New conversation and Recent buttons it relays to the frame, and whose Recent button shows pressed while Otus reports its conversation list open, above the Otus frame. On medium layouts and up the panel resizes by drag or keyboard, its width survives a reload, and the map's padding follows it. Otus reports each reply with its thread; those that land while the tab is closed badge its rail link, and its entry in the small-layout menu, with the number of unread conversations, kept across reloads until the tab is opened. Screen readers hear the count as it rises.
 
 **Key files**
 - `SideBar/OtusTab/`: the frame, the handshake, the resizing, and the header.
+- `AtlasTools/`: the tools; see Atlas Tools.
 - `ducks/atlas-token/`: requesting the Atlas token.
 - `ducks/system-config/`: the Otus URL.
 - `selectors/otus/`, `utils/otus.js`: the panel width and its bounds.
@@ -445,7 +448,11 @@ Ducks call Axios directly with `API_URL` / `API_V2_URL` from `src/constants/`. `
 
 ### Map
 
-One Mapbox instance, created by `EarthRangerMap/`, is shared through `MapContext`. Register sources and layers with `useMapSources` / `useMapLayers`, which add and remove them with the component, and keep their ids in `SOURCE_IDS` / `LAYER_IDS`.
+One Mapbox instance, created by `EarthRangerMap/`, is shared through `MapContext`. Register sources and layers with `useMapSources` / `useMapLayers`, which add and remove them with the component, and keep their ids in `SOURCE_IDS` / `LAYER_IDS`. A layer that opens something when clicked is also registered in `isClickableLayerId` (`utils/map-handlers.js`), or a spatial feature line beneath it takes the click as well.
+
+### Atlas Tools
+
+`AtlasTools/` serves the tools to the Otus frame as an MCP server over `postMessage`, with a new session and `initialize` handshake each time the frame connects, and announces them in the connect message that carries the Atlas token, as `atlas_tools` with the contract's version and tool names, beside the client's own `client_version`. `tools.json` is the contract, which Otus copies as it stands, so a change to it is made in both, and changing a tool's schema means raising its `version`, which a test enforces. Calls run one at a time through one queue, reporting `notifications/progress` when queued and when started; the calls of an Atlas reply share a batch, a newer batch drops an older one's, and batched calls go ahead of those waiting from WebMCP. `handlers/` holds one module per tool, each given a tool context that stops it once its call is given up on. Camera moves are written to the state of the browser history entries, not the URL, and Back or Forward between two such entries puts the camera back.
 
 ### Form Schemas
 
