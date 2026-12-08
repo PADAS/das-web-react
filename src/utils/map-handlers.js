@@ -2,7 +2,7 @@ import uniqBy from 'lodash/uniqBy';
 
 import { LAYER_IDS } from '../constants';
 
-const LAYER_PICKER_IDS = [
+export const LAYER_PICKER_IDS = [
   LAYER_IDS.ANALYZER_LINES_CRITICAL,
   LAYER_IDS.ANALYZER_LINES_WARNING,
   LAYER_IDS.ANALYZER_POLYS_CRITICAL,
@@ -24,6 +24,23 @@ const LAYER_PICKER_IDS = [
   LAYER_IDS.GEAR_POINT,
   LAYER_IDS.SUBJECT_SYMBOLS,
   `${LAYER_IDS.SUBJECT_SYMBOLS}-labels`,
+];
+
+// Layer ids carry suffixes, such as `-unclustered`, `-labels` or an instance id.
+const CLICKABLE_LAYER_ID_PREFIXES = [
+  ...LAYER_PICKER_IDS,
+  LAYER_IDS.CLUSTERED_STATIC_SENSORS_LAYER,
+  LAYER_IDS.CLUSTERS_LAYER_ID,
+  LAYER_IDS.CURRENT_USER_LOCATION_ICON,
+  LAYER_IDS.FORM_LOCATION_MARKERS,
+  LAYER_IDS.MESSAGE_BADGES,
+  LAYER_IDS.TRACK_TIMEPOINTS,
+  LAYER_IDS.UNCLUSTERED_STATIC_SENSORS_LAYER,
+];
+
+const UNCLICKABLE_LAYER_ID_PREFIXES = [
+  `${LAYER_IDS.FORM_LOCATION_MARKERS}-lines`,
+  `${LAYER_IDS.FORM_LOCATION_MARKERS}-outlines`,
 ];
 
 const POLYGON_TILE_LAYER_IDS = new Set([
@@ -60,3 +77,7 @@ export const queryMultiLayerClickFeatures = (map, event) => uniqBy(
 
 export const withMultiLayerHandlerAwareness = (map, fn) => (event) =>
   queryMultiLayerClickFeatures(map, event).length > 1 ? null : fn(event);
+
+export const isClickableLayerId = (layerId = '') =>
+  CLICKABLE_LAYER_ID_PREFIXES.some((layerIdPrefix) => layerId.startsWith(layerIdPrefix))
+  && !UNCLICKABLE_LAYER_ID_PREFIXES.some((layerIdPrefix) => layerId.startsWith(layerIdPrefix));

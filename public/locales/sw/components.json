@@ -323,12 +323,15 @@
       "subjectsTabTitle": "Mada"
     },
     "otusLink": "Atlas",
+    "otusLinkWithUnreadLabel_one": "Atlas, mazungumzo {{count}} hayajasomwa",
+    "otusLinkWithUnreadLabel_other": "Atlas, mazungumzo {{count}} hayajasomwa",
     "otusTab": {
       "header": {
         "betaBadgeLabel": "Beta",
         "closeButtonLabel": "Funga Atlas",
         "newConversationButtonLabel": "Mazungumzo mapya",
         "recentButtonLabel": "Za hivi karibuni",
+        "startingTooltip": "Atlas inaanza…",
         "title": "Atlas"
       },
       "iframeTitle": "Gumzo na Atlas",
@@ -339,6 +342,7 @@
       "retryButtonLabel": "Jaribu tena",
       "sessionExpiringMessage": "Kipindi chako kinaisha hivi karibuni. Ingia tena ili kutumia Atlas."
     },
+    "panelLabel": "Upau wa pembeni",
     "patrolsLink": "Doria",
     "settingsLink": "Mipangilio",
     "settingsPane": {
@@ -437,6 +441,7 @@
             "legend": "Alama za ramani",
             "markerNamesAllCheckboxLabel": "Yote",
             "markerNamesCheckboxLabel": {
+              "features": "Vipengele",
               "patrols": "Doria",
               "reports": "Matukio",
               "stationary_subjects": "Mada zisizotembea",

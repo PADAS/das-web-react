@@ -1,6 +1,6 @@
-import { memo, useContext, useEffect, useMemo, useState } from 'react';
+import { memo, useCallback, useContext, useEffect, useEffectEvent, useMemo, useState } from 'react';
 import { matchPath, Route, Routes, useLocation } from 'react-router';
-import { useSelector } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 
 import { ReactComponent as ArrowLeftIcon } from '../common/images/icons/arrow-left.svg';
@@ -15,9 +15,20 @@ import { ReactComponent as PatrolIcon } from '../common/images/icons/patrol.svg'
 import { ReactComponent as SubjectsIcon } from '../common/images/icons/subjects.svg';
 import { ReactComponent as TableIcon } from '../common/images/icons/table.svg';
 
+import { addOtusUnreadThread, clearOtusUnreadThreads } from '../ducks/otus-unread-threads';
+import { addUpdatedEvent, clearUpdatedEvents } from '../ducks/updated-events';
 import { detailViewPattern, getCurrentIdFromURL, getCurrentTabFromURL, tabPath } from '../utils/navigation';
 import { FEED_CATEGORY } from '../utils/analytics';
-import { PREVIEW_FEATURES, SYSTEM_CONFIG_FLAGS, TAB_KEYS } from '../constants';
+import {
+  FIRST_HISTORY_ENTRY_STATE_KEY,
+  PREVIEW_FEATURES,
+  SIDEBAR_PANEL_ID,
+  SIDEBAR_PANEL_TITLE_ID,
+  SYSTEM_CONFIG_FLAGS,
+  TAB_KEYS,
+} from '../constants';
+import { selectOtusUnreadThreadCount } from '../selectors/otus';
+import { selectUpdatedEventCount } from '../selectors/updated-events';
 import { SocketContext } from '../withSocketConnection';
 import useNavigate from '../hooks/useNavigate';
 import { usePatrolsPermissions } from '../hooks/usePermissions';
@@ -27,6 +38,7 @@ import useReportsFeed from './useReportsFeed';
 
 import AddItemButton from '../AddItemButton';
 import Badge from '../Badge';
+import CountAnnouncer from '../CountAnnouncer';
 import EarthRangerLogo from '../EarthRangerLogo';
 import Link from '../Link';
 import PatrolDetailView from '../PatrolDetailView';
@@ -46,11 +58,10 @@ import * as styles from './styles.module.scss';
 // A bit longer than the tab's slide out, in case its transitionend never fires.
 const CLOSING_UNMOUNT_DELAY = 450;
 
-const EMPTY_EVENT_IDS = new Set();
-
 const LEGACY_EVENTS_TAB_KEY = 'reports';
 
 const SideBar = () => {
+  const dispatch = useDispatch();
   const location = useLocation();
   const { t } = useTranslation('components', { keyPrefix: 'sideBar' });
 
@@ -67,16 +78,17 @@ const SideBar = () => {
   const isGearInitialLoadInProgress = useSelector((state) => state.data.gear.initialLoadInProgress);
   const isGearLoading = useSelector((state) => state.data.gear.loading);
   const isSideBarShown = useSelector((state) => state.view.sideBar.showSideBar);
+  const otusUnreadThreadCount = useSelector(selectOtusUnreadThreadCount);
   const otusUrl = useSelector((state) => state.view.systemConfig.otusUrl);
   const patrolManagementEnabled = useSelector((state) => state.view.systemConfig[SYSTEM_CONFIG_FLAGS.PATROL_MANAGEMENT]);
   const spatialFeaturesEnabled = useSelector((state) => state.view.systemConfig[SYSTEM_CONFIG_FLAGS.SPATIAL_FEATURES]);
   const subjectsEnabled = useSelector((state) => state.view.systemConfig[SYSTEM_CONFIG_FLAGS.SUBJECTS]);
+  const updatedEventCount = useSelector(selectUpdatedEventCount);
   const userConfigLoaded = useSelector((state) => state.view.systemConfig.userConfigLoaded);
 
   const socket = useContext(SocketContext);
 
   const [tabLocation, setTabLocation] = useState(null);
-  const [updatedEventIds, setUpdatedEventIds] = useState(EMPTY_EVENT_IDS);
 
   const canReadPatrols = patrolManagementEnabled && hasPatrolsReadPermission;
 
@@ -119,6 +131,11 @@ const SideBar = () => {
     }
   };
 
+  // Decided by the URL, since the panel still shows Atlas while it slides out.
+  const onOtusReply = useCallback((threadId) => {
+    if (!isOtusTabActive) dispatch(addOtusUnreadThread(threadId));
+  }, [dispatch, isOtusTabActive]);
+
   // The tab keeps rendering its last open location while it slides out.
   if (isSideBarOpen && tabLocation?.key !== location.key) {
     setTabLocation(location);
@@ -142,12 +159,24 @@ const SideBar = () => {
     || (shouldShowSubjectsTab && !!matchPath(detailViewPattern(TAB_KEYS.SUBJECTS), displayedPathname));
 
   const onBackButtonClick = () => {
-    if (location.key === 'default' || location.state?.comesFromLogin || location.state?.comesFromLngLatRedirection) {
+    if (
+      location.key === 'default'
+      || location.state?.[FIRST_HISTORY_ENTRY_STATE_KEY]
+      || location.state?.comesFromLogin
+      || location.state?.comesFromLngLatRedirection
+    ) {
       navigate(tabPath(currentTab));
     } else {
       navigate(-1);
     }
   };
+
+  const onEventUpdate = useEffectEvent((payload) => {
+    if (payload.matches_current_filter
+      && (!isSideBarOpen || currentTab !== TAB_KEYS.EVENTS || isEventDetailViewActive)) {
+      dispatch(addUpdatedEvent(payload.event_id));
+    }
+  });
 
   const onTabTransitionEnd = (event) => {
     if (isSideBarClosing && event.target === event.currentTarget && event.propertyName === 'transform') {
@@ -184,33 +213,27 @@ const SideBar = () => {
   ]);
 
   useEffect(() => {
-    if (updatedEventIds.size && currentTab === TAB_KEYS.EVENTS && !isEventDetailViewActive) {
-      // Updating state from this effect is intended.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setUpdatedEventIds(EMPTY_EVENT_IDS);
+    if (updatedEventCount && currentTab === TAB_KEYS.EVENTS && !isEventDetailViewActive) {
+      dispatch(clearUpdatedEvents());
     }
-  }, [currentTab, isEventDetailViewActive, updatedEventIds]);
+  }, [currentTab, dispatch, isEventDetailViewActive, updatedEventCount]);
+
+  // Opening Atlas shows the conversations answered while it was closed.
+  useEffect(() => {
+    if (isOtusTabActive && otusUnreadThreadCount) dispatch(clearOtusUnreadThreads());
+  }, [dispatch, isOtusTabActive, otusUnreadThreadCount]);
 
   useEffect(() => {
     if (socket) {
-      const addUpdatedEventId = (payload) => {
-        if (payload.matches_current_filter
-          && (!isSideBarOpen || currentTab !== TAB_KEYS.EVENTS || isEventDetailViewActive)) {
-          setUpdatedEventIds((currentUpdatedEventIds) => currentUpdatedEventIds.has(payload.event_id)
-            ? currentUpdatedEventIds
-            : new Set(currentUpdatedEventIds).add(payload.event_id));
-        }
-      };
-
-      const [, newEventFnRef] = socket.on('new_event', addUpdatedEventId);
-      const [, updateEventFnRef] = socket.on('update_event', addUpdatedEventId);
+      const [, newEventFnRef] = socket.on('new_event', onEventUpdate);
+      const [, updateEventFnRef] = socket.on('update_event', onEventUpdate);
 
       return () => {
         socket.off('new_event', newEventFnRef);
         socket.off('update_event', updateEventFnRef);
       };
     }
-  }, [currentTab, isEventDetailViewActive, isSideBarOpen, socket]);
+  }, [socket]);
 
   useEffect(() => {
     if (isSideBarClosing) {
@@ -221,17 +244,28 @@ const SideBar = () => {
   }, [isSideBarClosing]);
 
   return <nav className={`${styles.sideBar} ${isSideBarShown ? '' : 'hidden'}`}>
+    {/* Outside the rail, which small layouts hide. */}
+    {eventsEnabled && <CountAnnouncer
+      count={updatedEventCount}
+      message={t('eventsLinkWithUpdatesLabel', { count: updatedEventCount })}
+    />}
+
+    {shouldShowOtusTab && <CountAnnouncer
+      count={otusUnreadThreadCount}
+      message={t('otusLinkWithUnreadLabel', { count: otusUnreadThreadCount })}
+    />}
+
     <div className={`${styles.verticalNav} ${isSideBarOpen ? 'open' : ''}`}>
       {eventsEnabled && <Link
-        aria-label={updatedEventIds.size
-          ? t('eventsLinkWithUpdatesLabel', { count: updatedEventIds.size })
+        aria-label={updatedEventCount
+          ? t('eventsLinkWithUpdatesLabel', { count: updatedEventCount })
           : undefined}
         className={`${styles.navItem} ${currentTab === TAB_KEYS.EVENTS ? styles.active : ''}`}
         to={tabPath(TAB_KEYS.EVENTS)}
       >
         <DocumentIcon aria-hidden="true" />
 
-        {!!updatedEventIds.size && <Badge aria-hidden="true" className={styles.badge} count={updatedEventIds.size} />}
+        {!!updatedEventCount && <Badge aria-hidden="true" className={styles.badge} count={updatedEventCount} />}
 
         <SoundNotificationsPlayer />
 
@@ -275,11 +309,20 @@ const SideBar = () => {
       </Link>}
 
       {shouldShowOtusTab && <Link
+        aria-label={otusUnreadThreadCount
+          ? t('otusLinkWithUnreadLabel', { count: otusUnreadThreadCount })
+          : undefined}
         className={`${styles.navItem} ${currentTab === TAB_KEYS.OTUS ? styles.active : ''}`}
         onClick={isOtusTabActive ? onActiveOtusLinkClick : undefined}
         to={tabPath(TAB_KEYS.OTUS)}
       >
         <OtusIcon aria-hidden="true" />
+
+        {!!otusUnreadThreadCount && <Badge
+          aria-hidden="true"
+          className={styles.badge}
+          count={otusUnreadThreadCount}
+        />}
 
         <span>{t('otusLink')}</span>
       </Link>}
@@ -296,10 +339,14 @@ const SideBar = () => {
 
     <div className={`${styles.tabsContainer} ${isSideBarOpen ? 'open' : ''} ${isFeedDisplayed && isTableView ? styles.tableView : ''}`}>
       <div
+        aria-label={isSideBarOpen ? t('panelLabel') : undefined}
         className={`${styles.tab} ${isSideBarOpen ? 'open' : ''}`}
         data-testid="sideBar-tab"
+        id={SIDEBAR_PANEL_ID}
         inert={isSideBarClosing}
         onTransitionEnd={onTabTransitionEnd}
+        role={isSideBarOpen ? 'region' : undefined}
+        tabIndex={-1}
       >
         <div className={styles.printLogo}>
           <EarthRangerLogo alt="" type="horizontal" />
@@ -331,7 +378,7 @@ const SideBar = () => {
                 />}
             </div>}
 
-            <h3 id="side-bar-tab-header">{t(`${displayedTab}Link`)}</h3>
+            <h3 data-sidebar-panel-title id={SIDEBAR_PANEL_TITLE_ID} tabIndex={-1}>{t(`${displayedTab}Link`)}</h3>
           </div>
 
           <div className={styles.headerActions}>
@@ -361,7 +408,11 @@ const SideBar = () => {
 
         <div className={`${styles.tabBody} ${shouldHideDefaultHeader ? styles.noHeader : ''}`}>
           {/* Outside the routes so a tab switch keeps the frame mounted. */}
-          {shouldShowOtusTab && <OtusTab isActive={displayedTab === TAB_KEYS.OTUS} url={otusUrl} />}
+          {shouldShowOtusTab && <OtusTab
+            isActive={displayedTab === TAB_KEYS.OTUS}
+            onReply={onOtusReply}
+            url={otusUrl}
+          />}
 
           <Routes location={tabLocation ?? location}>
             {/* Gets rid of warning */}

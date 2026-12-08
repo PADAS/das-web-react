@@ -1,8 +1,10 @@
-import userEvent from '@testing-library/user-event';
 import { Provider } from 'react-redux';
+import ReactGA4 from 'react-ga4';
+import userEvent from '@testing-library/user-event';
 
 import { render, screen, within } from '../../../../../test-utils';
 import { DEFAULT_SHOW_NAMES_IN_MAP_CONFIG } from '../../../../../constants';
+import { MAP_INTERACTION_CATEGORY } from '../../../../../utils/analytics';
 import { mockStore } from '../../../../../__test-helpers/MockStore';
 import { toggleDisplayUserLocation, toggleMapNamesState } from '../../../../../ducks/map-ui';
 
@@ -61,7 +63,71 @@ describe('SideBar - SettingsPane - MapTab - MainMapSettingsView - MapMarkersFiel
     expect(toggleMapNamesState).toHaveBeenCalledWith({
       event_symbols: { key: 'reports', enabled: true },
       patrol_symbols: { key: 'patrols', enabled: true },
+      'spatial-features-labels': { key: 'features', enabled: true },
       static_sensor: { key: 'stationary_subjects', enabled: true },
+      'subject-symbol-layer': { key: 'subjects', enabled: true },
+    });
+  });
+
+  test.each([
+    ['Features', 'features', 'Check \'Marker names\' checkbox'],
+    ['Subjects', 'subjects', 'Uncheck \'Marker names\' checkbox'],
+  ])('tracks the %s marker names checkbox with a short action and its readable key as the label', async (name, label, action) => {
+    jest.spyOn(ReactGA4, 'event').mockImplementation(() => {});
+    renderMapMarkersFieldSet();
+
+    await userEvent.click(
+      within(screen.getByRole('group', { name: 'Show names on map markers for' })).getByRole('checkbox', { name })
+    );
+
+    expect(ReactGA4.event).toHaveBeenCalledWith({ action, category: MAP_INTERACTION_CATEGORY, label });
+    expect(action.length).toBeLessThanOrEqual(40);
+  });
+
+  test('shows the marker names all checkbox as indeterminate if only the features names are unchecked', () => {
+    renderMapMarkersFieldSet(undefined, {
+      view: {
+        ...store.view,
+        showMapNames: {
+          ...DEFAULT_SHOW_NAMES_IN_MAP_CONFIG,
+          static_sensor: { key: 'stationary_subjects', enabled: true },
+        },
+      },
+    });
+
+    const markerNamesGroup = screen.getByRole('group', { name: 'Show names on map markers for' });
+
+    expect(within(markerNamesGroup).getByRole('checkbox', { name: 'All' })).not.toBeChecked();
+    expect(within(markerNamesGroup).getByRole('checkbox', { name: 'All' })).toHaveAttribute('aria-checked', 'mixed');
+  });
+
+  test('shows the marker names features checkbox unchecked by default', () => {
+    renderMapMarkersFieldSet();
+
+    expect(
+      within(
+        screen.getByRole('group', { name: 'Show names on map markers for' })
+      ).getByRole('checkbox', { name: 'Features' })
+    ).not.toBeChecked();
+  });
+
+  test('updates the marker names features setting when user interacts with its checkbox', async () => {
+    renderMapMarkersFieldSet();
+
+    expect(toggleMapNamesState).not.toHaveBeenCalled();
+
+    await userEvent.click(
+      within(
+        screen.getByRole('group', { name: 'Show names on map markers for' })
+      ).getByRole('checkbox', { name: 'Features' })
+    );
+
+    expect(toggleMapNamesState).toHaveBeenCalledTimes(1);
+    expect(toggleMapNamesState).toHaveBeenCalledWith({
+      event_symbols: { key: 'reports', enabled: true },
+      patrol_symbols: { key: 'patrols', enabled: true },
+      'spatial-features-labels': { key: 'features', enabled: true },
+      static_sensor: { key: 'stationary_subjects', enabled: false },
       'subject-symbol-layer': { key: 'subjects', enabled: true },
     });
   });
@@ -81,6 +147,7 @@ describe('SideBar - SettingsPane - MapTab - MainMapSettingsView - MapMarkersFiel
     expect(toggleMapNamesState).toHaveBeenCalledWith({
       event_symbols: { key: 'reports', enabled: true },
       patrol_symbols: { key: 'patrols', enabled: true },
+      'spatial-features-labels': { key: 'features', enabled: false },
       static_sensor: { key: 'stationary_subjects', enabled: false },
       'subject-symbol-layer': { key: 'subjects', enabled: false },
     });
@@ -101,6 +168,7 @@ describe('SideBar - SettingsPane - MapTab - MainMapSettingsView - MapMarkersFiel
     expect(toggleMapNamesState).toHaveBeenCalledWith({
       event_symbols: { key: 'reports', enabled: true },
       patrol_symbols: { key: 'patrols', enabled: true },
+      'spatial-features-labels': { key: 'features', enabled: false },
       static_sensor: { key: 'stationary_subjects', enabled: true },
       'subject-symbol-layer': { key: 'subjects', enabled: true },
     });
@@ -121,6 +189,7 @@ describe('SideBar - SettingsPane - MapTab - MainMapSettingsView - MapMarkersFiel
     expect(toggleMapNamesState).toHaveBeenCalledWith({
       event_symbols: { key: 'reports', enabled: false },
       patrol_symbols: { key: 'patrols', enabled: true },
+      'spatial-features-labels': { key: 'features', enabled: false },
       static_sensor: { key: 'stationary_subjects', enabled: false },
       'subject-symbol-layer': { key: 'subjects', enabled: true },
     });
@@ -141,6 +210,7 @@ describe('SideBar - SettingsPane - MapTab - MainMapSettingsView - MapMarkersFiel
     expect(toggleMapNamesState).toHaveBeenCalledWith({
       event_symbols: { key: 'reports', enabled: true },
       patrol_symbols: { key: 'patrols', enabled: false },
+      'spatial-features-labels': { key: 'features', enabled: false },
       static_sensor: { key: 'stationary_subjects', enabled: false },
       'subject-symbol-layer': { key: 'subjects', enabled: true },
     });

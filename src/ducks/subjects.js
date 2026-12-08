@@ -9,6 +9,7 @@ import { calcUrlForImage } from '../utils/img';
 import { getBboxParamsFromMap, isBboxContainedBy } from '../utils/query';
 import { getUniqueSubjectGroupSubjects, updateDeviceStatusProperties, updateSubjectLastPositionFromSocketStatusUpdate } from '../utils/subjects';
 import globallyResettableReducer from '../reducers/global-resettable';
+export const SUBJECT_API_URL = (id) => `${API_URL}subject/${id}`;
 export const SUBJECTS_API_URL = `${API_URL}subjects`;
 export const SUBJECT_GROUPS_API_URL = `${API_URL}subjectgroups`;
 
@@ -26,6 +27,7 @@ const FETCH_MAP_SUBJECTS_START = 'FETCH_MAP_SUBJECTS_START';
 export const FETCH_MAP_SUBJECTS_SUCCESS = 'FETCH_MAP_SUBJECTS_SUCCESS';
 // const FETCH_MAP_SUBJECTS_ERROR = 'FETCH_MAP_SUBJECTS_ERROR';
 const CLEAR_SUBJECT_DATA = 'CLEAR_SUBJECT_DATA';
+export const FETCH_SUBJECT_SUCCESS = 'FETCH_SUBJECT_SUCCESS';
 export const SOCKET_SUBJECT_STATUS = 'SOCKET_SUBJECT_STATUS';
 export const SOCKET_NEW_SUBJECT = 'SOCKET_NEW_SUBJECT';
 export const SOCKET_DELETE_SUBJECT = 'SOCKET_DELETE_SUBJECT';
@@ -100,6 +102,21 @@ const cancelableMapSubjectsFetch = () => {
 };
 
 export const [fetchMapSubjects, cancelMapSubjectsFetch] = cancelableMapSubjectsFetch();
+
+// Stored whether or not the subject is on the map.
+export const fetchSubject = (id) => async (dispatch) => {
+  try {
+    const response = await axios.get(SUBJECT_API_URL(id));
+
+    dispatch({ payload: response.data.data, type: FETCH_SUBJECT_SUCCESS });
+
+    return response.data.data;
+  } catch (error) {
+    console.warn('error fetching subject', error);
+
+    throw error;
+  }
+};
 
 export const clearSubjectData = () => ({
   type: CLEAR_SUBJECT_DATA,
@@ -356,6 +373,10 @@ export const subjectStoreReducer = globallyResettableReducer((state = SUBJECT_ST
 
   if (type === FETCH_MAP_SUBJECTS_SUCCESS) {
     return merge({}, state, keyBy(payload.data.map(normalizeSubjectLastPositionName), 'id'));
+  }
+
+  if (type === FETCH_SUBJECT_SUCCESS) {
+    return merge({}, state, { [payload.id]: normalizeSubjectLastPositionName(payload) });
   }
 
   if (type === FETCH_SUBJECT_GROUPS_SUCCESS) {

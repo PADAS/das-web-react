@@ -1,9 +1,11 @@
+import { useState } from 'react';
 import { Provider } from 'react-redux';
 import userEvent from '@testing-library/user-event';
 
 import { displayReportsOnMapState, hideSubjects } from '../../ducks/map-layer-filter';
 import { INITIAL_TRACK_STATE, updateHeatmapSubjects, updateTrackState } from '../../ducks/map-ui';
 import { mockStore } from '../../__test-helpers/MockStore';
+import { NavigationContext } from '../../NavigationContextProvider';
 import { PERMISSION_KEYS, PERMISSIONS, PREVIEW_FEATURES, SYSTEM_CONFIG_FLAGS } from '../../constants';
 import { render, screen } from '../../test-utils';
 
@@ -138,6 +140,57 @@ describe('SideBar - MapLayersTab', () => {
     expect(updateHeatmapSubjects).toHaveBeenCalledWith([]);
     expect(updateTrackState).toHaveBeenCalledTimes(1);
     expect(updateTrackState).toHaveBeenCalledWith(INITIAL_TRACK_STATE);
+  });
+
+  describe('when a navigation asks for a tab', () => {
+    const NavigationDataProvider = ({ children, initialNavigationData }) => {
+      const [navigationData, setNavigationData] = useState(initialNavigationData);
+
+      return <NavigationContext.Provider value={{ navigationData, setNavigationData }}>
+        <button onClick={() => setNavigationData({ mapLayersTab: 'features' })} type="button">Ask for features</button>
+
+        {children}
+      </NavigationContext.Provider>;
+    };
+
+    const tree = ({ initialNavigationData, isShown = true }) => <Provider store={mockStore(store)}>
+      <NavigationDataProvider initialNavigationData={initialNavigationData}>
+        {isShown && <MapLayersTab />}
+      </NavigationDataProvider>
+    </Provider>;
+
+    test('selects the tab asked for', () => {
+      render(tree({ initialNavigationData: { mapLayersTab: 'events' } }));
+
+      expect(screen.getByRole('tab', { name: 'Events' })).toHaveAttribute('aria-selected', 'true');
+    });
+
+    test('ignores a tab it does not have', () => {
+      render(tree({ initialNavigationData: { mapLayersTab: 'settings' } }));
+
+      expect(screen.getByRole('tab', { name: 'Subjects' })).toHaveAttribute('aria-selected', 'true');
+    });
+
+    test('selects the tab asked for again after the user picked another one', async () => {
+      render(tree({ initialNavigationData: { mapLayersTab: 'features' } }));
+
+      await userEvent.click(screen.getByRole('tab', { name: 'Events' }));
+
+      expect(screen.getByRole('tab', { name: 'Events' })).toHaveAttribute('aria-selected', 'true');
+
+      await userEvent.click(screen.getByRole('button', { name: 'Ask for features' }));
+
+      expect(screen.getByRole('tab', { name: 'Features' })).toHaveAttribute('aria-selected', 'true');
+    });
+
+    test('opens its default tab when shown again without a new request', () => {
+      const { rerender } = render(tree({ initialNavigationData: { mapLayersTab: 'events' } }));
+
+      rerender(tree({ initialNavigationData: { mapLayersTab: 'events' }, isShown: false }));
+      rerender(tree({ initialNavigationData: { mapLayersTab: 'events' } }));
+
+      expect(screen.getByRole('tab', { name: 'Subjects' })).toHaveAttribute('aria-selected', 'true');
+    });
   });
 
   describe('with the Subjects tab of the subject schemas preview', () => {
