@@ -327,6 +327,7 @@
         "closeButtonLabel": "Close Atlas",
         "newConversationButtonLabel": "New conversation",
         "recentButtonLabel": "Recent",
+        "startingTooltip": "Atlas is starting up…",
         "title": "Atlas"
       },
       "iframeTitle": "Atlas chat",
@@ -337,6 +338,7 @@
       "retryButtonLabel": "Try again",
       "sessionExpiringMessage": "Your session ends soon. Log in again to use Atlas."
     },
+    "panelLabel": "Sidebar",
     "patrolsLink": "Patrols",
     "settingsLink": "Settings",
     "settingsPane": {

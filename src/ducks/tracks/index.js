@@ -8,7 +8,9 @@ import {
   trackHasDataWithinTimeRange,
 } from '../../utils/tracks';
 import { API_URL } from '../../constants';
+import { generateStorageConfig } from '../../reducers/storage-config';
 import globallyResettableReducer from '../../reducers/global-resettable';
+import { SET_TIME_SLIDER_ACTIVE_STATE } from '../timeslider';
 import { SOCKET_SUBJECT_STATUS } from '../subjects';
 
 export const TRACKS_API_URL = id => `${API_URL}subject/${id}/tracks/`;
@@ -121,10 +123,12 @@ const tracksReducer = (state = INITIAL_TRACKS_STATE, action = {}) => {
 export default globallyResettableReducer(tracksReducer, INITIAL_TRACKS_STATE);
 
 
+export const MAX_TRACK_LENGTH = 365;
 export const TRACK_LENGTH_ORIGINS = { EVENT_FILTER: 'EVENT_FILTER', CUSTOM_LENGTH: 'CUSTOM_LENGTH' };
 
 // Actions
 export const SET_TRACK_SETTINGS_DEFAULT_CUSTOM_TRACK_LENGTH = 'SET_TRACK_SETTINGS_DEFAULT_CUSTOM_TRACK_LENGTH';
+export const SET_TRACK_SETTINGS_FOR_SESSION = 'SET_TRACK_SETTINGS_FOR_SESSION';
 export const SET_TRACK_SETTINGS_IS_TIME_OF_DAY_COLORING_ACTIVE = 'SET_TRACK_SETTINGS_IS_TIME_OF_DAY_COLORING_ACTIVE';
 export const SET_TRACK_SETTINGS_LENGTH = 'SET_TRACK_SETTINGS_LENGTH';
 export const SET_TRACK_SETTINGS_TIME_OF_DAY_TIME_ZONE = 'SET_TRACK_SETTINGS_TIME_OF_DAY_TIME_ZONE';
@@ -153,13 +157,26 @@ export const setTrackLengthOrigin = (origin) => ({
   type: SET_TRACK_SETTINGS_TRACK_LENGTH_ORIGIN,
 });
 
+// Shown over the user's own length and origin, which stay stored, until the
+// time slider closes, the page reloads or the user sets either themselves.
+export const setTrackSettingsForSession = (lengthAndOrigin) => ({
+  payload: lengthAndOrigin,
+  type: SET_TRACK_SETTINGS_FOR_SESSION,
+});
+
 // Reducer
 export const INITIAL_TRACK_SETTINGS_STATE = {
   defaultCustomTrackLength: undefined,
   isTimeOfDayColoringActive: false,
   length: 21,
   origin: TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH,
+  sessionLengthAndOrigin: null,
   timeOfDayTimeZone: null,
+};
+
+export const trackSettingsPersistenceConfig = {
+  ...generateStorageConfig('trackSettings'),
+  blacklist: ['sessionLengthAndOrigin'],
 };
 
 export const trackSettingsReducer = globallyResettableReducer((state, action) => {
@@ -170,14 +187,36 @@ export const trackSettingsReducer = globallyResettableReducer((state, action) =>
   case SET_TRACK_SETTINGS_IS_TIME_OF_DAY_COLORING_ACTIVE:
     return { ...state, isTimeOfDayColoringActive: action.payload };
 
+  case SET_TRACK_SETTINGS_FOR_SESSION:
+    return {
+      ...state,
+      sessionLengthAndOrigin: {
+        length: state.length,
+        origin: state.origin,
+        ...state.sessionLengthAndOrigin,
+        ...action.payload,
+      },
+    };
+
+  // Matching the event filter, the length follows its range, not the user.
   case SET_TRACK_SETTINGS_LENGTH:
-    return { ...state, length: action.payload };
+    return state.sessionLengthAndOrigin?.origin === TRACK_LENGTH_ORIGINS.EVENT_FILTER
+      ? { ...state, sessionLengthAndOrigin: { ...state.sessionLengthAndOrigin, length: action.payload } }
+      : {
+        ...state,
+        length: action.payload,
+        origin: state.sessionLengthAndOrigin?.origin ?? state.origin,
+        sessionLengthAndOrigin: null,
+      };
 
   case SET_TRACK_SETTINGS_TIME_OF_DAY_TIME_ZONE:
     return { ...state, timeOfDayTimeZone: action.payload };
 
   case SET_TRACK_SETTINGS_TRACK_LENGTH_ORIGIN:
-    return { ...state, origin: action.payload };
+    return { ...state, origin: action.payload, sessionLengthAndOrigin: null };
+
+  case SET_TIME_SLIDER_ACTIVE_STATE:
+    return action.payload || !state.sessionLengthAndOrigin ? state : { ...state, sessionLengthAndOrigin: null };
 
   default:
     return state;

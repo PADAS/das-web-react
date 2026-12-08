@@ -322,6 +322,7 @@
         "closeButtonLabel": "Atlas बन्द गर्नुहोस्",
         "newConversationButtonLabel": "नयाँ कुराकानी",
         "recentButtonLabel": "हालका",
+        "startingTooltip": "Atlas सुरु हुँदैछ…",
         "title": "Atlas"
       },
       "iframeTitle": "Atlas सँग च्याट",
@@ -332,6 +333,7 @@
       "retryButtonLabel": "फेरि प्रयास गर्नुहोस्",
       "sessionExpiringMessage": "तपाईंको सत्र छिट्टै समाप्त हुँदैछ। Atlas प्रयोग गर्न फेरि लग इन गर्नुहोस्।"
     },
+    "panelLabel": "साइडबार",
     "patrolsLink": "गस्ती",
     "settingsLink": "सेटिङ",
     "settingsPane": {

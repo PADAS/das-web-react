@@ -322,6 +322,7 @@
         "closeButtonLabel": "Fechar Atlas",
         "newConversationButtonLabel": "Nova conversa",
         "recentButtonLabel": "Recentes",
+        "startingTooltip": "O Atlas está iniciando…",
         "title": "Atlas"
       },
       "iframeTitle": "Chat com o Atlas",
@@ -332,6 +333,7 @@
       "retryButtonLabel": "Tentar novamente",
       "sessionExpiringMessage": "Sua sessão termina em breve. Conecte-se novamente para usar o Atlas."
     },
+    "panelLabel": "Barra lateral",
     "patrolsLink": "Patrulhas",
     "settingsLink": "Preferências",
     "settingsPane": {

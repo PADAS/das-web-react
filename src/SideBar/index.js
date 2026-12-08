@@ -18,7 +18,14 @@ import { addOtusUnreadThread, clearOtusUnreadThreads } from '../ducks/otus-unrea
 import { addUpdatedEvent, clearUpdatedEvents } from '../ducks/updated-events';
 import { detailViewPattern, getCurrentIdFromURL, getCurrentTabFromURL, tabPath } from '../utils/navigation';
 import { FEED_CATEGORY } from '../utils/analytics';
-import { PREVIEW_FEATURES, SYSTEM_CONFIG_FLAGS, TAB_KEYS } from '../constants';
+import {
+  FIRST_HISTORY_ENTRY_STATE_KEY,
+  PREVIEW_FEATURES,
+  SIDEBAR_PANEL_ID,
+  SIDEBAR_PANEL_TITLE_ID,
+  SYSTEM_CONFIG_FLAGS,
+  TAB_KEYS,
+} from '../constants';
 import { selectOtusUnreadThreadCount } from '../selectors/otus';
 import { selectUpdatedEventCount } from '../selectors/updated-events';
 import { SocketContext } from '../withSocketConnection';
@@ -145,7 +152,12 @@ const SideBar = () => {
     || (shouldShowOtusTab && displayedTab === TAB_KEYS.OTUS);
 
   const onBackButtonClick = () => {
-    if (location.key === 'default' || location.state?.comesFromLogin || location.state?.comesFromLngLatRedirection) {
+    if (
+      location.key === 'default'
+      || location.state?.[FIRST_HISTORY_ENTRY_STATE_KEY]
+      || location.state?.comesFromLogin
+      || location.state?.comesFromLngLatRedirection
+    ) {
       navigate(tabPath(currentTab));
     } else {
       navigate(-1);
@@ -302,10 +314,14 @@ const SideBar = () => {
 
     <div className={`${styles.tabsContainer} ${isSideBarOpen ? 'open' : ''} ${isFeedDisplayed && isTableView ? styles.tableView : ''}`}>
       <div
+        aria-label={isSideBarOpen ? t('panelLabel') : undefined}
         className={`${styles.tab} ${isSideBarOpen ? 'open' : ''}`}
         data-testid="sideBar-tab"
+        id={SIDEBAR_PANEL_ID}
         inert={isSideBarClosing}
         onTransitionEnd={onTabTransitionEnd}
+        role={isSideBarOpen ? 'region' : undefined}
+        tabIndex={-1}
       >
         <div className={styles.printLogo}>
           <EarthRangerLogo alt="" type="horizontal" />
@@ -337,7 +353,7 @@ const SideBar = () => {
                 />}
             </div>}
 
-            <h3 id="side-bar-tab-header">{t(`${displayedTab}Link`)}</h3>
+            <h3 data-sidebar-panel-title id={SIDEBAR_PANEL_TITLE_ID} tabIndex={-1}>{t(`${displayedTab}Link`)}</h3>
           </div>
 
           <div className={styles.headerActions}>

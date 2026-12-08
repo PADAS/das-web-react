@@ -327,6 +327,7 @@
         "closeButtonLabel": "Funga Atlas",
         "newConversationButtonLabel": "Mazungumzo mapya",
         "recentButtonLabel": "Za hivi karibuni",
+        "startingTooltip": "Atlas inaanza…",
         "title": "Atlas"
       },
       "iframeTitle": "Gumzo na Atlas",
@@ -337,6 +338,7 @@
       "retryButtonLabel": "Jaribu tena",
       "sessionExpiringMessage": "Kipindi chako kinaisha hivi karibuni. Ingia tena ili kutumia Atlas."
     },
+    "panelLabel": "Upau wa pembeni",
     "patrolsLink": "Doria",
     "settingsLink": "Mipangilio",
     "settingsPane": {

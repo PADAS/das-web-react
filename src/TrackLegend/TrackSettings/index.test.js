@@ -2,8 +2,9 @@ import { fireEvent } from '@testing-library/dom';
 import { Provider } from 'react-redux';
 import userEvent from '@testing-library/user-event';
 
-import { render, screen } from '../../test-utils';
+import { createAtlasToolsState, createAtlasToolsStore } from '../../__test-helpers/atlasTools';
 import { mockStore } from '../../__test-helpers/MockStore';
+import { render, screen } from '../../test-utils';
 import { setTrackLength, setTrackLengthOrigin, TRACK_LENGTH_ORIGINS } from '../../ducks/tracks';
 
 import TrackSettings from '.';
@@ -49,6 +50,67 @@ describe('TrackLegend - TrackSettings', () => {
 
   afterEach(() => {
     jest.restoreAllMocks();
+  });
+
+  test('shows a custom length set while it is open', () => {
+    const { rerender } = renderTrackSettings();
+
+    const storeWithNewLength = { ...store, view: { trackSettings: { ...store.view.trackSettings, length: 7 } } };
+    rerender(<Provider store={mockStore(storeWithNewLength)}>
+      <TrackSettings />
+    </Provider>);
+
+    expect(screen.getByRole('slider', { name: 'Track length in days' })).toHaveValue('7');
+  });
+
+  test('shows the length and origin set for the session over the user\'s own', () => {
+    store.view.trackSettings = {
+      length: 21,
+      origin: TRACK_LENGTH_ORIGINS.EVENT_FILTER,
+      sessionLengthAndOrigin: { length: 4, origin: TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH },
+    };
+    renderTrackSettings();
+
+    expect(screen.getByRole('slider', { name: 'Track length in days' })).toHaveValue('4');
+    expect(screen.getAllByRole('radio')[1]).toBeChecked();
+  });
+
+  test('applies the user\'s own length, not the session\'s, when the user picks the custom length', async () => {
+    store.view.trackSettings = {
+      length: 21,
+      origin: TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH,
+      sessionLengthAndOrigin: { length: 4, origin: TRACK_LENGTH_ORIGINS.EVENT_FILTER },
+    };
+    renderTrackSettings();
+
+    await userEvent.click(screen.getAllByRole('radio')[1]);
+
+    expect(setTrackLength).toHaveBeenLastCalledWith(21);
+  });
+
+  test('restores the user\'s own length when the user picks the event filter, then a custom length', async () => {
+    const actualTracksDuck = jest.requireActual('../../ducks/tracks');
+    setTrackLength.mockImplementation(actualTracksDuck.setTrackLength);
+    setTrackLengthOrigin.mockImplementation(actualTracksDuck.setTrackLengthOrigin);
+    const realStore = createAtlasToolsStore(createAtlasToolsState({
+      view: {
+        trackSettings: {
+          length: 21,
+          origin: TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH,
+          sessionLengthAndOrigin: { length: 3, origin: TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH },
+        },
+      },
+    }));
+    render(<Provider store={realStore}>
+      <TrackSettings />
+    </Provider>);
+
+    await userEvent.click(screen.getByRole('radio', { name: /Match event filter/ }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Custom length' }));
+
+    expect(realStore.getState().view.trackSettings)
+      .toMatchObject({ length: 21, origin: TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH, sessionLengthAndOrigin: null });
+    expect(screen.getByRole('slider', { name: 'Track length in days' })).toHaveValue('21');
   });
 
   test('does not render a control to close the track settings', async () => {
