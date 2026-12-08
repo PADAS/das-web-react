@@ -80,12 +80,6 @@ body {
   height: 100%;
 }
 
-.mapboxgl-ctrl-top-right {
-  .mapboxgl-ctrl {
-    margin: 1rem 1rem 0 0;
-  }
-}
-
 .App {
   display: flex;
   flex-flow: column;
@@ -97,7 +91,7 @@ body {
     .floating-report-filter,
     .mapboxgl-ctrl-bottom-right,
     .mapboxgl-ctrl-scale,
-    .mapbox-zoom-ctrl {
+    .map-zoom-control {
       display: none !important;
     }
 
@@ -298,21 +292,12 @@ body {
 }
 
 .mapboxgl-ctrl-bottom-right,
-.mapboxgl-ctrl-scale,
-.mapbox-zoom-ctrl {
+.mapboxgl-ctrl-scale {
   transition: transform 0.3s ease-in-out;
 }
 
 .mapboxgl-ctrl-bottom-right {
   right: 0.5rem;
-
-  .mapboxgl-ctrl-group {
-    bottom: 1rem;
-    display: flex;
-    flex-direction: row-reverse;
-    position: absolute;
-    right: 0;
-  }
 }
 
 .mapboxgl-ctrl-attrib:not(.er-map) {
@@ -350,19 +335,6 @@ body {
 .mapboxgl-ctrl-scale {
   background-color: colors.with-opacity(var(--er-ui-background-primary-background), 75%);
   transform: translate(-5rem, -1.5rem);
-}
-
-.mapbox-zoom-ctrl {
-  flex-direction: row !important;
-  transform: scale(1.25) translate(-0.5rem, -1rem);
-
-  #zoomIn {
-    order: 2;
-  }
-
-  #zoomOut {
-    order: 1;
-  }
 }
 
 .mapboxgl-ctrl-scale {
@@ -446,7 +418,7 @@ div.mapboxgl-popup-tip {
   }
 
   .map-controls-container,
-  .mapbox-zoom-ctrl,
+  .map-zoom-control,
   .mapboxgl-ctrl-top-left {
     display: none !important;
   }

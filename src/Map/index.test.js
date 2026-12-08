@@ -66,6 +66,8 @@ jest.mock('../EventsTileLayers', () => () => null);
 
 jest.mock('../CursorGpsDisplay', () => () => null);
 
+jest.mock('../MapCompassControl', () => () => null);
+
 jest.mock('../MapImagesLayer', () => () => null);
 
 jest.mock('../PatrolTrackLegend', () => () => null);
