@@ -3,7 +3,7 @@ import { useDispatch, useStore } from 'react-redux';
 import { center, bboxPolygon } from '@turf/turf';
 
 import { BREAKPOINTS } from '../../../constants';
-import { calcSidebarPaddingLeft } from '../../../utils/map';
+import { calcSidebarPaddingLeft, clampMapPaddingLeft } from '../../../utils/map';
 import getWindowLocation from '../../../utils/getWindowLocation';
 import { selectOtusTabWidth } from '../../../selectors/otus';
 import { setMapFeatureHighlightIDs } from '../../../ducks/mapFeatureHighlight';
@@ -70,7 +70,12 @@ const FeatureListItem = memo((props) => {
       otusTabWidth: selectOtusTabWidth(state),
       pathname: getWindowLocation().pathname,
     }) ?? 0) + 20;
-    map.fitBounds(props.bounds, { duration: 0, minZoom: 5, maxZoom: 16, padding: { top: 20, bottom: 20, right: 20, left: leftPadding } });
+    map.fitBounds(props.bounds, {
+      duration: 0,
+      maxZoom: 16,
+      minZoom: 5,
+      padding: { bottom: 20, left: clampMapPaddingLeft(leftPadding, 20), right: 20, top: 20 },
+    });
     highlightClickedFeatureSymbol(map, SYMBOLS_LAYER_ID, props.id);
     setTimeout(() => {
       setFeatureActiveStateByID(map, props.id, true);

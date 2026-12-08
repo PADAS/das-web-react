@@ -349,7 +349,7 @@
         "title": "टिप्पणी"
       },
       "tableauButton": "झांकी",
-      "title": "मुख्य मेनू",
+      "title": "मुख्य मेनु",
       "trainingLink": "तालिम",
       "usersGuideButton": "प्रयोगकर्ताका लागि गाईड",
       "whatsNewLink": "नयाँ के छ"
@@ -369,7 +369,7 @@
     },
     "navigationLabel": "साइडबार",
     "navigationMenuButton": {
-      "label": "मुख्य मेनू"
+      "label": "मुख्य मेनु"
     },
     "navigationMenuCloseButtonLabel": "मुख्य मेनु बन्द गर्नुहोस्",
     "otusLink": "Atlas",

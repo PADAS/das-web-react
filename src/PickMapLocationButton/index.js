@@ -40,9 +40,13 @@ const PickMapLocationButton = ({
     dispatch(showMapMode ? hideSideBar() : showSideBar());
   }, [dispatch]);
 
-  // The hidden sidebar is inert, so show it before focus returns to it.
-  const stopPicking = useCallback(() => {
-    flushSync(() => setAppToShowMapMode(false));
+  // The hidden sidebar is inert and the caller may have disabled the button,
+  // so both update before focus moves.
+  const stopPicking = useCallback((onStop) => {
+    flushSync(() => {
+      setAppToShowMapMode(false);
+      onStop?.();
+    });
     setIsPickingMapLocation(false);
   }, [setAppToShowMapMode]);
 
@@ -67,10 +71,8 @@ const PickMapLocationButton = ({
         event.preventDefault();
         event.stopPropagation();
 
-        stopPicking();
+        stopPicking(onCancel);
         buttonRef.current?.focus();
-
-        onCancel?.();
       };
 
       map.on('click', onMapClick);

@@ -46,11 +46,19 @@
     flex-shrink: 0;
     height: 2.25rem;
     margin: 0 var(--navigation-menu-inset);
-    outline: none;
     padding: 0 0.5rem;
+
+    &[aria-current="page"] {
+      background-color: colors.with-opacity(var(--er-ui-background-primary-background), 10%);
+    }
 
     &:hover, &:focus-visible {
       background-color: colors.with-opacity(var(--er-ui-background-primary-background), 20%);
+    }
+
+    &:focus-visible {
+      outline: 2px solid currentcolor;
+      outline-offset: -2px;
     }
   }
 
@@ -110,10 +118,6 @@
     position: relative;
     text-decoration: none;
     white-space: nowrap;
-
-    &[aria-current="page"] {
-      background-color: colors.with-opacity(var(--er-ui-background-primary-background), 10%);
-    }
 
     .tabLinkIcon {
       fill: currentcolor;
@@ -181,6 +185,11 @@
 
     &.expanded {
       width: var(--expanded-vertical-nav-width);
+
+      .globalMenu {
+        transition-delay: 0.3s;
+        width: auto;
+      }
     }
   }
 

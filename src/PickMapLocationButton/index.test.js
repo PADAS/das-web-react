@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Provider } from 'react-redux';
 import userEvent from '@testing-library/user-event';
 
@@ -146,6 +147,35 @@ describe('PickMapLocationButton', () => {
     const button = screen.getByRole('button', { name: 'Pick a location on the map' });
     await userEvent.click(button);
     act(() => button.blur());
+    await userEvent.keyboard('{Escape}');
+
+    expect(button).toHaveFocus();
+  });
+
+  test('returns focus to the button when the user cancels picking from a caller that disables it meanwhile', async () => {
+    const DisablingCaller = () => {
+      const [isPicking, setIsPicking] = useState(false);
+
+      return <>
+        <PickMapLocationButton
+          disabled={isPicking}
+          onCancel={() => setIsPicking(false)}
+          onClick={() => setIsPicking(true)}
+          onPick={onPick}
+        />
+
+        <button type="button">Other</button>
+      </>;
+    };
+    render(<Provider store={mockStore({})}>
+      <MapContext.Provider value={map}>
+        <DisablingCaller />
+      </MapContext.Provider>
+    </Provider>);
+
+    const button = screen.getByRole('button', { name: 'Pick a location on the map' });
+    await userEvent.click(button);
+    act(() => screen.getByRole('button', { name: 'Other' }).focus());
     await userEvent.keyboard('{Escape}');
 
     expect(button).toHaveFocus();

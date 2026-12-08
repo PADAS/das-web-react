@@ -15,6 +15,8 @@ import { format, formatEventSymbolDate } from './datetime';
 import { getCurrentIdFromURL, getCurrentTabFromURL } from './navigation';
 import { imgElFromSrc, calcUrlForImage, calcImgIdFromUrlForMapImages } from './img';
 
+const MIN_UNPADDED_MAP_WIDTH_PIXELS = 150;
+
 export const calcSidebarPaddingLeft = ({ isMediumLayoutOrLarger, isNavigationMenuExpanded, otusTabWidth, pathname }) => {
   if (isMediumLayoutOrLarger) {
     const currentTab = getCurrentTabFromURL(pathname);
@@ -38,6 +40,13 @@ export const calcSidebarPaddingLeft = ({ isMediumLayoutOrLarger, isNavigationMen
 
   return undefined;
 };
+
+// Mapbox fits nothing into a canvas its padding leaves no room in, so the
+// sidebar's share of the map stops where the map's own begins.
+export const clampMapPaddingLeft = (left, right) => Math.max(
+  0,
+  Math.min(left, window.innerWidth - right - MIN_UNPADDED_MAP_WIDTH_PIXELS)
+);
 
 const addItemPropsToFeatureByKey = (item, feature, key) => {
   const toDelete = ['geojson', 'location', 'geometry', key];

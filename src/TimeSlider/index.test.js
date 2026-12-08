@@ -41,6 +41,7 @@ describe('TimeSlider', () => {
     setVirtualDate.mockImplementation(() => () => {});
     resetGlobalDateRange.mockImplementation(() => () => {});
 
+    BREAKPOINTS.screenIsExtraLargeWidth.matches = true;
     BREAKPOINTS.screenIsMediumLayoutOrLarger.matches = true;
 
     store = {
@@ -176,8 +177,28 @@ describe('TimeSlider', () => {
     expect(screen.getByRole('button', { name: 'Close timeslider' })).toBeVisible();
   });
 
-  test('keeps showing the other controls while only the main menu is expanded', () => {
+  test('keeps showing the other controls while only the main menu is expanded on extra large screens', () => {
     store.view.sideBar.isNavigationMenuExpanded = true;
+
+    renderTimeSlider(undefined, { initialEntries: ['/'] });
+
+    expect(screen.getByRole('button', { name: 'Open playback speed options' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Close timeslider' })).toBeVisible();
+  });
+
+  test('hides the speed and close controls while only the main menu is expanded below extra large screens', () => {
+    BREAKPOINTS.screenIsExtraLargeWidth.matches = false;
+    store.view.sideBar.isNavigationMenuExpanded = true;
+
+    renderTimeSlider(undefined, { initialEntries: ['/'] });
+
+    expect(screen.getByRole('slider', { name: 'Timeslider' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Open playback speed options' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Close timeslider' })).toBeNull();
+  });
+
+  test('keeps showing the other controls below extra large screens while the main menu is collapsed', () => {
+    BREAKPOINTS.screenIsExtraLargeWidth.matches = false;
 
     renderTimeSlider(undefined, { initialEntries: ['/'] });
 

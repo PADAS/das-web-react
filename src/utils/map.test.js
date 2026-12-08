@@ -12,6 +12,7 @@ import {
   buildGeoSpanFilter,
   calcSidebarPaddingLeft,
   calculatePopoverPlacement,
+  clampMapPaddingLeft,
   safeRemoveMapLayer,
   safeRemoveMapSource,
   safeRemoveMapSourceAndItsLayers,
@@ -336,5 +337,25 @@ describe('calcSidebarPaddingLeft', () => {
   test('returns undefined below the medium layout breakpoint while the main menu is expanded', () => {
     expect(calcSidebarPaddingLeft({ isMediumLayoutOrLarger: false, isNavigationMenuExpanded: true, pathname: '/events' }))
       .toBeUndefined();
+  });
+});
+
+describe('clampMapPaddingLeft', () => {
+  beforeEach(() => {
+    jest.replaceProperty(window, 'innerWidth', 1000);
+  });
+
+  test('keeps a left padding that leaves the map room to fit into', () => {
+    expect(clampMapPaddingLeft(620, 90)).toBe(620);
+  });
+
+  test('caps a left padding that would leave the map no room to fit into', () => {
+    expect(clampMapPaddingLeft(992, 90)).toBe(760);
+  });
+
+  test('never pads below zero in a window too narrow for any padding', () => {
+    jest.replaceProperty(window, 'innerWidth', 200);
+
+    expect(clampMapPaddingLeft(20, 90)).toBe(0);
   });
 });

@@ -3,7 +3,7 @@ import mapboxgl from 'mapbox-gl';
 
 import { MapContext } from '../MapContext';
 
-const MapCompassControl = ({ className = '' }) => {
+const MapCompassControl = ({ className = '', ...otherProps }) => {
   const map = useContext(MapContext);
 
   const containerRef = useRef(null);
@@ -17,7 +17,7 @@ const MapCompassControl = ({ className = '' }) => {
     return () => compassControl.onRemove();
   }, [compassControl, map]);
 
-  return <div className={className} ref={containerRef} />;
+  return <div className={className} ref={containerRef} {...otherProps} />;
 };
 
 export default MapCompassControl;

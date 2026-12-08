@@ -3,7 +3,7 @@ import mapboxgl from 'mapbox-gl';
 
 import { calcGenericFallbackImageUrl, calcSpriteSvgUrl, calcUrlForImage } from '../utils/img';
 import { BREAKPOINTS, CLUSTER_CLICK_ZOOM_THRESHOLD, LAYER_IDS, SUBJECT_FEATURE_CONTENT_TYPE } from '../constants';
-import { calcSidebarPaddingLeft } from '../utils/map';
+import { calcSidebarPaddingLeft, clampMapPaddingLeft } from '../utils/map';
 import { calcSvgImageIconId } from '../utils/mapImages';
 import { ensureEventIcon, getEventIcon } from '../utils/eventMapIcons';
 import { withOpacity } from '../utils/colors';
@@ -168,8 +168,9 @@ export const calcClusterZoomPadding = () => {
     otusTabWidth: selectOtusTabWidth(state),
     pathname: getWindowLocation().pathname,
   }) ?? 0;
+  const right = isMediumLayoutOrLarger ? 90 : 12;
 
-  return { left, right: isMediumLayoutOrLarger ? 90 : 12, top: 12, bottom: 12 };
+  return { left: clampMapPaddingLeft(left, right), right, top: 12, bottom: 12 };
 };
 
 export const onClusterClick = (

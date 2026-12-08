@@ -87,6 +87,17 @@ describe('SideBar - MapLayersTab - FeaturesTab - FeatureListItem', () => {
       }));
     });
 
+    test('leaves the map room to fit into when the sidebar takes up most of the window', async () => {
+      store = mockStore({ data: {}, view: { sideBar: { isNavigationMenuExpanded: true }, userPreferences: {} } });
+      jest.replaceProperty(window, 'innerWidth', 850);
+
+      await jumpToFeature();
+
+      expect(map.fitBounds).toHaveBeenCalledWith([0, 0, 1, 1], expect.objectContaining({
+        padding: { bottom: 20, left: 680, right: 20, top: 20 },
+      }));
+    });
+
     test('opens the feature popup at the center of its bounds, with the geometry type of the feature', async () => {
       await jumpToFeature();
 

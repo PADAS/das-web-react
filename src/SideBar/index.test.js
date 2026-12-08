@@ -249,15 +249,15 @@ describe('SideBar', () => {
 
   test('keeps the sidebar out of keyboard reach while it is hidden', async () => {
     store.view.sideBar.showSideBar = false;
-    const { container } = renderSideBar();
+    renderSideBar();
 
-    expect(container.firstChild).toHaveAttribute('inert');
+    expect(screen.getByRole('navigation', { name: 'Sidebar' }).closest('[inert]')).not.toBeNull();
   });
 
   test('keeps the sidebar within keyboard reach while it is shown', async () => {
-    const { container } = renderSideBar();
+    renderSideBar();
 
-    expect(container.firstChild).not.toHaveAttribute('inert');
+    expect(screen.getByRole('navigation', { name: 'Sidebar' }).closest('[inert]')).toBeNull();
   });
 
   test('does not show the events tab if events are not enabled', async () => {
@@ -377,6 +377,18 @@ describe('SideBar', () => {
     rerender(sideBarTree(mockStore({ ...store, view: { ...store.view, updatedEvents: { eventIds: ['event-1'] } } })));
 
     expect(screen.getByText('Events, 1 new or updated', { selector: '[role="status"]' })).toBeInTheDocument();
+  });
+
+  test('still announces the updated event count while the sidebar is hidden', () => {
+    useLocationMock = jest.fn((() => ({ pathname: '/' })));
+    useLocation.mockImplementation(useLocationMock);
+    store.view.sideBar.showSideBar = false;
+
+    const { rerender } = renderSideBar();
+    rerender(sideBarTree(mockStore({ ...store, view: { ...store.view, updatedEvents: { eventIds: ['event-1'] } } })));
+
+    expect(screen.getByText('Events, 1 new or updated', { selector: '[role="status"]' }).closest('[inert]'))
+      .toBeNull();
   });
 
   test('shows the patrols tab if user has permissions', async () => {
@@ -1331,6 +1343,16 @@ describe('SideBar', () => {
         const mockedStore = renderWithNavigationMenu(true);
 
         await userEvent.click(getCloseButton());
+
+        expect(navigationMenuActions(mockedStore)).toEqual([setIsNavigationMenuExpanded(false)]);
+        expect(topBarMenuButton).toHaveFocus();
+      });
+
+      test('collapses when the user presses escape after clicking a blank spot inside it', async () => {
+        const mockedStore = renderWithNavigationMenu(true);
+
+        await userEvent.click(screen.getByRole('img', { name: 'EarthRanger Logo' }));
+        await userEvent.keyboard('{Escape}');
 
         expect(navigationMenuActions(mockedStore)).toEqual([setIsNavigationMenuExpanded(false)]);
         expect(topBarMenuButton).toHaveFocus();

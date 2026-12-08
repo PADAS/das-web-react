@@ -63,6 +63,7 @@ const TimeSlider = () => {
   const { i18n, t } = useTranslation('components', { keyPrefix: 'timeSlider' });
   const location = useLocation();
 
+  const isExtraLargeWidth = useMatchMedia(BREAKPOINTS.screenIsExtraLargeWidth);
   const isMediumLayoutOrLarger = useMatchMedia(BREAKPOINTS.screenIsMediumLayoutOrLarger);
   const speedMenuToggle = useMenuToggle();
 
@@ -86,9 +87,11 @@ const TimeSlider = () => {
     pathname: location.pathname,
   }) ?? 0;
 
-  // The expanded menu alone leaves room for every control; a tab does not.
-  const isCompact = isMediumLayoutOrLarger
-    && !!(getCurrentTabFromURL(location.pathname) || getCurrentIdFromURL(location.pathname));
+  // The controls fit beside the expanded menu only on extra large screens.
+  const isCompact = isMediumLayoutOrLarger && (
+    !!(getCurrentTabFromURL(location.pathname) || getCurrentIdFromURL(location.pathname))
+    || (isNavigationMenuExpanded && !isExtraLargeWidth)
+  );
 
   const hideSpeedMenu = speedMenuToggle.menuProps.onHide;
 

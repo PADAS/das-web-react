@@ -579,6 +579,10 @@ describe('ClustersLayer', () => {
   });
 
   describe('calcClusterZoomPadding', () => {
+    beforeEach(() => {
+      jest.replaceProperty(window, 'innerWidth', 1440);
+    });
+
     afterEach(() => {
       store.dispatch(setIsNavigationMenuExpanded(false));
     });
@@ -616,6 +620,14 @@ describe('ClustersLayer', () => {
 
       expect(calcClusterZoomPadding())
         .toEqual({ left: EXPANDED_VERTICAL_NAV_WIDTH_PIXELS, right: 90, top: 12, bottom: 12 });
+    });
+
+    test('leaves the map room to fit into when the sidebar takes up most of the window', () => {
+      getWindowLocation.mockReturnValue({ pathname: '/events/some-event-id' });
+      store.dispatch(setIsNavigationMenuExpanded(true));
+      jest.replaceProperty(window, 'innerWidth', 850);
+
+      expect(calcClusterZoomPadding()).toEqual({ left: 610, right: 90, top: 12, bottom: 12 });
     });
 
     test('pads with a zero left offset and a narrower right offset below the medium layout breakpoint, since the sidebar covers the full viewport', () => {

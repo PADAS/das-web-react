@@ -37,6 +37,13 @@ describe('MapCompassControl', () => {
       .toHaveClass('map-compass-control');
   });
 
+  test('passes other props to its container', () => {
+    renderMapCompassControl({ 'data-testid': 'mapCompassControl-container' });
+
+    expect(screen.getByRole('button', { name: 'Reset bearing to north' }).parentElement)
+      .toHaveAttribute('data-testid', 'mapCompassControl-container');
+  });
+
   test('adds the compass to the map from the context', () => {
     renderMapCompassControl();
 
