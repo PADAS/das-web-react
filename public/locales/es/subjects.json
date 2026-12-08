@@ -67,6 +67,8 @@
         "hidden_other": "Mostrar las rutas de {{name}}",
         "mixed_one": "Mostrar todas las rutas de {{name}}",
         "mixed_other": "Mostrar todas las rutas de {{name}}",
+        "partiallyPinned_one": "Fijar todas las rutas de {{name}}",
+        "partiallyPinned_other": "Fijar todas las rutas de {{name}}",
         "pinned_one": "Ocultar la ruta de {{name}}",
         "pinned_other": "Ocultar las rutas de {{name}}",
         "visible_one": "Fijar la ruta de {{name}}",

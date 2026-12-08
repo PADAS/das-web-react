@@ -30,12 +30,24 @@ import * as styles from './styles.module.scss';
 
 export const HEATMAP_STATES = { MIXED: 'mixed', OFF: 'off', ON: 'on' };
 
-export const TRACK_STATES = { HIDDEN: 'hidden', MIXED: 'mixed', PINNED: 'pinned', VISIBLE: 'visible' };
+export const TRACK_STATES = {
+  HIDDEN: 'hidden',
+  MIXED: 'mixed',
+  PARTIALLY_PINNED: 'partiallyPinned',
+  PINNED: 'pinned',
+  VISIBLE: 'visible',
+};
 
-const { HIDDEN, MIXED, PINNED, VISIBLE } = TRACK_STATES;
+const { HIDDEN, MIXED, PARTIALLY_PINNED, PINNED, VISIBLE } = TRACK_STATES;
 
 // A pinned track is the fullest state, so only it reads as pressed outright.
-const ARIA_PRESSED_BY_TRACK_STATE = { [HIDDEN]: 'false', [MIXED]: 'mixed', [PINNED]: 'true', [VISIBLE]: 'mixed' };
+const ARIA_PRESSED_BY_TRACK_STATE = {
+  [HIDDEN]: 'false',
+  [MIXED]: 'mixed',
+  [PARTIALLY_PINNED]: 'mixed',
+  [PINNED]: 'true',
+  [VISIBLE]: 'mixed',
+};
 
 const ARIA_PRESSED_BY_HEATMAP_STATE = {
   [HEATMAP_STATES.MIXED]: 'mixed',
@@ -66,7 +78,10 @@ const getTrackState = (subjectIds, pinnedTrackSubjectIDSet, visibleTrackSubjectI
   if (pinnedTrackCount === subjectIds.length) {
     return PINNED;
   }
-  return shownTrackCount === subjectIds.length ? VISIBLE : MIXED;
+  if (shownTrackCount === subjectIds.length) {
+    return VISIBLE;
+  }
+  return pinnedTrackCount ? PARTIALLY_PINNED : MIXED;
 };
 
 const SubjectsMapActions = ({ className = '', name, showsJumpButton = true, subjects }) => {
@@ -148,7 +163,8 @@ const SubjectsMapActions = ({ className = '', name, showsJumpButton = true, subj
       } else {
         await fetchTracks();
 
-        if (trackState === VISIBLE) {
+        // A row moves every track to the furthest state any of them reached.
+        if (trackState === PARTIALLY_PINNED || trackState === VISIBLE) {
           dispatch(pinSubjectTracks(...trackableSubjectIds));
 
           tracker.track('Pin subject tracks', `${trackableSubjectIds.length}`);

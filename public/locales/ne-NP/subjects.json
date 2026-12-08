@@ -67,6 +67,8 @@
                 "hidden_other": "{{name}} का ट्रयाकहरु देखाउनुहोस्",
                 "mixed_one": "{{name}} का सबै ट्रयाकहरु देखाउनुहोस्",
                 "mixed_other": "{{name}} का सबै ट्रयाकहरु देखाउनुहोस्",
+                "partiallyPinned_one": "{{name}} का सबै ट्रयाकहरु पिन गर्नुहोस्",
+                "partiallyPinned_other": "{{name}} का सबै ट्रयाकहरु पिन गर्नुहोस्",
                 "pinned_one": "{{name}} को ट्रयाक लुकाउनुहोस्",
                 "pinned_other": "{{name}} का ट्रयाकहरु लुकाउनुहोस्",
                 "visible_one": "{{name}} को ट्रयाक पिन गर्नुहोस्",

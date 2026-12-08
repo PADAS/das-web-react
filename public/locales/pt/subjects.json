@@ -67,6 +67,8 @@
                 "hidden_other": "Mostrar os rastros de {{name}}",
                 "mixed_one": "Mostrar todos os rastros de {{name}}",
                 "mixed_other": "Mostrar todos os rastros de {{name}}",
+                "partiallyPinned_one": "Fixar todos os rastros de {{name}}",
+                "partiallyPinned_other": "Fixar todos os rastros de {{name}}",
                 "pinned_one": "Ocultar o rastro de {{name}}",
                 "pinned_other": "Ocultar os rastros de {{name}}",
                 "visible_one": "Fixar o rastro de {{name}}",
