@@ -1,4 +1,9 @@
-import { withMultiLayerHandlerAwareness, queryMultiLayerClickFeatures } from './map-handlers';
+import {
+  isClickableLayerId,
+  LAYER_PICKER_IDS,
+  queryMultiLayerClickFeatures,
+  withMultiLayerHandlerAwareness,
+} from './map-handlers';
 
 import { createMapMock, createMockMapInteractionEvent } from '../__test-helpers/mocks';
 import { LAYER_IDS } from '../constants';
@@ -106,5 +111,35 @@ describe('#queryMultiLayerClickFeatures', () => {
     const result = queryMultiLayerClickFeatures(map, event);
 
     expect(result.map((feature) => feature.properties.id)).toEqual(['real-id']);
+  });
+});
+
+describe('isClickableLayerId', () => {
+  test.each(LAYER_PICKER_IDS)('counts the %s layer, which the multiple layer picker offers, as clickable', (layerId) => {
+    expect(isClickableLayerId(layerId)).toBe(true);
+  });
+
+  test.each([
+    `${LAYER_IDS.CLUSTERED_STATIC_SENSORS_LAYER}_BACKGROUND`,
+    LAYER_IDS.CLUSTERS_LAYER_ID,
+    LAYER_IDS.CURRENT_USER_LOCATION_ICON,
+    `${LAYER_IDS.EVENT_SYMBOLS}-unclustered`,
+    `${LAYER_IDS.FORM_LOCATION_MARKERS}-_r_1_`,
+    LAYER_IDS.MESSAGE_BADGES,
+    `${LAYER_IDS.SUBJECT_SYMBOLS}-unclustered-labels`,
+    `${LAYER_IDS.TRACK_TIMEPOINTS}-subject-1`,
+    `${LAYER_IDS.UNCLUSTERED_STATIC_SENSORS_LAYER}_BACKGROUND`,
+  ])('counts the %s layer as clickable', (layerId) => {
+    expect(isClickableLayerId(layerId)).toBe(true);
+  });
+
+  test.each([
+    `${LAYER_IDS.FORM_LOCATION_MARKERS}-lines-_r_1_`,
+    `${LAYER_IDS.FORM_LOCATION_MARKERS}-outlines-_r_1_`,
+    LAYER_IDS.HEATMAP_LAYER,
+    `${LAYER_IDS.TRACKS_LINES}-subject-1`,
+    undefined,
+  ])('does not count the %s layer as clickable', (layerId) => {
+    expect(isClickableLayerId(layerId)).toBe(false);
   });
 });

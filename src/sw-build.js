@@ -28,6 +28,7 @@ const buildSW = () => {
     })
     .catch((error) => {
       console.error('could not build service worker', error);
+      process.exitCode = 1;
     });
 };
 

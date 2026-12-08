@@ -100,6 +100,23 @@ describe('SideBar - SubjectsManager - SubjectsMapActions', () => {
       expect(showSubjectTracks).toHaveBeenCalledWith('ranger-1', 'ranger-2');
     });
 
+    test('pins every track when some of the tracks are pinned and others hidden', async () => {
+      store.view.subjectTrackState.pinned = ['ranger-1'];
+      renderSubjectsMapActions();
+
+      const trackButton = screen.getByRole('button', { name: 'Pin every track of Rangers' });
+
+      expect(trackButton).toHaveAttribute('aria-pressed', 'mixed');
+      expect(trackButton).toHaveClass('partiallyPinned');
+
+      await userEvent.click(trackButton);
+
+      expect(fetchTracksIfNecessary).toHaveBeenCalledWith(['ranger-1', 'ranger-2']);
+      expect(pinSubjectTracks).toHaveBeenCalledWith('ranger-1', 'ranger-2');
+      expect(showSubjectTracks).not.toHaveBeenCalled();
+      expect(track).toHaveBeenCalledWith('Pin subject tracks', '2');
+    });
+
     test('pins the tracks once every track is shown', async () => {
       store.view.subjectTrackState = { pinned: ['ranger-1'], visible: ['ranger-2'] };
       renderSubjectsMapActions();

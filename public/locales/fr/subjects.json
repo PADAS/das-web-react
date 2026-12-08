@@ -67,6 +67,8 @@
         "hidden_other": "Afficher les pistes de {{name}}",
         "mixed_one": "Afficher toutes les pistes de {{name}}",
         "mixed_other": "Afficher toutes les pistes de {{name}}",
+        "partiallyPinned_one": "Verrouiller toutes les pistes de {{name}}",
+        "partiallyPinned_other": "Verrouiller toutes les pistes de {{name}}",
         "pinned_one": "Masquer la piste de {{name}}",
         "pinned_other": "Masquer les pistes de {{name}}",
         "visible_one": "Verrouiller la piste de {{name}}",

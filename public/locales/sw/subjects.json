@@ -67,6 +67,8 @@
         "hidden_other": "Onyesha vidokezo vya {{name}}",
         "mixed_one": "Onyesha vidokezo vyote vya {{name}}",
         "mixed_other": "Onyesha vidokezo vyote vya {{name}}",
+        "partiallyPinned_one": "Funga vidokezo vyote vya {{name}}",
+        "partiallyPinned_other": "Funga vidokezo vyote vya {{name}}",
         "pinned_one": "Ficha kidokezo cha {{name}}",
         "pinned_other": "Ficha vidokezo vya {{name}}",
         "visible_one": "Funga kidokezo cha {{name}}",

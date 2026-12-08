@@ -1,13 +1,21 @@
-import { memo, useCallback, useEffect, useId, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useEffectEvent, useId, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 
 import { ATLAS_TOKEN_SESSION_EXPIRING_ERROR_CODE, fetchAtlasToken } from '../../ducks/atlas-token';
-import { BREAKPOINTS, DAS_HOST, SIDEBAR_WIDTH_PIXELS, VERTICAL_NAV_RAIL_WIDTH_PIXELS } from '../../constants';
+import { ATLAS_TOOL_NAMES, ATLAS_TOOLS_VERSION } from '../../AtlasTools/utils/constants';
+import {
+  BREAKPOINTS,
+  CLIENT_BUILD_VERSION,
+  DAS_HOST,
+  SIDEBAR_WIDTH_PIXELS,
+  VERTICAL_NAV_RAIL_WIDTH_PIXELS,
+} from '../../constants';
 import { calcMaxOtusTabWidth, clampOtusTabWidth } from '../../utils/otus';
 import { clearAuth } from '../../ducks/auth';
 import { selectOtusTabWidth } from '../../selectors/otus';
 import { updateUserPreferences } from '../../ducks/user-preferences';
+import useAtlasMcpServer from '../../AtlasTools/utils/useAtlasMcpServer';
 import { useMatchMedia } from '../../hooks';
 import useNavigate from '../../hooks/useNavigate';
 
@@ -21,13 +29,18 @@ const KEYBOARD_RESIZE_STEP_PIXELS = 16;
 
 export const OTUS_COMMANDS = { NEW_THREAD: 'new-thread', TOGGLE_THREADS: 'toggle-threads' };
 export const OTUS_MESSAGE_TYPES = {
+  BOOTING: 'otus:booting',
   COMMAND: 'otus:command',
   CONNECT: 'otus:connect',
   READY: 'otus:ready',
+  REPLY: 'otus:reply',
   THREADS: 'otus:threads',
 };
 // Longer than the 8 seconds Otus itself waits for the token.
 export const OTUS_READY_TIMEOUT_MS = 10_000;
+
+// The tools this client offers, so Atlas need not list them before connecting.
+const ATLAS_TOOLS_SUMMARY = { names: ATLAS_TOOL_NAMES, version: ATLAS_TOOLS_VERSION };
 
 const WIDTH_BY_RESIZE_KEY = {
   ArrowLeft: (width) => width - KEYBOARD_RESIZE_STEP_PIXELS,
@@ -36,12 +49,13 @@ const WIDTH_BY_RESIZE_KEY = {
   Home: () => SIDEBAR_WIDTH_PIXELS,
 };
 
-const OtusTab = ({ isActive, url }) => {
+const OtusTab = ({ isActive, onReply, url }) => {
   const dispatch = useDispatch();
   const { t } = useTranslation('components', { keyPrefix: 'sideBar.otusTab' });
 
   const isMediumLayoutOrLarger = useMatchMedia(BREAKPOINTS.screenIsMediumLayoutOrLarger);
   const navigate = useNavigate();
+  const atlasMcpServer = useAtlasMcpServer();
 
   const otusTabWidth = useSelector(selectOtusTabWidth);
 
@@ -51,6 +65,7 @@ const OtusTab = ({ isActive, url }) => {
   const panelId = useId();
   const titleId = useId();
 
+  const [bootingFrameKey, setBootingFrameKey] = useState(null);
   const [connectedFrameKey, setConnectedFrameKey] = useState(null);
   const [failedFrameKey, setFailedFrameKey] = useState(null);
   const [frameReloadCount, setFrameReloadCount] = useState(0);
@@ -77,11 +92,13 @@ const OtusTab = ({ isActive, url }) => {
   const isLoading = loadedFrameKey !== frameKey;
   // A reloaded frame starts with Recent closed, so only its own message counts.
   const isRecentOpen = recentOpenFrameKey === frameKey;
+  // While Atlas's sandbox starts, a new conversation has no session to use.
+  const isBooting = bootingFrameKey === frameKey;
   const isSessionExpiring = sessionExpiringFrameKey === frameKey;
   // A frame Otus refuses still fires load, so only a connection proves it.
   const isWaitingForConnection = !isLoading && connectedFrameKey !== frameKey;
   const otusOrigin = embedUrl.origin;
-  // A late connection still clears the error, as the frame stays mounted behind it.
+  // A late connection still clears the error, as the frame stays mounted.
   const shouldShowConnectionError = isWaitingForConnection && failedFrameKey === frameKey;
   const shouldShowLoadError = shouldShowConnectionError && !isSessionExpiring;
   const shouldShowLogInPrompt = shouldShowConnectionError && isSessionExpiring;
@@ -139,10 +156,13 @@ const OtusTab = ({ isActive, url }) => {
 
   const onToggleRecent = useCallback(() => postCommand(OTUS_COMMANDS.TOGGLE_THREADS), [postCommand]);
 
+  const onReplyMessage = useEffectEvent((threadId) => onReply(threadId));
+
   useEffect(() => {
     let latestAtlasTokenRequest = null;
 
     const connect = async () => {
+      atlasMcpServer.preloadMcpServer();
       const atlasTokenRequest = dispatch(fetchAtlasToken());
       latestAtlasTokenRequest = atlasTokenRequest;
 
@@ -156,11 +176,20 @@ const OtusTab = ({ isActive, url }) => {
         isSessionExpiringError = error.response?.data?.code === ATLAS_TOKEN_SESSION_EXPIRING_ERROR_CODE;
       }
 
+      // The tools are served before Otus hears of them, as it may call at once.
+      const isMcpSessionOpen = atlasTokenRequest === latestAtlasTokenRequest
+        && !!atlasToken?.token
+        && await atlasMcpServer.openMcpSession(otusOrigin, iframeRef.current?.contentWindow);
+
       // A newer ready message, a reload or an unmount makes this result stale.
       if (atlasTokenRequest === latestAtlasTokenRequest) {
         if (atlasToken?.token) {
           iframeRef.current?.contentWindow?.postMessage(
             {
+              // Without a session, Atlas cannot drive this client.
+              ...(isMcpSessionOpen && { atlas_tools: ATLAS_TOOLS_SUMMARY }),
+              // So Atlas offers to drive only what this build can do.
+              client_version: CLIENT_BUILD_VERSION,
               expires_at: atlasToken.expiresAt,
               site_url: DAS_HOST,
               token: atlasToken.token,
@@ -185,6 +214,14 @@ const OtusTab = ({ isActive, url }) => {
       if (event.origin === otusOrigin && event.source === iframeRef.current?.contentWindow) {
         if (event.data?.type === OTUS_MESSAGE_TYPES.READY) connect();
 
+        if (event.data?.type === OTUS_MESSAGE_TYPES.BOOTING) {
+          setBootingFrameKey(event.data.booting === true ? frameKey : null);
+        }
+
+        if (event.data?.type === OTUS_MESSAGE_TYPES.REPLY && typeof event.data.thread_id === 'string') {
+          onReplyMessage(event.data.thread_id);
+        }
+
         if (event.data?.type === OTUS_MESSAGE_TYPES.THREADS) {
           setRecentOpenFrameKey(event.data.open === true ? frameKey : null);
         }
@@ -198,8 +235,9 @@ const OtusTab = ({ isActive, url }) => {
       latestAtlasTokenRequest = null;
 
       window.removeEventListener('message', onMessage);
+      atlasMcpServer.closeMcpSession();
     };
-  }, [dispatch, frameKey, otusOrigin]);
+  }, [atlasMcpServer, dispatch, frameKey, otusOrigin]);
 
   useEffect(() => {
     if (isWaitingForConnection) {
@@ -216,6 +254,7 @@ const OtusTab = ({ isActive, url }) => {
     style={isMediumLayoutOrLarger ? { width } : undefined}
     >
     <Header
+      isBooting={isBooting}
       isRecentOpen={isRecentOpen}
       onClose={onClose}
       onNewConversation={onNewConversation}

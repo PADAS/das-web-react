@@ -1,25 +1,26 @@
-import { useMemo } from 'react';
+import { useContext, useEffect, useMemo, useState } from 'react';
+import omit from 'lodash/omit';
 import Tab from 'react-bootstrap/Tab';
 import Tabs from 'react-bootstrap/Tabs';
 import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 
 import { displayReportsOnMapState, hideSubjects } from '../../ducks/map-layer-filter';
-import { INITIAL_TRACK_STATE } from '../../ducks/map-ui';
-import { selectHydratedSubjectGroupsWithLastPositionTime, selectNonGearSubjects } from '../../selectors/subjects';
 import { getUniqueSubjectGroupSubjectIDs } from '../../utils/subjects';
+import { INITIAL_TRACK_STATE, updateHeatmapSubjects, updateTrackState } from '../../ducks/map-ui';
 import { MAP_LAYERS_CATEGORY, TrackerContext, trackEventFactory } from '../../utils/analytics';
-import { PREVIEW_FEATURES, SYSTEM_CONFIG_FLAGS } from '../../constants';
+import { NavigationContext } from '../../NavigationContextProvider';
+import { PREVIEW_FEATURES, SIDEBAR_PANEL_TITLE_ID, SYSTEM_CONFIG_FLAGS } from '../../constants';
+import { selectHydratedSubjectGroupsWithLastPositionTime, selectNonGearSubjects } from '../../selectors/subjects';
 import { TAB_KEYS } from './utils/constants';
-import { updateHeatmapSubjects, updateTrackState } from '../../ducks/map-ui';
 import { usePreviewFeature } from '../../hooks';
 
 import AllSubjectsTab from './AllSubjectsTab';
 import AnalyzersTab from './AnalyzersTab';
 import Checkmark from '../../Checkmark';
 import EventsTab from './EventsTab';
-import Filters from './Filters';
 import FeaturesTab from './FeaturesTab';
+import Filters from './Filters';
 import SubjectsTab from './SubjectsTab';
 
 import * as styles from './styles.module.scss';
@@ -39,6 +40,8 @@ const MapLayersTab = () => {
   const subjectGroups = useSelector(selectHydratedSubjectGroupsWithLastPositionTime);
   const subjectsEnabled = useSelector((state) => state.view.systemConfig[SYSTEM_CONFIG_FLAGS.SUBJECTS]);
 
+  const { navigationData, setNavigationData } = useContext(NavigationContext);
+
   // The Subjects tab lists every subject, so Map Layers keeps only a row to
   // show them all, after the other layers.
   const isSubjectsTabLast = subjectSchemasEnabled;
@@ -56,6 +59,21 @@ const MapLayersTab = () => {
     return TAB_KEYS.EVENTS;
   }, [analyzersEnabled, eventsEnabled, isSubjectsTabLast, spatialFeaturesEnabled, subjectsEnabled]);
 
+  const requestedTab = Object.values(TAB_KEYS).includes(navigationData?.mapLayersTab)
+    ? navigationData.mapLayersTab
+    : null;
+
+  const [activeKey, setActiveKey] = useState(requestedTab ?? defaultActiveKey);
+  const [handledNavigationData, setHandledNavigationData] = useState(navigationData);
+
+  // Every navigation carries new data, so a tab asked for again is selected
+  // again even after the user picked another one.
+  if (navigationData !== handledNavigationData) {
+    setHandledNavigationData(navigationData);
+
+    if (requestedTab) setActiveKey(requestedTab);
+  }
+
   const onClearAllMapLayers = () => {
     // The group list leaves out the subjects in no group, so it never hides them.
     const subjectIds = isSubjectsTabLast
@@ -71,14 +89,20 @@ const MapLayersTab = () => {
     mapLayerTracker.track('Clicked Clear All link');
   };
 
+  // Back does not clear the context, so this sub-tab would open again.
+  useEffect(() => {
+    if (navigationData?.mapLayersTab) setNavigationData(omit(navigationData, 'mapLayersTab'));
+  }, [navigationData, setNavigationData]);
+
   // The tabs that support filtering have mountOnEnter and unmountOnExit so
   // Bootstrap correctly calculates the dimension of the collapsibles that will
   // be open by default.
   return <TrackerContext.Provider value={mapLayerTracker}>
     <Tabs
-        aria-labelledby="side-bar-tab-header"
+        activeKey={activeKey}
+        aria-labelledby={SIDEBAR_PANEL_TITLE_ID}
         className={styles.tabs}
-        defaultActiveKey={defaultActiveKey}
+        onSelect={setActiveKey}
         variant="underline"
       >
       {subjectsEnabled && !isSubjectsTabLast && <Tab

@@ -323,12 +323,15 @@
       "subjectsTabTitle": "Subjects"
     },
     "otusLink": "Atlas",
+    "otusLinkWithUnreadLabel_one": "Atlas, {{count}} unread conversation",
+    "otusLinkWithUnreadLabel_other": "Atlas, {{count}} unread conversations",
     "otusTab": {
       "header": {
         "betaBadgeLabel": "Beta",
         "closeButtonLabel": "Close Atlas",
         "newConversationButtonLabel": "New conversation",
         "recentButtonLabel": "Recent",
+        "startingTooltip": "Atlas is starting up…",
         "title": "Atlas"
       },
       "iframeTitle": "Atlas chat",
@@ -339,6 +342,7 @@
       "retryButtonLabel": "Try again",
       "sessionExpiringMessage": "Your session ends soon. Log in again to use Atlas."
     },
+    "panelLabel": "Sidebar",
     "patrolsLink": "Patrols",
     "settingsLink": "Settings",
     "settingsPane": {
@@ -437,6 +441,7 @@
             "legend": "Map markers",
             "markerNamesAllCheckboxLabel": "All",
             "markerNamesCheckboxLabel": {
+              "features": "Features",
               "patrols": "Patrols",
               "reports": "Events",
               "stationary_subjects": "Stationary Subjects",

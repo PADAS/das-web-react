@@ -67,6 +67,8 @@
         "hidden_other": "Show the tracks of {{name}}",
         "mixed_one": "Show every track of {{name}}",
         "mixed_other": "Show every track of {{name}}",
+        "partiallyPinned_one": "Pin every track of {{name}}",
+        "partiallyPinned_other": "Pin every track of {{name}}",
         "pinned_one": "Hide the track of {{name}}",
         "pinned_other": "Hide the tracks of {{name}}",
         "visible_one": "Pin the track of {{name}}",

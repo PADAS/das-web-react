@@ -37,7 +37,8 @@
     .trackButton {
       @include shared.track-toggle-button;
 
-      &.mixed {
+      &.mixed,
+      &.partiallyPinned {
         background-color: var(--er-ui-background-selected-background);
         border-color: var(--er-ui-cta-primary);
         color: var(--er-ui-cta-primary);
