@@ -70,7 +70,7 @@ An event can also belong to a **patrol**, when filed during one, and be **linked
 
 **Subjects** are what EarthRanger tracks on the map, such as collared animals, rangers, vehicles, aircraft, and stationary objects like camera traps or weather stations. The devices assigned to them locate and describe them. A `subject_subtype` (`elephant`, `ranger`, `stationary-radio`) classifies a subject and implies its broad `subject_type` (`wildlife`, `person`, `vehicle`, `stationary-object`); sites define both vocabularies. A subject carries its `last_position` and when it was reported, whether `tracks_available`, and `device_status_properties`, the device's latest labeled readings (battery, temperature, radio state), one of which may be the default.
 
-**Subject groups** are a nested hierarchy configured in the admin. They decide which subjects a user can see and organize the Map Layers subject list. A subject may belong to several groups.
+**Subject groups** are a nested hierarchy configured in the admin, with names unique per site. Along with source groups, they decide which subjects a user can see, and they organize the Subjects tab and, without it, the Map Layers subject list. A subject may belong to several groups or to none, and a group may sit under several others, so either can show more than once; that Map Layers list leaves out subjects in no group. Subtypes classify subjects but never group them in a list.
 
 **Sources and observations.** A **source**, the physical device (a GPS collar, a radio, a satellite tag), sends **observations**, timestamped positions with telemetry, which the server attributes to a subject. The client never handles sources: it reads everything by subject.
 
@@ -93,19 +93,22 @@ While the time slider is active, each subject sits at its last track point befor
 - **Tracks**: a line in the subject's color. Clicking a timepoint opens that observation, with an Add button stamped with its time.
 - **Subject popup**: the latest position and readings, and controls for the track, heatmap, messages and the **subject history** modal of its observations.
 - **Track and heatmap legends**: the subjects shown, the time-of-day coloring toggle, and Track Settings for track length.
-- **Map Layers → Subjects** (`/layers`): the group tree or a flat list. A row controls a subject's visibility, track, heatmap and messages; a group row, all its subjects'.
+- **Map Layers → Subjects** (`/layers`): with the Subjects tab, the last sub-tab, a single row that shows or hides every subject and toggles their heatmap. Without it, the first sub-tab: the group tree or a flat list, where a row controls a subject's visibility, track, heatmap and messages, and a group row, all its subjects'.
+- **Subjects tab** (`/subjects?type=:value`), behind the `subject_schemas` preview feature: a tab for each of the first four subject types and an Other tab for the rest, leaving out the subjects of disabled types and subtypes. Each is a tree of the subject groups holding that type's subjects, nested as in the admin, then its subjects in no group, with its own search, where a matching group name brings its whole subtree; ungrouping flattens it to its subjects, searched by name, and sorting moves only subjects, while groups stay in name order and types in their Event Form Builder order. Rows show, track and heatmap the subjects under them; a group row opens its page. Until a reload, the tab reopens on the type, expanded rows and scroll the user left.
+- **Subject group page** (`/subjects/groups/:subjectGroupId`): a table of the group's own subjects, then one for each group directly under it, whatever their type: its subjects, with a column for each field their subtypes' schemas feature, then its own groups as rows that open their pages, never expanding in place. Its search matches the group's direct children, subjects and groups alike, or once ungrouped, every subject under it, and a search naming the group itself lists everything, as in the tab. Groups are addressed by id, since only that stays stable, and nesting never shows in the URL or the breadcrumbs.
 
 **Key files**
 - `ducks/subjects.js`: fetching map subjects and subject groups; the subject store; socket updates.
 - `selectors/subjects/`: the map's subject features, positioned for the time slider; the groups Map Layers renders.
 - `utils/subjects.js`: which subjects are static, radios or gear, which can show a track, and positions at the virtual date.
-- `ducks/tracks/`, `utils/tracks.js`, `selectors/tracks/`: fetching, caching and extending tracks, track settings, and trimming to the track length and the time slider.
+- `ducks/tracks/`, `utils/tracks.js`, `selectors/tracks/`: fetching, caching and extending tracks, track settings, and trimming to the track length and the time slider. The store keeps the user's own track length beside any set for the session, so read the one in effect through `selectTrackSettings`.
 - `ducks/map-ui/`: track state, heatmap subjects, and the map display toggles.
 - `ducks/observations.js`: observations for the history modal and timepoint popups.
 - `SubjectsLayer/`, `StaticSensorsLayer/`, `TracksLayer/`, `SubjectHeatLayer/`, `MessageBadgeLayer/`: the map layers.
 - `SubjectPopup/`, `SubjectControls/`, `TimepointPopup/`, `SubjectHistoricalDataModal/`: the popups, their controls, and the history modal.
 - `TrackLegend/`, `SubjectTrackLegend/`, `SubjectHeatmapLegend/`: the legends and Track Settings.
 - `SideBar/MapLayersTab/SubjectsTab/`: the Map Layers subject list.
+- `SideBar/SubjectsManager/`: the Subjects tab and subject group page; `ducks/subject-types/`, `ducks/subject-subtype-schemas/`, `ducks/subject-list-filter/`, `ducks/subjects-tab/` and `selectors/subject-types/` hold their types, schemas, list filter, and the tab and rows left open.
 - `Map/index.js`: fetching map subjects as the map moves, subject clicks, and clearing unpinned tracks.
 
 ### Patrols
@@ -213,10 +216,10 @@ They come in three levels:
 
 **UI**
 - **Map Layers → Features** (`/layers`): the featureset → type → feature tree, with visibility at every level. Jumping to a feature shows it and opens its popup.
-- **Map**: clicking a point opens the **feature popup**, whose Add button creates an event or patrol there. Lines and polygons open nothing.
+- **Map**: features can be labeled with their names from Settings → Map. Clicking a point, a line or a polygon's border opens the **feature popup** there, with the feature's attributes and an Add button that creates an event or patrol at that spot. A polygon's fill counts as empty map, and anything above a line that opens something when clicked, such as a point, a subject or an event, takes the click, while tracks and heatmaps let it through. The popup shows the attributes it last loaded at once and refreshes them each time it opens.
 
 **Key files**
-- `ducks/features.js`: the featureset summary.
+- `ducks/features.js`, `selectors/features/`: the featureset summary, and fetching each feature's attributes, kept until sign-out.
 - `SideBar/MapLayersTab/FeaturesTab/`: the Map Layers feature tree.
 - `SpatialFeaturesLayer/`: the vector tile source and its layers.
 - `FeatureSymbolPopup/`: the feature popup.
@@ -342,11 +345,14 @@ Either way the client gets an access token, Auth0's used as is, kept in a cookie
 
 **Conversations** belong to Otus, per user and site, so they survive a reload. Since Otus starts a sandbox per user, the frame loads on the tab's first visit, then stays alive while the user switches tabs.
 
+**Tools.** Atlas shows its answers in the client by calling the client's tools, such as setting the events filter, opening a patrol or moving the map. Each call says what it did, or why it did nothing, such as a feature the site has turned off. A filter Atlas sets is the user's filter, date range included, as if they had set it themselves. Its side effects last only for the session: the track length a track window sets, and the date range a tool moves the time slider over, give way to the user's own when the slider closes, on reload, or once they change the setting, while tracks reach back at most 365 days and a longer window opens the time slider. Only tools whose result depends on the present close the time slider, and say so: showing a subject, and track or heatmap windows that run to now. Others leave it open and say when it hides what they showed. The map moves of one Atlas reply make one browser history entry, so Back returns the map to where it was, unless the user navigated while it moved. Reloading or opening a shared link does not move it back. Browser agents get the same tools through WebMCP, for every signed-in user, with no flag.
+
 **UI**
-- **Otus tab** (`/atlas`): the client's own header, whose New conversation and Recent buttons it relays to the frame, and whose Recent button shows pressed while Otus reports its conversation list open, above the Otus frame. On medium layouts and up the panel resizes by drag or keyboard, its width survives a reload, and the map's padding follows it.
+- **Otus tab** (`/atlas`): the client's own header, whose New conversation and Recent buttons it relays to the frame, and whose Recent button shows pressed while Otus reports its conversation list open, above the Otus frame. On medium layouts and up the panel resizes by drag or keyboard, its width survives a reload, and the map's padding follows it. Otus reports each reply with its thread; those that land while the tab is closed badge its rail link, and its entry in the small-layout menu, with the number of unread conversations, kept across reloads until the tab is opened. Screen readers hear the count as it rises.
 
 **Key files**
 - `SideBar/OtusTab/`: the frame, the handshake, the resizing, and the header.
+- `AtlasTools/`: the tools; see Atlas Tools.
 - `ducks/atlas-token/`: requesting the Atlas token.
 - `ducks/system-config/`: the Otus URL.
 - `selectors/otus/`, `utils/otus.js`: the panel width and its bounds.
@@ -365,6 +371,7 @@ The map fills the screen, framed by a top bar, a sidebar and a global menu. On s
 |---|---|
 | **Events** | `EVENTS` flag |
 | **Patrols** | `PATROL_MANAGEMENT` flag + patrol read permission |
+| **Subjects** | `SUBJECTS` flag + `subject_schemas` preview feature |
 | **Gear** | the site has gear |
 | **Map Layers** | `ANALYZERS`, `SPATIAL_FEATURES`, `SUBJECTS` or `EVENTS` flag |
 | **Otus** | an Otus URL; see Otus |
@@ -425,7 +432,7 @@ All application source is `.js`, including JSX — Vite compiles every source `.
 
 ### Routing
 
-The app is served under `REACT_APP_ROUTE_PREFIX`, `/` on a site. In the image, nginx falls back to `index.html` for the app's top-level paths, such as `/events` or `/login`, and answers an empty `config.js` when the deployment provides none. `constants/routes.js` holds the top-level routes: login, EULA and community sit above the shell, and everything else falls through to the authenticated app. Inside it, `SideBar/` routes each tab by its `TAB_KEYS` segment (`events`, `patrols`, `gear`, `layers`, `atlas` for the Otus tab, `settings`), and the Events and Patrols managers nest their own routes. Elsewhere, read the tab and item from the URL with `getCurrentTabFromURL` / `getCurrentIdFromURL` in `utils/navigation.js`.
+The app is served under `REACT_APP_ROUTE_PREFIX`, `/` on a site. In the image, nginx falls back to `index.html` only for the top-level paths `mt-nginx.conf` lists, such as `/events` or `/login`, so a new one must be added there and to `CLIENT_NAVIGATION_PATTERN` in `src/sw-custom.js`, and it answers an empty `config.js` when the deployment provides none. `constants/routes.js` holds the top-level routes: login, EULA and community sit above the shell, and everything else falls through to the authenticated app. Inside it, `SideBar/` routes each tab by its `TAB_KEYS` segment (`events`, `patrols`, `subjects`, `gear`, `layers`, `atlas` for the Otus tab, `settings`), and the Events, Patrols and Subjects managers nest their own routes. Elsewhere, read the tab and item from the URL with `getCurrentTabFromURL` / `getCurrentIdFromURL` in `utils/navigation.js`.
 
 Navigate with the app's `hooks/useNavigate`, not React Router's, so a form with unsaved changes can prompt before the user leaves.
 
@@ -445,7 +452,11 @@ Ducks call Axios directly with `API_URL` / `API_V2_URL` from `src/constants/`. `
 
 ### Map
 
-One Mapbox instance, created by `EarthRangerMap/`, is shared through `MapContext`. Register sources and layers with `useMapSources` / `useMapLayers`, which add and remove them with the component, and keep their ids in `SOURCE_IDS` / `LAYER_IDS`.
+One Mapbox instance, created by `EarthRangerMap/`, is shared through `MapContext`. Register sources and layers with `useMapSources` / `useMapLayers`, which add and remove them with the component, and keep their ids in `SOURCE_IDS` / `LAYER_IDS`. A layer that opens something when clicked is also registered in `isClickableLayerId` (`utils/map-handlers.js`), or a spatial feature line beneath it takes the click as well.
+
+### Atlas Tools
+
+`AtlasTools/` serves the tools to the Otus frame as an MCP server over `postMessage`, with a new session and `initialize` handshake each time the frame connects, and announces them in the connect message that carries the Atlas token, as `atlas_tools` with the contract's version and tool names, beside the client's own `client_version`. `tools.json` is the contract, which Otus copies as it stands, so a change to it is made in both, and changing a tool's schema means raising its `version`, which a test enforces. Calls run one at a time through one queue, reporting `notifications/progress` when queued and when started; the calls of an Atlas reply share a batch, a newer batch drops an older one's, and batched calls go ahead of those waiting from WebMCP. `handlers/` holds one module per tool, each given a tool context that stops it once its call is given up on. Camera moves are written to the state of the browser history entries, not the URL, and Back or Forward between two such entries puts the camera back.
 
 ### Form Schemas
 

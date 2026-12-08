@@ -864,6 +864,7 @@ const ReportDetailView = ({
       inert={isSaving}
       isChangingLinks={eventLinking.linkingEventIds.has(reportForm.id)}
       isCommunity={isCommunity}
+      isPanelTitle={!isAddedReport && !isPatrolAddedReport && !isCommunity}
       isReadOnly={eventType?.readonly}
       isStateDirty={Object.hasOwn(reportChanges, 'state')}
       isTitleDirty={Object.hasOwn(reportChanges, 'title')}

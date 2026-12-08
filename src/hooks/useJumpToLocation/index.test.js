@@ -66,6 +66,22 @@ describe('useJumpToLocation', () => {
     });
   });
 
+  test('adds a bottom inset to the bottom padding of the bounds it fits, without passing it on', async () => {
+    const coordinates = [
+      [-104.19557197413907, 20.75709101172957],
+      [-105.19557197413907, 21.75709101172957],
+    ];
+
+    renderTestComponent(coordinates, 15, { bottomInsetPixels: 84, maxZoom: 17 });
+
+    await waitFor(() => {
+      expect(map.fitBounds).toHaveBeenCalledWith([
+        [-105.19557197413907, 20.75709101172957],
+        [-104.19557197413907, 21.75709101172957],
+      ], { linear: true, maxZoom: 17, padding: { bottom: 96, left: 12, right: 90, top: 12 }, speed: 200 });
+    });
+  });
+
   test('eases to the coordinates when they are a single item array', async () => {
     const coordinates = [[-104.19557197413907, 20.75709101172957]];
 
@@ -96,6 +112,32 @@ describe('useJumpToLocation', () => {
       });
     });
     expect(map.easeTo).not.toHaveBeenCalled();
+  });
+
+  test('adds a bottom inset to the bottom padding when it eases, without passing it on', async () => {
+    renderTestComponent([-104.19557197413907, 20.75709101172957], 12, { bottomInsetPixels: 84 });
+
+    await waitFor(() => {
+      expect(map.easeTo).toHaveBeenCalledWith({
+        center: [-104.19557197413907, 20.75709101172957],
+        padding: { bottom: 96, left: 12, right: 90, top: 12 },
+        speed: 200,
+        zoom: 12,
+      });
+    });
+  });
+
+  test('adds a bottom inset to the bottom padding when it flies, without passing it on', async () => {
+    renderTestComponent([-104.19557197413907, 20.75709101172957], 12, { bottomInsetPixels: 84, isFlight: true });
+
+    await waitFor(() => {
+      expect(map.flyTo).toHaveBeenCalledWith({
+        center: [-104.19557197413907, 20.75709101172957],
+        padding: { bottom: 96, left: 12, right: 90, top: 12 },
+        speed: 4,
+        zoom: 12,
+      });
+    });
   });
 
   test('fits multi-dimensional coordinates into map boundaries', async () => {

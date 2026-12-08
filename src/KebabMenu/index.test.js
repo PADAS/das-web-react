@@ -46,6 +46,16 @@ describe('KebabMenu', () => {
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
   });
 
+  test('does not open the menu while disabled', async () => {
+    renderKebabMenu({ disabled: true });
+
+    expect(screen.getByRole('button', { name: 'Options menu' })).toBeDisabled();
+
+    await openMenu();
+
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+  });
+
   test('shows the menu when the toggle button is clicked', async () => {
     renderKebabMenu();
 

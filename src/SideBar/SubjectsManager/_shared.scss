@@ -1,0 +1,16 @@
+@use '../../common/styles/buttons';
+
+@mixin subject-icon {
+  align-items: center;
+  display: flex;
+  flex-shrink: 0;
+  height: buttons.$chip-height-small;
+  justify-content: center;
+  width: buttons.$chip-height-small;
+
+  img {
+    height: 100%;
+    object-fit: contain;
+    width: 100%;
+  }
+}

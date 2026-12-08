@@ -4,7 +4,8 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 
 import { MAP_INTERACTION_CATEGORY, trackEventFactory } from '../../utils/analytics';
-import { setTrackLength, setTrackLengthOrigin, TRACK_LENGTH_ORIGINS } from '../../ducks/tracks';
+import { MAX_TRACK_LENGTH, setTrackLength, setTrackLengthOrigin, TRACK_LENGTH_ORIGINS } from '../../ducks/tracks';
+import { selectTrackSettings } from '../../selectors/tracks';
 
 import NumericInput from '../../NumericInput';
 
@@ -12,7 +13,6 @@ import * as styles from './styles.module.scss';
 
 const mapInteractionTracker = trackEventFactory(MAP_INTERACTION_CATEGORY);
 
-const MAX_NUMBER_INPUT_TRACK_LENGTH = 365;
 const MAX_RANGE_INPUT_TRACK_LENGTH = 60;
 const MIN_TRACK_LENGTH = 1;
 
@@ -21,7 +21,8 @@ const TrackSettings = () => {
   const { t } = useTranslation('tracks', { keyPrefix: 'trackLegend.trackSettings' });
 
   const lowerEventFilterDateRange = useSelector((state) => state.data.eventFilter.filter.date_range.lower);
-  const trackSettings = useSelector((state) => state.view.trackSettings);
+  const ownTrackLength = useSelector((state) => state.view.trackSettings.length);
+  const trackSettings = useSelector(selectTrackSettings);
 
   // Every track legend on the map holds a copy of these settings, so none of
   // them can name its own controls.
@@ -30,11 +31,18 @@ const TrackSettings = () => {
   const eventFilterOptionId = useId();
 
   const [customLength, setCustomLength] = useState(trackSettings.length);
+  const [syncedLength, setSyncedLength] = useState(trackSettings.length);
+
+  // A length set elsewhere, such as by Atlas or another legend, shows here.
+  if (trackSettings.origin === TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH && trackSettings.length !== syncedLength) {
+    setSyncedLength(trackSettings.length);
+    setCustomLength(trackSettings.length);
+  }
 
   const lengthFromEventFilterLowerRangeToToday = differenceInCalendarDays(new Date(), lowerEventFilterDateRange);
 
   const applyCustomLength = (length) => {
-    if ((length >= MIN_TRACK_LENGTH) && (length <= MAX_NUMBER_INPUT_TRACK_LENGTH)) {
+    if ((length >= MIN_TRACK_LENGTH) && (length <= MAX_TRACK_LENGTH)) {
       dispatch(setTrackLength(length));
 
       mapInteractionTracker.debouncedTrack('Set Track Length To Custom Length', `${length} days`);
@@ -48,12 +56,15 @@ const TrackSettings = () => {
   };
 
   const onTrackLengthChange = (event) => {
+    // Picking an origin ends the session's length, so the user's own returns.
+    const nextCustomLength = trackSettings.sessionLengthAndOrigin ? ownTrackLength : customLength;
+    setCustomLength(nextCustomLength);
     dispatch(setTrackLengthOrigin(event.target.value));
 
     if (event.target.value === TRACK_LENGTH_ORIGINS.EVENT_FILTER) {
       mapInteractionTracker.track('Set Track Length To Match Report Filter');
     } else {
-      applyCustomLength(customLength);
+      applyCustomLength(nextCustomLength);
     }
   };
 
@@ -67,7 +78,7 @@ const TrackSettings = () => {
   // The inputs only drive the track length while the custom length is what it
   // follows, so a disabled pair of them is never the one in error.
   const isCustomLengthValid = trackSettings.origin !== TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH
-    || ((customLength >= MIN_TRACK_LENGTH) && (customLength <= MAX_NUMBER_INPUT_TRACK_LENGTH));
+    || ((customLength >= MIN_TRACK_LENGTH) && (customLength <= MAX_TRACK_LENGTH));
 
   return <div className={styles.trackSettings}>
     <div className={styles.header}>
@@ -132,7 +143,7 @@ const TrackSettings = () => {
           'aria-invalid': isCustomLengthValid ? 'false' : 'true',
           'aria-label': t('customLengthInputLabel'),
         }}
-        max={MAX_NUMBER_INPUT_TRACK_LENGTH}
+        max={MAX_TRACK_LENGTH}
         min={MIN_TRACK_LENGTH}
         onChange={(number) => onCustomLengthChange(number)}
         title={t('customLengthInputLabel')}
@@ -144,7 +155,7 @@ const TrackSettings = () => {
       className={styles.customLengthErrorMessage}
       id={customLengthErrorMessageId}
     >
-      {t('customLengthErrorMessage', { max: MAX_NUMBER_INPUT_TRACK_LENGTH, min: MIN_TRACK_LENGTH })}
+      {t('customLengthErrorMessage', { max: MAX_TRACK_LENGTH, min: MIN_TRACK_LENGTH })}
     </p>}
   </div>;
 };

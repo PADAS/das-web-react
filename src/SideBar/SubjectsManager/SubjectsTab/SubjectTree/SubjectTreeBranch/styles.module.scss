@@ -1,0 +1,54 @@
+@use '../../../../../common/styles/buttons';
+@use '../shared';
+
+.subjectTreeBranch {
+  @include shared.row;
+
+  &.expanded {
+    @include shared.expanded-row;
+  }
+
+  &.navigable {
+    @include shared.navigable-row;
+  }
+
+  .name {
+    @include shared.name;
+
+    flex: 1;
+  }
+
+  a.name {
+    @include shared.name-link;
+
+    flex: 0 1 auto;
+    margin-right: auto;
+  }
+
+  .expandButton {
+    @include buttons.icon-button;
+
+    flex-shrink: 0;
+
+    svg {
+      height: 0.75rem;
+      transition: transform 0.2s ease-in-out;
+      width: 0.75rem;
+
+      @media (prefers-reduced-motion: reduce) {
+        transition: none;
+      }
+    }
+
+    &[aria-expanded='true'] svg {
+      transform: rotate(180deg);
+    }
+  }
+}
+
+.childList {
+  background-color: var(--er-ui-background-tertiary-background);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}

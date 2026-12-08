@@ -58,7 +58,8 @@
       "otus": "Atlas",
       "patrols": "Patrouilles",
       "reports": "Événements",
-      "settings": "Réglages"
+      "settings": "Réglages",
+      "subjects": "Appareils Suivis"
     },
     "subjectInformationModal": {
       "title": "Informations sur les Appareils Connectés"

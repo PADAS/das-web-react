@@ -104,6 +104,15 @@ $separator-color: colors.with-opacity(var(--er-ui-text-primary-text), 25%);
           margin-left: 0.5rem;
         }
 
+        .badge {
+          color: var(--er-ui-text-primary-text-reversed);
+          font-size: 0.5625rem;
+
+          span {
+            margin-left: 0;
+          }
+        }
+
         .tag {
           border: 1px solid var(--er-ui-cta-primary);
           border-radius: 0.625rem;

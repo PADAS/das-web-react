@@ -110,6 +110,10 @@
 
 .row {
   cursor: pointer;
+
+  &:has(input:hover) {
+    --ag-row-hover-color: transparent;
+  }
 }
 
 // Rows glide to their new places when a sort or a loaded page reorders them.

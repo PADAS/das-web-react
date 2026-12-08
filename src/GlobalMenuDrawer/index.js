@@ -22,6 +22,7 @@ import { ReactComponent as PatrolIcon } from '../common/images/icons/patrol.svg'
 import { ReactComponent as PersonIcon } from '../common/images/icons/person-icon.svg';
 import { ReactComponent as PlayCircleIcon } from '../common/images/icons/play-circle.svg';
 import { ReactComponent as StarIcon } from '../common/images/icons/star.svg';
+import { ReactComponent as SubjectsIcon } from '../common/images/icons/subjects.svg';
 import { ReactComponent as TriangleExclamationIcon } from '../common/images/icons/triangle-exclamation.svg';
 
 import { addModal } from '../ducks/modals';
@@ -33,20 +34,30 @@ import {
   trackEvent,
   trackEventFactory,
 } from '../utils/analytics';
-import { BREAKPOINTS, CLIENT_BUILD_VERSION, DAS_HOST, SYSTEM_CONFIG_FLAGS, TAB_KEYS } from '../constants';
+import {
+  BREAKPOINTS,
+  CLIENT_BUILD_VERSION,
+  DAS_HOST,
+  PREVIEW_FEATURES,
+  SYSTEM_CONFIG_FLAGS,
+  TAB_KEYS,
+} from '../constants';
 import { calcEventFilterForRequest } from '../utils/event-filter';
 import { fetchTableauDashboard } from '../ducks/external-reporting';
 import { hideDrawer } from '../ducks/drawer';
 import { getAlertsEnabled } from '../selectors';
 import { selectActiveUser } from '../selectors/user';
+import { selectOtusUnreadThreadCount } from '../selectors/otus';
+import { selectUpdatedEventCount } from '../selectors/updated-events';
 import {
   JIRA_IFRAME_HELP_BUTTON_SELECTOR,
   JIRA_WIDGET_IFRAME_SELECTOR,
   selectSupportFormFieldByLabelText,
 } from '../JiraSupportWidget';
 import { useObservationsPermissions, usePatrolsPermissions } from '../hooks/usePermissions';
-import { useMatchMedia } from '../hooks';
+import { useMatchMedia, usePreviewFeature } from '../hooks';
 
+import Badge from '../Badge';
 import EarthRangerLogo from '../EarthRangerLogo';
 import Link from '../Link';
 
@@ -111,10 +122,12 @@ const renderExternalLink = (externalLink) => <a
 const GlobalMenuDrawer = () => {
   const dispatch = useDispatch();
   const { t } = useTranslation('menu-drawer', { keyPrefix: 'globalMenuDrawer' });
+  const { t: tSideBar } = useTranslation('components', { keyPrefix: 'sideBar' });
 
   const { hasObservationsExportPermission } = useObservationsPermissions();
   const { hasPatrolsReadPermission } = usePatrolsPermissions();
   const isMediumLayoutOrLarger = useMatchMedia(BREAKPOINTS.screenIsMediumLayoutOrLarger);
+  const subjectSchemasEnabled = usePreviewFeature(PREVIEW_FEATURES.SUBJECT_SCHEMAS);
 
   const accessToken = useSelector((state) => state.data.token.access_token);
   const activeUser = useSelector(selectActiveUser);
@@ -127,12 +140,14 @@ const GlobalMenuDrawer = () => {
   const hasGear = useSelector((state) => state.data.gear.hasGear);
   const isDrawerOpen = useSelector((state) => state.view.drawer.isOpen);
   const kmlExportEnabled = useSelector((state) => state.view.systemConfig[SYSTEM_CONFIG_FLAGS.KML_EXPORT]);
+  const otusUnreadThreadCount = useSelector(selectOtusUnreadThreadCount);
   const otusUrl = useSelector((state) => state.view.systemConfig.otusUrl);
   const patrolManagementEnabled = useSelector((state) => state.view.systemConfig[SYSTEM_CONFIG_FLAGS.PATROL_MANAGEMENT]);
   const serverVersion = useSelector((state) => state.data.systemStatus.server.version);
   const spatialFeaturesEnabled = useSelector((state) => state.view.systemConfig[SYSTEM_CONFIG_FLAGS.SPATIAL_FEATURES]);
   const subjectsEnabled = useSelector((state) => state.view.systemConfig[SYSTEM_CONFIG_FLAGS.SUBJECTS]);
   const tableauEnabled = useSelector((state) => state.view.systemConfig[SYSTEM_CONFIG_FLAGS.TABLEAU]);
+  const updatedEventCount = useSelector(selectUpdatedEventCount);
 
   const closeButtonRef = useRef(null);
   const dataPrivacyPolicyLinkRef = useRef(null);
@@ -205,10 +220,19 @@ const GlobalMenuDrawer = () => {
 
   const navigationItems = useMemo(() => [
     ...(eventsEnabled
-      ? [{ Icon: DocumentIcon, sidebarTab: TAB_KEYS.EVENTS, title: t('navigationButton.reports') }]
+      ? [{
+        badgeCount: updatedEventCount,
+        badgeLabel: tSideBar('eventsLinkWithUpdatesLabel', { count: updatedEventCount }),
+        Icon: DocumentIcon,
+        sidebarTab: TAB_KEYS.EVENTS,
+        title: t('navigationButton.reports'),
+      }]
       : []),
     ...(canReadPatrols
       ? [{ Icon: PatrolIcon, sidebarTab: TAB_KEYS.PATROLS, title: t('navigationButton.patrols') }]
+      : []),
+    ...(subjectsEnabled && subjectSchemasEnabled
+      ? [{ Icon: SubjectsIcon, sidebarTab: TAB_KEYS.SUBJECTS, title: t('navigationButton.subjects') }]
       : []),
     ...(hasGear
       ? [{ Icon: MarkerFeedIcon, sidebarTab: TAB_KEYS.GEAR, title: t('navigationButton.gear') }]
@@ -216,9 +240,30 @@ const GlobalMenuDrawer = () => {
     ...(analyzersEnabled || spatialFeaturesEnabled || subjectsEnabled || eventsEnabled
       ? [{ Icon: LayersIcon, sidebarTab: TAB_KEYS.LAYERS, title: t('navigationButton.mapLayers') }]
       : []),
-    ...(otusUrl ? [{ Icon: OtusIcon, sidebarTab: TAB_KEYS.OTUS, title: t('navigationButton.otus') }] : []),
+    ...(otusUrl
+      ? [{
+        badgeCount: otusUnreadThreadCount,
+        badgeLabel: tSideBar('otusLinkWithUnreadLabel', { count: otusUnreadThreadCount }),
+        Icon: OtusIcon,
+        sidebarTab: TAB_KEYS.OTUS,
+        title: t('navigationButton.otus'),
+      }]
+      : []),
     { Icon: GearIcon, sidebarTab: TAB_KEYS.SETTINGS, title: t('navigationButton.settings') },
-  ], [analyzersEnabled, canReadPatrols, eventsEnabled, hasGear, otusUrl, spatialFeaturesEnabled, subjectsEnabled, t]);
+  ], [
+    analyzersEnabled,
+    canReadPatrols,
+    eventsEnabled,
+    hasGear,
+    otusUnreadThreadCount,
+    otusUrl,
+    spatialFeaturesEnabled,
+    subjectSchemasEnabled,
+    subjectsEnabled,
+    t,
+    tSideBar,
+    updatedEventCount,
+  ]);
 
   const openTableauReport = async () => {
     tableauAnalysisTracker.track('Click Analysis (via Tableau) menu item');
@@ -348,10 +393,20 @@ const GlobalMenuDrawer = () => {
       <nav>
         <ul>
           {navigationItems.map((navigationItem) => <li key={navigationItem.title}>
-            <Link onClick={() => dispatch(hideDrawer())} to={`/${navigationItem.sidebarTab}`}>
+            <Link
+              aria-label={navigationItem.badgeCount ? navigationItem.badgeLabel : undefined}
+              onClick={() => dispatch(hideDrawer())}
+              to={`/${navigationItem.sidebarTab}`}
+            >
               <navigationItem.Icon aria-hidden="true" />
 
               <span>{navigationItem.title}</span>
+
+              {!!navigationItem.badgeCount && <Badge
+                aria-hidden="true"
+                className={styles.badge}
+                count={navigationItem.badgeCount}
+              />}
             </Link>
           </li>)}
         </ul>
