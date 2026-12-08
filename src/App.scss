@@ -216,7 +216,7 @@ body {
   position: absolute;
   left: 1rem;
   top: 1rem;
-  transition: all 0.3s linear;
+  transition: margin-left 0.3s ease-in-out, opacity 0.3s linear;
   width: 100vw;
   z-index: 12;
   flex-wrap: wrap;
