@@ -21,7 +21,8 @@ const EditLegSkeleton = ({ legId, patrolId }) => {
       breadcrumbLabel={tHeader('breadcrumbNavLabel')}
       crumbs={[
         { label: t('breadcrumbPatrolsLabel'), to: `/${TAB_KEYS.PATROLS}` },
-        { label: <Skeleton className={styles.crumb} /> },
+        { label: <Skeleton className={styles.crumb} data-testid="editLegSkeleton-patrolCrumb" /> },
+        { label: <Skeleton className={styles.crumb} data-testid="editLegSkeleton-legCrumb" /> },
       ]}
       renderTitleBar={() => <>
         <div className={headerStyles.titleBarMain}>

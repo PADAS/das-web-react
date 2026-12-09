@@ -47,6 +47,20 @@ describe('SideBar - DetailViewHeader - Breadcrumb', () => {
     expect(screen.getByText('REPLACE {"temporalId":"1234"}')).toBeInTheDocument();
   });
 
+  test('shows a crumb with nowhere to go yet as no link', () => {
+    renderBreadcrumb({
+      crumbs: [
+        { label: 'Patrols', to: '/patrols' },
+        { label: <span data-testid="breadcrumb-placeholder" /> },
+        { label: 'New Patrol Leg' },
+      ],
+    });
+
+    expect(screen.getAllByRole('link')).toHaveLength(1);
+    expect(screen.getByTestId('breadcrumb-placeholder')).toBeInTheDocument();
+    expect(screen.getByTestId('breadcrumb-placeholder')).not.toHaveAttribute('aria-current');
+  });
+
   test('marks the last crumb as the current page', () => {
     renderBreadcrumb();
 

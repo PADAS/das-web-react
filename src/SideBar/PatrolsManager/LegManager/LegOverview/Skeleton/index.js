@@ -31,7 +31,8 @@ const LegOverviewSkeleton = () => {
       breadcrumbLabel={tHeader('breadcrumbNavLabel')}
       crumbs={[
         { label: t('breadcrumbPatrolsLabel'), to: `/${TAB_KEYS.PATROLS}` },
-        { label: <Skeleton className={styles.crumb} /> },
+        { label: <Skeleton className={styles.crumb} data-testid="legOverviewSkeleton-patrolCrumb" /> },
+        { label: <Skeleton className={styles.crumb} data-testid="legOverviewSkeleton-legCrumb" /> },
       ]}
       renderActions={() => <>
         <div className={headerStyles.desktopActions}>

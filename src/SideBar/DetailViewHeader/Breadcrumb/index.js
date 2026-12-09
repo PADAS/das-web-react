@@ -17,9 +17,15 @@ const Breadcrumb = ({ 'aria-label': ariaLabel, className = '', crumbs, ...otherP
       const crumbTitle = typeof crumb.label === 'string' ? crumb.label : undefined;
 
       return <li key={crumb.to ?? crumbTitle ?? index}>
-        {isCurrentCrumb
-          ? <span aria-current="page" className={styles.currentCrumb} title={crumbTitle}>{crumb.label}</span>
-          : <Link replace={crumb.replace} state={crumb.state} to={crumb.to}>{crumb.label}</Link>}
+        {isCurrentCrumb && <span aria-current="page" className={styles.currentCrumb} title={crumbTitle}>
+          {crumb.label}
+        </span>}
+
+        {!isCurrentCrumb && !!crumb.to && <Link replace={crumb.replace} state={crumb.state} to={crumb.to}>
+          {crumb.label}
+        </Link>}
+
+        {!isCurrentCrumb && !crumb.to && crumb.label}
 
         {!isCurrentCrumb && <ChevronRightIcon aria-hidden="true" />}
       </li>;

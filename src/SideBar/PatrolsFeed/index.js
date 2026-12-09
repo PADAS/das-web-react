@@ -7,6 +7,8 @@ import useFeedTableView from '../../FeedTable/useFeedTableView';
 import useFetchPatrolsFeed from '../useFetchPatrolsFeed';
 import useNavigate from '../../hooks/useNavigate';
 
+import DetailViewLoader from '../PatrolsManager/DetailViewLoader';
+import FeedTableSkeleton from '../../FeedTable/FeedTableSkeleton';
 import PatrolFilter from '../../PatrolFilter';
 import PatrolList from '../../PatrolList';
 
@@ -30,7 +32,9 @@ const PatrolsFeed = () => {
     return <div className={styles.tableView}>
       <PatrolFilter summaryActionsRef={setTableToolbarContainer} />
 
-      <Suspense fallback={null}>
+      <Suspense fallback={<DetailViewLoader className={styles.loader}>
+        <FeedTableSkeleton />
+      </DetailViewLoader>}>
         <PatrolsTable loading={loadingPatrolsFeed} patrols={sortedPatrols} toolbarContainer={tableToolbarContainer} />
       </Suspense>
     </div>;

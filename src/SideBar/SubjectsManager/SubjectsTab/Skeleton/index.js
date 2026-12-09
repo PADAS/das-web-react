@@ -16,7 +16,11 @@ const SubjectsTabSkeleton = (props) => <div
   {...props}
 >
   <div className={`${subjectsTabStyles.tabs} ${styles.tabs}`}>
-    {Array.from({ length: SUBJECT_TYPE_TAB_COUNT }, (_, index) => <Skeleton className={styles.tabTitle} key={index} />)}
+    {Array.from({ length: SUBJECT_TYPE_TAB_COUNT }, (_, index) => <Skeleton
+      className={styles.tabTitle}
+      data-testid="subjectsTabSkeleton-tab"
+      key={index}
+    />)}
   </div>
 
   <SubjectListFiltersSkeleton className={subjectsTabStyles.filters} />

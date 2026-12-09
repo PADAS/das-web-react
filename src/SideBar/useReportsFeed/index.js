@@ -20,20 +20,21 @@ const EVENT_FEED_PAGE_SIZE = 50;
 const useReportsFeed = () => {
   const dispatch = useDispatch();
 
+  const { isTableView } = useFeedTableView(TAB_KEYS.EVENTS);
+
   const eventFilter = useSelector((state) => state.data.eventFilter);
   const events = useSelector((state) => getFeedEvents(state));
   const isGeoPermissionRestricted = useSelector(selectIsGeoPermissionRestricted);
   const userLocationCoords = useSelector((state) => state?.view?.userLocation?.coords);
-  const feedSort = eventFilter.filter.sort;
-
-  // The table gives each field of a single event type its own column.
-  const { isTableView } = useFeedTableView(TAB_KEYS.EVENTS);
-  const includeDetails = isTableView && eventFilter.filter.event_type.length === 1;
 
   const latestFeedRequestIdRef = useRef(0);
 
   const [feedRequest, setFeedRequest] = useState({ id: 0, params: null });
   const [loadingEventFeed, setEventLoadState] = useState(true);
+
+  const feedSort = eventFilter.filter.sort;
+  // The table gives each field of a single event type its own column.
+  const includeDetails = isTableView && eventFilter.filter.event_type.length === 1;
 
   // Without filters, the list and the table show an incident instead of the
   // events it contains. A sort is not a filter.

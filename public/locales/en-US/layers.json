@@ -7,12 +7,16 @@
     "analyzersLoadErrorMessage": "Analyzers could not be loaded.",
     "analyzersLoadingLabel": "Loading analyzers",
     "analyzersPartialLoadErrorMessage": "Some analyzers could not be loaded.",
-    "analyzersRetryButtonLabel": "Try again",
     "collapseClosedButtonLabel": "Expand",
     "collapseClosedButtonTitle": "Collapsed",
     "collapseOpenButtonLabel": "Collapse",
     "collapseOpenButtonTitle": "Expanded",
+    "featuresLoadErrorMessage": "The features couldn't be loaded.",
     "featuresLoadingLabel": "Loading features",
+    "loadError": {
+      "retryButtonLabel": "Try again"
+    },
+    "subjectsLoadErrorMessage": "The subjects couldn't be loaded.",
     "subjectsLoadingLabel": "Loading subjects",
     "subjectsTitle": "Subjects",
     "reportsTitle": "Events"

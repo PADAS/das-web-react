@@ -14,6 +14,14 @@ describe('SideBar - PatrolsManager - LegManager - EditLeg - Skeleton', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Loading patrol data');
   });
 
+  test('draws the patrol title and leg crumbs after the patrols one', () => {
+    renderEditLegSkeleton();
+
+    expect(screen.getByRole('link', { name: 'Patrols' })).toHaveAttribute('href', '/patrols');
+    expect(screen.getByTestId('editLegSkeleton-patrolCrumb')).toBeInTheDocument();
+    expect(screen.getByTestId('editLegSkeleton-legCrumb')).toBeInTheDocument();
+  });
+
   test('draws the serial number and the patrol type the header shows once loaded', () => {
     renderEditLegSkeleton();
 
