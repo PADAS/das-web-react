@@ -58,7 +58,8 @@
       "otus": "Atlas",
       "patrols": "Patrols",
       "reports": "Events",
-      "settings": "Settings"
+      "settings": "Settings",
+      "subjects": "Subjects"
     },
     "subjectInformationModal": {
       "title": "Subject Summary"

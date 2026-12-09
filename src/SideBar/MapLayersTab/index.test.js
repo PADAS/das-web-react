@@ -6,7 +6,7 @@ import { displayReportsOnMapState, hideSubjects } from '../../ducks/map-layer-fi
 import { INITIAL_TRACK_STATE, updateHeatmapSubjects, updateTrackState } from '../../ducks/map-ui';
 import { mockStore } from '../../__test-helpers/MockStore';
 import { NavigationContext } from '../../NavigationContextProvider';
-import { PERMISSION_KEYS, PERMISSIONS, SYSTEM_CONFIG_FLAGS } from '../../constants';
+import { PERMISSION_KEYS, PERMISSIONS, PREVIEW_FEATURES, SYSTEM_CONFIG_FLAGS } from '../../constants';
 import { render, screen } from '../../test-utils';
 
 import MapLayersTab from './';
@@ -38,9 +38,11 @@ describe('SideBar - MapLayersTab', () => {
         },
         mapLayerFilter: {
           hiddenFeatureIDs: [],
+          hiddenSubjectIDs: [],
           text: '',
         },
         subjectGroups: [],
+        subjectsStatus: { error: null, isLoaded: true, isLoading: false },
         subjectStore: {},
         user: {
           permissions: {
@@ -49,6 +51,7 @@ describe('SideBar - MapLayersTab', () => {
         },
       },
       view: {
+        heatmapSubjectIDs: [],
         systemConfig: {
           [SYSTEM_CONFIG_FLAGS.ANALYZERS]: true,
           [SYSTEM_CONFIG_FLAGS.EVENTS]: true,
@@ -187,6 +190,50 @@ describe('SideBar - MapLayersTab', () => {
       rerender(tree({ initialNavigationData: { mapLayersTab: 'events' } }));
 
       expect(screen.getByRole('tab', { name: 'Subjects' })).toHaveAttribute('aria-selected', 'true');
+    });
+  });
+
+  describe('with the Subjects tab of the subject schemas preview', () => {
+    beforeEach(() => {
+      store.view.systemConfig.previewFeatures = { [PREVIEW_FEATURES.SUBJECT_SCHEMAS]: true };
+    });
+
+    test('puts the subjects last and opens on the first of the other layers', () => {
+      renderMapLayersTab();
+
+      expect(screen.getAllByRole('tab').map((tab) => tab.textContent))
+        .toEqual(['Features', 'Analyzers', 'Events', 'Subjects']);
+      expect(screen.getByRole('tab', { name: 'Features' })).toHaveAttribute('aria-selected', 'true');
+    });
+
+    test('opens on the subjects when no other layer is enabled', () => {
+      store.view.systemConfig[SYSTEM_CONFIG_FLAGS.ANALYZERS] = false;
+      store.view.systemConfig[SYSTEM_CONFIG_FLAGS.EVENTS] = false;
+      store.view.systemConfig[SYSTEM_CONFIG_FLAGS.SPATIAL_FEATURES] = false;
+      renderMapLayersTab();
+
+      expect(screen.getByRole('tab', { name: 'Subjects' })).toHaveAttribute('aria-selected', 'true');
+    });
+
+    test('shows a single row for every subject, with no search', async () => {
+      renderMapLayersTab();
+
+      await userEvent.click(screen.getByRole('tab', { name: 'Subjects' }));
+
+      expect(screen.getByRole('heading', { name: 'Subjects' })).toBeVisible();
+      expect(screen.queryByRole('searchbox')).toBeNull();
+    });
+
+    test('clears the subjects in no group too', async () => {
+      store.data.subjectStore = {
+        'gearset-1': { id: 'gearset-1', subject_subtype: 'ropeless_buoy_gearset' },
+        'ranger-1': { id: 'ranger-1', subject_subtype: 'ranger' },
+      };
+      renderMapLayersTab();
+
+      await userEvent.click(screen.getByRole('button', { name: 'Clear all map layers' }));
+
+      expect(hideSubjects).toHaveBeenCalledWith('ranger-1');
     });
   });
 });

@@ -1,3 +1,4 @@
+@use '../common/styles/buttons';
 @use '../common/styles/colors';
 
 .kebabMenu {
@@ -29,7 +30,7 @@
       width: 0.25rem;
     }
 
-    &:hover:not([aria-disabled="true"]), &[aria-expanded="true"] {
+    &:hover:not([aria-disabled="true"], :disabled), &[aria-expanded="true"] {
       background-color: colors.shade(var(--er-ui-background-elevated-component-0), colors.$surface-hover-shade);
       border-color: colors.shade(var(--er-ui-background-elevated-component-0), colors.$surface-hover-shade);
     }
@@ -37,6 +38,12 @@
     &:focus-visible {
       border-color: var(--er-ui-cta-primary);
       outline: 1px solid var(--er-ui-cta-primary);
+    }
+
+    &:disabled {
+      cursor: default;
+
+      @include buttons.disabled-button;
     }
   }
 }

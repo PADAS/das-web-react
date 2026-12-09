@@ -23,7 +23,16 @@ import patrolFilterReducer, { persistenceConfig as patrolFilterPersistenceConfig
 import { homeMapReducer, mapsReducer } from '../ducks/maps';
 import mapPositionReducer, { persistenceConfig as mapPositionPersistenceConfig } from '../ducks/map-position';
 import tracksReducer, { trackSettingsPersistenceConfig, trackSettingsReducer } from '../ducks/tracks';
-import mapSubjectReducer, { subjectGroupsReducer, subjectStoreReducer } from '../ducks/subjects';
+import mapSubjectReducer, {
+  subjectGroupsReducer,
+  subjectGroupsStatusReducer,
+  subjectsStatusReducer,
+  subjectStoreReducer,
+} from '../ducks/subjects';
+import subjectListFilterReducer from '../ducks/subject-list-filter';
+import subjectsTabReducer from '../ducks/subjects-tab';
+import subjectSubtypeSchemasReducer from '../ducks/subject-subtype-schemas';
+import subjectTypesReducer from '../ducks/subject-types';
 import gearReducer from '../ducks/gear';
 import systemConfigReducer from '../ducks/system-config';
 import systemStatusReducer from '../ducks/system-status';
@@ -134,7 +143,11 @@ const rootReducer = combineReducers({
     realtimeOverlayEvents: realtimeOverlayEventsReducer,
     reports: externalReportingReducer,
     subjectGroups: subjectGroupsReducer,
+    subjectGroupsStatus: subjectGroupsStatusReducer,
+    subjectsStatus: subjectsStatusReducer,
     subjectStore: subjectStoreReducer,
+    subjectSubtypeSchemas: subjectSubtypeSchemasReducer,
+    subjectTypes: subjectTypesReducer,
     systemStatus: systemStatusReducer,
     token: persistReducer(tokenPersistenceConfig, tokenReducer),
     tracks: tracksReducer,
@@ -176,6 +189,8 @@ const rootReducer = combineReducers({
     mapFeatureHighlightIDs: mapFeatureHighlightIdReducer,
     bounceEventIDs: bounceEventReducer,
     showInactiveRadios: displayInactiveRadiosReducer,
+    subjectListFilter: subjectListFilterReducer,
+    subjectsTab: subjectsTabReducer,
     openMapFeatureTypeNames: openMapFeatureTypesReducer,
     sideBar: sideBarReducer,
     feedTableSort: feedTableSortReducer,

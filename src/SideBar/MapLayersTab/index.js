@@ -8,19 +8,20 @@ import { useTranslation } from 'react-i18next';
 import { displayReportsOnMapState, hideSubjects } from '../../ducks/map-layer-filter';
 import { getUniqueSubjectGroupSubjectIDs } from '../../utils/subjects';
 import { INITIAL_TRACK_STATE, updateHeatmapSubjects, updateTrackState } from '../../ducks/map-ui';
-import { MAP_LAYERS_CATEGORY, trackEventFactory } from '../../utils/analytics';
-import { selectHydratedSubjectGroupsWithLastPositionTime } from '../../selectors/subjects';
-import { SIDEBAR_PANEL_TITLE_ID, SYSTEM_CONFIG_FLAGS } from '../../constants';
+import { MAP_LAYERS_CATEGORY, TrackerContext, trackEventFactory } from '../../utils/analytics';
+import { NavigationContext } from '../../NavigationContextProvider';
+import { PREVIEW_FEATURES, SIDEBAR_PANEL_TITLE_ID, SYSTEM_CONFIG_FLAGS } from '../../constants';
+import { selectHydratedSubjectGroupsWithLastPositionTime, selectNonGearSubjects } from '../../selectors/subjects';
 import { TAB_KEYS } from './utils/constants';
+import { usePreviewFeature } from '../../hooks';
 
+import AllSubjectsTab from './AllSubjectsTab';
 import AnalyzersTab from './AnalyzersTab';
 import Checkmark from '../../Checkmark';
 import EventsTab from './EventsTab';
 import FeaturesTab from './FeaturesTab';
 import Filters from './Filters';
 import SubjectsTab from './SubjectsTab';
-
-import { NavigationContext } from '../../NavigationContextProvider';
 
 import * as styles from './styles.module.scss';
 
@@ -30,24 +31,33 @@ const MapLayersTab = () => {
   const dispatch = useDispatch();
   const { t } = useTranslation('components', { keyPrefix: 'sideBar.mapLayersTab' });
 
+  const subjectSchemasEnabled = usePreviewFeature(PREVIEW_FEATURES.SUBJECT_SCHEMAS);
+
   const analyzersEnabled = useSelector((state) => state.view.systemConfig[SYSTEM_CONFIG_FLAGS.ANALYZERS]);
   const eventsEnabled = useSelector((state) => state.view.systemConfig[SYSTEM_CONFIG_FLAGS.EVENTS]);
+  const nonGearSubjects = useSelector(selectNonGearSubjects);
   const spatialFeaturesEnabled = useSelector((state) => state.view.systemConfig[SYSTEM_CONFIG_FLAGS.SPATIAL_FEATURES]);
   const subjectGroups = useSelector(selectHydratedSubjectGroupsWithLastPositionTime);
   const subjectsEnabled = useSelector((state) => state.view.systemConfig[SYSTEM_CONFIG_FLAGS.SUBJECTS]);
 
   const { navigationData, setNavigationData } = useContext(NavigationContext);
 
+  // The Subjects tab lists every subject, so Map Layers keeps only a row to
+  // show them all, after the other layers.
+  const isSubjectsTabLast = subjectSchemasEnabled;
+
   const defaultActiveKey = useMemo(() => {
-    if (subjectsEnabled) {
+    if (subjectsEnabled && !isSubjectsTabLast) {
       return TAB_KEYS.SUBJECTS;
     } else if (spatialFeaturesEnabled) {
       return TAB_KEYS.FEATURES;
     } else if (analyzersEnabled) {
       return TAB_KEYS.ANALYZERS;
+    } else if (subjectsEnabled && !eventsEnabled) {
+      return TAB_KEYS.SUBJECTS;
     }
     return TAB_KEYS.EVENTS;
-  }, [analyzersEnabled, spatialFeaturesEnabled, subjectsEnabled]);
+  }, [analyzersEnabled, eventsEnabled, isSubjectsTabLast, spatialFeaturesEnabled, subjectsEnabled]);
 
   const requestedTab = Object.values(TAB_KEYS).includes(navigationData?.mapLayersTab)
     ? navigationData.mapLayersTab
@@ -64,11 +74,14 @@ const MapLayersTab = () => {
     if (requestedTab) setActiveKey(requestedTab);
   }
 
-  const subjectIDs = useMemo(() => getUniqueSubjectGroupSubjectIDs(...subjectGroups), [subjectGroups]);
-
   const onClearAllMapLayers = () => {
+    // The group list leaves out the subjects in no group, so it never hides them.
+    const subjectIds = isSubjectsTabLast
+      ? nonGearSubjects.map((subject) => subject.id)
+      : getUniqueSubjectGroupSubjectIDs(...subjectGroups);
+
     // We don't want to clear the map features.
-    dispatch(hideSubjects(...subjectIDs));
+    dispatch(hideSubjects(...subjectIds));
     dispatch(displayReportsOnMapState(false));
     dispatch(updateTrackState(INITIAL_TRACK_STATE));
     dispatch(updateHeatmapSubjects([]));
@@ -84,7 +97,7 @@ const MapLayersTab = () => {
   // The tabs that support filtering have mountOnEnter and unmountOnExit so
   // Bootstrap correctly calculates the dimension of the collapsibles that will
   // be open by default.
-  return <>
+  return <TrackerContext.Provider value={mapLayerTracker}>
     <Tabs
         activeKey={activeKey}
         aria-labelledby={SIDEBAR_PANEL_TITLE_ID}
@@ -92,7 +105,7 @@ const MapLayersTab = () => {
         onSelect={setActiveKey}
         variant="underline"
       >
-      {subjectsEnabled && <Tab
+      {subjectsEnabled && !isSubjectsTabLast && <Tab
         as="section"
         className={styles.tab}
         eventKey={TAB_KEYS.SUBJECTS}
@@ -139,6 +152,15 @@ const MapLayersTab = () => {
       >
         <EventsTab />
       </Tab>}
+
+      {subjectsEnabled && isSubjectsTabLast && <Tab
+        as="section"
+        className={styles.tab}
+        eventKey={TAB_KEYS.SUBJECTS}
+        title={t('subjectsTabTitle')}
+      >
+        <AllSubjectsTab />
+      </Tab>}
     </Tabs>
 
     <footer className={styles.footer}>
@@ -153,7 +175,7 @@ const MapLayersTab = () => {
         {t('clearAllMapLayersButton')}
       </button>
     </footer>
-  </>;
+  </TrackerContext.Provider>;
 };
 
 export default MapLayersTab;

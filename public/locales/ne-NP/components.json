@@ -306,6 +306,10 @@
     },
     "layersLink": "नक्साका तहहरु",
     "mapLayersTab": {
+      "allSubjectsTab": {
+        "title": "विषयहरु",
+        "visibilityButtonLabel": "नक्सामा सबै विषयहरु देखाउनुहोस्"
+      },
       "analyzersTabTitle": "विश्लेषकहरु",
       "clearAllMapLayersButton": "सबै हटाउनुहोस्",
       "clearAllMapLayersButtonLabel": "नक्साका सबै तहहरू खाली गर्नुहोस्",
@@ -447,6 +451,7 @@
     },
     "showListButtonLabel": "सूचीको रूपमा देखाउनुहोस्",
     "showTableButtonLabel": "तालिकाको रूपमा देखाउनुहोस्",
+    "subjectsLink": "विषयहरु",
     "titleInput": {
       "editButtonLabel": "शीर्षक सम्पादन गर्नुहोस्"
     }
