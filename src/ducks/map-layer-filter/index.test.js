@@ -3,18 +3,24 @@ import mapLayerFilterReducer, {
   hideAnalyzers,
   hideFeatures,
   hideSubjects,
+  hideSubjectsForSession,
   INITIAL_FILTER_STATE,
+  mapLayerFilterPersistenceConfig,
   SET_GROUPED,
   SET_SORT_BY,
   SET_SORT_DIRECTION,
   SET_TEXT,
   setMapLayersFilterText,
+  setMapLayersFilterTextForSession,
   setMapLayersGrouped,
   setMapLayersSortBy,
   setMapLayersSortDirection,
   showAnalyzers,
+  showAnalyzersForSession,
   showFeatures,
+  showFeaturesForSession,
   showSubjects,
+  showSubjectsForSession,
 } from '.';
 import { MAP_LAYER_SORT_VALUES, SORT_DIRECTION } from '../../constants';
 
@@ -132,6 +138,132 @@ describe('mapLayerFilterReducer', () => {
       const expectedState = { ...INITIAL_FILTER_STATE, text: 'search' };
 
       expect(mapLayerFilterReducer(INITIAL_FILTER_STATE, action)).toEqual(expectedState);
+    });
+  });
+
+  describe('when the filter changes for the session', () => {
+    const calcStoredValue = (state, key) => mapLayerFilterPersistenceConfig.transforms
+      .reduce((value, transform) => transform.in(value, key, state), state[key]);
+
+    const reduce = (state, ...actions) => actions.reduce(mapLayerFilterReducer, state);
+
+    test('applies the subjects hidden and shown for the session', () => {
+      const state = reduce(
+        { ...INITIAL_FILTER_STATE, hiddenSubjectIDs: ['kito'] },
+        hideSubjectsForSession('zawadi'),
+        showSubjectsForSession('kito')
+      );
+
+      expect(state.hiddenSubjectIDs).toEqual(['zawadi']);
+    });
+
+    test('stores the hidden subjects as they were before the session changed them', () => {
+      const state = reduce(
+        { ...INITIAL_FILTER_STATE, hiddenSubjectIDs: ['kito', 'tumaini'] },
+        hideSubjectsForSession('zawadi', 'kito'),
+        showSubjectsForSession('tumaini'),
+        hideSubjectsForSession('tumaini')
+      );
+
+      expect(calcStoredValue(state, 'hiddenSubjectIDs').sort()).toEqual(['kito', 'tumaini']);
+    });
+
+    test('stores a subject the user changes after the session did as the user left it', () => {
+      const state = reduce(
+        INITIAL_FILTER_STATE,
+        hideSubjectsForSession('zawadi', 'kito'),
+        showSubjects('zawadi'),
+        hideSubjects('zawadi')
+      );
+
+      expect(calcStoredValue(state, 'hiddenSubjectIDs')).toEqual(['zawadi']);
+    });
+
+    test('stores the hidden features as they were before the session showed them', () => {
+      const state = reduce(
+        { ...INITIAL_FILTER_STATE, hiddenFeatureIDs: ['north-fence', 'river'] },
+        showFeaturesForSession('north-fence')
+      );
+
+      expect(state.hiddenFeatureIDs).toEqual(['river']);
+      expect(calcStoredValue(state, 'hiddenFeatureIDs').sort()).toEqual(['north-fence', 'river']);
+    });
+
+    test('stores a feature the user hides after the session showed it as the user left it', () => {
+      const state = reduce(
+        { ...INITIAL_FILTER_STATE, hiddenFeatureIDs: ['north-fence', 'river'] },
+        showFeaturesForSession('north-fence', 'river'),
+        hideFeatures('river')
+      );
+
+      expect(calcStoredValue(state, 'hiddenFeatureIDs').sort()).toEqual(['north-fence', 'river']);
+    });
+
+    test('stores a feature the user shows after the session showed it as the user left it', () => {
+      const state = reduce(
+        { ...INITIAL_FILTER_STATE, hiddenFeatureIDs: ['north-fence'] },
+        showFeaturesForSession('north-fence'),
+        showFeatures('north-fence')
+      );
+
+      expect(calcStoredValue(state, 'hiddenFeatureIDs')).toEqual([]);
+    });
+
+    test('stores the hidden analyzers as they were before the session showed them', () => {
+      const state = reduce(
+        { ...INITIAL_FILTER_STATE, hiddenAnalyzerIDs: ['geofence'] },
+        showAnalyzersForSession('geofence')
+      );
+
+      expect(state.hiddenAnalyzerIDs).toEqual([]);
+      expect(calcStoredValue(state, 'hiddenAnalyzerIDs')).toEqual(['geofence']);
+    });
+
+    test('stores an analyzer the user shows after the session showed it as the user left it', () => {
+      const state = reduce(
+        { ...INITIAL_FILTER_STATE, hiddenAnalyzerIDs: ['geofence'] },
+        showAnalyzersForSession('geofence'),
+        showAnalyzers('geofence')
+      );
+
+      expect(calcStoredValue(state, 'hiddenAnalyzerIDs')).toEqual([]);
+    });
+
+    test('stores the search text as it was before the session changed it', () => {
+      const state = reduce(
+        { ...INITIAL_FILTER_STATE, text: 'boma' },
+        setMapLayersFilterTextForSession('Kito'),
+        setMapLayersFilterTextForSession('fence')
+      );
+
+      expect(state.text).toBe('fence');
+      expect(calcStoredValue(state, 'text')).toBe('boma');
+    });
+
+    test('stores the search text the user types after the session changed it', () => {
+      const state = reduce(
+        { ...INITIAL_FILTER_STATE, text: 'boma' },
+        setMapLayersFilterTextForSession('Kito'),
+        setMapLayersFilterText('fence')
+      );
+
+      expect(calcStoredValue(state, 'text')).toBe('fence');
+    });
+
+    test('does not store the record of what the session replaced', () => {
+      const state = reduce(
+        INITIAL_FILTER_STATE,
+        hideSubjectsForSession('zawadi'),
+        showFeaturesForSession('north-fence'),
+        showAnalyzersForSession('geofence'),
+        setMapLayersFilterTextForSession('Kito')
+      );
+      const changedKeys = Object.keys(state).filter((key) => state[key] !== INITIAL_FILTER_STATE[key]);
+      const storedKeys = ['hiddenAnalyzerIDs', 'hiddenFeatureIDs', 'hiddenSubjectIDs', 'text'];
+
+      expect(mapLayerFilterPersistenceConfig.blacklist).toEqual(
+        expect.arrayContaining(changedKeys.filter((key) => !storedKeys.includes(key)))
+      );
     });
   });
 });

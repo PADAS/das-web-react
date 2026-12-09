@@ -58,7 +58,8 @@
       "otus": "Atlas",
       "patrols": "Patrulhas",
       "reports": "Eventos",
-      "settings": "Preferências"
+      "settings": "Preferências",
+      "subjects": "Indivíduos rastreados"
     },
     "subjectInformationModal": {
       "title": "Resumo de indivíduos rastreados"

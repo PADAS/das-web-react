@@ -28,22 +28,20 @@ const SelectableItem = ({
     className={`${styles.selectableItem} ${disabled || readOnly ? styles.inactive : ''} ${className}`}
     data-testid={`selectable-item-${id}`}
   >
-  <div className={styles.ripple}>
-    <input
-      checked={isChecked}
-      className={styles.input}
-      data-testid={`input-for-${label}`}
-      disabled={disabled}
-      id={id}
-      name={isMulti ? id : `${groupId}-option`}
-      onChange={readOnly ? undefined : () => onClick(value, !isChecked)}
-      readOnly={readOnly}
-      ref={ref}
-      type={isMulti ? 'checkbox' : 'radio'}
-      value={!isMulti ? value : undefined}
-      {...otherProps}
-    />
-  </div>
+  <input
+    checked={isChecked}
+    className={styles.input}
+    data-testid={`input-for-${label}`}
+    disabled={disabled}
+    id={id}
+    name={isMulti ? id : `${groupId}-option`}
+    onChange={readOnly ? undefined : () => onClick(value, !isChecked)}
+    readOnly={readOnly}
+    ref={ref}
+    type={isMulti ? 'checkbox' : 'radio'}
+    value={!isMulti ? value : undefined}
+    {...otherProps}
+  />
 
   <label
     className={`${styles.label} ${invalid ? styles.error : ''}`}

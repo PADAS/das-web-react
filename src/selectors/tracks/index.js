@@ -19,8 +19,16 @@ const selectTimeOfDayTimeZone = (state) => state.view.trackSettings.timeOfDayTim
 const selectTimeSliderState = (state) => state.view.timeSliderState;
 const selectTracks = (state) => state.data.tracks;
 const selectSubjectStore = (state) => state.data.subjectStore;
-const selectTrackSettingsLength = (state) => state.view.trackSettings.length;
-const selectTrackSettingsOrigin = (state) => state.view.trackSettings.origin;
+const selectStoredTrackSettings = (state) => state.view.trackSettings;
+
+// A length or origin set for the session shows over the user's own.
+export const selectTrackSettings = createSelector(
+  [selectStoredTrackSettings],
+  (trackSettings) => ({ ...trackSettings, ...trackSettings.sessionLengthAndOrigin })
+);
+
+const selectTrackSettingsLength = (state) => selectTrackSettings(state).length;
+const selectTrackSettingsOrigin = (state) => selectTrackSettings(state).origin;
 
 const selectTrackLengthInDays = createSelector(
   [selectEventFilterLowerDateRange, selectTrackSettingsLength, selectTrackSettingsOrigin],

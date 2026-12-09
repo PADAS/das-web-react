@@ -306,11 +306,15 @@
     },
     "layersLink": "Camadas do mapa",
     "mapLayersTab": {
+      "allSubjectsTab": {
+        "title": "Indivíduos rastreados",
+        "visibilityButtonLabel": "Mostrar todos os indivíduos rastreados no mapa"
+      },
       "analyzersTabTitle": "Analisadores",
       "clearAllMapLayersButton": "Limpar tudo",
       "clearAllMapLayersButtonLabel": "Limpar todas as camadas do mapa",
       "eventsTabTitle": "Eventos",
-      "featuresTabTitle": "Feições",
+      "featuresTabTitle": "Elementos",
       "subjectsTabTitle": "Indivíduos rastreados"
     },
     "otusLink": "Atlas",
@@ -322,6 +326,7 @@
         "closeButtonLabel": "Fechar Atlas",
         "newConversationButtonLabel": "Nova conversa",
         "recentButtonLabel": "Recentes",
+        "startingTooltip": "O Atlas está iniciando…",
         "title": "Atlas"
       },
       "iframeTitle": "Chat com o Atlas",
@@ -332,6 +337,7 @@
       "retryButtonLabel": "Tentar novamente",
       "sessionExpiringMessage": "Sua sessão termina em breve. Conecte-se novamente para usar o Atlas."
     },
+    "panelLabel": "Barra lateral",
     "patrolsLink": "Patrulhas",
     "settingsLink": "Preferências",
     "settingsPane": {
@@ -435,6 +441,7 @@
             "legend": "Marcadores do mapa",
             "markerNamesAllCheckboxLabel": "Selecionar tudo",
             "markerNamesCheckboxLabel": {
+              "features": "Elementos",
               "patrols": "Patrulhas",
               "reports": "Eventos",
               "stationary_subjects": "Indivíduos estacionários",
@@ -449,6 +456,7 @@
     },
     "showListButtonLabel": "Mostrar como lista",
     "showTableButtonLabel": "Mostrar como tabela",
+    "subjectsLink": "Indivíduos rastreados",
     "titleInput": {
       "editButtonLabel": "Editar título"
     }

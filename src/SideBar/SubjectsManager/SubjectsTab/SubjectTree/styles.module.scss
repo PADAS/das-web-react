@@ -1,0 +1,32 @@
+@use '../../../../common/styles/buttons';
+@use '../../../../common/styles/layout';
+@use 'shared';
+
+.subjectTree {
+  border-bottom: 1px solid var(--er-ui-divider-lines);
+  list-style: none;
+  margin: -1px 0 0;
+  padding: 0;
+
+  .allSubjectsRow {
+    @include shared.row;
+
+    &::after {
+      content: '';
+      flex-shrink: 0;
+      width: buttons.$chip-height;
+    }
+
+    &.ungrouped::after {
+      @media (max-width: layout.$sm-layout-width-max) {
+        display: none;
+      }
+    }
+
+    .name {
+      @include shared.name;
+
+      flex: 1;
+    }
+  }
+}

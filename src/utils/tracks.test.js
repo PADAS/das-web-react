@@ -10,6 +10,7 @@ import { TRACK_LENGTH_ORIGINS, TRACKS_API_URL } from '../ducks/tracks';
 import {
   addSocketStatusUpdateToTrack,
   buildTrackSegments,
+  calcTrackFetchDateRange,
   fetchTracksIfNecessary,
   fixAntimeridianCrossing,
   findTimeEnvelopeIndices,
@@ -774,6 +775,28 @@ describe('utils - tracks', () => {
       const updated = addSocketStatusUpdateToTrack(trackWithOnePoint(), statusUpdate);
 
       expect(updated.points.features[0].properties.id).toBe('subject-id');
+    });
+  });
+
+  describe('calcTrackFetchDateRange', () => {
+    test('reaches back the length set for the session, not the user\'s own', () => {
+      jest.useFakeTimers({ now: new Date('2026-12-04T12:00:00.000Z') });
+      const state = {
+        data: { eventFilter: { filter: { date_range: { lower: '2026-11-01T00:00:00.000Z', upper: null } } } },
+        view: {
+          timeSliderState: { active: false },
+          trackSettings: {
+            length: 21,
+            origin: TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH,
+            sessionLengthAndOrigin: { length: 3, origin: TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH },
+          },
+        },
+      };
+
+      const dateRange = calcTrackFetchDateRange(state);
+      jest.useRealTimers();
+
+      expect(dateRange).toEqual({ since: startOfDay(subDays(new Date('2026-12-04T12:00:00.000Z'), 3)) });
     });
   });
 

@@ -4,6 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { MAP_LAYERS_CATEGORY, trackEventFactory } from '../../../utils/analytics';
 import {
   setMapLayersFilterText,
+  setMapLayersGrouped,
+  setMapLayersSortBy,
+  setMapLayersSortDirection,
 } from '../../../ducks/map-layer-filter';
 import { TAB_KEYS } from '../utils/constants';
 
@@ -49,7 +52,14 @@ const Filters = ({ tab }) => {
       value={mapLayerFilter.text}
     />
 
-    {tab === TAB_KEYS.SUBJECTS && <SidebarListSortingControls />}
+    {tab === TAB_KEYS.SUBJECTS && <SidebarListSortingControls
+      grouped={mapLayerFilter.grouped}
+      onGroupedChange={(grouped) => dispatch(setMapLayersGrouped(grouped))}
+      onSortByChange={(sortBy) => dispatch(setMapLayersSortBy(sortBy))}
+      onSortDirectionChange={(sortDirection) => dispatch(setMapLayersSortDirection(sortDirection))}
+      sortBy={mapLayerFilter.sortBy}
+      sortDirection={mapLayerFilter.sortDirection}
+    />}
   </form>;
 };
 

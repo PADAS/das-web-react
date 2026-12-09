@@ -306,11 +306,15 @@
     },
     "layersLink": "Calques",
     "mapLayersTab": {
+      "allSubjectsTab": {
+        "title": "Appareils Suivis",
+        "visibilityButtonLabel": "Afficher tous les appareils suivis sur la carte"
+      },
       "analyzersTabTitle": "Barriere Virtuelle",
       "clearAllMapLayersButton": "Tout Désélectionner",
       "clearAllMapLayersButtonLabel": "Effacer toutes les couches de la carte",
       "eventsTabTitle": "Événements",
-      "featuresTabTitle": "Calques",
+      "featuresTabTitle": "Entités",
       "subjectsTabTitle": "Appareils Suivis"
     },
     "otusLink": "Atlas",
@@ -322,6 +326,7 @@
         "closeButtonLabel": "Fermer Atlas",
         "newConversationButtonLabel": "Nouvelle conversation",
         "recentButtonLabel": "Récentes",
+        "startingTooltip": "Atlas démarre…",
         "title": "Atlas"
       },
       "iframeTitle": "Discussion avec Atlas",
@@ -332,6 +337,7 @@
       "retryButtonLabel": "Réessayer",
       "sessionExpiringMessage": "Votre session expire bientôt. Reconnectez-vous pour utiliser Atlas."
     },
+    "panelLabel": "Barre latérale",
     "patrolsLink": "Patrouilles",
     "settingsLink": "Réglages",
     "settingsPane": {
@@ -435,6 +441,7 @@
             "legend": "Repères",
             "markerNamesAllCheckboxLabel": "Tout sélectionner",
             "markerNamesCheckboxLabel": {
+              "features": "Entités",
               "patrols": "Patrouilles",
               "reports": "Événements",
               "stationary_subjects": "Appareils fixes",
@@ -449,6 +456,7 @@
     },
     "showListButtonLabel": "Afficher en liste",
     "showTableButtonLabel": "Afficher en tableau",
+    "subjectsLink": "Appareils Suivis",
     "titleInput": {
       "editButtonLabel": "Modifier le titre"
     }

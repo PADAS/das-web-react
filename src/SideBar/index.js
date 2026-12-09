@@ -12,13 +12,21 @@ import { ReactComponent as LayersIcon } from '../common/images/icons/layers.svg'
 import { ReactComponent as MarkerFeedIcon } from '../common/images/icons/marker-feed.svg';
 import { ReactComponent as OtusIcon } from '../common/images/icons/otus.svg';
 import { ReactComponent as PatrolIcon } from '../common/images/icons/patrol.svg';
+import { ReactComponent as SubjectsIcon } from '../common/images/icons/subjects.svg';
 import { ReactComponent as TableIcon } from '../common/images/icons/table.svg';
 
 import { addOtusUnreadThread, clearOtusUnreadThreads } from '../ducks/otus-unread-threads';
 import { addUpdatedEvent, clearUpdatedEvents } from '../ducks/updated-events';
 import { detailViewPattern, getCurrentIdFromURL, getCurrentTabFromURL, tabPath } from '../utils/navigation';
 import { FEED_CATEGORY } from '../utils/analytics';
-import { PREVIEW_FEATURES, SYSTEM_CONFIG_FLAGS, TAB_KEYS } from '../constants';
+import {
+  FIRST_HISTORY_ENTRY_STATE_KEY,
+  PREVIEW_FEATURES,
+  SIDEBAR_PANEL_ID,
+  SIDEBAR_PANEL_TITLE_ID,
+  SYSTEM_CONFIG_FLAGS,
+  TAB_KEYS,
+} from '../constants';
 import { selectOtusUnreadThreadCount } from '../selectors/otus';
 import { selectUpdatedEventCount } from '../selectors/updated-events';
 import { SocketContext } from '../withSocketConnection';
@@ -43,6 +51,7 @@ import OtusTab from './OtusTab';
 import PatrolsFeed from './PatrolsFeed';
 import PatrolsManager from './PatrolsManager';
 import SettingsPane from './SettingsPane';
+import SubjectsManager from './SubjectsManager';
 
 import * as styles from './styles.module.scss';
 
@@ -60,6 +69,7 @@ const SideBar = () => {
   const { hasPatrolsReadPermission } = usePatrolsPermissions();
   const navigate = useNavigate();
   const patrolSchemasEnabled = usePreviewFeature(PREVIEW_FEATURES.PATROL_SCHEMAS);
+  const subjectSchemasEnabled = usePreviewFeature(PREVIEW_FEATURES.SUBJECT_SCHEMAS);
 
   const analyzersEnabled = useSelector((state) => state.view.systemConfig[SYSTEM_CONFIG_FLAGS.ANALYZERS]);
   const eventsEnabled = useSelector((state) => state.view.systemConfig[SYSTEM_CONFIG_FLAGS.EVENTS]);
@@ -91,6 +101,7 @@ const SideBar = () => {
     && !!matchPath(detailViewPattern(TAB_KEYS.EVENTS), location.pathname);
 
   const shouldShowOtusTab = !!otusUrl;
+  const shouldShowSubjectsTab = subjectsEnabled && subjectSchemasEnabled;
 
   const isOtusTabActive = shouldShowOtusTab && currentTab === TAB_KEYS.OTUS;
 
@@ -98,6 +109,7 @@ const SideBar = () => {
     && (isGearInitialLoadInProgress || (isGearLoading && !hasGear));
   // Only the signed-in status request says whether the Otus tab is on.
   const otusStillResolving = !otusUrl && !userConfigLoaded;
+  const subjectsTabStillResolving = !shouldShowSubjectsTab && !userConfigLoaded;
 
   const enabledTabKeys = useMemo(() => ({
     ...TAB_KEYS,
@@ -106,7 +118,8 @@ const SideBar = () => {
     LAYERS: shouldShowLayersTab ? TAB_KEYS.LAYERS : undefined,
     OTUS: shouldShowOtusTab ? TAB_KEYS.OTUS : undefined,
     PATROLS: canReadPatrols ? TAB_KEYS.PATROLS : undefined,
-  }), [canReadPatrols, eventsEnabled, hasGear, shouldShowLayersTab, shouldShowOtusTab]);
+    SUBJECTS: shouldShowSubjectsTab ? TAB_KEYS.SUBJECTS : undefined,
+  }), [canReadPatrols, eventsEnabled, hasGear, shouldShowLayersTab, shouldShowOtusTab, shouldShowSubjectsTab]);
 
   const isSideBarOpen = !!currentTab && Object.values(enabledTabKeys).includes(currentTab.toLowerCase());
 
@@ -142,10 +155,16 @@ const SideBar = () => {
     && canReadPatrols
     && !!matchPath(detailViewPattern(TAB_KEYS.PATROLS), displayedPathname))
     || (eventsEnabled && !!matchPath(detailViewPattern(TAB_KEYS.EVENTS), displayedPathname))
-    || (shouldShowOtusTab && displayedTab === TAB_KEYS.OTUS);
+    || (shouldShowOtusTab && displayedTab === TAB_KEYS.OTUS)
+    || (shouldShowSubjectsTab && !!matchPath(detailViewPattern(TAB_KEYS.SUBJECTS), displayedPathname));
 
   const onBackButtonClick = () => {
-    if (location.key === 'default' || location.state?.comesFromLogin || location.state?.comesFromLngLatRedirection) {
+    if (
+      location.key === 'default'
+      || location.state?.[FIRST_HISTORY_ENTRY_STATE_KEY]
+      || location.state?.comesFromLogin
+      || location.state?.comesFromLngLatRedirection
+    ) {
       navigate(tabPath(currentTab));
     } else {
       navigate(-1);
@@ -179,10 +198,19 @@ const SideBar = () => {
       && !Object.values(enabledTabKeys).includes(currentTab.toLowerCase())
       && !isLegacyEventURL
       && !(currentTab === TAB_KEYS.GEAR && isGearStillResolving)
-      && !(currentTab === TAB_KEYS.OTUS && otusStillResolving)) {
+      && !(currentTab === TAB_KEYS.OTUS && otusStillResolving)
+      && !(currentTab === TAB_KEYS.SUBJECTS && subjectsTabStillResolving)) {
       navigate('/', { replace: true });
     }
-  }, [currentTab, enabledTabKeys, isGearStillResolving, isLegacyEventURL, navigate, otusStillResolving]);
+  }, [
+    currentTab,
+    enabledTabKeys,
+    isGearStillResolving,
+    isLegacyEventURL,
+    navigate,
+    otusStillResolving,
+    subjectsTabStillResolving,
+  ]);
 
   useEffect(() => {
     if (updatedEventCount && currentTab === TAB_KEYS.EVENTS && !isEventDetailViewActive) {
@@ -253,6 +281,15 @@ const SideBar = () => {
         <span>{t('patrolsLink')}</span>
       </Link>}
 
+      {shouldShowSubjectsTab && <Link
+        className={`${styles.navItem} ${currentTab === TAB_KEYS.SUBJECTS ? styles.active : ''}`}
+        to={tabPath(TAB_KEYS.SUBJECTS)}
+      >
+        <SubjectsIcon aria-hidden="true" />
+
+        <span>{t('subjectsLink')}</span>
+      </Link>}
+
       {hasGear && <Link
         className={`${styles.navItem} ${currentTab === TAB_KEYS.GEAR ? styles.active : ''}`}
         to={tabPath(TAB_KEYS.GEAR)}
@@ -302,10 +339,14 @@ const SideBar = () => {
 
     <div className={`${styles.tabsContainer} ${isSideBarOpen ? 'open' : ''} ${isFeedDisplayed && isTableView ? styles.tableView : ''}`}>
       <div
+        aria-label={isSideBarOpen ? t('panelLabel') : undefined}
         className={`${styles.tab} ${isSideBarOpen ? 'open' : ''}`}
         data-testid="sideBar-tab"
+        id={SIDEBAR_PANEL_ID}
         inert={isSideBarClosing}
         onTransitionEnd={onTabTransitionEnd}
+        role={isSideBarOpen ? 'region' : undefined}
+        tabIndex={-1}
       >
         <div className={styles.printLogo}>
           <EarthRangerLogo alt="" type="horizontal" />
@@ -337,7 +378,7 @@ const SideBar = () => {
                 />}
             </div>}
 
-            <h3 id="side-bar-tab-header">{t(`${displayedTab}Link`)}</h3>
+            <h3 data-sidebar-panel-title id={SIDEBAR_PANEL_TITLE_ID} tabIndex={-1}>{t(`${displayedTab}Link`)}</h3>
           </div>
 
           <div className={styles.headerActions}>
@@ -394,6 +435,8 @@ const SideBar = () => {
               element={<PatrolsManager />}
               path={`${TAB_KEYS.PATROLS}/*`}
             />}
+
+            {shouldShowSubjectsTab && <Route element={<SubjectsManager />} path={`${TAB_KEYS.SUBJECTS}/*`} />}
 
             {hasGear && <Route path={TAB_KEYS.GEAR} element={<div className={styles.gearRouteBody}>
               <GearTab />

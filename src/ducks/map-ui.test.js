@@ -35,6 +35,13 @@ describe('setting the track state for multiple subjects', () => {
     });
   });
 
+  test('keeps the pinned tracks pinned when showing them with others', () => {
+    store.dispatch(pinSubjectTracks('subject1'));
+    store.dispatch(showSubjectTracks('subject1', 'subject2'));
+
+    expect(store.getState().view.subjectTrackState).toEqual({ pinned: ['subject1'], visible: ['subject2'] });
+  });
+
   test('adding subjects to the "pinned" state', () => {
     const subjectIds = ['subject1', 'subject2', 'subject3'];
 

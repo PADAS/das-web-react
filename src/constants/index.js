@@ -77,7 +77,20 @@ export const TAB_KEYS = {
   OTUS: 'atlas',
   PATROLS: 'patrols',
   SETTINGS: 'settings',
+  SUBJECTS: 'subjects',
 };
+
+// Set on the entry the app opened on once its state is replaced, as that
+// drops the 'default' key that tells it apart.
+export const FIRST_HISTORY_ENTRY_STATE_KEY = 'isFirstHistoryEntry';
+
+// The open sidebar panel, and its title: a tab's heading, or a record's title,
+// marked with data-sidebar-panel-title.
+export const SIDEBAR_PANEL_ID = 'side-bar-panel';
+export const SIDEBAR_PANEL_TITLE_ID = 'side-bar-tab-header';
+export const SIDEBAR_PANEL_TITLE_SELECTOR = '[data-sidebar-panel-title]';
+
+export const TIME_SLIDER_ID = 'time-slider';
 
 export const MAP_ICON_SIZE = 30;
 export const MAP_ICON_SCALE = 2;
@@ -140,6 +153,7 @@ export const LAYER_IDS = {
   ANALYZER_POLYS_CRITICAL: 'analyzer-polygon-critical',
   ANALYZER_POLYS_WARNING: 'analyzer-polygon-warning',
   COORDINATE_REFERENCE_SYSTEM_BBOX: 'coordinate-reference-system-bbox-layer',
+  CURRENT_USER_LOCATION_ICON: 'current-user-location-icon-layer',
   CLUSTER_POLYGON_LAYER_ID: 'cluster-polygon-layer',
   CLUSTERED_STATIC_SENSORS_LAYER: 'clustered_static_sensors_layer',
   CLUSTERS_LAYER_ID: 'clusters-layer',
@@ -158,10 +172,12 @@ export const LAYER_IDS = {
   GEAR_POINT: 'gear-point-layer',
   HEATMAP_LAYER: 'heatmap',
   ISOCHRONE_LAYER: 'isochrone',
+  MESSAGE_BADGES: 'MESSAGE_BADGES_LAYER',
   MOUSE_MARKER_LAYER: 'mouse-marker-layer',
   PATROL_SYMBOLS: 'patrol_symbols',
   SECOND_STATIC_SENSOR_PREFIX: 'icons-layer-',
   SKY_LAYER: 'sky',
+  SPATIAL_FEATURE_LABELS: 'spatial-features-labels',
   STATIC_SENSOR: 'static_sensor',
   SUBJECT_SYMBOLS: 'subject-symbol-layer',
   TOPMOST_STYLE_LAYER: 'feature-separation-layer',
@@ -199,6 +215,7 @@ export const DEFAULT_SHOW_NAMES_IN_MAP_CONFIG = {
   [LAYER_IDS.STATIC_SENSOR]: { key: 'stationary_subjects', enabled: false },
   [LAYER_IDS.EVENT_SYMBOLS]: { key: 'reports', enabled: true },
   [LAYER_IDS.PATROL_SYMBOLS]: { key: 'patrols', enabled: true },
+  [LAYER_IDS.SPATIAL_FEATURE_LABELS]: { key: 'features', enabled: false },
 };
 
 export const SYSTEM_CONFIG_FLAGS = {
@@ -221,6 +238,7 @@ export const SYSTEM_CONFIG_FLAGS = {
 export const PREVIEW_FEATURES = {
   EVENTS_VECTOR_TILES: 'events_vector_tiles',
   PATROL_SCHEMAS: 'patrol_schemas',
+  SUBJECT_SCHEMAS: 'subject_schemas',
 };
 
 export const IF_IS_GENERIC = (ifGeneric, ifNonGeneric) => ['case',

@@ -2,7 +2,7 @@ import { Provider } from 'react-redux';
 import userEvent from '@testing-library/user-event';
 
 import { act, createEvent, fireEvent, render, screen, waitFor } from '../test-utils';
-import { BREAKPOINTS } from '../constants';
+import { BREAKPOINTS, TIME_SLIDER_ID } from '../constants';
 import {
   clearVirtualDate,
   setVirtualDate,
@@ -84,6 +84,12 @@ describe('TimeSlider', () => {
 
     expect(setVirtualDate).not.toHaveBeenCalled();
     expect(clearVirtualDate).toHaveBeenCalled();
+  });
+
+  test('marks its wrapper with the id the map is framed around', () => {
+    renderTimeSlider();
+
+    expect(screen.getByTestId('timeSlider-wrapper')).toHaveAttribute('id', TIME_SLIDER_ID);
   });
 
   test('has no sidebar offset when no sidebar tab is open', () => {

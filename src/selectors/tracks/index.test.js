@@ -1,4 +1,5 @@
 import {
+  selectTrackSettings,
   selectTrackTimeEnvelope,
   selectHeatmapSubjectTracksTrimmedToTrackTimeEnvelope,
   selectSubjectTracksTrimmedToTrackTimeEnvelopeWithTimeOfDayPeriod,
@@ -42,9 +43,27 @@ describe('Selectors - Tracks', () => {
     };
   });
 
+  describe('selectTrackSettings', () => {
+    test('shows the length and origin set for the session over the user\'s own', () => {
+      state.view.trackSettings.sessionLengthAndOrigin = { length: 3, origin: TRACK_LENGTH_ORIGINS.EVENT_FILTER };
+
+      expect(selectTrackSettings(state)).toMatchObject({ length: 3, origin: TRACK_LENGTH_ORIGINS.EVENT_FILTER });
+    });
+
+    test('shows the user\'s own length and origin without a session', () => {
+      expect(selectTrackSettings(state)).toMatchObject({ length: 21, origin: TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH });
+    });
+  });
+
   describe('selectTrackTimeEnvelope', () => {
     beforeAll(() => {
       jest.useFakeTimers().setSystemTime(new Date('2021-01-01'));
+    });
+
+    test('reaches back the length set for the session', () => {
+      state.view.trackSettings.sessionLengthAndOrigin = { length: 3, origin: TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH };
+
+      expect(selectTrackTimeEnvelope(state)).toEqual({ from: new Date('2020-12-29T00:00:00.000Z'), until: null });
     });
 
     test('builds the track time envelope from the time slider virtual date', () => {
@@ -67,6 +86,12 @@ describe('Selectors - Tracks', () => {
         from: new Date('2020-12-11T00:00:00.000Z'),
         until: null,
       });
+    });
+
+    test('reaches back to the event filter when the session follows it', () => {
+      state.view.trackSettings.sessionLengthAndOrigin = { length: 3, origin: TRACK_LENGTH_ORIGINS.EVENT_FILTER };
+
+      expect(selectTrackTimeEnvelope(state)).toEqual({ from: new Date('2020-01-01T00:00:00.000Z'), until: null });
     });
 
     test('builds the track time envelope when the time slider is inactive', () => {

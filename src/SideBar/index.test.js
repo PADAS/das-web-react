@@ -1,32 +1,43 @@
-import { Provider } from 'react-redux';
+import { useContext } from 'react';
 import { http, HttpResponse } from 'msw/http';
+import { Provider } from 'react-redux';
 import { setupServer } from 'msw/node';
 import { useLocation } from 'react-router';
 import userEvent from '@testing-library/user-event';
 
-import { createMapMock } from '../__test-helpers/mocks';
-import { events, eventWithPoint } from '../__test-helpers/fixtures/events';
-import { EVENTS_API_URL, EVENT_API_URL } from '../ducks/events';
+import { act, createEvent, fireEvent, render, screen, waitFor, within } from '../test-utils';
+import AtlasToolsProvider, { AtlasToolsContext } from '../AtlasTools';
+import {
+  BREAKPOINTS,
+  FIRST_HISTORY_ENTRY_STATE_KEY,
+  PERMISSION_KEYS,
+  PERMISSIONS,
+  PREVIEW_FEATURES,
+  SIDEBAR_PANEL_TITLE_ID,
+  SYSTEM_CONFIG_FLAGS,
+} from '../constants';
+import { createAnimatedMapMock, createMapMock } from '../__test-helpers/mocks';
+import { EVENT_API_URL, EVENTS_API_URL } from '../ducks/events';
 import eventCategories from '../__test-helpers/fixtures/event-categories';
+import { events, eventWithPoint } from '../__test-helpers/fixtures/events';
 import { eventTypes } from '../__test-helpers/fixtures/event-types';
 import { fetchPatrols, PATROLS_API_URL } from '../ducks/patrols';
 import { INITIAL_FILTER_STATE } from '../ducks/patrol-filter';
 import { INITIAL_GEAR_STATE } from '../ducks/gear';
 import { INITIAL_PATROLS_STATE } from '../ducks/patrols';
+import { MapContext } from '../MapContext';
 import mockPatrolData from '../__test-helpers/fixtures/patrols';
 import MockSocketProvider, { mockedSocket } from '../__test-helpers/MockSocketContext';
 import { mockStore } from '../__test-helpers/MockStore';
 import patrols from '../__test-helpers/fixtures/patrols';
 import patrolTypes from '../__test-helpers/fixtures/patrol-types';
-import { act, createEvent, fireEvent, render, screen, waitFor, within } from '../test-utils';
-import SideBar from '.';
-import { BREAKPOINTS, PERMISSION_KEYS, PERMISSIONS, PREVIEW_FEATURES, SYSTEM_CONFIG_FLAGS } from '../constants';
+import { report } from '../__test-helpers/fixtures/reports';
 import { SET_FEED_TABLE_VIEW, setFeedTableView } from '../ducks/feed-table-view';
 import { addOtusUnreadThread, clearOtusUnreadThreads } from '../ducks/otus-unread-threads';
 import { addUpdatedEvent, clearUpdatedEvents } from '../ducks/updated-events';
 import useNavigate from '../hooks/useNavigate';
-import { MapContext } from '../MapContext';
-import { report } from '../__test-helpers/fixtures/reports';
+
+import SideBar from './';
 
 jest.mock('react-router', () => ({
   ...jest.requireActual('react-router'),
@@ -45,8 +56,25 @@ jest.mock('../PatrolDetailView', () => {
 
   return MockPatrolDetailView;
 });
+let mockRecordTitleDelayMs = null;
 jest.mock('./EventsManager', () => {
-  const MockEventsManager = () => <div data-testid="eventsManager" />;
+  const { useEffect, useState } = jest.requireActual('react');
+
+  const MockEventsManager = () => {
+    const [isRecordLoaded, setIsRecordLoaded] = useState(false);
+
+    useEffect(() => {
+      if (mockRecordTitleDelayMs !== null) {
+        const timeoutId = setTimeout(() => setIsRecordLoaded(true), mockRecordTitleDelayMs);
+
+        return () => clearTimeout(timeoutId);
+      }
+    }, []);
+
+    return <div data-testid="eventsManager">
+      {isRecordLoaded && <h2 data-sidebar-panel-title tabIndex={-1}>Record title</h2>}
+    </div>;
+  };
 
   return MockEventsManager;
 });
@@ -144,6 +172,7 @@ describe('SideBar', () => {
         patrolTypes,
         subjectGroups: [],
         subjectStore: {},
+        token: { access_token: 'token' },
         user: {
           permissions: {
             [PERMISSION_KEYS.EVENTS]: [PERMISSIONS.READ, PERMISSIONS.CREATE],
@@ -171,7 +200,9 @@ describe('SideBar', () => {
   const sideBarTree = (mockedStore) => <Provider store={mockedStore}>
     <MockSocketProvider>
       <MapContext.Provider value={map}>
-        <SideBar />
+        <AtlasToolsProvider>
+          <SideBar />
+        </AtlasToolsProvider>
       </MapContext.Provider>
     </MockSocketProvider>
   </Provider>;
@@ -646,6 +677,20 @@ describe('SideBar', () => {
     expect(screen.queryByRole('button', { name: 'Go Back' })).toBeNull();
   });
 
+  test('navigates to current tab from the back button of the first entry, after Atlas replaced it', async () => {
+    useLocationMock = jest.fn((() => ({
+      key: 'a1b2c3',
+      pathname: '/patrols/123',
+      state: { [FIRST_HISTORY_ENTRY_STATE_KEY]: true },
+    })));
+    useLocation.mockImplementation(useLocationMock);
+    renderSideBar();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Go Back' }));
+
+    expect(navigate).toHaveBeenCalledWith('/patrols');
+  });
+
   test('navigates to current tab when user clicks the back button in the patrol detail view and location.key is default', async () => {
     useLocationMock = jest.fn((() => ({
       pathname: '/patrols/123',
@@ -730,6 +775,30 @@ describe('SideBar', () => {
     renderSideBar();
 
     expect(screen.getByRole('heading')).toHaveTextContent('Patrols');
+  });
+
+  test('names the panel focus can move to', async () => {
+    renderSideBar();
+
+    expect(screen.getByRole('region', { name: 'Sidebar' })).toHaveAttribute('tabindex', '-1');
+  });
+
+  test('does not name the panel as a landmark while the sidebar is closed', async () => {
+    useLocationMock = jest.fn((() => ({ pathname: '/' })));
+    useLocation.mockImplementation(useLocationMock);
+    renderSideBar();
+
+    expect(screen.queryByRole('region', { name: 'Sidebar' })).not.toBeInTheDocument();
+    expect(screen.getByTestId('sideBar-tab')).not.toHaveAttribute('aria-label');
+    expect(screen.getByTestId('sideBar-tab')).not.toHaveAttribute('role');
+  });
+
+  test('lets focus move to the tab title, by its shared id', async () => {
+    renderSideBar();
+
+    expect(screen.getByRole('heading', { name: 'Events' })).toHaveAttribute('id', SIDEBAR_PANEL_TITLE_ID);
+    expect(screen.getByRole('heading', { name: 'Events' })).toHaveAttribute('data-sidebar-panel-title', 'true');
+    expect(screen.getByRole('heading', { name: 'Events' })).toHaveAttribute('tabindex', '-1');
   });
 
   test('sets the tab title for the Map Layers tab', async () => {
@@ -1130,6 +1199,70 @@ describe('SideBar', () => {
       renderWithFeedTable();
 
       expect(screen.queryByRole('button', { name: 'Show as table' })).toBeNull();
+    });
+  });
+
+  describe('when Atlas opens a record from its frame', () => {
+    let atlasTools;
+    beforeEach(() => {
+      mockRecordTitleDelayMs = 300;
+      map = createAnimatedMapMock();
+      store.view.systemConfig.otusUrl = 'https://otus.example.com';
+      store.view.timeSliderState = { active: false, virtualDate: null };
+      useLocationMock = jest.fn((() => ({ key: 'default', pathname: '/atlas' })));
+      useLocation.mockImplementation(useLocationMock);
+      window.history.replaceState(null, '', '/atlas');
+    });
+
+    afterEach(() => {
+      mockRecordTitleDelayMs = null;
+      window.history.replaceState(null, '', '/');
+    });
+
+    const AtlasToolsReader = () => {
+      atlasTools = useContext(AtlasToolsContext);
+
+      return null;
+    };
+
+    const renderSideBarWithAtlasTools = () => {
+      const mockedStore = mockStore(store);
+      const tree = () => <Provider store={mockedStore}>
+        <MockSocketProvider>
+          <MapContext.Provider value={map}>
+            <AtlasToolsProvider>
+              <SideBar />
+
+              <AtlasToolsReader />
+            </AtlasToolsProvider>
+          </MapContext.Provider>
+        </MockSocketProvider>
+      </Provider>;
+      const { rerender } = render(tree());
+
+      navigate.mockImplementation((path, options) => {
+        window.history[options?.replace ? 'replaceState' : 'pushState']({ key: path, usr: null }, '', path);
+        useLocation.mockImplementation(() => ({ key: path, pathname: path }));
+        act(() => rerender(tree()));
+      });
+    };
+
+    test('moves focus from the frame to the panel at once, then to the record title once it loads', async () => {
+      renderSideBarWithAtlasTools();
+      screen.getByTitle('Atlas chat').focus();
+
+      const calling = atlasTools.callTool('open-event', { id: eventWithPoint.id });
+
+      await waitFor(() => expect(screen.getByTestId('sideBar-tab')).toHaveFocus());
+      expect(screen.queryByRole('heading', { name: 'Record title' })).toBeNull();
+
+      await waitFor(() => expect(screen.getByRole('heading', { name: 'Record title' })).toHaveFocus());
+      let result;
+      await act(async () => {
+        result = await calling;
+      });
+
+      expect(result.content[0].text).toMatch(new RegExp(`^Opened event ${eventWithPoint.id}`));
     });
   });
 });

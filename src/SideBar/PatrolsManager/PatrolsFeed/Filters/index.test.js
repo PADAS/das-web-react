@@ -1,9 +1,9 @@
 import { Provider } from 'react-redux';
 import userEvent from '@testing-library/user-event';
 
+import { act, render, screen, waitFor } from '../../../../test-utils';
 import { INITIAL_FILTER_STATE, updatePatrolFilter } from '../../../../ducks/patrol-filter';
 import { mockStore } from '../../../../__test-helpers/MockStore';
-import { render, screen, waitFor } from '../../../../test-utils';
 import { resetGlobalDateRange } from '../../../../ducks/global-date-range';
 import { TrackerContext } from '../../../../utils/analytics';
 
@@ -95,6 +95,71 @@ describe('SideBar - PatrolsManager - PatrolsFeed - Filters', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Clear search' }));
 
     expect(updatePatrolFilter).toHaveBeenCalledWith({ filter: { text: '' } });
+  });
+
+  describe('when the search text changes in the store', () => {
+    let changingStore, changingStoreState;
+    beforeEach(() => {
+      changingStoreState = store;
+      changingStore = mockStore(() => changingStoreState);
+
+      render(<Provider store={changingStore}>
+        <TrackerContext.Provider value={{ track }}>
+          <Filters resultCount={3} />
+        </TrackerContext.Provider>
+      </Provider>);
+    });
+
+    const getSearchBox = () => screen.getByRole('searchbox', { name: 'Search Patrols...' });
+
+    const setStoreText = (text) => act(() => {
+      const patrolFilter = { ...store.data.patrolFilter, filter: { ...store.data.patrolFilter.filter, text } };
+      changingStoreState = { ...store, data: { ...store.data, patrolFilter } };
+
+      changingStore.dispatch({ type: 'STORE_CHANGED' });
+    });
+
+    const waitForSearch = (text) => waitFor(
+      () => expect(updatePatrolFilter).toHaveBeenCalledWith({ filter: { text } }),
+      { timeout: TEXT_FILTER_DEBOUNCE_DELAY * 5 }
+    );
+
+    test('shows a text set from outside the box', () => {
+      setStoreText('north');
+
+      expect(getSearchBox()).toHaveValue('north');
+    });
+
+    test('keeps what the user typed after its own search lands', async () => {
+      await userEvent.type(getSearchBox(), 'nor');
+      await waitForSearch('nor');
+      await userEvent.type(getSearchBox(), 'th');
+
+      setStoreText('nor');
+
+      expect(getSearchBox()).toHaveValue('north');
+    });
+
+    test('shows a text set from outside the box that matches what the user last searched', async () => {
+      await userEvent.type(getSearchBox(), 'south');
+      await waitForSearch('south');
+      setStoreText('south');
+
+      setStoreText('north');
+      setStoreText('south');
+
+      expect(getSearchBox()).toHaveValue('south');
+    });
+
+    test('drops a search the user was still typing when a text arrives from outside the box', async () => {
+      await userEvent.type(getSearchBox(), 'sout');
+
+      setStoreText('north');
+      await act(() => new Promise((resolve) => setTimeout(resolve, TEXT_FILTER_DEBOUNCE_DELAY * 2)));
+
+      expect(updatePatrolFilter).not.toHaveBeenCalledWith({ filter: { text: 'sout' } });
+      expect(getSearchBox()).toHaveValue('north');
+    });
   });
 
   test('opens and closes the filters popover from its trigger', async () => {

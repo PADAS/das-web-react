@@ -5,7 +5,7 @@ import { useSelector } from 'react-redux';
 import { addMapImage } from '../utils/map';
 import { bboxBoundsPolygon, userLocationCanBeShown as userLocationCanBeShownSelector } from '../selectors';
 import { COLOR_TOKENS } from '../utils/colors';
-import { MAP_ICON_SCALE, SOURCE_IDS } from '../constants';
+import { LAYER_IDS, MAP_ICON_SCALE, SOURCE_IDS } from '../constants';
 import { MapContext } from '../MapContext';
 import { useMapEventBinding } from '../hooks';
 import useMapSources from '../hooks/useMapSources';
@@ -15,7 +15,7 @@ import useMapLayers from '../hooks/useMapLayers';
 
 const { CURRENT_USER_LOCATION_SOURCE } = SOURCE_IDS;
 
-const ICON_LAYER_ID = 'current-user-location-icon-layer';
+const ICON_LAYER_ID = LAYER_IDS.CURRENT_USER_LOCATION_ICON;
 const CIRCLE_LAYER_ID = 'current-user-location-circle-layer';
 
 const FRAMES_PER_SECOND = 20;
