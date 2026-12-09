@@ -29,7 +29,7 @@ const getStartingMapPositionValues = (mapPosition) => mapPosition?.center && map
   ? { bearing: mapPosition.bearing, center: mapPosition.center, pitch: mapPosition.pitch, zoom: mapPosition.zoom }
   : {};
 
-const EarthRangerMap = ({ children, controls, inert = false, onMapLoaded, ...otherProps }) => {
+const EarthRangerMap = ({ children, controls, inert = false, isLocked = false, onMapLoaded, ...otherProps }) => {
   const { t } = useTranslation('map-controls', { keyPrefix: 'earthRangerMap' });
 
   const currentBaseLayer = useSelector(state => state.view.currentBaseLayer);
@@ -39,18 +39,16 @@ const EarthRangerMap = ({ children, controls, inert = false, onMapLoaded, ...oth
   const baseStyleRef = useRef(REACT_APP_BASE_MAP_STYLES);
   const mapContainerRef = useRef(null);
   const mapRef = useRef(null);
+  const zoomControlContainerRef = useRef(null);
 
   const [mapLoaded, setMapLoaded] = useState(false);
+  const [zoomControl] = useState(() => new mapboxgl.NavigationControl({ showCompass: false }));
 
   const onLoad = useCallback(({ target: map }) => {
     map.loadImage(mapLabel, (_err, img) => {
       map.addImage('name-label-78-sdf', img, { sdf: true });
 
-      const scale = new mapboxgl.ScaleControl({ maxWidth: 80 });
-
-      map.addControl(new mapboxgl.NavigationControl({ showZoom: false }), 'top-right');
-      map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), 'bottom-right');
-      map.addControl(scale, 'bottom-right');
+      map.addControl(new mapboxgl.ScaleControl({ maxWidth: 80 }), 'bottom-right');
     });
 
     onMapLoaded && onMapLoaded(map);
@@ -116,6 +114,17 @@ const EarthRangerMap = ({ children, controls, inert = false, onMapLoaded, ...oth
     }
   }, [currentBaseLayer]);
 
+  // Hosted here, not by Mapbox, so focus reaches it last, zoom out first.
+  useEffect(() => {
+    if (mapLoaded) {
+      const zoomControlElement = zoomControl.onAdd(mapRef.current);
+      zoomControlElement.prepend(zoomControlElement.querySelector('.mapboxgl-ctrl-zoom-out'));
+      zoomControlContainerRef.current.append(zoomControlElement);
+
+      return () => zoomControl.onRemove();
+    }
+  }, [mapLoaded, zoomControl]);
+
   // Using this ref during render is intended.
   // eslint-disable-next-line react-hooks/refs
   return <MapContext.Provider value={mapRef.current}>
@@ -131,9 +140,11 @@ const EarthRangerMap = ({ children, controls, inert = false, onMapLoaded, ...oth
         {/* eslint-disable-next-line react-hooks/refs */}
         <SkyLayer map={mapRef.current} />
 
+        {children}
+
         <div className='map-controls-container'>{controls}</div>
 
-        {children}
+        <div className='map-zoom-control' inert={isLocked} ref={zoomControlContainerRef} />
 
         <Attribution currentBaseLayer={currentBaseLayer} className='mapboxgl-ctrl mapboxgl-ctrl-attrib er-map' />
 

@@ -1,19 +1,15 @@
 import { Provider } from 'react-redux';
 import userEvent from '@testing-library/user-event';
 
-import { addModal } from '../ducks/modals';
-import { createQuerySelectorMockImplementationWithHelpButtonReference } from '../__test-helpers/jiraSupportWidget';
-import { DAS_HOST, PERMISSION_KEYS, PERMISSIONS, SYSTEM_CONFIG_FLAGS } from '../constants';
-import { eventTypes } from '../__test-helpers/fixtures/event-types';
-import { fetchTableauDashboard } from '../ducks/external-reporting';
-import { hideDrawer } from '../ducks/drawer';
-import { INITIAL_GEAR_STATE } from '../ducks/gear';
-import { mockStore } from '../__test-helpers/MockStore';
-import { render, screen, within } from '../test-utils';
-import { useMatchMedia } from '../hooks';
-import useNavigate from '../hooks/useNavigate';
+import { addModal } from '../../ducks/modals';
+import { createEvent, fireEvent, render, screen } from '../../test-utils';
+import { createQuerySelectorMockImplementationWithHelpButtonReference } from '../../__test-helpers/jiraSupportWidget';
+import { DAS_HOST, PERMISSION_KEYS, PERMISSIONS, SYSTEM_CONFIG_FLAGS } from '../../constants';
+import { eventTypes } from '../../__test-helpers/fixtures/event-types';
+import { fetchTableauDashboard } from '../../ducks/external-reporting';
+import { mockStore } from '../../__test-helpers/MockStore';
 
-import GlobalMenuDrawer, {
+import GlobalMenu, {
   COMMUNITY_SITE_URL,
   CONTACT_US_URL,
   ECOSCOPE_ANALYSIS_URL,
@@ -27,26 +23,17 @@ import GlobalMenuDrawer, {
   USERS_GUIDE_SITE_URL,
 } from './';
 
-jest.mock('../ducks/modals', () => ({
-  ...jest.requireActual('../ducks/modals'),
+jest.mock('../../ducks/modals', () => ({
+  ...jest.requireActual('../../ducks/modals'),
   addModal: jest.fn(),
 }));
-jest.mock('../ducks/external-reporting', () => ({
-  ...jest.requireActual('../ducks/external-reporting'),
+jest.mock('../../ducks/external-reporting', () => ({
+  ...jest.requireActual('../../ducks/external-reporting'),
   fetchTableauDashboard: jest.fn(),
 }));
-jest.mock('../ducks/drawer', () => ({
-  ...jest.requireActual('../ducks/drawer'),
-  hideDrawer: jest.fn(),
-}));
-jest.mock('../hooks', () => ({
-  ...jest.requireActual('../hooks'),
-  useMatchMedia: jest.fn(),
-}));
-jest.mock('../hooks/useNavigate', () => jest.fn());
 const mockTrack = jest.fn();
-jest.mock('../utils/analytics', () => ({
-  ...jest.requireActual('../utils/analytics'),
+jest.mock('../../utils/analytics', () => ({
+  ...jest.requireActual('../../utils/analytics'),
   trackEventFactory: () => ({ track: (...args) => mockTrack(...args) }),
 }));
 
@@ -57,26 +44,18 @@ const ANDROID_TABLET_USER_AGENT = 'Mozilla/5.0 (Linux; Android 14; SM-X910) Appl
 const IPHONE_USER_AGENT = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 '
   + '(KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
 
-describe('GlobalMenuDrawer', () => {
-  let addModalMock, fetchTableauDashboardMock, hideDrawerMock, navigate, store, useMatchMediaMock, useNavigateMock;
+describe('SideBar - GlobalMenu', () => {
+  let addModalMock, fetchTableauDashboardMock, store;
   beforeEach(() => {
     addModalMock = jest.fn(() => () => { });
     addModal.mockImplementation(addModalMock);
     fetchTableauDashboardMock = jest.fn(() => () => Promise.resolve({ display_url: 'tableau url ' }));
     fetchTableauDashboard.mockImplementation(fetchTableauDashboardMock);
-    hideDrawerMock = jest.fn(() => () => { });
-    hideDrawer.mockImplementation(hideDrawerMock);
-    useMatchMediaMock = jest.fn(() => true);
-    useMatchMedia.mockImplementation(useMatchMediaMock);
-    navigate = jest.fn();
-    useNavigateMock = jest.fn(() => navigate);
-    useNavigate.mockImplementation(useNavigateMock);
 
     store = {
       data: {
         eventFilter: {},
         eventTypes,
-        gear: { ...INITIAL_GEAR_STATE },
         selectedUserProfile: null,
         systemStatus: {
           server: { version: '' },
@@ -85,15 +64,12 @@ describe('GlobalMenuDrawer', () => {
         user: {
           permissions: {
             [PERMISSION_KEYS.EVENTS]: [PERMISSIONS.EXPORT],
-            [PERMISSION_KEYS.PATROLS]: [PERMISSIONS.READ],
             [PERMISSION_KEYS.OBSERVATIONS]: [PERMISSIONS.EXPORT],
             alertrule: [PERMISSIONS.READ],
           }
         },
       },
       view: {
-        drawer: {},
-        otusUnreadThreads: { threadIds: [] },
         systemConfig: {
           [SYSTEM_CONFIG_FLAGS.ALERTS]: true,
           [SYSTEM_CONFIG_FLAGS.EVENTS]: true,
@@ -103,138 +79,42 @@ describe('GlobalMenuDrawer', () => {
           [SYSTEM_CONFIG_FLAGS.SUBJECTS]: true,
           [SYSTEM_CONFIG_FLAGS.TABLEAU]: true,
         },
-        updatedEvents: { eventIds: [] },
       },
     };
   });
 
   const mockUserAgent = (userAgent) => jest.spyOn(window.navigator, 'userAgent', 'get').mockReturnValue(userAgent);
 
-  const renderGlobalMenuDrawer = () => render(<Provider store={mockStore(store)}>
-    <GlobalMenuDrawer />
+  const renderGlobalMenu = (props) => render(<Provider store={mockStore(store)}>
+    <GlobalMenu {...props} />
   </Provider>);
 
-  test('renders with the dark theme tokens to match the dark top bar', () => {
-    renderGlobalMenuDrawer();
+  test('renders with the dark theme tokens to match the dark sidebar rail', () => {
+    renderGlobalMenu();
 
-    expect(screen.getByRole('dialog')).toHaveAttribute('data-theme', 'dark');
+    expect(screen.getByRole('heading', { level: 2, name: 'Main menu' }).parentElement)
+      .toHaveAttribute('data-theme', 'dark');
   });
 
-  test('hides the drawer when clicking the cross icon', async () => {
-    renderGlobalMenuDrawer();
+  test('names the menu in a heading only assistive technology shows', () => {
+    renderGlobalMenu();
 
-    expect(hideDrawer).toHaveBeenCalledTimes(0);
-
-    await userEvent.click(screen.getByRole('button', { name: 'Close main menu' }));
-
-    expect(hideDrawer).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('heading', { level: 2, name: 'Main menu' })).toHaveClass('sr-only');
   });
 
-  test('does not render the navigation buttons in desktop screens', async () => {
-    renderGlobalMenuDrawer();
+  test('passes its class name and other props to its root element', () => {
+    renderGlobalMenu({ className: 'customClass', id: 'global-menu', inert: true });
 
-    expect(screen.queryByRole('navigation')).toBeNull();
-  });
+    const globalMenu = screen.getByRole('heading', { level: 2, name: 'Main menu' }).parentElement;
 
-  test('renders the navigation buttons in small screens', async () => {
-    useMatchMedia.mockImplementation(() => false);
-    renderGlobalMenuDrawer();
-
-    const navigation = screen.getByRole('navigation');
-
-    expect(within(navigation).getByRole('link', { name: 'Events' })).toBeDefined();
-    expect(within(navigation).getByRole('link', { name: 'Patrols' })).toBeDefined();
-    expect(within(navigation).getByRole('link', { name: 'Map Layers' })).toBeDefined();
-    expect(within(navigation).getByRole('link', { name: 'Settings' })).toBeDefined();
-  });
-
-  test('does not show the Patrols link if user does not have permissions', async () => {
-    useMatchMedia.mockImplementation(() => false);
-    store.data.user.permissions = {};
-    renderGlobalMenuDrawer();
-
-    expect(screen.queryByRole('link', { name: 'Patrols' })).toBeNull();
-  });
-
-  test('shows the Otus link in small screens when an Otus URL is configured', async () => {
-    useMatchMedia.mockImplementation(() => false);
-    store.view.systemConfig.otusUrl = 'https://otus.example.com';
-    renderGlobalMenuDrawer();
-
-    expect(within(screen.getByRole('navigation')).getByRole('link', { name: 'Atlas' })).toBeVisible();
-  });
-
-  test('does not show the Otus link in small screens when there is no Otus URL', async () => {
-    useMatchMedia.mockImplementation(() => false);
-    renderGlobalMenuDrawer();
-
-    expect(screen.queryByRole('link', { name: 'Atlas' })).not.toBeInTheDocument();
-  });
-
-  test('badges the Events link with its updated events in small screens, naming it with the count', () => {
-    useMatchMedia.mockImplementation(() => false);
-    store.view.updatedEvents = { eventIds: ['event-1', 'event-2'] };
-    renderGlobalMenuDrawer();
-
-    const eventsLink = within(screen.getByRole('navigation')).getByRole('link', { name: 'Events, 2 new or updated' });
-
-    expect(within(eventsLink).getByTestId('badgeIcon')).toHaveTextContent('2');
-  });
-
-  test('badges the Otus link with its unread threads in small screens, naming it with the count', () => {
-    useMatchMedia.mockImplementation(() => false);
-    store.view.otusUnreadThreads = { threadIds: ['thread-1'] };
-    store.view.systemConfig.otusUrl = 'https://otus.example.com';
-    renderGlobalMenuDrawer();
-
-    const otusLink = within(screen.getByRole('navigation')).getByRole('link', { name: 'Atlas, 1 unread conversation' });
-
-    expect(within(otusLink).getByTestId('badgeIcon')).toHaveTextContent('1');
-  });
-
-  test('shows no badge in small screens when nothing is new', () => {
-    useMatchMedia.mockImplementation(() => false);
-    store.view.systemConfig.otusUrl = 'https://otus.example.com';
-    renderGlobalMenuDrawer();
-
-    expect(within(screen.getByRole('navigation')).queryByTestId('badgeIcon')).toBeNull();
-  });
-
-  test('does not show the Events link if events are not enabled', async () => {
-    useMatchMedia.mockImplementation(() => false);
-    store.view.systemConfig[SYSTEM_CONFIG_FLAGS.EVENTS] = false;
-    renderGlobalMenuDrawer();
-
-    expect(within(screen.getByRole('navigation')).queryByRole('link', { name: 'Events' })).toBeNull();
-  });
-
-  test('shows the Gear link if the site has gear', async () => {
-    useMatchMedia.mockImplementation(() => false);
-    store.data.gear.hasGear = true;
-    renderGlobalMenuDrawer();
-
-    expect(within(screen.getByRole('navigation')).getByRole('link', { name: 'Gear' })).toHaveAttribute('href', '/gear');
-  });
-
-  test('does not show the Gear link if the site has no gear', async () => {
-    useMatchMedia.mockImplementation(() => false);
-    renderGlobalMenuDrawer();
-
-    expect(within(screen.getByRole('navigation')).queryByRole('link', { name: 'Gear' })).toBeNull();
-  });
-
-  test('does not show the Map Layers link if all layers are disabled', async () => {
-    useMatchMedia.mockImplementation(() => false);
-    store.view.systemConfig[SYSTEM_CONFIG_FLAGS.EVENTS] = false;
-    store.view.systemConfig[SYSTEM_CONFIG_FLAGS.SUBJECTS] = false;
-    renderGlobalMenuDrawer();
-
-    expect(within(screen.getByRole('navigation')).queryByRole('link', { name: 'Map Layers' })).toBeNull();
+    expect(globalMenu).toHaveClass('customClass');
+    expect(globalMenu).toHaveAttribute('id', 'global-menu');
+    expect(globalMenu).toHaveAttribute('inert');
   });
 
   test('does not show the Tableau button if it is not enabled', async () => {
     store.view.systemConfig.tableau_enabled = false;
-    renderGlobalMenuDrawer();
+    renderGlobalMenu();
 
     expect(screen.queryByRole('button', { name: 'Tableau' })).toBeNull();
   });
@@ -242,7 +122,7 @@ describe('GlobalMenuDrawer', () => {
   test('leaves no empty list items when Tableau and Alerts are off', async () => {
     store.view.systemConfig[SYSTEM_CONFIG_FLAGS.TABLEAU] = false;
     store.view.systemConfig[SYSTEM_CONFIG_FLAGS.ALERTS] = false;
-    renderGlobalMenuDrawer();
+    renderGlobalMenu();
 
     screen.getAllByRole('listitem').forEach((listItem) => {
       expect(listItem).not.toBeEmptyDOMElement();
@@ -251,7 +131,7 @@ describe('GlobalMenuDrawer', () => {
 
   test('opens a window to the tableau dashboard when clicking the Tableau button', async () => {
     global.open = jest.fn();
-    renderGlobalMenuDrawer();
+    renderGlobalMenu();
 
     expect(fetchTableauDashboard).toHaveBeenCalledTimes(0);
     expect(global.open).toHaveBeenCalledTimes(0);
@@ -265,13 +145,13 @@ describe('GlobalMenuDrawer', () => {
 
   test('does not show the Alerts button if it is not enabled', async () => {
     store.view.systemConfig.alerts_enabled = false;
-    renderGlobalMenuDrawer();
+    renderGlobalMenu();
 
     expect(screen.queryByRole('button', { name: 'Alerts' })).toBeNull();
   });
 
   test('opens the alerts modal when clicking the Alerts button', async () => {
-    renderGlobalMenuDrawer();
+    renderGlobalMenu();
 
     expect(addModal).toHaveBeenCalledTimes(0);
 
@@ -281,19 +161,20 @@ describe('GlobalMenuDrawer', () => {
     expect(addModal.mock.calls[0][0].title).toBe('Alerts');
   });
 
-  test('forwards the click to the Jira Support Management widget Help button when clicking Contact Support', async () => {
+  test('forwards the click on Contact Support to the Jira widget Help button once the widget has loaded', async () => {
+    renderGlobalMenu();
+
     const [mockQuerySelector, mockHelpButton] = createQuerySelectorMockImplementationWithHelpButtonReference();
     jest.spyOn(global.document, 'querySelector').mockImplementation(mockQuerySelector);
-
-    renderGlobalMenuDrawer();
-
-    await userEvent.click(screen.getByRole('button', { name: 'Contact Support' }));
+    const clickEvent = createEvent.click(screen.getByRole('link', { name: 'Contact Support' }));
+    fireEvent(screen.getByRole('link', { name: 'Contact Support' }), clickEvent);
 
     expect(mockHelpButton.click).toHaveBeenCalled();
+    expect(clickEvent.defaultPrevented).toBe(true);
   });
 
   test('links Contact Support to the Help Center contact page when the Jira Help button is not available', async () => {
-    renderGlobalMenuDrawer();
+    renderGlobalMenu();
 
     const contactSupportLink = screen.getByRole('link', { name: 'Contact Support' });
 
@@ -302,7 +183,7 @@ describe('GlobalMenuDrawer', () => {
   });
 
   test('opens the daily report modal when clicking the Daily Report button', async () => {
-    renderGlobalMenuDrawer();
+    renderGlobalMenu();
 
     expect(addModal).toHaveBeenCalledTimes(0);
 
@@ -314,20 +195,20 @@ describe('GlobalMenuDrawer', () => {
 
   test('does not show the Master KML button if KML export is not enabled', async () => {
     store.view.systemConfig[SYSTEM_CONFIG_FLAGS.KML_EXPORT] = false;
-    renderGlobalMenuDrawer();
+    renderGlobalMenu();
 
     expect(screen.queryByRole('button', { name: 'Subject KML' })).toBeNull();
   });
 
   test('does not show the Master KML button if subjects are not enabled', async () => {
     store.view.systemConfig[SYSTEM_CONFIG_FLAGS.SUBJECTS] = false;
-    renderGlobalMenuDrawer();
+    renderGlobalMenu();
 
     expect(screen.queryByRole('button', { name: 'Subject KML' })).toBeNull();
   });
 
   test('opens the kml export modal when clicking the Master KML button', async () => {
-    renderGlobalMenuDrawer();
+    renderGlobalMenu();
 
     expect(addModal).toHaveBeenCalledTimes(0);
 
@@ -339,20 +220,20 @@ describe('GlobalMenuDrawer', () => {
 
   test('does not show the subject Summary button if a user does not have export observation data permissions', async () => {
     delete store.data.user.permissions[PERMISSION_KEYS.OBSERVATIONS];
-    renderGlobalMenuDrawer();
+    renderGlobalMenu();
 
     expect(screen.queryByRole('button', { name: 'Subject Summary' })).toBeNull();
   });
 
   test('does not show the subject Summary button if subjects are not enabled', async () => {
     store.view.systemConfig[SYSTEM_CONFIG_FLAGS.SUBJECTS] = false;
-    renderGlobalMenuDrawer();
+    renderGlobalMenu();
 
     expect(screen.queryByRole('button', { name: 'Subject Summary' })).toBeNull();
   });
 
   test('opens the subject information modal when clicking the Subject Summary button', async () => {
-    renderGlobalMenuDrawer();
+    renderGlobalMenu();
 
     expect(addModal).toHaveBeenCalledTimes(0);
 
@@ -364,13 +245,13 @@ describe('GlobalMenuDrawer', () => {
 
   test('does not show the Observations button if a user does not have export observation data permissions', async () => {
     delete store.data.user.permissions[PERMISSION_KEYS.OBSERVATIONS];
-    renderGlobalMenuDrawer();
+    renderGlobalMenu();
 
     expect(screen.queryByRole('button', { name: 'Observations' })).toBeNull();
   });
 
   test('opens the subject reports modal when clicking the Observations button', async () => {
-    renderGlobalMenuDrawer();
+    renderGlobalMenu();
 
     expect(addModal).toHaveBeenCalledTimes(0);
 
@@ -382,13 +263,13 @@ describe('GlobalMenuDrawer', () => {
 
   test('does not show the Field Events button if events are not enabled', async () => {
     store.view.systemConfig[SYSTEM_CONFIG_FLAGS.EVENTS] = false;
-    renderGlobalMenuDrawer();
+    renderGlobalMenu();
 
     expect(screen.queryByRole('button', { name: 'Field Events' })).toBeNull();
   });
 
   test('opens the field reports modal when clicking the Field Events button', async () => {
-    renderGlobalMenuDrawer();
+    renderGlobalMenu();
 
     expect(addModal).toHaveBeenCalledTimes(0);
 
@@ -399,14 +280,14 @@ describe('GlobalMenuDrawer', () => {
   });
 
   test('shows the Ecoscope Analysis link and no longer shows the retired Ecoscope Downloader link', async () => {
-    renderGlobalMenuDrawer();
+    renderGlobalMenu();
 
     expect(screen.getByRole('link', { name: 'Ecoscope Analysis' })).toHaveAttribute('href', ECOSCOPE_ANALYSIS_URL);
     expect(screen.queryByRole('link', { name: 'Ecoscope Downloader' })).toBeNull();
   });
 
   test('does not show the Admin and Gundi links if the user is not staff', async () => {
-    renderGlobalMenuDrawer();
+    renderGlobalMenu();
 
     expect(screen.queryByRole('link', { name: 'Admin' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Gundi Integrations' })).toBeNull();
@@ -414,7 +295,7 @@ describe('GlobalMenuDrawer', () => {
 
   test('shows the Admin and Gundi links if the user is staff', async () => {
     store.data.user.is_staff = true;
-    renderGlobalMenuDrawer();
+    renderGlobalMenu();
 
     expect(screen.getByRole('link', { name: 'Admin' })).toHaveAttribute('href', `${DAS_HOST}/admin`);
     expect(screen.getByRole('link', { name: 'Gundi Integrations' })).toHaveAttribute('href', GUNDI_PORTAL_URL);
@@ -423,7 +304,7 @@ describe('GlobalMenuDrawer', () => {
   test('hides the Admin and Gundi links from a staff user acting as a non-staff profile', async () => {
     store.data.user.is_staff = true;
     store.data.selectedUserProfile = { id: 'profile-id', is_staff: false, username: 'ranger' };
-    renderGlobalMenuDrawer();
+    renderGlobalMenu();
 
     expect(screen.queryByRole('link', { name: 'Admin' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Gundi Integrations' })).toBeNull();
@@ -431,14 +312,14 @@ describe('GlobalMenuDrawer', () => {
 
   test('shows the Admin and Gundi links to a non-staff user acting as a staff profile', async () => {
     store.data.selectedUserProfile = { id: 'profile-id', is_staff: true, username: 'admin' };
-    renderGlobalMenuDrawer();
+    renderGlobalMenu();
 
     expect(screen.getByRole('link', { name: 'Admin' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Gundi Integrations' })).toBeInTheDocument();
   });
 
   test('links Community, Help Center and User\'s Guide to their sites', async () => {
-    renderGlobalMenuDrawer();
+    renderGlobalMenu();
 
     expect(screen.getByRole('link', { name: 'Community' })).toHaveAttribute('href', COMMUNITY_SITE_URL);
     expect(screen.getByRole('link', { name: 'Help Center' })).toHaveAttribute('href', HELP_CENTER_SITE_URL);
@@ -447,7 +328,7 @@ describe('GlobalMenuDrawer', () => {
 
   test('tracks a click on each external link', async () => {
     store.data.user.is_staff = true;
-    renderGlobalMenuDrawer();
+    renderGlobalMenu();
 
     const links = [
       ['Community', 'Community'],
@@ -473,7 +354,7 @@ describe('GlobalMenuDrawer', () => {
 
   test('tracks the store link at the top of the menu on a phone as a top link', async () => {
     mockUserAgent(IPHONE_USER_AGENT);
-    renderGlobalMenuDrawer();
+    renderGlobalMenu();
 
     await userEvent.click(screen.getByRole('link', { name: 'App Store (iPhone)' }));
 
@@ -482,14 +363,14 @@ describe('GlobalMenuDrawer', () => {
 
   test('names the Gundi and Ecoscope links with their visible label followed by their tag', async () => {
     store.data.user.is_staff = true;
-    renderGlobalMenuDrawer();
+    renderGlobalMenu();
 
     expect(screen.getByRole('link', { name: 'Gundi Integrations' })).toHaveTextContent('Gundi Integrations');
     expect(screen.getByRole('link', { name: 'Ecoscope Analysis' })).toHaveTextContent('Ecoscope Analysis');
   });
 
   test('lists Ecoscope Analysis under EarthRanger Apps, not under Exports, for non-staff users too', async () => {
-    renderGlobalMenuDrawer();
+    renderGlobalMenu();
 
     const ecoscopeLink = screen.getByRole('link', { name: 'Ecoscope Analysis' });
 
@@ -501,7 +382,7 @@ describe('GlobalMenuDrawer', () => {
 
   test('lists Gundi Integrations right after Admin, above the EarthRanger Mobile links', async () => {
     store.data.user.is_staff = true;
-    renderGlobalMenuDrawer();
+    renderGlobalMenu();
 
     const gundiLink = screen.getByRole('link', { name: 'Gundi Integrations' });
 
@@ -512,7 +393,7 @@ describe('GlobalMenuDrawer', () => {
   });
 
   test('shows both EarthRanger Mobile store links on a device that is not a phone', async () => {
-    renderGlobalMenuDrawer();
+    renderGlobalMenu();
 
     expect(screen.getByRole('link', { name: 'App Store (iPhone)' })).toHaveAttribute('href', MOBILE_APP_STORE_URL);
     expect(screen.getByRole('link', { name: 'Google Play (Android)' }))
@@ -521,7 +402,7 @@ describe('GlobalMenuDrawer', () => {
 
   test('shows only the App Store link, above the rest of the menu, on an iPhone', async () => {
     mockUserAgent(IPHONE_USER_AGENT);
-    renderGlobalMenuDrawer();
+    renderGlobalMenu();
 
     const appStoreLink = screen.getByRole('link', { name: 'App Store (iPhone)' });
 
@@ -533,7 +414,7 @@ describe('GlobalMenuDrawer', () => {
 
   test('shows both EarthRanger Mobile store links in the apps section on an Android tablet', async () => {
     mockUserAgent(ANDROID_TABLET_USER_AGENT);
-    renderGlobalMenuDrawer();
+    renderGlobalMenu();
 
     expect(screen.getByRole('link', { name: 'App Store (iPhone)' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Google Play (Android)' })).toBeInTheDocument();
@@ -542,7 +423,7 @@ describe('GlobalMenuDrawer', () => {
 
   test('shows only the Google Play link, above the rest of the menu, on an Android phone', async () => {
     mockUserAgent(ANDROID_USER_AGENT);
-    renderGlobalMenuDrawer();
+    renderGlobalMenu();
 
     const googlePlayLink = screen.getByRole('link', { name: 'Google Play (Android)' });
 
@@ -554,7 +435,7 @@ describe('GlobalMenuDrawer', () => {
 
   test('shows the EarthRanger Apps heading with Ecoscope to a non-staff user on a phone', async () => {
     mockUserAgent(ANDROID_USER_AGENT);
-    renderGlobalMenuDrawer();
+    renderGlobalMenu();
 
     expect(screen.getByRole('heading', { name: 'EarthRanger apps' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Ecoscope Analysis' })).toBeInTheDocument();
@@ -563,7 +444,7 @@ describe('GlobalMenuDrawer', () => {
   test('lists Admin and Gundi under the EarthRanger Apps heading for a staff user on a phone', async () => {
     mockUserAgent(IPHONE_USER_AGENT);
     store.data.user.is_staff = true;
-    renderGlobalMenuDrawer();
+    renderGlobalMenu();
 
     const appsHeading = screen.getByRole('heading', { name: 'EarthRanger apps' });
 
@@ -578,20 +459,20 @@ describe('GlobalMenuDrawer', () => {
     store.view.systemConfig[SYSTEM_CONFIG_FLAGS.EVENTS] = false;
     store.view.systemConfig[SYSTEM_CONFIG_FLAGS.KML_EXPORT] = false;
     store.data.user.permissions[PERMISSION_KEYS.OBSERVATIONS] = [];
-    renderGlobalMenuDrawer();
+    renderGlobalMenu();
 
     expect(screen.queryByRole('heading', { name: 'Exports' })).toBeNull();
   });
 
   test('shows the EarthRanger Mobile heading of the top store link one level below the menu heading', async () => {
     mockUserAgent(IPHONE_USER_AGENT);
-    renderGlobalMenuDrawer();
+    renderGlobalMenu();
 
     expect(screen.getByRole('heading', { level: 3, name: 'EarthRanger Mobile' })).toBeInTheDocument();
   });
 
   test('lists Learn, with Help Center and User\'s Guide, above the exports', async () => {
-    renderGlobalMenuDrawer();
+    renderGlobalMenu();
 
     const learnHeading = screen.getByRole('heading', { name: 'Learn' });
 
@@ -605,7 +486,7 @@ describe('GlobalMenuDrawer', () => {
   });
 
   test('shows the What\'s New, Training and System Status links', async () => {
-    renderGlobalMenuDrawer();
+    renderGlobalMenu();
 
     expect(screen.getByRole('link', { name: 'What\'s New' })).toHaveAttribute('href', RELEASE_NOTES_URL);
     expect(screen.getByRole('link', { name: 'Training' })).toHaveAttribute('href', TRAINING_URL);
@@ -613,83 +494,15 @@ describe('GlobalMenuDrawer', () => {
   });
 
   test('lists the footer links above the versions and copyright', async () => {
-    renderGlobalMenuDrawer();
+    renderGlobalMenu();
 
     expect(screen.getByRole('link', { name: 'Data Privacy Policy' })
       .compareDocumentPosition(screen.getByText(/Server version/)))
       .toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
-  test('when the global menu drawer is open the close button gets focused and there is a focus trap', async () => {
-    const { rerender } = renderGlobalMenuDrawer();
-
-    const closeButton = screen.getByRole('button', { name: 'Close main menu' });
-
-    expect(closeButton).not.toBe(document.activeElement);
-
-    store.view.drawer = { drawerId: 'global-menu', isOpen: true };
-    rerender(<Provider store={mockStore(store)}>
-      <GlobalMenuDrawer />
-    </Provider>);
-
-    expect(closeButton).toBe(document.activeElement);
-
-    await userEvent.keyboard('[Tab]');
-
-    expect(screen.getByRole('button', { name: 'Tableau' })).toBe(document.activeElement);
-
-    await userEvent.keyboard('{Shift>}[Tab]{/Shift}');
-
-    expect(closeButton).toBe(document.activeElement);
-
-    await userEvent.keyboard('{Shift>}[Tab]{/Shift}');
-    const dataPrivacyPolicyLink = screen.getByRole('link', { name: 'Data Privacy Policy' });
-
-    expect(dataPrivacyPolicyLink).toBe(document.activeElement);
-
-    await userEvent.keyboard('{Shift>}[Tab]{/Shift}');
-
-    expect(screen.getByRole('link', { name: 'Website Privacy Policy' })).toBe(document.activeElement);
-
-    await userEvent.keyboard('[Tab]');
-
-    expect(dataPrivacyPolicyLink).toBe(document.activeElement);
-
-    await userEvent.keyboard('[Tab]');
-
-    expect(closeButton).toBe(document.activeElement);
-  });
-
-  test('names the close button after the menu it closes, in its title too', () => {
-    renderGlobalMenuDrawer();
-
-    expect(screen.getByRole('button', { name: 'Close main menu' })).toHaveAttribute('title', 'Close main menu');
-  });
-
-  test('returns focus to the element that opened it when it closes', () => {
-    const renderWithOpener = () => <Provider store={mockStore(store)}>
-      <button type="button">Opener</button>
-
-      <GlobalMenuDrawer />
-    </Provider>;
-
-    const { rerender } = render(renderWithOpener());
-
-    screen.getByRole('button', { name: 'Opener' }).focus();
-
-    store.view.drawer = { drawerId: 'global-menu', isOpen: true };
-    rerender(renderWithOpener());
-
-    expect(screen.getByRole('button', { name: 'Close main menu' })).toHaveFocus();
-
-    store.view.drawer = { drawerId: 'global-menu', isOpen: false };
-    rerender(renderWithOpener());
-
-    expect(screen.getByRole('button', { name: 'Opener' })).toHaveFocus();
-  });
-
   test('names its section headings in plain case for assistive technology', () => {
-    renderGlobalMenuDrawer();
+    renderGlobalMenu();
 
     expect(screen.getByRole('heading', { name: 'Learn' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Exports' })).toBeInTheDocument();

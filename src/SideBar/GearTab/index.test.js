@@ -26,7 +26,7 @@ const buildStore = (gearOverrides = {}) => mockStore({
     gear: { ...INITIAL_GEAR_STATE, ...gearOverrides },
     mapLayerFilter: { ...INITIAL_FILTER_STATE },
   },
-  view: { userPreferences: {} },
+  view: { sideBar: { isNavigationMenuExpanded: false }, userPreferences: {} },
 });
 
 describe('GearTab', () => {

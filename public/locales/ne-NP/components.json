@@ -304,6 +304,56 @@
       "searchPlaceholder": "नामद्वारा खोज्नुहोस्",
       "unknownManufacturer": "अन्य"
     },
+    "globalMenu": {
+      "adminLink": "प्रशासन",
+      "alertsButton": "सुचना",
+      "alertsModal": {
+        "title": "सुचना"
+      },
+      "appsHeader": "अर्थरेन्जर एपहरु",
+      "communityButton": "समाज",
+      "contactSupportButton": "सहायताका लागि सम्पर्क गर्नुहोस्",
+      "dailyReportModal": {
+        "title": "दैनिक रिपोर्ट"
+      },
+      "ecoscopeLink": "Ecoscope",
+      "ecoscopeTag": "विश्लेषण",
+      "exportsHeader": "निर्यात",
+      "fieldReportsModal": {
+        "content": "घटना ट्याबमा हाल सेट गरिएका फिल्टर मापदण्डसँग मेल खाने घटनाहरु मात्रै निर्यात घटनामा समावेश हुनेछन् ।",
+        "title": "फिल्ड रिपोर्ट"
+      },
+      "footer": {
+        "clientVersion": "वेब ग्राहक संस्करण: {{version}}",
+        "copyright": "©{{year}} अर्थरेन्जर",
+        "dataPrivacyPolicyLink": "डाटा गोपनियता नीति",
+        "eulaLink": "प्रयोगकर्ता लाईसेन्स सम्झौता",
+        "serverVersion": "सर्भर संस्करण: {{version}}",
+        "systemStatusLink": "प्रणालीको स्थिति",
+        "websitePrivacyPolicyLink": "वेबसाइट गोपनीयता नीति"
+      },
+      "gundiLink": "Gundi",
+      "gundiTag": "एकीकरणहरु",
+      "helpCenterButton": "सहायता केन्द्र",
+      "learnHeader": "सिक्नुहोस्",
+      "masterKMLModal": {
+        "title": "विषय KML"
+      },
+      "mobileAppStoreLink": "App Store (iPhone)",
+      "mobileGooglePlayLink": "Google Play (Android)",
+      "mobileHeader": "अर्थरेन्जर मोबाइल",
+      "subjectInformationModal": {
+        "title": "विषय सारांश"
+      },
+      "subjectReportsModal": {
+        "title": "टिप्पणी"
+      },
+      "tableauButton": "झांकी",
+      "title": "मुख्य मेनु",
+      "trainingLink": "तालिम",
+      "usersGuideButton": "प्रयोगकर्ताका लागि गाईड",
+      "whatsNewLink": "नयाँ के छ"
+    },
     "layersLink": "नक्साका तहहरु",
     "mapLayersTab": {
       "allSubjectsTab": {
@@ -317,6 +367,11 @@
       "featuresTabTitle": "फिचरहरू",
       "subjectsTabTitle": "विषयहरु"
     },
+    "navigationLabel": "साइडबार ट्याबहरू",
+    "navigationMenuButton": {
+      "label": "मुख्य मेनु"
+    },
+    "navigationMenuCloseButtonLabel": "मुख्य मेनु बन्द गर्नुहोस्",
     "otusLink": "Atlas",
     "otusLinkWithUnreadLabel_one": "Atlas, {{count}} नपढिएको कुराकानी",
     "otusLinkWithUnreadLabel_other": "Atlas, {{count}} नपढिएका कुराकानीहरु",

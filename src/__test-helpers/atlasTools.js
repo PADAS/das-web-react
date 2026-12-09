@@ -209,6 +209,7 @@ export const createAtlasToolsState = ({ data = {}, view = {} } = {}) => ({
     mapFeatureHighlightIDs: [],
     patrolTrackState: { pinned: [], visible: [] },
     popup: null,
+    sideBar: { isNavigationMenuExpanded: false, showSideBar: true },
     subjectTrackState: { pinned: [], visible: [] },
     systemConfig: {
       analyzers_enabled: true,

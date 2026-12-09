@@ -22,6 +22,7 @@ describe('SideBar - PatrolsManager - LegManager - LegOverview - Plan - StaticFie
       data: { patrolTeamAndTrackingOptions },
       view: {
         coordinateReferenceSystems: { storedSystems: [] },
+        sideBar: { isNavigationMenuExpanded: false },
         userPreferences: { gpsFormat: GPS_FORMATS.DEG },
       },
     };

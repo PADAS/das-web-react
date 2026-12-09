@@ -5,9 +5,13 @@ import {
   createToolContextMock,
   readMapView,
 } from '../../../__test-helpers/atlasTools';
+import {
+  EXPANDED_VERTICAL_NAV_WIDTH_PIXELS,
+  SIDEBAR_PANEL_ID,
+  VERTICAL_NAV_RAIL_WIDTH_PIXELS,
+} from '../../../constants';
 import { NAVIGATION_OUTCOMES, ROUTE_CHANGE_TIMEOUT_MS, STATUS_META_KEY, TOOL_STATUSES } from '../constants';
 import { setTrackSettingsForSession } from '../../../ducks/tracks';
-import { SIDEBAR_PANEL_ID } from '../../../constants';
 import { updateGlobalDateRangeForSession } from '../../../ducks/global-date-range';
 
 import createToolContext from './';
@@ -180,6 +184,16 @@ describe('AtlasTools - utils - createToolContext', () => {
       const toolContextMock = createMock({ location: { hash: '', pathname: '/events', search: '', state: null } });
 
       expect(toolContextMock.context.calcFramingPadding(500)).toMatchObject({ bottom: 200, top: 200 });
+    });
+
+    test('leaves room on the left for the rail while no tab is open', () => {
+      expect(createMock().context.calcFramingPadding().left).toBe(VERTICAL_NAV_RAIL_WIDTH_PIXELS);
+    });
+
+    test('leaves room on the left for the expanded main menu while no tab is open', () => {
+      state.view.sideBar = { isNavigationMenuExpanded: true, showSideBar: true };
+
+      expect(createMock().context.calcFramingPadding().left).toBe(EXPANDED_VERTICAL_NAV_WIDTH_PIXELS);
     });
 
     test('frames a subject at the map\'s own tilt and bearing', async () => {

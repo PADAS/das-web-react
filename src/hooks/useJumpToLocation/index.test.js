@@ -4,6 +4,12 @@ import { render, waitFor } from '@testing-library/react';
 import { useLocation as useRouterLocation } from 'react-router';
 
 import { createMapMock } from '../../__test-helpers/mocks';
+import {
+  EXPANDED_VERTICAL_NAV_WIDTH_PIXELS,
+  SIDEBAR_DETAIL_VIEW_WIDTH_PIXELS,
+  SIDEBAR_WIDTH_PIXELS,
+  VERTICAL_NAV_RAIL_WIDTH_PIXELS,
+} from '../../constants';
 import { MapContext } from '../../MapContext';
 import { mockStore } from '../../__test-helpers/MockStore';
 import useJumpToLocation from './';
@@ -19,9 +25,13 @@ jest.mock('../', () => ({
   useMatchMedia: jest.fn(),
 }));
 
+const SIDEBAR_DETAIL_VIEW_OFFSET_PIXELS = SIDEBAR_DETAIL_VIEW_WIDTH_PIXELS + VERTICAL_NAV_RAIL_WIDTH_PIXELS;
+const SIDEBAR_TAB_OFFSET_PIXELS = SIDEBAR_WIDTH_PIXELS + VERTICAL_NAV_RAIL_WIDTH_PIXELS;
+
 describe('useJumpToLocation', () => {
-  let map, useRouterLocationMock, useMatchMediaMock;
+  let map, store, useRouterLocationMock, useMatchMediaMock;
   beforeEach(() => {
+    store = { view: { sideBar: { isNavigationMenuExpanded: false }, userPreferences: {} } };
     useRouterLocationMock = jest.fn(() => ({ pathname: '/' }),);
     useRouterLocation.mockImplementation(useRouterLocationMock);
     useMatchMediaMock = jest.fn(() => true);
@@ -42,7 +52,7 @@ describe('useJumpToLocation', () => {
   };
 
   const renderTestComponent = (coords, zoom = 15, options) => render(
-    <Provider store={mockStore({ view: { userPreferences: {} } })}>
+    <Provider store={mockStore(store)}>
       <MapContext.Provider value={map}>
         <TestComponent coordinates={coords} options={options} zoom={zoom} />
       </MapContext.Provider>
@@ -215,7 +225,44 @@ describe('useJumpToLocation', () => {
       expect(map.easeTo).toHaveBeenCalledTimes(1);
       expect(map.easeTo).toHaveBeenCalledWith({
         center: [-104.19557197413907, 20.75709101172957],
-        padding: { top: 12, right: 90, bottom: 12, left: 646 },
+        padding: { top: 12, right: 90, bottom: 12, left: SIDEBAR_TAB_OFFSET_PIXELS },
+        speed: 200,
+        zoom: 12,
+      });
+    });
+  });
+
+  test('pads for the expanded main menu instead of the rail when a sidebar tab is open', async () => {
+    useRouterLocationMock = jest.fn(() => ({ pathname: '/events' }),);
+    useRouterLocation.mockImplementation(useRouterLocationMock);
+    jest.replaceProperty(window, 'innerWidth', 1440);
+    store.view.sideBar.isNavigationMenuExpanded = true;
+
+    const coordinates = [-104.19557197413907, 20.75709101172957];
+
+    renderTestComponent(coordinates, 12);
+
+    await waitFor(() => {
+      expect(map.easeTo).toHaveBeenCalledWith({
+        center: [-104.19557197413907, 20.75709101172957],
+        padding: { top: 12, right: 90, bottom: 12, left: SIDEBAR_WIDTH_PIXELS + EXPANDED_VERTICAL_NAV_WIDTH_PIXELS },
+        speed: 200,
+        zoom: 12,
+      });
+    });
+  });
+
+  test('pads for the expanded main menu when no sidebar tab is open', async () => {
+    store.view.sideBar.isNavigationMenuExpanded = true;
+
+    const coordinates = [-104.19557197413907, 20.75709101172957];
+
+    renderTestComponent(coordinates, 12);
+
+    await waitFor(() => {
+      expect(map.easeTo).toHaveBeenCalledWith({
+        center: [-104.19557197413907, 20.75709101172957],
+        padding: { top: 12, right: 90, bottom: 12, left: EXPANDED_VERTICAL_NAV_WIDTH_PIXELS },
         speed: 200,
         zoom: 12,
       });
@@ -235,7 +282,7 @@ describe('useJumpToLocation', () => {
       expect(map.easeTo).toHaveBeenCalledTimes(1);
       expect(map.easeTo).toHaveBeenCalledWith({
         center: [-104.19557197413907, 20.75709101172957],
-        padding: { top: 12, right: 90, bottom: 12, left: 806 },
+        padding: { top: 12, right: 90, bottom: 12, left: SIDEBAR_DETAIL_VIEW_OFFSET_PIXELS },
         speed: 200,
         zoom: 12,
       });
@@ -259,7 +306,11 @@ describe('useJumpToLocation', () => {
       expect(map.fitBounds).toHaveBeenCalledWith([
         [-105.19557197413907, 20.75709101172957],
         [-104.19557197413907, 21.75709101172957],
-      ], { linear: true, padding: { top: 12, right: 90, bottom: 12, left: 806 }, speed: 200 });
+      ], {
+        linear: true,
+        padding: { top: 12, right: 90, bottom: 12, left: SIDEBAR_DETAIL_VIEW_OFFSET_PIXELS },
+        speed: 200,
+      });
     });
   });
 

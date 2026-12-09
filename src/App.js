@@ -24,16 +24,15 @@ import { fetchSubjectGroups } from './ducks/subjects';
 import { fetchSubjectTypes } from './ducks/subject-types';
 import { fetchSystemStatus } from './ducks/system-status';
 import { getCurrentIdFromURL, getCurrentTabFromURL } from './utils/navigation';
-import { PREVIEW_FEATURES, SYSTEM_CONFIG_FLAGS } from './constants';
+import { BREAKPOINTS, PREVIEW_FEATURES, SYSTEM_CONFIG_FLAGS } from './constants';
 import { selectActiveUser, selectIsGeoPermissionRestricted, selectIsSignedInUserLoaded } from './selectors/user';
 import { setDefaultCustomTrackLength, setTrackLength } from './ducks/tracks';
 import { showToast } from './utils/toast';
 import useFeedTableView from './FeedTable/useFeedTableView';
 import useNavigate from './hooks/useNavigate';
-import { usePreviewFeature } from './hooks';
+import { useMatchMedia, usePreviewFeature } from './hooks';
 
 import AtlasToolsProvider from './AtlasTools';
-import Drawer from './Drawer';
 import Map from './Map';
 import MapDrawingToolsContextProvider from './MapDrawingTools/ContextProvider';
 import ModalRenderer from './ModalRenderer';
@@ -57,10 +56,12 @@ export const App = () => {
 
   const { t } = useTranslation('errors');
 
+  const isMediumLayoutOrLarger = useMatchMedia(BREAKPOINTS.screenIsMediumLayoutOrLarger);
   const subjectSchemasEnabled = usePreviewFeature(PREVIEW_FEATURES.SUBJECT_SCHEMAS);
 
   const activeUser = useSelector(selectActiveUser);
   const homeMap = useSelector((state) => state.view.homeMap);
+  const isNavigationMenuExpanded = useSelector((state) => state.view.sideBar.isNavigationMenuExpanded);
   const isSignedInUserLoaded = useSelector(selectIsSignedInUserLoaded);
   const mapLocationSelection = useSelector((state) => state.view.mapLocationSelection);
   const mapPosition = useSelector((state) => state.data.mapPosition);
@@ -83,6 +84,8 @@ export const App = () => {
   const currentTab = getCurrentTabFromURL(location.pathname);
   // The table covers the map, so its controls leave the tab order.
   const isMapCoveredByTable = isTableView && !getCurrentIdFromURL(location.pathname);
+  // On small layouts the expanded menu covers the whole screen.
+  const isMapCoveredByNavigationMenu = isNavigationMenuExpanded && !isMediumLayoutOrLarger;
   let sidebarOpen = !!currentTab;
 
   const jumpToStartingLocation = useCallback((map) => {
@@ -181,7 +184,8 @@ export const App = () => {
       // fetchSystemStatus already logs the failure.
       .catch(() => {});
 
-    loadProgressBar({}, axios);
+    // A spinner would cover the top bar's first control.
+    loadProgressBar({ showSpinner: false }, axios);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -249,19 +253,26 @@ export const App = () => {
 
           <Nav />
 
-          <div className={`app-container ${sidebarOpen ? 'sidebar-open' : 'sidebar-closed'}`}>
-            {mapboxSupported
-              ? <Map inert={isMapCoveredByTable} map={map} onMapLoad={onMapHasLoaded} socket={socket} />
-              : <ErrorMessage className='webgl-error-message' message={t('webGlDisabled')} />}
-
+          <div
+            className={`app-container ${sidebarOpen ? 'sidebar-open' : 'sidebar-closed'} `
+              + (isNavigationMenuExpanded ? 'navigation-menu-expanded' : '')}
+          >
+            {/* Before the map, so focus and screen readers reach it first. */}
             <SidebarScrollProvider>
               <SideBar map={map} />
             </SidebarScrollProvider>
 
+            {mapboxSupported
+              ? <Map
+                inert={isMapCoveredByNavigationMenu || isMapCoveredByTable}
+                map={map}
+                onMapLoad={onMapHasLoaded}
+                socket={socket}
+              />
+              : <ErrorMessage className='webgl-error-message' message={t('webGlDisabled')} />}
+
             <ModalRenderer />
           </div>
-
-          <Drawer />
 
           <ServiceWorkerWatcher />
         </MapDrawingToolsContextProvider>

@@ -4,13 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { ATLAS_TOKEN_SESSION_EXPIRING_ERROR_CODE, fetchAtlasToken } from '../../ducks/atlas-token';
 import { ATLAS_TOOL_NAMES, ATLAS_TOOLS_VERSION } from '../../AtlasTools/utils/constants';
-import {
-  BREAKPOINTS,
-  CLIENT_BUILD_VERSION,
-  DAS_HOST,
-  SIDEBAR_WIDTH_PIXELS,
-  VERTICAL_NAV_RAIL_WIDTH_PIXELS,
-} from '../../constants';
+import { BREAKPOINTS, CLIENT_BUILD_VERSION, DAS_HOST, SIDEBAR_WIDTH_PIXELS } from '../../constants';
 import { calcMaxOtusTabWidth, clampOtusTabWidth } from '../../utils/otus';
 import { clearAuth } from '../../ducks/auth';
 import { selectOtusTabWidth } from '../../selectors/otus';
@@ -45,7 +39,7 @@ const ATLAS_TOOLS_SUMMARY = { names: ATLAS_TOOL_NAMES, version: ATLAS_TOOLS_VERS
 const WIDTH_BY_RESIZE_KEY = {
   ArrowLeft: (width) => width - KEYBOARD_RESIZE_STEP_PIXELS,
   ArrowRight: (width) => width + KEYBOARD_RESIZE_STEP_PIXELS,
-  End: calcMaxOtusTabWidth,
+  End: (width, isNavigationMenuExpanded) => calcMaxOtusTabWidth(isNavigationMenuExpanded),
   Home: () => SIDEBAR_WIDTH_PIXELS,
 };
 
@@ -57,10 +51,12 @@ const OtusTab = ({ isActive, onReply, url }) => {
   const navigate = useNavigate();
   const atlasMcpServer = useAtlasMcpServer();
 
+  const isNavigationMenuExpanded = useSelector((state) => state.view.sideBar.isNavigationMenuExpanded);
   const otusTabWidth = useSelector(selectOtusTabWidth);
 
   const frameWrapperRef = useRef(null);
   const iframeRef = useRef(null);
+  const panelLeftRef = useRef(null);
 
   const panelId = useId();
   const titleId = useId();
@@ -125,7 +121,9 @@ const OtusTab = ({ isActive, onReply, url }) => {
     if (calcWidth) {
       event.preventDefault();
 
-      dispatch(updateUserPreferences({ otusTabWidth: clampOtusTabWidth(calcWidth(width)) }));
+      dispatch(updateUserPreferences({
+        otusTabWidth: clampOtusTabWidth(calcWidth(width, isNavigationMenuExpanded), isNavigationMenuExpanded),
+      }));
     }
   };
 
@@ -135,12 +133,16 @@ const OtusTab = ({ isActive, onReply, url }) => {
   // so the handle captures the pointer and the frame stops taking events.
   const onPointerDownResizeHandle = (event) => {
     event.currentTarget.setPointerCapture(event.pointerId);
+    // Measured from the panel's edge, since the expanded menu moves the panel.
+    panelLeftRef.current = event.currentTarget.parentElement.getBoundingClientRect().left;
 
     setWidthWhileResizing(width);
   };
 
   const onPointerMoveResizeHandle = (event) => {
-    if (isResizing) setWidthWhileResizing(clampOtusTabWidth(event.clientX - VERTICAL_NAV_RAIL_WIDTH_PIXELS));
+    if (isResizing) {
+      setWidthWhileResizing(clampOtusTabWidth(event.clientX - panelLeftRef.current, isNavigationMenuExpanded));
+    }
   };
 
   // The width is only stored once the drag ends, since it is persisted.
@@ -303,7 +305,7 @@ const OtusTab = ({ isActive, onReply, url }) => {
       aria-controls={panelId}
       aria-label={t('resizeHandleLabel')}
       aria-orientation="vertical"
-      aria-valuemax={calcMaxOtusTabWidth()}
+      aria-valuemax={calcMaxOtusTabWidth(isNavigationMenuExpanded)}
       aria-valuemin={SIDEBAR_WIDTH_PIXELS}
       aria-valuenow={width}
       className={styles.resizeHandle}
