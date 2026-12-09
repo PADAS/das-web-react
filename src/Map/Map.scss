@@ -98,6 +98,10 @@
     left: calc(100% + 0.5rem);
     position: absolute;
     top: 0.5rem;
+
+    &[inert] .mapboxgl-ctrl-icon {
+      opacity: 0.25;
+    }
   }
 }
 

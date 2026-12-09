@@ -56,6 +56,7 @@ const OtusTab = ({ isActive, onReply, url }) => {
 
   const frameWrapperRef = useRef(null);
   const iframeRef = useRef(null);
+  const panelLeftRef = useRef(null);
 
   const panelId = useId();
   const titleId = useId();
@@ -132,16 +133,15 @@ const OtusTab = ({ isActive, onReply, url }) => {
   // so the handle captures the pointer and the frame stops taking events.
   const onPointerDownResizeHandle = (event) => {
     event.currentTarget.setPointerCapture(event.pointerId);
+    // Measured from the panel's edge, since the expanded menu moves the panel.
+    panelLeftRef.current = event.currentTarget.parentElement.getBoundingClientRect().left;
 
     setWidthWhileResizing(width);
   };
 
-  // Measured from the panel's edge, since the expanded menu moves the panel.
   const onPointerMoveResizeHandle = (event) => {
     if (isResizing) {
-      const panelLeft = event.currentTarget.parentElement.getBoundingClientRect().left;
-
-      setWidthWhileResizing(clampOtusTabWidth(event.clientX - panelLeft, isNavigationMenuExpanded));
+      setWidthWhileResizing(clampOtusTabWidth(event.clientX - panelLeftRef.current, isNavigationMenuExpanded));
     }
   };
 

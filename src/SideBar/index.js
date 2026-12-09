@@ -224,6 +224,13 @@ const SideBar = () => {
     }
   }, [isMediumLayoutOrLarger, isNavigationMenuExpanded]);
 
+  // Widening the layout unmounts the focused close button, dropping focus.
+  useEffect(() => {
+    if (isNavigationMenuExpanded && isMediumLayoutOrLarger && document.activeElement === document.body) {
+      document.getElementById(NAVIGATION_MENU_BUTTON_ID).focus();
+    }
+  }, [isMediumLayoutOrLarger, isNavigationMenuExpanded]);
+
   // Scrolls back as it collapses, or the tab links would pop in at the end.
   useEffect(() => {
     if (!isNavigationMenuExpanded) {
@@ -308,7 +315,7 @@ const SideBar = () => {
   </li>;
 
   return <>
-    {/* Outside the sidebar, since hidden or inert content announces nothing. */}
+    {/* Outside the sidebar, as hidden or inert content announces nothing. */}
     {eventsEnabled && <CountAnnouncer
       count={updatedEventCount}
       message={t('eventsLinkWithUpdatesLabel', { count: updatedEventCount })}
@@ -381,7 +388,8 @@ const SideBar = () => {
                   className={styles.badge}
                   count={otusUnreadThreadCount}
                 />,
-                onClick: isOtusTabActive ? onActiveOtusLinkClick : undefined,
+                // On small layouts the menu covers Atlas, so the link shows it.
+                onClick: isOtusTabActive && isMediumLayoutOrLarger ? onActiveOtusLinkClick : undefined,
               })}
 
               {renderTabLink(TAB_KEYS.SETTINGS, GearIcon, t('settingsLink'))}

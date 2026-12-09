@@ -239,7 +239,7 @@ describe('SideBar', () => {
   test('lists the tab links in a labeled navigation landmark that leaves out the tab content', async () => {
     renderSideBar();
 
-    const navigation = screen.getByRole('navigation', { name: 'Sidebar' });
+    const navigation = screen.getByRole('navigation', { name: 'Sidebar tabs' });
     const tabListItems = within(within(navigation).getByRole('list')).getAllByRole('listitem');
 
     expect(tabListItems.map((tabListItem) => within(tabListItem).getByRole('link')))
@@ -252,13 +252,13 @@ describe('SideBar', () => {
     store.view.sideBar.showSideBar = false;
     renderSideBar();
 
-    expect(screen.getByRole('navigation', { name: 'Sidebar' }).closest('[inert]')).not.toBeNull();
+    expect(screen.getByRole('navigation', { name: 'Sidebar tabs' }).closest('[inert]')).not.toBeNull();
   });
 
   test('keeps the sidebar within keyboard reach while it is shown', async () => {
     renderSideBar();
 
-    expect(screen.getByRole('navigation', { name: 'Sidebar' }).closest('[inert]')).toBeNull();
+    expect(screen.getByRole('navigation', { name: 'Sidebar tabs' }).closest('[inert]')).toBeNull();
   });
 
   test('does not show the events tab if events are not enabled', async () => {
@@ -1394,7 +1394,7 @@ describe('SideBar', () => {
         expect(screen.getByTestId('sideBar-tab').parentElement).not.toHaveAttribute('inert');
       });
 
-      test('still navigates home from the active Otus tab link when it collapses', async () => {
+      test('shows Atlas, rather than closing it, when the user follows its active tab link', async () => {
         store.view.systemConfig.otusUrl = 'https://otus.example.com';
         useLocationMock = jest.fn((() => ({ pathname: '/atlas' })));
         useLocation.mockImplementation(useLocationMock);
@@ -1402,8 +1402,18 @@ describe('SideBar', () => {
 
         await userEvent.click(screen.getByRole('link', { name: 'Atlas' }));
 
-        expect(navigate).toHaveBeenCalledWith('/');
+        expect(navigate).not.toHaveBeenCalledWith('/');
         expect(navigationMenuActions(mockedStore)).toEqual([setIsNavigationMenuExpanded(false)]);
+      });
+
+      test('moves focus to its button in the rail when the layout widens while it is expanded', () => {
+        renderWithNavigationMenu(true);
+        topBarMenuButton.remove();
+
+        BREAKPOINTS.screenIsMediumLayoutOrLarger.matches = true;
+        act(() => window.dispatchEvent(new Event('resize')));
+
+        expect(getMenuButton()).toHaveFocus();
       });
     });
   });

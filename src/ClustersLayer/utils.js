@@ -170,7 +170,7 @@ export const calcClusterZoomPadding = () => {
   }) ?? 0;
   const right = isMediumLayoutOrLarger ? 90 : 12;
 
-  return { left: clampMapPaddingLeft(left, right), right, top: 12, bottom: 12 };
+  return { bottom: 12, left: clampMapPaddingLeft(left, right), right, top: 12 };
 };
 
 export const onClusterClick = (
