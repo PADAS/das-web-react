@@ -66,7 +66,11 @@ jest.mock('../EventsTileLayers', () => () => null);
 
 jest.mock('../CursorGpsDisplay', () => () => null);
 
-jest.mock('../MapCompassControl', () => () => null);
+jest.mock('../MapCompassControl', () => {
+  const MapCompassControl = (props) => <div {...props} />;
+
+  return MapCompassControl;
+});
 
 jest.mock('../MapImagesLayer', () => () => null);
 
@@ -295,6 +299,30 @@ describe('Map', () => {
     const { container } = renderMap();
 
     expect(container.querySelector('.map-wrapper')).not.toHaveAttribute('inert');
+  });
+
+  describe('compass', () => {
+    beforeEach(() => {
+      mockLoadedMap = map;
+      store.view.systemConfig = {};
+    });
+
+    afterEach(() => {
+      mockLoadedMap = null;
+    });
+
+    test('takes the compass out of reach while the map is locked', () => {
+      store.view.mapIsLocked = true;
+      const { container } = renderMap({ onMapLoad: jest.fn() });
+
+      expect(container.querySelector('.map-compass-control')).toHaveAttribute('inert');
+    });
+
+    test('keeps the compass within reach while the map is unlocked', () => {
+      const { container } = renderMap({ onMapLoad: jest.fn() });
+
+      expect(container.querySelector('.map-compass-control')).not.toHaveAttribute('inert');
+    });
   });
 
   describe('map events fetch gating (vector tiles flag)', () => {

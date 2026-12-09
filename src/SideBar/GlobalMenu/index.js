@@ -1,4 +1,4 @@
-import { lazy, useCallback, useMemo } from 'react';
+import { lazy, memo, useMemo } from 'react';
 import { getYear } from 'date-fns';
 import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
@@ -160,9 +160,7 @@ const GlobalMenu = ({ className = '', ...otherProps }) => {
     }
 
     return exportModals;
-  // calcEventFilterForRequest uses store.getState() to fetch the event filter,
-  // so if eventFilter is not in the dependency array, the memoization will not
-  // be invalidated when the event filter changes.
+  // calcEventFilterForRequest reads the event filter from the store itself.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     dailyReportEnabled,
@@ -211,13 +209,13 @@ const GlobalMenu = ({ className = '', ...otherProps }) => {
     }
   };
 
-  const onModalClick = useCallback((modal, analyticsTitle = REPORT_EXPORT_CATEGORY) => {
+  const onModalClick = (modal, analyticsTitle = REPORT_EXPORT_CATEGORY) => {
     trackEvent(analyticsTitle, `Click '${modal.title}' menu item`);
 
     dispatch(addModal({ ...modal }));
-  }, [dispatch]);
+  };
 
-  const onOpenAlertsModalClick = useCallback(() => {
+  const onOpenAlertsModalClick = () => {
     document.cookie = `token=${accessToken};path=/`;
 
     onModalClick({
@@ -225,7 +223,7 @@ const GlobalMenu = ({ className = '', ...otherProps }) => {
       modalProps: { className: 'alerts-modal' },
       title: t('alertsModal.title'),
     }, ALERTS_CATEGORY);
-  }, [accessToken, onModalClick, t]);
+  };
 
   const renderMobileStoreLink = (mobileStoreLink, placement) => <li key={mobileStoreLink.href}>
     {renderExternalLink({
@@ -435,4 +433,4 @@ const GlobalMenu = ({ className = '', ...otherProps }) => {
   </div>;
 };
 
-export default GlobalMenu;
+export default memo(GlobalMenu);

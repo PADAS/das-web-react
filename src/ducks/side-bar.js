@@ -1,14 +1,14 @@
 // Actions
 export const SET_IS_NAVIGATION_MENU_EXPANDED = 'SIDE_BAR.SET_IS_NAVIGATION_MENU_EXPANDED';
-export const SET_SHOW_SIDE_BAR = 'SET_SHOW_SIDE_BAR';
+export const SET_SHOW_SIDE_BAR = 'SIDE_BAR.SET_SHOW_SIDE_BAR';
 
 // Action creators
 export const showSideBar = () => (dispatch) => {
-  dispatch({ type: SET_SHOW_SIDE_BAR, payload: { showSideBar: true } });
+  dispatch({ payload: { showSideBar: true }, type: SET_SHOW_SIDE_BAR });
 };
 
 export const hideSideBar = () => (dispatch) => {
-  dispatch({ type: SET_SHOW_SIDE_BAR, payload: { showSideBar: false } });
+  dispatch({ payload: { showSideBar: false }, type: SET_SHOW_SIDE_BAR });
 };
 
 export const setIsNavigationMenuExpanded = (isNavigationMenuExpanded) => ({

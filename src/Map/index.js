@@ -770,7 +770,7 @@ const Map = ({ children, inert = false, onMapLoad, socket }) => {
         <div className='compass-wrapper'>
           <CursorGpsDisplay />
 
-          <MapCompassControl className='map-compass-control' />
+          <MapCompassControl className='map-compass-control' inert={mapIsLocked} />
         </div>
 
         <>

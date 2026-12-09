@@ -367,7 +367,7 @@
       "featuresTabTitle": "Entités",
       "subjectsTabTitle": "Appareils Suivis"
     },
-    "navigationLabel": "Barre latérale",
+    "navigationLabel": "Onglets de la barre latérale",
     "navigationMenuButton": {
       "label": "Menu principal"
     },

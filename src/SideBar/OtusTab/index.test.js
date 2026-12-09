@@ -1155,6 +1155,17 @@ describe('SideBar - OtusTab', () => {
     expect(reduxStore.getActions()).toEqual([updateUserPreferences({ otusTabWidth: 800 })]);
   });
 
+  test('measures the left edge of the panel only once per drag', async () => {
+    renderOtusTab();
+    const getPanelBoundingClientRect = jest.spyOn(getPanel(), 'getBoundingClientRect');
+
+    await pressResizeHandle();
+    await movePointerTo(800);
+    await movePointerTo(820);
+
+    expect(getPanelBoundingClientRect).toHaveBeenCalledTimes(1);
+  });
+
   test('shows the width being dragged before the pointer is released', async () => {
     renderOtusTab();
 
