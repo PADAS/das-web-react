@@ -30,6 +30,8 @@ const useReportsFeed = () => {
   const { isTableView } = useFeedTableView(TAB_KEYS.EVENTS);
   const includeDetails = isTableView && eventFilter.filter.event_type.length === 1;
 
+  const latestFeedRequestIdRef = useRef(0);
+
   const [feedRequest, setFeedRequest] = useState({ id: 0, params: null });
   const [loadingEventFeed, setEventLoadState] = useState(true);
 
@@ -63,6 +65,10 @@ const useReportsFeed = () => {
   // Using this ref during render is intended.
   // eslint-disable-next-line react-hooks/refs
   const loadFeedEvents = useMemo(() => debounce((silent = false) => {
+    latestFeedRequestIdRef.current += 1;
+
+    const feedRequestId = latestFeedRequestIdRef.current;
+
     if (!silent) {
       setEventLoadState(true);
     }
@@ -74,7 +80,12 @@ const useReportsFeed = () => {
           console.warn('Failed to fetch the event feed', error);
         }
       })
-      .finally(() => setEventLoadState(false));
+      .finally(() => {
+        // A newer request cancels this one, and the feed loads until it ends.
+        if (feedRequestId === latestFeedRequestIdRef.current) {
+          setEventLoadState(false);
+        }
+      });
   }), [dispatch]);
 
   useEffect(() => {

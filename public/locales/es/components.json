@@ -99,6 +99,7 @@
     "headerCell": {
       "allRowsCheckboxLabel": "Seleccionar todas las filas"
     },
+    "loadingLabel": "Cargando filas",
     "moveColumnHintMessage": "Presione Alt y la flecha izquierda o derecha en el encabezado de una columna para moverla.",
     "objectViewModal": {
       "breadcrumbLabel": "Ruta",

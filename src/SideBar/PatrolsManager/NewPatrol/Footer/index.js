@@ -10,7 +10,7 @@ import * as styles from './styles.module.scss';
 
 const SAVE_LOADER_SIZE = 18;
 
-const Footer = ({ formId, isSaving }) => {
+const Footer = ({ disableSaveButton = false, formId, isSaving }) => {
   const { t } = useTranslation('patrols', { keyPrefix: 'newPatrol.footer' });
 
   return <footer className={styles.footer}>
@@ -20,7 +20,7 @@ const Footer = ({ formId, isSaving }) => {
       aria-busy={isSaving}
       aria-label={t('saveButton')}
       className={styles.saveButton}
-      disabled={isSaving}
+      disabled={disableSaveButton || isSaving}
       form={formId}
       type="submit"
     >

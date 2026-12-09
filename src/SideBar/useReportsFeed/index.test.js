@@ -3,7 +3,7 @@ import { MemoryRouter } from 'react-router';
 import { Provider } from 'react-redux';
 import { setupServer } from 'msw/node';
 
-import { renderHook, waitFor } from '../../test-utils';
+import { act, renderHook, waitFor } from '../../test-utils';
 import { DEFAULT_EVENT_SORT } from '../../constants';
 import { events, eventWithPoint } from '../../__test-helpers/fixtures/events';
 import { EVENTS_API_URL, EVENT_API_URL } from '../../ducks/events';
@@ -292,6 +292,34 @@ describe('useReportsFeed', () => {
 
     expect(builtStore.getActions().map((action) => action.type)).toContain('FEED_FETCH_ERROR');
     expect(consoleWarnSpy).not.toHaveBeenCalled();
+  });
+
+  test('keeps loading while a newer event feed request replaces a cancelled one', async () => {
+    let releaseSecondRequest;
+    const secondRequestGate = new Promise((resolve) => {
+      releaseSecondRequest = resolve;
+    });
+    let requestCount = 0;
+    server.use(http.get(EVENTS_API_URL, async () => {
+      requestCount += 1;
+      await (requestCount === 1 ? new Promise(() => {}) : secondRequestGate);
+
+      return HttpResponse.json(eventFeedResponse);
+    }));
+    const builtStore = mockStore(store);
+
+    const { result } = renderUseReportsFeed(builtStore);
+    await waitFor(() => expect(requestCount).toBe(1));
+    act(() => {
+      result.current.loadFeedEvents();
+    });
+
+    await waitFor(() => expect(builtStore.getActions().map((action) => action.type)).toContain('FEED_FETCH_ERROR'));
+    expect(result.current.loadingEventFeed).toBe(true);
+
+    releaseSecondRequest();
+
+    await waitFor(() => expect(result.current.loadingEventFeed).toBe(false));
   });
 
   test('hands out each feed request with its params, silent refreshes too', async () => {

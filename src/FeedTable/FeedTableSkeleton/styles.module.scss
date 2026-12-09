@@ -1,0 +1,27 @@
+@use '../shared';
+
+.feedTableSkeleton {
+  background-color: var(--er-ui-background-primary-background);
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  overflow: hidden;
+
+  .row {
+    border-bottom: 1px solid var(--er-ui-divider-lines);
+    display: grid;
+    flex-shrink: 0;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    height: shared.$row-height;
+
+    &.header {
+      height: shared.$header-height;
+    }
+
+    .cell {
+      align-items: center;
+      display: flex;
+      padding: 0 0.5rem;
+    }
+  }
+}

@@ -65,7 +65,7 @@ describe('GearTab', () => {
     expect(fetchAllGear).toHaveBeenCalled();
   });
 
-  test('shows initial loading copy when loading with no items yet', () => {
+  test('shows a loading skeleton when loading with no items yet', () => {
     const store = buildStore({
       loading: true,
       initialLoadInProgress: true,
@@ -78,7 +78,8 @@ describe('GearTab', () => {
       </Provider>,
     );
 
-    expect(screen.getByText('Loading gear…')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Loading gear…');
+    expect(screen.getByTestId('gearTabSkeleton')).toBeInTheDocument();
   });
 
   test('clicking the gear name jumps and closes the sidebar on small screens', async () => {

@@ -10,7 +10,9 @@ import { hideSubjects, showSubjects } from '../../../ducks/map-layer-filter';
 import { selectHeatmapSubjectIDSet, selectHiddenSubjectIDSet, selectNonGearSubjects } from '../../../selectors/subjects';
 import { TrackerContext } from '../../../utils/analytics';
 
+import AllSubjectsTabSkeleton from './Skeleton';
 import CheckMark from '../../../Checkmark';
+import DetailViewLoader from '../../DetailViewLoader';
 import HeatmapToggleButton from '../../../HeatmapToggleButton';
 
 import * as mapLayersStyles from '../styles.module.scss';
@@ -19,6 +21,7 @@ import * as styles from './styles.module.scss';
 const AllSubjectsTab = () => {
   const dispatch = useDispatch();
   const { t } = useTranslation('components', { keyPrefix: 'sideBar.mapLayersTab.allSubjectsTab' });
+  const { t: tLayerList } = useTranslation('layers', { keyPrefix: 'layerList' });
 
   const subjects = useSelector(selectNonGearSubjects);
   const subjectsStatus = useSelector((state) => state.data.subjectsStatus);
@@ -87,6 +90,12 @@ const AllSubjectsTab = () => {
     }
   }, [dispatch, subjectsStatus.isLoaded, subjectsStatus.isLoading]);
 
+  // Until every subject loads, the buttons would act on only some of them.
+  if (!subjectsStatus.isLoaded) {
+    return <DetailViewLoader className={mapLayersStyles.loader} label={tLayerList('subjectsLoadingLabel')}>
+      <AllSubjectsTabSkeleton />
+    </DetailViewLoader>;
+  }
   return <div className={styles.allSubjectsTab}>
     <div className={styles.title}>
       <button

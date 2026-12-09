@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import MoonLoader from 'react-spinners/MoonLoader';
 import { omit } from 'lodash-es';
 import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
@@ -13,6 +12,7 @@ import {
 import getStaticFieldErrors from './utils/getStaticFieldErrors';
 import { selectIsPatrolTrackShown } from '../../../selectors/patrols';
 
+import FormFieldsSkeleton from '../../FormFieldsSkeleton';
 import PatrolTypeField from './PatrolTypeField';
 import SchemaForm from '../../../SchemaForm';
 import StaticFields from './StaticFields';
@@ -22,8 +22,6 @@ import * as styles from './styles.module.scss';
 // TODO: Pass the leg's attachments metadata once the API defines where its
 // schema driven fields live.
 const EMPTY_METADATA = {};
-
-const SCHEMA_LOADER_SIZE = 40;
 
 const ERRORS_CLEARED_BY_LEG_DRAFT_FIELD = {
   endDate: ['endDateTime', 'endTime'],
@@ -174,8 +172,8 @@ const LegForm = ({
 
     {!isPause && (!defaultPatrolSegmentTypeSchemaState || !!defaultPatrolSegmentTypeSchemaState.isLoading)
       && <div className={styles.section}>
-        <div className={styles.schemaLoader} data-testid="legForm-universalFieldsSchemaLoader" role="status">
-          <MoonLoader color="var(--er-ui-cta-primary)" size={SCHEMA_LOADER_SIZE} />
+        <div data-testid="legForm-universalFieldsSchemaLoader" role="status">
+          <FormFieldsSkeleton />
 
           <span className="sr-only">{t('universalFieldsSchemaLoadingLabel')}</span>
         </div>
@@ -193,12 +191,8 @@ const LegForm = ({
         ref={patrolTypeFieldRef}
       />
 
-      {!!patrolTypeSchemaState?.isLoading && <div
-          className={styles.schemaLoader}
-          data-testid="legForm-patrolTypeSchemaLoader"
-          role="status"
-        >
-        <MoonLoader color="var(--er-ui-cta-primary)" size={SCHEMA_LOADER_SIZE} />
+      {!!patrolTypeSchemaState?.isLoading && <div data-testid="legForm-patrolTypeSchemaLoader" role="status">
+        <FormFieldsSkeleton />
 
         <span className="sr-only">{t('patrolTypeSchemaLoadingLabel')}</span>
       </div>}

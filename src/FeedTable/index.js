@@ -26,6 +26,7 @@ import { format, STANDARD_DATE_FORMAT } from '../utils/datetime';
 import { showToast } from '../utils/toast';
 import useMenuToggle from '../hooks/useMenuToggle';
 
+import FeedTableSkeleton from './FeedTableSkeleton';
 import HeaderCell from './HeaderCell';
 import Menu from '../Menu';
 import TitleCell from './TitleCell';
@@ -45,6 +46,8 @@ ModuleRegistry.registerModules([
   ScrollApiModule,
   ValueCacheModule,
 ]);
+
+const EXPORT_LOADER_SIZE = 40;
 
 // How close to the last loaded row a scroll asks for the next page.
 const LOAD_MORE_EDGE_ROWS = 10;
@@ -86,14 +89,28 @@ const gridTheme = themeQuartz.withParams({
   headerColumnResizeHandleColor: 'transparent',
   headerFontSize: 14,
   headerFontWeight: 400,
+  headerHeight: styles.headerHeight,
   headerTextColor: styles.headerTextColor,
   rowBorder: true,
-  rowHeight: 45,
+  rowHeight: styles.rowHeight,
   rowHoverColor: styles.rowHoverColor,
   selectedRowBackgroundColor: styles.selectedRowBackgroundColor,
   wrapperBorder: false,
   wrapperBorderRadius: 0,
 });
+
+// An export keeps its rows in view, so only loading rows draws a skeleton.
+const LoadingOverlay = ({ isLoadingRows }) => {
+  const { t } = useTranslation('components', { keyPrefix: 'feedTable' });
+
+  return isLoadingRows
+    ? <div className={styles.loadingOverlay} role="status">
+      <FeedTableSkeleton hasHeader={false} />
+
+      <span className="sr-only">{t('loadingLabel')}</span>
+    </div>
+    : <MoonLoader size={EXPORT_LOADER_SIZE} />;
+};
 
 const TABLE_ONLY_COLUMN_KEYS = ['defaultHidden', 'layoutScoped', 'menuName', 'serverSorted'];
 
@@ -432,7 +449,8 @@ const FeedTable = ({
           getRowClass={getRowClass}
           getRowId={getRowId}
           loading={loading || isExporting}
-          loadingOverlayComponent={() => <div className={styles.loadingOverlay}><MoonLoader size={40} /></div>}
+          loadingOverlayComponent={LoadingOverlay}
+          loadingOverlayComponentParams={{ isLoadingRows: loading }}
           localeText={localeText}
           onBodyScroll={onBodyScroll}
           onCellClicked={onCellClicked}

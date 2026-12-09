@@ -222,6 +222,7 @@ describe('SideBar - OtusTab', () => {
     renderOtusTab();
 
     expect(screen.getByRole('status')).toHaveTextContent('Loading Atlas…');
+    expect(screen.getByTestId('otusTabSkeleton')).toBeInTheDocument();
 
     fireEvent.load(getFrame());
 

@@ -65,12 +65,12 @@ import userReducer, { userProfilesReducer, selectedUserProfileReducer, userLocat
 import modalsReducer from '../ducks/modals';
 import eulaReducer from '../ducks/eula';
 import eventSchemaReducer from '../ducks/event-schemas';
-import { featureSetsReducer, featureStoreReducer } from '../ducks/features';
+import { featureSetsReducer, featureSetsStatusReducer, featureStoreReducer } from '../ducks/features';
 import userLocationReducer from '../ducks/location';
 import socketActivityReducer from '../ducks/realtime';
 import userNotificationReducer from '../ducks/user-notifications';
 import baseLayersReducer, { currentBaseLayerReducer } from '../ducks/layers';
-import analyzersReducer from '../ducks/analyzers';
+import analyzersReducer, { analyzersStatusReducer } from '../ducks/analyzers';
 import timeSliderReducer from '../ducks/timeslider';
 import externalReportingReducer from '../ducks/external-reporting';
 import sideBarReducer from '../ducks/side-bar';
@@ -123,6 +123,7 @@ const rootReducer = combineReducers({
     eventCategories: eventCategoriesReducer,
     eventTypes: eventTypesReducer,
     featureSets: persistReducer(featureSetsPersistenceConfig, featureSetsReducer),
+    featureSetsStatus: featureSetsStatusReducer,
     featureStore: featureStoreReducer,
     gear: gearReducer,
     mapLayerFilter: persistReducer(
@@ -130,6 +131,7 @@ const rootReducer = combineReducers({
       mapLayerFilterReducer,
     ),
     analyzerFeatures: persistReducer(analyzersPersistenceConfig, analyzersReducer),
+    analyzersStatus: analyzersStatusReducer,
     mapPosition: persistReducer(mapPositionPersistenceConfig, mapPositionReducer),
     maps: persistReducer(mapsPersistenceConfig, mapsReducer),
     mapSubjects: mapSubjectReducer,

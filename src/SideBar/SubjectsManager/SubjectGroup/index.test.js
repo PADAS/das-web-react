@@ -144,6 +144,16 @@ describe('SideBar - SubjectsManager - SubjectGroup', () => {
     expect(screen.getByTestId('subjectGroup-location')).toHaveTextContent('/subjects/groups/rangers');
   });
 
+  test('keeps the page header, with its way back to the Subjects tab, while the subject group loads', () => {
+    state.data.subjectGroups = [];
+    state.data.subjectGroupsStatus.isLoaded = false;
+    renderSubjectGroup();
+
+    expect(getSubjectsCrumb()).toHaveAttribute('href', '/subjects');
+    expect(screen.getByRole('link', { name: 'Close sidebar' })).toHaveAttribute('href', '/');
+    expect(screen.queryByRole('heading', { name: 'Rangers' })).not.toBeInTheDocument();
+  });
+
   test('shows a loader until the subject types load', () => {
     state.data.subjectTypes = { error: null, isLoaded: false, types: [] };
     renderSubjectGroup();
