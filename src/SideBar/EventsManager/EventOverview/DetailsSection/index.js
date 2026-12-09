@@ -218,7 +218,7 @@ const DetailsSection = ({
             </div>
 
             <div className={styles.field}>
-              <span className={styles.label} id={timeLabelId}>{t('timeLabel')} <TimeZoneLabel /></span>
+              <span className={styles.label} id={timeLabelId}>{t('timeLabel')}</span>
 
               <TimePicker
                 aria-labelledby={timeLabelId}
@@ -230,6 +230,8 @@ const DetailsSection = ({
                 readOnly={isReadOnly}
                 value={time}
               />
+
+              <TimeZoneLabel />
             </div>
           </div>
         </div>}
