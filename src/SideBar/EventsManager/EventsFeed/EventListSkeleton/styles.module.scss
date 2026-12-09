@@ -1,0 +1,26 @@
+.eventListSkeleton {
+  overflow: hidden;
+
+  .row {
+    pointer-events: none;
+
+    .serialNumber {
+      height: 1rem;
+      width: 2.5rem;
+    }
+
+    .details {
+      height: 0.75rem;
+    }
+
+    .statusTitle {
+      height: 0.875rem;
+      width: 3.5rem;
+    }
+
+    .statusDate {
+      height: 0.75rem;
+      width: 5.5rem;
+    }
+  }
+}

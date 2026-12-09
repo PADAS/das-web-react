@@ -1,0 +1,30 @@
+.patrolListSkeleton {
+  background-color: var(--er-ui-background-primary-background);
+  overflow: hidden;
+
+  .icon {
+    border-radius: 0;
+    height: 100%;
+  }
+
+  .serialNumber {
+    height: 1rem;
+    margin-right: 0.5rem;
+    width: 2.5rem;
+  }
+
+  .statusInfo {
+    align-items: flex-end;
+    gap: 0.25rem;
+
+    .stateTitle {
+      height: 0.8rem;
+      width: 3.5rem;
+    }
+
+    .date {
+      height: 0.8rem;
+      width: 5rem;
+    }
+  }
+}

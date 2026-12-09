@@ -13,9 +13,12 @@ const Breadcrumb = ({ 'aria-label': ariaLabel, className = '', crumbs, ...otherP
     {crumbs.map((crumb, index) => {
       const isCurrentCrumb = index === crumbs.length - 1;
 
-      return <li key={crumb.to ?? crumb.label}>
+      // A crumb still loading has a placeholder for a label, and no text to show.
+      const crumbTitle = typeof crumb.label === 'string' ? crumb.label : undefined;
+
+      return <li key={crumb.to ?? crumbTitle ?? index}>
         {isCurrentCrumb
-          ? <span aria-current="page" className={styles.currentCrumb} title={crumb.label}>{crumb.label}</span>
+          ? <span aria-current="page" className={styles.currentCrumb} title={crumbTitle}>{crumb.label}</span>
           : <Link replace={crumb.replace} state={crumb.state} to={crumb.to}>{crumb.label}</Link>}
 
         {!isCurrentCrumb && <ChevronRightIcon aria-hidden="true" />}

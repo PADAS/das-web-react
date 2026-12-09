@@ -99,6 +99,7 @@
     "headerCell": {
       "allRowsCheckboxLabel": "Sélectionner toutes les lignes"
     },
+    "loadingLabel": "Chargement des lignes",
     "moveColumnHintMessage": "Appuyez sur Alt et la flèche gauche ou droite sur l’en-tête d’une colonne pour la déplacer.",
     "objectViewModal": {
       "breadcrumbLabel": "Chemin",

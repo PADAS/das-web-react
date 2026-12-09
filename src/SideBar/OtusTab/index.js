@@ -13,9 +13,9 @@ import useAtlasMcpServer from '../../AtlasTools/utils/useAtlasMcpServer';
 import { useMatchMedia } from '../../hooks';
 import useNavigate from '../../hooks/useNavigate';
 
-import LoadingOverlay from '../../LoadingOverlay';
-
+import DetailViewLoader from '../DetailViewLoader';
 import Header from './Header';
+import OtusTabSkeleton from './Skeleton';
 
 import * as styles from './styles.module.scss';
 
@@ -286,7 +286,9 @@ const OtusTab = ({ isActive, onReply, url }) => {
         </button>
       </div>}
 
-      {isLoading && <LoadingOverlay message={t('loadingMessage')} role="status" />}
+      {isLoading && <DetailViewLoader className={styles.loader} label={t('loadingMessage')}>
+        <OtusTabSkeleton />
+      </DetailViewLoader>}
 
       <iframe
         allow="clipboard-write"

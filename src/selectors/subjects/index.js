@@ -31,6 +31,7 @@ const selectMapSubjects = (state) => state.data.mapSubjects.subjects;
 const selectPatrolsUserPermissions = (state) => selectActiveUserPermissions(state)[PERMISSION_KEYS.PATROLS];
 const selectShowInactiveRadios = (state) => state.view.showInactiveRadios;
 const selectSubjectGroups = (state) => state.data.subjectGroups;
+const selectSubjectGroupsStatus = (state) => state.data.subjectGroupsStatus;
 const selectSubjectListFilter = (state) => state.view.subjectListFilter;
 const selectSubjectStore = (state) => state.data.subjectStore;
 const selectSubjectTrackState = (state) => state.view.subjectTrackState;
@@ -431,4 +432,9 @@ export const selectSubjectGroupTables = createSelector(
       }]
       : EMPTY_SUBJECT_LIST_NODES;
   }
+);
+
+export const selectIsSubjectGroupListLoading = createSelector(
+  [selectSubjectGroupsStatus],
+  (subjectGroupsStatus) => !subjectGroupsStatus.isLoaded
 );

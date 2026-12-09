@@ -99,6 +99,7 @@
     "headerCell": {
       "allRowsCheckboxLabel": "सबै पङ्क्तिहरू चयन गर्नुहोस्"
     },
+    "loadingLabel": "पङ्क्तिहरू लोड गर्दै",
     "moveColumnHintMessage": "स्तम्भ सार्न स्तम्भ शीर्षकमा Alt र बायाँ वा दायाँ तीर थिच्नुहोस्।",
     "objectViewModal": {
       "breadcrumbLabel": "मार्ग",

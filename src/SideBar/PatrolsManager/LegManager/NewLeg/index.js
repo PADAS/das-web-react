@@ -20,11 +20,11 @@ import useNavigate from '../../../../hooks/useNavigate';
 import { usePatrolsPermissions } from '../../../../hooks/usePermissions';
 import usePatrolState from '../../../../hooks/usePatrolState';
 
-import DetailViewLoader from '../../DetailViewLoader';
 import Footer from './Footer';
 import Header from './Header';
 import LegForm from '../../LegForm';
 import NavigationPromptModal from '../../../../NavigationPromptModal';
+import NewLegSkeleton from './Skeleton';
 
 import * as styles from './styles.module.scss';
 
@@ -143,7 +143,7 @@ const NewLeg = ({ patrol }) => {
   }, [hasAddedLeg, navigate, patrol.id]);
 
   if (!canAddLeg) {
-    return <DetailViewLoader />;
+    return <NewLegSkeleton patrolId={patrol.id} />;
   }
 
   return <TrackerContext.Provider value={newLegTracker}>

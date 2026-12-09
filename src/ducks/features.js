@@ -13,8 +13,8 @@ export const FEATURE_REQUEST_TIMEOUT_MS = 30_000;
 export const FETCH_FEATURE_ERROR = 'FEATURES.FETCH_FEATURE_ERROR';
 export const FETCH_FEATURE_START = 'FEATURES.FETCH_FEATURE_START';
 export const FETCH_FEATURE_SUCCESS = 'FEATURES.FETCH_FEATURE_SUCCESS';
-const FETCH_FEATURESETS_ERROR = 'FETCH_FEATURESETS_ERROR';
-const FETCH_FEATURESETS_SUCCESS = 'FETCH_FEATURESETS_SUCCESS';
+export const FETCH_FEATURESETS_ERROR = 'FEATURES.FETCH_FEATURESETS_ERROR';
+export const FETCH_FEATURESETS_SUCCESS = 'FEATURES.FETCH_FEATURESETS_SUCCESS';
 
 let lastFeatureRequestId = 0;
 
@@ -63,10 +63,10 @@ export const fetchFeaturesets = () => async (dispatch) => {
       type: FETCH_FEATURESETS_SUCCESS,
       payload: nonEmptySets,
     });
-  } catch {
-    dispatch({
-      type: FETCH_FEATURESETS_ERROR,
-    });
+  } catch (error) {
+    console.warn('Error fetching the featuresets', error);
+
+    dispatch({ payload: error, type: FETCH_FEATURESETS_ERROR });
   }
 };
 
@@ -82,6 +82,21 @@ export const featureSetsReducer = globallyResettableReducer((state, action) => {
     return state;
   }
 }, INITIAL_FEATURE_SETS_STATE);
+
+export const INITIAL_FEATURE_SETS_STATUS_STATE = { error: null, isLoaded: false };
+
+export const featureSetsStatusReducer = globallyResettableReducer((state, action) => {
+  switch (action.type) {
+  case FETCH_FEATURESETS_ERROR:
+    return { error: action.payload, isLoaded: true };
+
+  case FETCH_FEATURESETS_SUCCESS:
+    return { error: null, isLoaded: true };
+
+  default:
+    return state;
+  }
+}, INITIAL_FEATURE_SETS_STATUS_STATE);
 
 export const INITIAL_FEATURE_STORE_STATE = {};
 

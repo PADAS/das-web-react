@@ -99,6 +99,7 @@
     "headerCell": {
       "allRowsCheckboxLabel": "Selecionar todas as linhas"
     },
+    "loadingLabel": "Carregando linhas",
     "moveColumnHintMessage": "Pressione Alt e a seta para a esquerda ou para a direita no cabeçalho de uma coluna para movê-la.",
     "objectViewModal": {
       "breadcrumbLabel": "Caminho",

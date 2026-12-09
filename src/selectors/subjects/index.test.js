@@ -13,6 +13,7 @@ import {
   selectHeatmapSubjectIDSet,
   selectHiddenSubjectIDSet,
   selectHydratedSubjectGroupsWithLastPositionTime,
+  selectIsSubjectGroupListLoading,
   selectMapSubjectsFeatureCollection,
   selectNonGearSubjects,
   selectPinnedTrackSubjectIDSet,
@@ -815,6 +816,24 @@ describe('Selectors - Subjects', () => {
       test('gives no tables for a subject group the user cannot see', () => {
         expect(selectSubjectGroupTables(state, 'hidden')).toEqual([]);
       });
+    });
+  });
+
+  describe('selectIsSubjectGroupListLoading', () => {
+    test('is true until the subject groups request settles', () => {
+      expect(selectIsSubjectGroupListLoading({ data: { subjectGroupsStatus: { error: null, isLoaded: false } } }))
+        .toBe(true);
+    });
+
+    test('is false once the subject groups load', () => {
+      expect(selectIsSubjectGroupListLoading({ data: { subjectGroupsStatus: { error: null, isLoaded: true } } }))
+        .toBe(false);
+    });
+
+    test('is false once the subject groups request fails', () => {
+      expect(selectIsSubjectGroupListLoading({
+        data: { subjectGroupsStatus: { error: new Error('Network Error'), isLoaded: true } },
+      })).toBe(false);
     });
   });
 });

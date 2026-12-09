@@ -5,12 +5,15 @@
     "allFeaturesCheckboxLabel": "Vipengele vyote",
     "allFeaturesCheckboxAriaLabel": "Onyesha vipengele vyote",
     "analyzersLoadErrorMessage": "Vichanganuzi havikuweza kupakiwa.",
+    "analyzersLoadingLabel": "Inapakia vichanganuzi",
     "analyzersPartialLoadErrorMessage": "Baadhi ya vichanganuzi havikuweza kupakiwa.",
     "analyzersRetryButtonLabel": "Jaribu tena",
     "collapseClosedButtonLabel": "Fungua",
     "collapseClosedButtonTitle": "Imefungwa",
     "collapseOpenButtonLabel": "Funga",
     "collapseOpenButtonTitle": "Imefunguliwa",
+    "featuresLoadingLabel": "Inapakia vipengele",
+    "subjectsLoadingLabel": "Inapakia masomo",
     "subjectsTitle": "Masomo",
     "reportsTitle": "Matukio"
   }
