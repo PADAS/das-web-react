@@ -156,7 +156,7 @@ $separator-color: colors.with-opacity(var(--er-ui-text-primary-text-reversed), 2
 
   .globalMenu {
     display: none;
-    flex-shrink: 0;
+    flex: 1 0 auto;
     opacity: 0;
     transition: display 0.3s allow-discrete, opacity 0.3s ease-in-out;
   }

@@ -93,8 +93,9 @@ $separator-color: colors.with-opacity(var(--er-ui-text-primary-text), 25%);
   }
 
   .footer {
-    font-size: 0.875rem;
+    font-size: 0.75rem;
     margin-top: auto;
+    overflow-wrap: anywhere;
     padding: 3rem 0.5rem 0;
 
     .versionsAndCopyright {
