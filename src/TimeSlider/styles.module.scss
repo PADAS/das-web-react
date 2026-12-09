@@ -13,18 +13,38 @@
   }
 }
 
+$map-controls-width: 5.5rem;
+
+@mixin two-rows {
+  .separator {
+    display: none;
+  }
+
+  .track {
+    flex-basis: 100%;
+    order: -1;
+    padding: 0.25rem 1rem 0;
+  }
+
+  .dateRangeButton {
+    margin-left: auto;
+  }
+}
+
 .wrapper {
   align-items: center;
   background: var(--er-ui-background-elevated-component);
   border-radius: 2rem;
   bottom: 1.5rem;
+  container-type: inline-size;
   display: flex;
-  gap: 1rem;
-  height: 3.75rem;
-  width: 70%;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
   left: 1rem;
-  padding: 0 0.5rem;
+  min-height: 3.75rem;
+  padding: 0.5rem;
   position: absolute;
+  width: 70%;
 
   &.compact {
     padding-right: 1.5rem;
@@ -195,10 +215,29 @@
   }
 
   @media (min-width: layout.$md-layout-width-min) {
-    left: calc(50vw + (var(--sidebar-offset, 0px) / 2));
-    transform: translateX(-50%);
+    --map-width: calc(100vw - var(--sidebar-offset, 0px));
+    --uncovered-map-width: calc(var(--map-width) - #{$map-controls-width});
+    --time-slider-width: min(calc(var(--map-width) * 0.66), calc(var(--uncovered-map-width) - 2rem));
+
+    left: calc(var(--sidebar-offset, 0px) + ((var(--uncovered-map-width) - var(--time-slider-width)) / 2));
     transition: left 0.3s ease-in-out, width 0.3s ease-in-out;
-    width: calc((100vw - var(--sidebar-offset, 0px)) * 0.66);
+    width: var(--time-slider-width);
+
+    &:not(.compact) {
+      @container (width < 30rem) {
+        @include two-rows;
+      }
+    }
+
+    &.compact {
+      @container (width < 23rem) {
+        @include two-rows;
+
+        .track {
+          padding-right: 0;
+        }
+      }
+    }
   }
 
   @media print {

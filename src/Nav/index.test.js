@@ -10,10 +10,10 @@ import { clearUserProfile, CURRENT_USER_API_URL, USER_API_URL, USER_PROFILES_API
 import { createMapMock } from '../__test-helpers/mocks';
 import { FETCH_MAPS_SUCCESS, setHomeMap } from '../ducks/maps';
 import getWindowLocation from '../utils/getWindowLocation';
-import { hideDrawer } from '../ducks/drawer';
 import { MapContext } from '../MapContext';
 import { NEWS_API_URL } from '../ducks/news';
 import { setCurrentUserLocation } from '../ducks/location';
+import { setIsNavigationMenuExpanded } from '../ducks/side-bar';
 import store from '../store';
 import * as toastUtils from '../utils/toast';
 import useNavigate from '../hooks/useNavigate';
@@ -55,7 +55,6 @@ afterEach(() => {
   server.resetHandlers();
   store.dispatch(clearModals());
   store.dispatch(clearUserProfile());
-  store.dispatch(hideDrawer());
 });
 afterAll(() => server.close());
 
@@ -83,6 +82,7 @@ describe('the Nav component', () => {
 
   afterEach(() => {
     BREAKPOINTS.screenIsMediumLayoutOrLarger.matches = true;
+    store.dispatch(setIsNavigationMenuExpanded(false));
 
     jest.restoreAllMocks();
   });
@@ -107,18 +107,6 @@ describe('the Nav component', () => {
     });
   });
 
-  test('opens the main menu from a button that names it and reports it expanded', async () => {
-    const globalMenuButton = screen.getByRole('button', { name: 'Open main menu' });
-
-    expect(globalMenuButton).toHaveAttribute('title', 'Open main menu');
-    expect(globalMenuButton).toHaveAttribute('aria-haspopup', 'dialog');
-    expect(globalMenuButton).toHaveAttribute('aria-expanded', 'false');
-
-    await userEvent.click(globalMenuButton);
-
-    expect(globalMenuButton).toHaveAttribute('aria-expanded', 'true');
-  });
-
   test('shows the notifications button on medium screens and up', async () => {
     expect(await screen.findByRole('button', { name: /^Notifications/ })).toBeInTheDocument();
   });
@@ -131,6 +119,39 @@ describe('the Nav component', () => {
 
     expect(await screen.findByRole('button', { name: /^User settings:/ })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Notifications/ })).not.toBeInTheDocument();
+  });
+
+  test('shows the main menu button at the start of the top bar on small screens', () => {
+    BREAKPOINTS.screenIsMediumLayoutOrLarger.matches = false;
+
+    cleanup();
+    renderNav();
+
+    expect(screen.getByRole('banner').firstElementChild.firstElementChild)
+      .toBe(screen.getByRole('button', { name: 'Main menu' }));
+  });
+
+  test('keeps the top bar out of reach while the main menu covers it on small screens', () => {
+    BREAKPOINTS.screenIsMediumLayoutOrLarger.matches = false;
+    store.dispatch(setIsNavigationMenuExpanded(true));
+
+    cleanup();
+    renderNav();
+
+    expect(screen.getByRole('banner', { hidden: true })).toHaveAttribute('inert');
+  });
+
+  test('leaves the top bar within reach while the main menu is expanded beside it on medium screens and up', () => {
+    store.dispatch(setIsNavigationMenuExpanded(true));
+
+    cleanup();
+    renderNav();
+
+    expect(screen.getByRole('banner')).not.toHaveAttribute('inert');
+  });
+
+  test('leaves the main menu button to the sidebar on medium screens and up', () => {
+    expect(screen.queryByRole('button', { name: 'Main menu' })).not.toBeInTheDocument();
   });
 
   test('shows the system status in the right section of the top bar on medium screens and up', () => {

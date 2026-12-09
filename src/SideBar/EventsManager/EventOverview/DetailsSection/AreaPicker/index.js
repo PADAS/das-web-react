@@ -46,13 +46,15 @@ const AreaPicker = ({
   const dispatch = useDispatch();
   const { t } = useTranslation('reports', { keyPrefix: 'reportManager.detailsSection.areaPicker' });
 
-  const isPickingLocation = useSelector((state) => state.view.mapLocationSelection.isPickingLocation);
   const isDrawingEventGeometry = useSelector((state) => state.view.mapLocationSelection.isPickingLocation
     && state.view.mapLocationSelection.mode === MAP_LOCATION_SELECTION_MODES.EVENT_GEOMETRY);
+  const isPickingLocation = useSelector((state) => state.view.mapLocationSelection.isPickingLocation);
+  const isSideBarShown = useSelector((state) => state.view.sideBar.showSideBar);
   const originalEvent = useSelector((state) => state.data.eventStore[event.id]);
 
   const { mapDrawingData, setMapDrawingData } = useContext(MapDrawingToolsContext);
 
+  const drawingOpenerRef = useRef(null);
   const innerRef = useRef();
   const setAreaButtonRef = useRef();
 
@@ -74,6 +76,8 @@ const AreaPicker = ({
   }, [dispatch]);
 
   const onPickArea = () => {
+    drawingOpenerRef.current = document.activeElement;
+
     dispatch(setMapLocationSelectionEvent(event));
     setAppToShowMapMode();
 
@@ -122,6 +126,14 @@ const AreaPicker = ({
       setAppToShowMapMode(false);
     }
   }, [isDrawingEventGeometry, setAppToShowMapMode]);
+
+  // The sidebar is inert while the user draws, so focus waits until it shows.
+  useEffect(() => {
+    if (drawingOpenerRef.current && !isDrawingEventGeometry && isSideBarShown) {
+      drawingOpenerRef.current.focus();
+      drawingOpenerRef.current = null;
+    }
+  }, [isDrawingEventGeometry, isSideBarShown]);
 
   return <>
     <div

@@ -12,66 +12,6 @@
     "cancelButton": "Cancelar",
     "exportButton": "Exportar"
   },
-  "globalMenuDrawer": {
-    "adminLink": "Administración",
-    "alertsButton": "Alertas",
-    "alertsModal": {
-      "title": "Alertas"
-    },
-    "appsHeader": "Aplicaciones EarthRanger",
-    "closeButtonLabel": "Cerrar menú principal",
-    "communityButton": "Comunidad",
-    "contactSupportButton": "Contactar soporte",
-    "dailyReportModal": {
-      "title": "Reportes del día"
-    },
-    "ecoscopeLink": "Ecoscope",
-    "ecoscopeTag": "Análisis",
-    "exportsHeader": "Exportar",
-    "fieldReportsModal": {
-      "content": "Eventos exportados solo incluiran aquellos que coincidan con los criterios del filtro actualmente aplicado en la pestaña de Reportes.",
-      "title": "Eventos de campo"
-    },
-    "footer": {
-      "clientVersion": "Versión del cliente web: {{version}}",
-      "copyright": "©{{year}} EarthRanger",
-      "dataPrivacyPolicyLink": "Política de Privacidad de datos",
-      "eulaLink": "Acuerdo de Licencia de Usuario Final",
-      "serverVersion": "Versión del servidor: {{version}}",
-      "systemStatusLink": "Estado del sistema",
-      "websitePrivacyPolicyLink": "Política de Privacidad del sitio web"
-    },
-    "gundiLink": "Gundi",
-    "gundiTag": "Integraciones",
-    "header": "Menú principal",
-    "helpCenterButton": "Centro de ayuda",
-    "learnHeader": "Aprender",
-    "masterKMLModal": {
-      "title": "KML Maestro"
-    },
-    "mobileAppStoreLink": "App Store (iPhone)",
-    "mobileGooglePlayLink": "Google Play (Android)",
-    "mobileHeader": "EarthRanger Mobile",
-    "navigationButton": {
-      "gear": "Aparejos",
-      "mapLayers": "Capas de mapa",
-      "otus": "Atlas",
-      "patrols": "Patrullas",
-      "reports": "Eventos",
-      "settings": "Configuraciones",
-      "subjects": "Sujetos"
-    },
-    "subjectInformationModal": {
-      "title": "Información de Sujeto"
-    },
-    "subjectReportsModal": {
-      "title": "Eventos de Sujeto"
-    },
-    "tableauButton": "Tableau",
-    "trainingLink": "Capacitación",
-    "usersGuideButton": "Guía de Usuario",
-    "whatsNewLink": "Novedades"
-  },
   "kmlExportModal": {
     "dataExportModalTitle": "Exportar archivo KML Maestro",
     "includeInactiveSubjectsLabel": "Incluir sujetos inactivos"

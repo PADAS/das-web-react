@@ -13,7 +13,6 @@
         "restrictedOptionLabel": "प्रतिबन्धित"
     },
     "nav": {
-        "hamburgerMenuLabel": "मुख्य मेनु खोल्नुहोस्",
         "messageMenu": {
             "toggleLabel": "सन्देशहरु",
             "unreadToggleLabel_one": "सन्देशहरु, {{count}} नपढिएको",

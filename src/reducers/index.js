@@ -63,7 +63,6 @@ import eventFilterReducer, { persistenceConfig as eventFilterPersistenceConfig }
 import mapLayerFilterReducer, { mapLayerFilterPersistenceConfig } from '../ducks/map-layer-filter';
 import userReducer, { userProfilesReducer, selectedUserProfileReducer, userLocationAccessGrantedReducer } from '../ducks/user';
 import modalsReducer from '../ducks/modals';
-import drawerReducer from '../ducks/drawer';
 import eulaReducer from '../ducks/eula';
 import eventSchemaReducer from '../ducks/event-schemas';
 import { featureSetsReducer, featureSetsStatusReducer, featureStoreReducer } from '../ducks/features';
@@ -176,7 +175,6 @@ const rootReducer = combineReducers({
     simplifyMapDataOnZoom: persistReducer(mapDataZoomSimplificationConfig, mapDataZoomSimplificationReducer),
     mapClusterConfig: persistReducer(mapClusterStorageConfig, mapClusterConfigReducer),
     modals: modalsReducer,
-    drawer: drawerReducer,
     mapLocationSelection: mapLocationSelectionReducer,
     popup: popupReducer,
     userPreferences: persistReducer(userPrefPersistenceConfig, userPreferencesReducer),
