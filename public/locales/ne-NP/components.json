@@ -363,7 +363,8 @@
         },
         "timeZoneFieldSet": {
           "legend": "समय क्षेत्र",
-          "siteTimeZoneCheckboxLabel": "साइटको समय प्रयोग गर्नुहोस् ({{city}})"
+          "siteTimeZoneCheckboxLabel": "साइटको समय प्रयोग गर्नुहोस् ({{city}})",
+          "sameTimeZoneDescription": "तपाईंको कम्प्युटरले पहिले नै साइटको समय प्रयोग गर्छ।"
         }
       },
       "generalTabTitle": "सामान्य",
@@ -485,6 +486,9 @@
     },
     "playButtonLabel": "समय स्लाइडर चलाउनुहोस्",
     "stopButtonLabel": "समय स्लाइडर रोक्नुहोस्"
+  },
+  "timeZoneLabel": {
+    "label": "{{city}} समय"
   },
   "checkMark": {
     "fullyCheckedTitle": "देखिने",

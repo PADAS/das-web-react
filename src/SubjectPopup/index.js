@@ -79,7 +79,7 @@ const SubjectPopup = ({ data }) => {
       </div>
 
       {coordProps.time && <div className={styles.dateTimeWrapper}>
-        <DateTime className={styles.dateTimeDetails} date={coordProps.time} showElapsed={false} />
+        <DateTime className={styles.dateTimeDetails} date={coordProps.time} showElapsed={false} showTimeZone />
 
         <span className={styles.dateTimeComma}>, </span>
 

@@ -5,6 +5,12 @@
   line-height: normal;
   white-space: nowrap;
 
+  .dateLine {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem;
+  }
+
   .date {
     font-size: .75rem;
   }

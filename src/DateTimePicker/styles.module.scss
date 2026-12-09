@@ -2,6 +2,7 @@
 
 .dateTimePicker {
   display: flex;
+  flex-wrap: wrap;
 
   &[aria-invalid="true"] {
     .datePicker {
@@ -43,5 +44,10 @@
 
   .datePicker {
     margin-right: 0.5rem;
+  }
+
+  .timeZoneLabel {
+    align-self: center;
+    margin-left: 0.5rem;
   }
 }

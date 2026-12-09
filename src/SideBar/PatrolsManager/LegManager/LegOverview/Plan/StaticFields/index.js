@@ -20,6 +20,7 @@ import useStringifyCoordinates from '../../../../../../hooks/useStringifyCoordin
 
 import SvgIcon from '../../../../../../SvgIcon';
 import TextCopyBtn from '../../../../../../TextCopyBtn';
+import TimeZoneLabel from '../../../../../../TimeZoneLabel';
 
 import * as styles from './styles.module.scss';
 
@@ -97,6 +98,8 @@ const StaticFields = ({ isPause = false, patrol, patrolSegment }) => {
       {dateTime
         ? <>
           <time dateTime={dateTime.toISOString()}>{format(dateTime, STANDARD_DATE_FORMAT)}</time>
+
+          <TimeZoneLabel className={styles.timeZoneLabel} />
 
           {!!isPlanned && <span className={styles.scheduledIndicator}>{t('scheduledIndicator')}</span>}
         </>

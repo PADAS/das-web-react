@@ -368,7 +368,8 @@
         },
         "timeZoneFieldSet": {
           "legend": "Time zone",
-          "siteTimeZoneCheckboxLabel": "Use site time ({{city}})"
+          "siteTimeZoneCheckboxLabel": "Use site time ({{city}})",
+          "sameTimeZoneDescription": "Your computer already uses site time."
         }
       },
       "generalTabTitle": "General",
@@ -490,6 +491,9 @@
     },
     "playButtonLabel": "Play timeslider",
     "stopButtonLabel": "Stop timeslider"
+  },
+  "timeZoneLabel": {
+    "label": "{{city}} time"
   },
   "toastBody": {
     "defaultLinkTitle": "Click here",

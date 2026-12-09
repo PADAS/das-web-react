@@ -368,7 +368,8 @@
         },
         "timeZoneFieldSet": {
           "legend": "Eneo la saa",
-          "siteTimeZoneCheckboxLabel": "Tumia saa ya tovuti ({{city}})"
+          "siteTimeZoneCheckboxLabel": "Tumia saa ya tovuti ({{city}})",
+          "sameTimeZoneDescription": "Kompyuta yako tayari inatumia saa ya tovuti."
         }
       },
       "generalTabTitle": "Jumla",
@@ -490,6 +491,9 @@
     },
     "playButtonLabel": "Cheza kishikilia muda",
     "stopButtonLabel": "Simama kishikilia muda"
+  },
+  "timeZoneLabel": {
+    "label": "saa za {{city}}"
   },
   "toastBody": {
     "defaultLinkTitle": "Bonyeza hapa",

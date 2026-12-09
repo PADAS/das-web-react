@@ -43,6 +43,7 @@ import ReporterSelect from '../../../../ReporterSelect';
 import SchemaForm from '../../../../SchemaForm';
 import Select from '../../../../Select';
 import TimePicker, { EMPTY_TIME_VALUE, isValidTime } from '../../../../TimePicker';
+import TimeZoneLabel from '../../../../TimeZoneLabel';
 
 import * as styles from './styles.module.scss';
 
@@ -217,7 +218,7 @@ const DetailsSection = ({
             </div>
 
             <div className={styles.field}>
-              <span className={styles.label} id={timeLabelId}>{t('timeLabel')}</span>
+              <span className={styles.label} id={timeLabelId}>{t('timeLabel')} <TimeZoneLabel /></span>
 
               <TimePicker
                 aria-labelledby={timeLabelId}

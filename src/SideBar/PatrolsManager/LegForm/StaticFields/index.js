@@ -13,6 +13,7 @@ import LocationPicker from '../../../../LocationPicker';
 import Select from '../../../../Select';
 import SvgIcon from '../../../../SvgIcon';
 import TimePicker, { isValidTime } from '../../../../TimePicker';
+import TimeZoneLabel from '../../../../TimeZoneLabel';
 
 import * as styles from './styles.module.scss';
 
@@ -200,7 +201,7 @@ const StaticFields = ({
     <div className={styles.columns}>
       <div className={styles.column}>
         <div aria-labelledby={startTimeLabelId} className={styles.field} role="group">
-          <span className={styles.label} id={startTimeLabelId}>{t('startTimeLabel')}</span>
+          <span className={styles.label} id={startTimeLabelId}>{t('startTimeLabel')} <TimeZoneLabel /></span>
 
           <div className={styles.dateTimeInputs}>
             <DatePicker
@@ -279,7 +280,7 @@ const StaticFields = ({
 
       <div className={styles.column}>
         <div aria-labelledby={endTimeLabelId} className={styles.field} role="group">
-          <span className={styles.label} id={endTimeLabelId}>{t('endTimeLabel')}</span>
+          <span className={styles.label} id={endTimeLabelId}>{t('endTimeLabel')} <TimeZoneLabel /></span>
 
           <div className={styles.dateTimeInputs}>
             <DatePicker

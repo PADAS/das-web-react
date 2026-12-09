@@ -2,6 +2,7 @@ import { useId } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 
+import { getTimeZoneCity, isBrowserTimeZone } from '../../../../utils/datetime';
 import getWindowLocation from '../../../../utils/getWindowLocation';
 import persistor from '../../../../persistor';
 import { SETTINGS_CATEGORY, trackEventFactory } from '../../../../utils/analytics';
@@ -19,6 +20,7 @@ const TimeZoneFieldSet = () => {
   const serverTimeZoneName = useSelector((state) => state.view.systemConfig.serverTimeZoneName);
 
   const checkboxId = useId();
+  const descriptionId = useId();
 
   const onSiteTimeZoneCheckboxChange = async (event) => {
     dispatch(updateUserPreferences({ displayTimeZone: event.target.checked ? serverTimeZoneName : null }));
@@ -38,8 +40,8 @@ const TimeZoneFieldSet = () => {
     return null;
   }
 
-  // America/Los_Angeles reads as Los Angeles.
-  const siteCity = (displayTimeZone ?? serverTimeZoneName).split('/').pop().replaceAll('_', ' ');
+  const siteTimeZone = displayTimeZone ?? serverTimeZoneName;
+  const isSameTimeZone = isBrowserTimeZone(siteTimeZone);
 
   return <fieldset className={styles.section}>
     <legend className={styles.title}>{t('legend')}</legend>
@@ -47,17 +49,23 @@ const TimeZoneFieldSet = () => {
     <div className={styles.sectionWrapper}>
       <div className={styles.checkboxWrapper}>
         <input
+          aria-describedby={isSameTimeZone ? descriptionId : undefined}
           checked={!!displayTimeZone}
           className={styles.checkbox}
+          disabled={isSameTimeZone}
           id={checkboxId}
           onChange={onSiteTimeZoneCheckboxChange}
           type="checkbox"
         />
 
         <label className={styles.label} htmlFor={checkboxId}>
-          {t('siteTimeZoneCheckboxLabel', { city: siteCity })}
+          {t('siteTimeZoneCheckboxLabel', { city: getTimeZoneCity(siteTimeZone) })}
         </label>
       </div>
+
+      {isSameTimeZone && <p className={styles.sectionDescription} id={descriptionId}>
+        {t('sameTimeZoneDescription')}
+      </p>}
     </div>
   </fieldset>;
 };

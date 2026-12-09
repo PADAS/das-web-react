@@ -4,6 +4,7 @@ import { EMPTY_DATE_TIME_VALUE, getBoundaryDateAndTime } from './utils';
 
 import DatePicker from '../DatePicker';
 import TimePicker, { EMPTY_TIME_VALUE } from '../TimePicker';
+import TimeZoneLabel from '../TimeZoneLabel';
 
 import * as styles from './styles.module.scss';
 
@@ -82,6 +83,8 @@ const DateTimePicker = ({
       onChange={(time) => onChange(`${dateValue}T${time}`)}
       value={`${hourValue}:${minuteValue}`}
     />
+
+    <TimeZoneLabel className={styles.timeZoneLabel} />
 
     <input data-testid="dateTimePicker-input" name={name} type="hidden" value={value} />
   </div>;

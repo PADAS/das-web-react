@@ -13,11 +13,15 @@ import {
   generateWeeksAgoDate,
   getHoursAndMinutesString,
   getTimeInTimezone,
+  getTimeZoneCity,
+  getTimeZoneLabelCity,
   getUserLocaleTime,
+  isBrowserTimeZone,
   longTermDurationHumanizer,
   parseDisplayDateTime,
   resolveDurationHumanizerLanguage,
   setDisplayTimeZone,
+  setSiteTimeZone,
   STANDARD_DATE_FORMAT,
 } from './datetime';
 
@@ -229,5 +233,46 @@ describe('display time zone', () => {
 
   test('counts the friendly duration from midnight in the display time zone', () => {
     expect(calcFriendlyDurationString(new Date('2026-02-28T05:00:00Z'))).toBe('2 days ago until now');
+  });
+});
+
+describe('time zone names', () => {
+  afterEach(() => {
+    setDisplayTimeZone(null);
+    setSiteTimeZone(null);
+  });
+
+  test('names a time zone by its city', () => {
+    expect(getTimeZoneCity('America/Los_Angeles')).toBe('Los Angeles');
+    expect(getTimeZoneCity('UTC')).toBe('UTC');
+  });
+
+  test('matches the browser time zone through its aliases', () => {
+    expect(isBrowserTimeZone('UTC')).toBe(true);
+    expect(isBrowserTimeZone('Etc/UTC')).toBe(true);
+    expect(isBrowserTimeZone('America/Los_Angeles')).toBe(false);
+  });
+
+  test('names no zone while the site time zone is unknown', () => {
+    expect(getTimeZoneLabelCity()).toBeNull();
+  });
+
+  test('names no zone when the site and the browser share a time zone', () => {
+    setSiteTimeZone('Etc/UTC');
+
+    expect(getTimeZoneLabelCity()).toBeNull();
+  });
+
+  test('names the browser zone when the site zone differs and dates follow the browser', () => {
+    setSiteTimeZone('America/Los_Angeles');
+
+    expect(getTimeZoneLabelCity()).toBe('UTC');
+  });
+
+  test('names the site zone when dates follow the site', () => {
+    setSiteTimeZone('America/Los_Angeles');
+    setDisplayTimeZone('America/Los_Angeles');
+
+    expect(getTimeZoneLabelCity()).toBe('Los Angeles');
   });
 });

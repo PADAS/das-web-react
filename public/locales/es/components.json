@@ -363,7 +363,8 @@
         },
         "timeZoneFieldSet": {
           "legend": "Zona horaria",
-          "siteTimeZoneCheckboxLabel": "Usar la hora del sitio ({{city}})"
+          "siteTimeZoneCheckboxLabel": "Usar la hora del sitio ({{city}})",
+          "sameTimeZoneDescription": "Su computadora ya usa la hora del sitio."
         }
       },
       "generalTabTitle": "General",
@@ -479,6 +480,9 @@
     },
     "playButtonLabel": "Reproducir control de tiempo",
     "stopButtonLabel": "Detener control de tiempo"
+  },
+  "timeZoneLabel": {
+    "label": "hora de {{city}}"
   },
   "toastBody": {
     "defaultLinkTitle": "Haga clic aquí",

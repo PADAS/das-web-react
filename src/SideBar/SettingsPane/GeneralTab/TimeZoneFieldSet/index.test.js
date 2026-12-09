@@ -61,6 +61,23 @@ describe('SideBar - SettingsPane - GeneralTab - TimeZoneFieldSet', () => {
     expect(screen.getByRole('checkbox', { name: 'Use site time (Nairobi)' })).toBeChecked();
   });
 
+  test('turns the checkbox off and says why when the computer already uses site time', () => {
+    renderTimeZoneFieldSet({
+      view: { systemConfig: { serverTimeZoneName: 'Etc/UTC' }, userPreferences: { displayTimeZone: null } },
+    });
+
+    const checkbox = screen.getByRole('checkbox', { name: 'Use site time (UTC)' });
+    expect(checkbox).toBeDisabled();
+    expect(checkbox).toHaveAccessibleDescription('Your computer already uses site time.');
+  });
+
+  test('keeps the checkbox on when the computer uses another time zone', () => {
+    renderTimeZoneFieldSet();
+
+    expect(screen.getByRole('checkbox', { name: 'Use site time (Los Angeles)' })).toBeEnabled();
+    expect(screen.queryByText('Your computer already uses site time.')).not.toBeInTheDocument();
+  });
+
   test('saves the site time zone and reloads the page when the user checks the checkbox', async () => {
     renderTimeZoneFieldSet();
 

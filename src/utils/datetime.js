@@ -52,6 +52,25 @@ export const getDisplayTimeZone = () => displayTimeZone;
 
 export const getBrowserTimeZone = () => window.Intl.DateTimeFormat().resolvedOptions().timeZone;
 
+let siteTimeZone = null;
+
+export const setSiteTimeZone = (timeZone) => {
+  siteTimeZone = timeZone ?? null;
+};
+
+// America/Los_Angeles reads as Los Angeles.
+export const getTimeZoneCity = (timeZone) => timeZone.split('/').pop().replaceAll('_', ' ');
+
+// Aliases such as US/Pacific and America/Los_Angeles resolve to one name.
+const getCanonicalTimeZone = (timeZone) => new Intl.DateTimeFormat('en-US', { timeZone }).resolvedOptions().timeZone;
+
+export const isBrowserTimeZone = (timeZone) => getCanonicalTimeZone(timeZone) === getCanonicalTimeZone(getBrowserTimeZone());
+
+// Times need a zone name only when the site and the browser zones differ.
+export const getTimeZoneLabelCity = () => (siteTimeZone && !isBrowserTimeZone(siteTimeZone)
+  ? getTimeZoneCity(displayTimeZone ?? getBrowserTimeZone())
+  : null);
+
 // A date-fns context for the display time zone; none means the browser's own.
 export const getDisplayTimeZoneContext = () => (displayTimeZone ? tz(displayTimeZone) : undefined);
 

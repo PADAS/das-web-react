@@ -42,7 +42,7 @@ const GearPopup = ({ data }) => {
       <h2 className={styles.title} data-testid="gear-popup-title">{popupTitle}</h2>
 
       {mostRecentDate && <div className={styles.dateTimeWrapper}>
-        <DateTime className={styles.dateTimeDetails} date={mostRecentDate} showElapsed={false} />
+        <DateTime className={styles.dateTimeDetails} date={mostRecentDate} showElapsed={false} showTimeZone />
 
         <span className={styles.dateTimeComma}>, </span>
 
@@ -67,7 +67,7 @@ const GearPopup = ({ data }) => {
             <span className={styles.deviceId}>{device.mfr_device_id || device.device_id}</span>
             {device.last_deployed && <>
               {' '}
-              <DateTime date={device.last_deployed} showElapsed={false} />
+              <DateTime date={device.last_deployed} showElapsed={false} showTimeZone />
             </>}
           </dd>
         </React.Fragment>)}
