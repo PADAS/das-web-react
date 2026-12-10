@@ -37,7 +37,6 @@ export const KML_EXPORT_CATEGORY = 'KML Export';
 export const MAIN_TOOLBAR_CATEGORY = 'Main Toolbar';
 export const TABLEAU_ANALYSIS_CATEGORY = 'Analysis (via Tableau)';
 export const GPS_FORMAT_CATEGORY = 'GPS Format';
-export const FILE_UPLOAD_CATEGORY = 'File Upload';
 export const ALERTS_CATEGORY = 'Alerts';
 export const FEED_CATEGORY = 'Feed';
 export const BETA_PREVIEW_CATEGORY = 'Beta Preview';

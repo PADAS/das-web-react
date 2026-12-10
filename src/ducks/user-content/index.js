@@ -2,7 +2,6 @@ import axios from 'axios';
 import { v4 as uuidv4 } from 'uuid';
 
 import { API_URL, API_V2_URL } from '../../constants';
-import { FILE_UPLOAD_CATEGORY, trackEventFactory } from '../../utils/analytics';
 import globallyResettableReducer from '../../reducers/global-resettable';
 
 const COMMUNITY_API_URL = (communityValue) => `${API_V2_URL}community/${encodeURIComponent(communityValue)}/`;
@@ -19,9 +18,9 @@ export const CHUNKED_UPLOAD_STATUS_API_URL = (uploadId) => `${API_URL}userconten
 export const COMPLETE_CHUNKED_UPLOAD_API_URL = (uploadId) => `${API_URL}usercontent/chunked-uploads/${uploadId}/complete/`;
 export const INITIATE_CHUNKED_UPLOAD_API_URL = `${API_URL}usercontent/chunked-uploads/`;
 export const UPLOAD_CHUNK_API_URL = (uploadId, chunkIndex) => `${API_URL}usercontent/chunked-uploads/${uploadId}/chunks/${chunkIndex}/`;
+export const USERCONTENT_API_URL = (uploadId) => `${API_URL}usercontent/${uploadId}/`;
 
 export const ABORT_CONTROLLERS = new Map();
-const fileUploadTracker = trackEventFactory(FILE_UPLOAD_CATEGORY);
 // A request whose upload stalls this long is cancelled and sent again.
 export const INACTIVITY_TIMEOUT_MS = 120 * 1000;
 // Waits between sends of a failed request: at most 6 sends.
@@ -78,7 +77,7 @@ const getStatusCode = (error) => error?.response?.data?.status?.code ?? error?.r
 
 // A user cancel or any other 4xx cannot succeed when sent again.
 const isRetryable = (error) => {
-  if (error?.inactivityTimeout) {
+  if (error?.isInactivityTimeout) {
     return true;
   }
   if (axios.isCancel(error) || !axios.isAxiosError(error)) {
@@ -106,8 +105,8 @@ const wait = (milliseconds, signal) => new Promise((resolve) => {
   signal.addEventListener('abort', onAbort, { once: true });
 });
 
-// Progress restarts the timer, so only a request that moves no data times out.
-const sendWithInactivityTimeout = async (send, uploadSignal) => {
+// Only upload progress restarts the timer, so server time after the body is sent counts as a stall.
+const sendWithInactivityTimeout = async (makeRequest, uploadSignal) => {
   const requestAbortController = new AbortController();
   const abortRequest = () => requestAbortController.abort();
   if (uploadSignal.aborted) {
@@ -116,23 +115,23 @@ const sendWithInactivityTimeout = async (send, uploadSignal) => {
     uploadSignal.addEventListener('abort', abortRequest, { once: true });
   }
 
-  let inactivityTimeout = false;
+  let hasTimedOut = false;
   let timer;
   const restartTimer = () => {
     clearTimeout(timer);
     timer = setTimeout(() => {
-      inactivityTimeout = true;
+      hasTimedOut = true;
       abortRequest();
     }, INACTIVITY_TIMEOUT_MS);
   };
 
   restartTimer();
   try {
-    return await send({ onUploadProgress: restartTimer, signal: requestAbortController.signal });
+    return await makeRequest({ onUploadProgress: restartTimer, signal: requestAbortController.signal });
   } catch (error) {
     // axios reports the timer's abort as a cancel too.
-    if (inactivityTimeout && !uploadSignal.aborted) {
-      error.inactivityTimeout = true;
+    if (hasTimedOut && !uploadSignal.aborted) {
+      error.isInactivityTimeout = true;
     }
     throw error;
   } finally {
@@ -142,7 +141,7 @@ const sendWithInactivityTimeout = async (send, uploadSignal) => {
 };
 
 const withRetry = async (attempt, uploadSignal) => {
-  for (let sendIndex = 0; ; sendIndex++) {
+  for (let sendIndex = 0; sendIndex <= RETRY_DELAYS_MS.length; sendIndex++) {
     try {
       return await attempt(sendIndex);
     } catch (error) {
@@ -180,24 +179,48 @@ export const startChunkedUpload = async (file, uploadId, dispatch, communityInpu
       statusUrl: CHUNKED_UPLOAD_STATUS_API_URL(uploadId),
     };
 
-  const send = (request) => sendWithInactivityTimeout(request, abortController.signal);
+  const sendRequest = (makeRequest) => sendWithInactivityTimeout(
+    (config) => makeRequest({ ...requestConfig, ...config }),
+    abortController.signal
+  );
 
   const getSessionStatus = async () => {
-    const response = await send((config) => axios.get(endpoints.statusUrl, { ...requestConfig, ...config }));
+    const response = await sendRequest((config) => axios.get(endpoints.statusUrl, config));
 
     return response.data.data;
+  };
+
+  // A community visitor has no route to read a stored file.
+  const isFileStored = async () => {
+    if (communityInputValue) {
+      return false;
+    }
+
+    try {
+      await sendRequest((config) => axios.get(USERCONTENT_API_URL(uploadId), {
+        ...config,
+        headers: { Range: 'bytes=0-0' },
+      }));
+
+      return true;
+    } catch (error) {
+      if (getStatusCode(error) === 404) {
+        return false;
+      }
+      throw error;
+    }
   };
 
   try {
     const session = await withRetry(async (sendIndex) => {
       try {
-        const response = await send((config) => axios.post(
+        const response = await sendRequest((config) => axios.post(
           endpoints.initiateUrl,
           { chunk_size: SUGGESTED_CHUNK_SIZE, filename: file.name, id: uploadId, size: file.size },
-          { ...requestConfig, ...config }
+          config
         ));
 
-        return { ...response.data.data, next_chunk_index: 0 };
+        return response.data.data;
       } catch (error) {
         // A 409 on a re-send means the first initiate reached DAS.
         if (sendIndex > 0 && getStatusCode(error) === 409) {
@@ -207,33 +230,31 @@ export const startChunkedUpload = async (file, uploadId, dispatch, communityInpu
       }
     }, abortController.signal);
 
-    let chunkIndex = session.next_chunk_index;
+    let chunkIndex = session.next_chunk_index ?? 0;
 
     dispatch({ payload: { progress: 0, status: 'in_progress', uploadId }, type: SET_CHUNKED_UPLOAD_STATUS });
 
-    const uploadNextChunk = async (sendIndex) => {
-      const attemptedChunkIndex = chunkIndex;
-      // DAS rejects a chunk past the ones it has.
+    const uploadChunk = (attemptedChunkIndex) => async (sendIndex) => {
+      // Skips sending again a chunk DAS stored before the failure.
       if (sendIndex > 0) {
-        chunkIndex = (await getSessionStatus()).next_chunk_index;
+        const { next_chunk_index: nextChunkIndex } = await getSessionStatus();
+        if (nextChunkIndex > attemptedChunkIndex) {
+          return nextChunkIndex;
+        }
       }
 
-      // A higher index means only the chunk's response was lost.
-      if (chunkIndex <= attemptedChunkIndex) {
-        const chunkOffset = chunkIndex * session.chunk_size;
+      const chunkOffset = attemptedChunkIndex * session.chunk_size;
+      await sendRequest((config) => axios.put(
+        endpoints.getChunkUrl(attemptedChunkIndex),
+        file.slice(chunkOffset, chunkOffset + session.chunk_size),
+        { ...config, headers: { 'Content-Type': 'application/octet-stream' } }
+      ));
 
-        await send((config) => axios.put(
-          endpoints.getChunkUrl(chunkIndex),
-          file.slice(chunkOffset, chunkOffset + session.chunk_size),
-          { headers: { 'Content-Type': 'application/octet-stream' }, ...requestConfig, ...config }
-        ));
-
-        chunkIndex++;
-      }
+      return attemptedChunkIndex + 1;
     };
 
     while (chunkIndex < session.num_chunks) {
-      await withRetry(uploadNextChunk, abortController.signal);
+      chunkIndex = await withRetry(uploadChunk(chunkIndex), abortController.signal);
 
       dispatch({
         payload: { progress: chunkIndex / session.num_chunks, status: 'in_progress', uploadId },
@@ -243,10 +264,12 @@ export const startChunkedUpload = async (file, uploadId, dispatch, communityInpu
 
     await withRetry(async (sendIndex) => {
       try {
-        await send((config) => axios.post(endpoints.completeUrl, {}, { ...requestConfig, ...config }));
+        await sendRequest((config) => axios.post(endpoints.completeUrl, {}, config));
       } catch (error) {
-        // A 409 on a re-send means the first complete stored the file.
-        const isAlreadyStored = sendIndex > 0 && getStatusCode(error) === 409;
+        // On a re-send, a 409 or a missing session can mean the first complete stored the file.
+        const statusCode = getStatusCode(error);
+        const isAlreadyStored = sendIndex > 0
+          && (statusCode === 409 || (statusCode === 404 && await isFileStored()));
         if (!isAlreadyStored) {
           throw error;
         }
@@ -260,9 +283,10 @@ export const startChunkedUpload = async (file, uploadId, dispatch, communityInpu
 
       const reason = UPLOAD_FAILURE_REASONS_BY_STATUS_CODE[getStatusCode(error)] ?? UPLOAD_FAILURE_REASONS.UNKNOWN;
 
-      fileUploadTracker.track('Chunked upload failed', `${reason}, tries: ${error?.tries ?? 1}`);
-
-      dispatch({ payload: { reason, status: 'failed', uploadId }, type: SET_CHUNKED_UPLOAD_STATUS });
+      dispatch({
+        payload: { reason, status: 'failed', tries: error?.tries ?? 1, uploadId },
+        type: SET_CHUNKED_UPLOAD_STATUS,
+      });
     }
   } finally {
     ABORT_CONTROLLERS.delete(uploadId);
