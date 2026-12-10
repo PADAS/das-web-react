@@ -28,6 +28,11 @@ import MediaModal from '../../../MediaModal';
 import * as activitySectionStyles from '../styles.module.scss';
 import * as styles from './styles.module.scss';
 
+const ANNOUNCEMENT_KEY_BY_UPLOAD_STATUS = {
+  complete: 'uploadSucceededAnnouncement',
+  failed: 'uploadFailedAnnouncement',
+  in_progress: 'uploadStartedAnnouncement',
+};
 const ATTACHMENT_ANALYTICS_LABEL = 'attachment';
 
 const useBase64ImageSource = (url) => {
@@ -133,6 +138,8 @@ const AttachmentListItem = ({
 
   const tracker = useContext(TrackerContext);
 
+  const [uploadAnnouncement, setUploadAnnouncement] = useState('');
+
   const isImageAttachment = attachment.file_type === 'image';
   const isVideoAttachment = attachment.file_type === 'video';
   const isAudioAttachment = attachment.file_type === 'audio';
@@ -181,6 +188,14 @@ const AttachmentListItem = ({
 
     onToggleCollapseRow();
   };
+
+  useEffect(() => {
+    if (upload?.status) {
+      // A live region announces a text change, not the text it mounts with.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setUploadAnnouncement(tAttachmentField(ANNOUNCEMENT_KEY_BY_UPLOAD_STATUS[upload.status], { count: 1, fileName }));
+    }
+  }, [fileName, tAttachmentField, upload?.status]);
 
   if (isImageAttachment || isPlayableAttachment) {
     return <li className={activitySectionStyles.listItem} ref={ref}>
@@ -294,11 +309,7 @@ const AttachmentListItem = ({
         {getSharedUploadFailureReasonLabel([upload.reason]) || tAttachmentField('uploadErrorLabel')}
       </p>}
 
-      {!!upload && <span className="sr-only" role="status">
-        {upload.status === 'in_progress' && tAttachmentField('uploadStartedAnnouncement', { count: 1, fileName })}
-        {upload.status === 'complete' && tAttachmentField('uploadSucceededAnnouncement', { count: 1, fileName })}
-        {upload.status === 'failed' && tAttachmentField('uploadFailedAnnouncement', { count: 1, fileName })}
-      </span>}
+      <span className="sr-only" role="status">{uploadAnnouncement}</span>
 
       {updateDate && <time
         className={activitySectionStyles.itemDate}

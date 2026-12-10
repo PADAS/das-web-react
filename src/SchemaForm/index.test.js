@@ -730,7 +730,7 @@ describe('SchemaForm', () => {
 
     await userEvent.upload(screen.getByTestId('schema-form-attachment-field-attachment_field-file-input'), file);
 
-    expect(uploadFile).toHaveBeenCalledWith(file, 'test-community-input');
+    expect(uploadFile).toHaveBeenCalledWith(file, 'test-community-input', expect.any(String));
   });
 
   test('submits the form when there are no field errors', async () => {
@@ -901,6 +901,31 @@ describe('SchemaForm', () => {
     unmount();
 
     expect(clearUserContent).toHaveBeenCalledTimes(1);
+  });
+
+  test('clears on unmount only the uploads its attachment fields started', async () => {
+    addAttachmentFieldToSchema(schema);
+    uploadFile.mockImplementation(() => () => 'test-upload-id');
+
+    const { unmount } = renderSchemaForm();
+    const file = new File(['content'], 'test.pdf', { type: 'application/pdf' });
+    await userEvent.upload(screen.getByTestId('schema-form-attachment-field-attachment_field-file-input'), file);
+    unmount();
+
+    const uploadOwnerId = uploadFile.mock.calls[0][2];
+    expect(uploadOwnerId).toEqual(expect.any(String));
+    expect(clearUserContent).toHaveBeenCalledWith(uploadOwnerId);
+  });
+
+  test('uploads under the owner it receives', async () => {
+    addAttachmentFieldToSchema(schema);
+    uploadFile.mockImplementation(() => () => 'test-upload-id');
+
+    renderSchemaForm({ uploadOwnerId: 'parent-form' });
+    const file = new File(['content'], 'test.pdf', { type: 'application/pdf' });
+    await userEvent.upload(screen.getByTestId('schema-form-attachment-field-attachment_field-file-input'), file);
+
+    expect(uploadFile).toHaveBeenCalledWith(file, null, 'parent-form');
   });
 
   describe('rendered more than once in the same document', () => {

@@ -25,7 +25,7 @@ export const ABORT_CONTROLLERS = new Map();
 export const INACTIVITY_TIMEOUT_MS = 120 * 1000;
 // Waits between sends of a failed request: at most 6 sends.
 export const RETRY_DELAYS_MS = [1000, 2000, 4000, 8000, 16000];
-export const SUGGESTED_CHUNK_SIZE = 1024 * 1024; // 1 MiB
+export const SUGGESTED_CHUNK_SIZE = 2 * 1024 * 1024; // 2 MiB
 export const UPLOAD_FAILURE_REASONS = {
   TOO_LARGE: 'tooLarge',
   TOO_MANY_REQUESTS: 'tooManyRequests',
@@ -56,8 +56,8 @@ export const abortAllUploads = () => (dispatch, getState) => {
   });
 };
 
-// Event and patrol attachments upload under their view's owner id, so a form
-// that clears its own uploads (no owner) never stops one of theirs.
+// Each view or form uploads under its own owner id, so clearing one never
+// stops another's uploads.
 export const clearUserContent = (ownerId = null) => (dispatch, getState) => {
   const userContent = getState().data.userContent ?? {};
   Object.values(userContent).forEach((upload) => {

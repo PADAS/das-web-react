@@ -1,8 +1,8 @@
 import { memo, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import debounce from 'lodash/debounce';
 import pick from 'lodash/pick';
+import { useDispatch, useSelector } from 'react-redux';
 import { toast } from 'react-toastify';
-import { shallowEqual, useDispatch, useSelector } from 'react-redux';
 import { useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 
@@ -33,7 +33,7 @@ import normalizeChoiceListValues from '../../../../utils/form-schemas/normalizeC
 import { selectEventLinkPermissions } from '../../../../selectors/event-links';
 import { selectEventSchema } from '../../../../selectors/event-schemas';
 import { selectEventTypeById, selectEventTypeByValue } from '../../../../selectors/event-types';
-import { selectUploadStatesByIds } from '../../../../selectors/user-content';
+import { selectUploadStatusesByIds } from '../../../../selectors/user-content';
 import { setLocallyEditedEvent, unsetLocallyEditedEvent } from '../../../../ducks/locally-edited-event';
 import { SidebarScrollContext } from '../../../../SidebarScrollContext';
 import { EVENT_LINK_TARGET_TYPES, TAB_KEYS } from '../../../../constants';
@@ -149,7 +149,6 @@ const ReportDetailView = ({
   const location = useLocation();
   const navigate = useNavigate();
   const { t } = useTranslation('reports', { keyPrefix: 'reportManager' });
-  const { t: tDetailsView } = useTranslation('details-view', { keyPrefix: 'reportDetailView' });
   const { t: tHeader } = useTranslation('reports', { keyPrefix: 'eventsManager.eventOverview.header' });
 
   const eventLinking = useEventLinking();
@@ -204,11 +203,8 @@ const ReportDetailView = ({
     [attachmentsToAdd]
   );
 
-  // Progress changes on every chunk, and this view needs only the statuses.
-  const attachmentToAddUploadStatuses = useSelector(
-    (state) => Object.fromEntries(Object.entries(selectUploadStatesByIds(state, attachmentToAddUploadIds))
-      .map(([uploadId, upload]) => [uploadId, upload.status])),
-    shallowEqual
+  const uploadStatusesByIds = useSelector(
+    (state) => selectUploadStatusesByIds(state, attachmentToAddUploadIds)
   );
 
   const { displayTitle, eventTypeTitle } = useReport(reportForm);
@@ -331,11 +327,11 @@ const ReportDetailView = ({
   );
 
   const hasUploadsInProgress = attachmentsToAdd.some(
-    (attachmentToAdd) => attachmentToAddUploadStatuses[attachmentToAdd.uploadId] === 'in_progress'
+    (attachmentToAdd) => uploadStatusesByIds[attachmentToAdd.uploadId] === 'in_progress'
   );
 
   const hasSavableAttachmentsToAdd = attachmentsToAdd.some(
-    (attachmentToAdd) => attachmentToAddUploadStatuses[attachmentToAdd.uploadId] !== 'failed'
+    (attachmentToAdd) => uploadStatusesByIds[attachmentToAdd.uploadId] !== 'failed'
   );
 
   const hasUnsavedChanges = hasSavableAttachmentsToAdd || newNotesAdded || Object.keys(reportChanges).length > 0;
@@ -398,7 +394,7 @@ const ReportDetailView = ({
     }
 
     if (hasUploadsInProgress) {
-      toast.warn(tDetailsView('uploadsInProgressMessage'));
+      toast.warn(t('reportDetailView.uploadsInProgressMessage'));
 
       reportTracker.track('Attachment upload blocked save', 'event');
 
@@ -453,11 +449,7 @@ const ReportDetailView = ({
     const newAttachments = isCommunity ? attachmentsToAdd.map((attachmentToAdd) => attachmentToAdd.file) : [];
     const saveActions = generateSaveActionsForReportLikeObject(reportToSubmit, 'report', newNotes, newAttachments, communityInputValue);
     const uploadedAttachmentsToAdd = attachmentsToAdd.filter(
-      (attachmentToAdd) => attachmentToAddUploadStatuses[attachmentToAdd.uploadId] === 'complete'
-    );
-    // A failed upload can never be attached, so a save drops it with the rest.
-    const failedAttachmentsToAdd = attachmentsToAdd.filter(
-      (attachmentToAdd) => attachmentToAddUploadStatuses[attachmentToAdd.uploadId] === 'failed'
+      (attachmentToAdd) => uploadStatusesByIds[attachmentToAdd.uploadId] === 'complete'
     );
     return executeSaveActions(saveActions)
       // The event is saved by now, so a failed attachment only warns: failing
@@ -467,18 +459,14 @@ const ReportDetailView = ({
           (attachmentToAdd) => dispatch(attachEventFile(results[0].data.data.id, attachmentToAdd.uploadId))
         ));
 
-        // A later step may fail, and a retry must not attach these twice.
-        const droppedAttachments = [
-          ...uploadedAttachmentsToAdd.filter((_, index) => attachResults[index].status === 'fulfilled'),
-          ...failedAttachmentsToAdd,
-        ];
-        droppedAttachments.forEach((droppedAttachment) => dispatch(removeFile(droppedAttachment.uploadId)));
+        // Saving leaves the event, so the user adds a failed file again.
+        attachmentsToAdd.forEach((attachmentToAdd) => dispatch(removeFile(attachmentToAdd.uploadId)));
         setAttachmentsToAdd((prevAttachmentsToAdd) => prevAttachmentsToAdd.filter(
-          (attachmentToAdd) => !droppedAttachments.includes(attachmentToAdd)
+          (prevAttachmentToAdd) => !attachmentsToAdd.includes(prevAttachmentToAdd)
         ));
 
         if (attachResults.some((attachResult) => attachResult.status === 'rejected')) {
-          toast.error(tDetailsView('attachmentsSaveErrorMessage'));
+          toast.error(t('reportDetailView.attachmentsSaveErrorMessage'));
 
           reportTracker.track('Attachment attach failed', 'event');
         }
@@ -504,7 +492,6 @@ const ReportDetailView = ({
       .catch(onSaveError)
       .finally(() => setIsSaving(false));
   }, [
-    attachmentToAddUploadStatuses,
     attachmentsToAdd,
     communityInputValue,
     dispatch,
@@ -522,7 +509,8 @@ const ReportDetailView = ({
     reportForm,
     reportTracker,
     reportWithStoreFields.contains,
-    tDetailsView,
+    t,
+    uploadStatusesByIds,
   ]);
 
   // Once saved, a new event opens at its own path, linked or not.
@@ -713,7 +701,7 @@ const ReportDetailView = ({
   const onAddAttachments = useCallback((files) => {
     const filesArray = convertFileListToArray(files);
     // A failed upload is not a duplicate, so the same file can be picked again.
-    const isFailedUpload = (attachmentToAdd) => attachmentToAddUploadStatuses[attachmentToAdd.uploadId] === 'failed';
+    const isFailedUpload = (attachmentToAdd) => uploadStatusesByIds[attachmentToAdd.uploadId] === 'failed';
     const uploadableFiles = filterDuplicateUploadFilenames(
       [
         ...reportAttachments,
@@ -745,7 +733,7 @@ const ReportDetailView = ({
       reportTracker.track('Added Attachment');
     }
 
-  }, [attachmentToAddUploadStatuses, attachmentsToAdd, dispatch, isCommunity, reportAttachments, reportTracker]);
+  }, [attachmentsToAdd, dispatch, isCommunity, reportAttachments, reportTracker, uploadStatusesByIds]);
 
   // The hook's result is new each render, but its removals keep their identity.
   const removeFromIncident = eventLinking.removeFromIncident;
@@ -845,7 +833,7 @@ const ReportDetailView = ({
 
   const onNavigationContinue = useCallback(async (shouldSave = false) => {
     if (shouldSave && hasUploadsInProgress) {
-      toast.warn(tDetailsView('uploadsInProgressMessage'));
+      toast.warn(t('reportDetailView.uploadsInProgressMessage'));
 
       reportTracker.track('Attachment upload blocked save', 'event');
 
@@ -878,9 +866,9 @@ const ReportDetailView = ({
     reportTracker,
     onSaveReport,
     isAddedReport,
-    tDetailsView,
     trackDiscard,
     onCancelAddedReport,
+    t,
   ]);
 
   // An added event closes through a self-navigation, so both go through the
@@ -969,6 +957,8 @@ const ReportDetailView = ({
   return <div
     className={`${styles.reportDetailView} ${isCommunity ? styles.community : ''} ${className || ''}`}
     data-testid="reportManagerContainer"
+    // The added event saves this one from the form it had when it opened.
+    inert={isBehindAddedEvent}
     ref={printableContentRef}
     >
     <NavigationPromptModal onContinue={onNavigationContinue} when={shouldShowNavigationPrompt} />

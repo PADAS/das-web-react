@@ -1242,7 +1242,7 @@ describe('SideBar - PatrolsManager - PatrolOverview', () => {
       expect(toast.error).not.toHaveBeenCalled();
     });
 
-    test('saves the patrol, warns about the attachments and returns to the feed when one could not be attached', async () => {
+    test('saves the patrol, warns about the attachment and stays with it staged when it could not be attached', async () => {
       jest.spyOn(console, 'warn').mockImplementation(() => {});
       attachPatrolFile.mockRejectedValue(new Error('Attach error'));
 
@@ -1252,11 +1252,9 @@ describe('SideBar - PatrolsManager - PatrolOverview', () => {
       await uploadAttachment(new File(['file contents'], 'file.pdf', { type: 'application/pdf' }));
       await clickSave();
 
-      await waitFor(() => {
-        expect(screen.getByTestId('test-location')).not.toHaveTextContent(patrolWithNotes.id);
-      });
-      expect(screen.getByTestId('test-location')).toHaveTextContent('/patrols');
-      expect(toast.error).toHaveBeenCalledTimes(1);
+      await waitFor(() => expect(toast.error).toHaveBeenCalledTimes(1));
+      expect(screen.getByTestId('test-location')).toHaveTextContent(`/patrols/${patrolWithNotes.id}`);
+      expect(screen.getByText('file.pdf')).toBeInTheDocument();
       expect(toast.error).toHaveBeenCalledWith('Some attachments could not be uploaded. Please try again.');
       expect(updatePatrol).toHaveBeenCalledTimes(1);
     });
@@ -1279,7 +1277,7 @@ describe('SideBar - PatrolsManager - PatrolOverview', () => {
       expect(screen.getByTestId('test-location')).toHaveTextContent(`/patrols/${patrolWithNotes.id}`);
     });
 
-    test('leaves on the way out when only an attachment could not be attached', async () => {
+    test('stays on the way out with the file staged when it could not be attached', async () => {
       jest.spyOn(console, 'warn').mockImplementation(() => {});
       attachPatrolFile.mockRejectedValue(new Error('Attach error'));
       store.data.patrolStore[patrolWithoutLeader.id] = patrolWithoutLeader;
@@ -1291,9 +1289,10 @@ describe('SideBar - PatrolsManager - PatrolOverview', () => {
       await userEvent.click(await screen.findByTestId('navigation-prompt-positive-continue-btn'));
 
       await waitFor(() => {
-        expect(screen.getByTestId('test-location')).toHaveTextContent('/events/new');
+        expect(toast.error).toHaveBeenCalledWith('Some attachments could not be uploaded. Please try again.');
       });
-      expect(toast.error).toHaveBeenCalledWith('Some attachments could not be uploaded. Please try again.');
+      expect(screen.getByTestId('test-location')).not.toHaveTextContent('/events/new');
+      expect(screen.getByText('file.pdf')).toBeInTheDocument();
     });
   });
 

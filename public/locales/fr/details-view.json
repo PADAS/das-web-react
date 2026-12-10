@@ -82,10 +82,6 @@
     "noteTextAreaLabel": "Texte du commentaire",
     "noteTitle": "Nouveau commentaire : {{noteText}}"
   },
-  "reportDetailView": {
-    "attachmentsSaveErrorMessage": "Certains fichiers n'ont pas été ajoutés à l'événement. Enregistrez à nouveau pour les ajouter.",
-    "uploadsInProgressMessage": "Attendez la fin du téléversement des pièces jointes, puis enregistrez."
-  },
   "reportFormSummary": {
     "reportTypeLabel": "Type d'Évenement",
     "reportedByLabel": "Complété Par"

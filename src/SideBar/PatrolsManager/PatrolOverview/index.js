@@ -158,7 +158,7 @@ const PatrolOverviewContent = ({ patrol }) => {
       return false;
     }
 
-    // The patrol is saved, so a file that failed to attach only warns.
+    // The failed file stays staged, so the user stays to save it again.
     const failedAttachmentResult = attachmentResults.find((attachmentResult) => attachmentResult.status === 'rejected');
     if (failedAttachmentResult) {
       toast.error(t('attachmentsSaveErrorMessage'));
@@ -166,6 +166,8 @@ const PatrolOverviewContent = ({ patrol }) => {
       patrolOverviewTracker.track('Attachment attach failed', 'patrol');
 
       console.warn('Error attaching a file to the patrol: ', failedAttachmentResult.reason);
+
+      return false;
     }
 
     patrolOverviewTracker.track('Saved patrol from patrol overview');

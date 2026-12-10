@@ -175,7 +175,7 @@ const LegOverviewContent = ({ legNumber, onStagedChangesChange, patrol, patrolSe
       return false;
     }
 
-    // The leg is saved, so a file that failed to attach only warns.
+    // The failed file stays staged, so the user stays to save it again.
     const failedAttachmentResult = attachmentResults.find((attachmentResult) => attachmentResult.status === 'rejected');
     if (failedAttachmentResult) {
       toast.error(t('attachmentsSaveErrorMessage'));
@@ -183,6 +183,8 @@ const LegOverviewContent = ({ legNumber, onStagedChangesChange, patrol, patrolSe
       legOverviewTracker.track('Attachment attach failed', 'patrol');
 
       console.warn('Error attaching a file to the leg: ', failedAttachmentResult.reason);
+
+      return false;
     }
 
     legOverviewTracker.track('Saved a leg from leg overview');

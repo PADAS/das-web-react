@@ -12,6 +12,7 @@ import getDefaultFormData from './utils/getDefaultFormData';
 import normalizeChoiceListValues from '../utils/form-schemas/normalizeChoiceListValues';
 import normalizeDateTimeFieldValue from './utils/normalizeDateTimeFieldValue';
 import transformSchemaToFormElements from '../utils/form-schemas/transformSchemaToFormElements';
+import UploadOwnerContext from './utils/UploadOwnerContext';
 import useMapLocationMarkers from './utils/useMapLocationMarkers';
 import useSchemaValidations from './utils/useSchemaValidations';
 import useUploadValidations from './utils/useUploadValidations';
@@ -57,6 +58,7 @@ const SchemaForm = ({
   renderSubmitButton = () => null,
   schema,
   shouldPopulateDefaultData,
+  uploadOwnerId = null,
   validateRef,
 }) => {
   const dispatch = useDispatch();
@@ -64,6 +66,7 @@ const SchemaForm = ({
 
   const formInstanceId = useId();
 
+  const formUploadOwnerId = uploadOwnerId ?? formInstanceId;
   const isFormOwner = as === 'form';
 
   const getDomId = useCallback(
@@ -302,12 +305,10 @@ const SchemaForm = ({
   }, [formElements, normalizedFormData, setLocationMarkers]);
 
   useEffect(() => {
-    // The user content is shared across forms, so only the one that owns the
-    // form element clears it.
     if (isFormOwner) {
-      return () => dispatch(clearUserContent());
+      return () => dispatch(clearUserContent(formUploadOwnerId));
     }
-  }, [dispatch, isFormOwner]);
+  }, [dispatch, formUploadOwnerId, isFormOwner]);
 
   const formContent = <>
     <div className="sr-only" role="alert">
@@ -339,13 +340,15 @@ const SchemaForm = ({
   </>;
 
   return <FormInstanceContext.Provider value={formInstanceId}>
-    {isFormOwner
-      ? <form className={className} onSubmit={onSubmit}>
-        {formContent}
+    <UploadOwnerContext.Provider value={formUploadOwnerId}>
+      {isFormOwner
+        ? <form className={className} onSubmit={onSubmit}>
+          {formContent}
 
-        {renderSubmitButton()}
-      </form>
-      : <div className={className}>{formContent}</div>}
+          {renderSubmitButton()}
+        </form>
+        : <div className={className}>{formContent}</div>}
+    </UploadOwnerContext.Provider>
   </FormInstanceContext.Provider>;
 };
 

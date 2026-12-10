@@ -258,6 +258,7 @@
       "linksHeader": "Links"
     },
     "reportDetailView": {
+      "attachmentsSaveErrorMessage": "Some files were not added to the event. Open the event and add them again.",
       "cantAddNoteAlert": "Can not add a new note: there's an empty note not saved yet",
       "quickLinks": {
         "activityAnchor": "Activity",
@@ -266,7 +267,8 @@
         "linksAnchor": "Links"
       },
       "saveErrorMessage": "Error saving event.",
-      "unknownErrorLabel": "Unknown error"
+      "unknownErrorLabel": "Unknown error",
+      "uploadsInProgressMessage": "Wait for the attachments to finish uploading, then save."
     }
   },
   "unknownEventTitle": "Unknown event title",

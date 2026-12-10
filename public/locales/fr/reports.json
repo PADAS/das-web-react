@@ -258,6 +258,7 @@
       "linksHeader": "Liens"
     },
     "reportDetailView": {
+      "attachmentsSaveErrorMessage": "Certains fichiers n'ont pas été ajoutés à l'événement. Ouvrez l'événement et ajoutez-les à nouveau.",
       "cantAddNoteAlert": "Impossible d'ajouter un nouveau commentaire: il y a un commentaire vide qui n'a pas encore été sauvegardé",
       "quickLinks": {
         "activityAnchor": "Activité",
@@ -266,7 +267,8 @@
         "linksAnchor": "Liens"
       },
       "saveErrorMessage": "Erreur de sauvegarde de l'événement",
-      "unknownErrorLabel": "Erreur rencontrée indéterminée"
+      "unknownErrorLabel": "Erreur rencontrée indéterminée",
+      "uploadsInProgressMessage": "Attendez la fin du téléversement des pièces jointes, puis enregistrez."
     }
   },
   "unknownEventTitle": "Titre d'événement indéterminé",

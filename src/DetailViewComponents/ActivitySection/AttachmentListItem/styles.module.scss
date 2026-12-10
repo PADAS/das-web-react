@@ -14,8 +14,8 @@
 
 .uploadProgress {
   background: conic-gradient(
-    var(--er-ui-divider-lines) calc(100% - var(--upload-progress)),
-    var(--er-ui-cta-primary) calc(100% - var(--upload-progress))
+    var(--er-ui-cta-primary) var(--upload-progress),
+    var(--er-ui-divider-lines) var(--upload-progress)
   );
   border-radius: 50%;
   height: 1.75rem;
@@ -25,7 +25,6 @@
 
   &.indeterminate {
     animation: upload-progress-spin 0.8s linear infinite;
-    animation-direction: reverse;
     background: conic-gradient(var(--er-ui-divider-lines) 25%, var(--er-ui-cta-primary) 25%);
   }
 }

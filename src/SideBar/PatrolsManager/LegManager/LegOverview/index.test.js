@@ -416,7 +416,7 @@ describe('SideBar - PatrolsManager - LegManager - LegOverview', () => {
     expect(screen.getByTestId('activitySection-noteTextArea-A new note')).toBeInTheDocument();
   });
 
-  test('leaves on the way out, warning about the attachments, when only an attachment could not be attached', async () => {
+  test('stays on the leg with the file staged, warning about it, when it could not be attached on the way out', async () => {
     jest.spyOn(console, 'warn').mockImplementation(() => {});
     attachPatrolFile.mockImplementation(() => Promise.reject(new Error('Attach error')));
 
@@ -440,10 +440,11 @@ describe('SideBar - PatrolsManager - LegManager - LegOverview', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Leave the leg' }));
     await userEvent.click(await screen.findByTestId('navigation-prompt-positive-continue-btn'));
 
-    expect(await screen.findByTestId('test-location')).toBeInTheDocument();
-    expect(attachPatrolFile).toHaveBeenCalledWith(patrol.id, 'upload-file.pdf');
-    expect(toast.error).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(toast.error).toHaveBeenCalledTimes(1));
     expect(toast.error).toHaveBeenCalledWith('Some attachments could not be uploaded. Please try again.');
+    expect(attachPatrolFile).toHaveBeenCalledWith(patrol.id, 'upload-file.pdf');
+    expect(screen.queryByTestId('test-location')).not.toBeInTheDocument();
+    expect(screen.getByText('file.pdf')).toBeInTheDocument();
   });
 
   test('reports the save error and stays on the leg when the notes and an attachment both fail', async () => {

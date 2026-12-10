@@ -203,6 +203,12 @@ describe('ActivitySection - AttachmentListItem', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Uploading file.txt');
   });
 
+  test('keeps an empty status region before an upload starts, so screen readers hear its start', async () => {
+    renderWithWrapper(<AttachmentListItem attachment={{ name: 'file.txt' }} onDelete={onDelete} />);
+
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+  });
+
   test('announces that the upload of a new attachment completed', async () => {
     renderWithWrapper(<AttachmentListItem
       attachment={{ name: 'file.txt' }}

@@ -1042,6 +1042,18 @@ describe('SideBar - EventsManager - EventOverview - ReportDetailView', () => {
     expect(screen.getByRole('combobox', { name: 'Priority' }).closest('[inert]')).not.toBeNull();
   });
 
+  test('locks the event while an added event is open, since that one saves it as it was', () => {
+    renderWithWrapper(<ReportDetailView isBehindAddedEvent isNewReport={false} reportId="456" />);
+
+    expect(screen.getByTestId('reportManagerContainer')).toHaveAttribute('inert');
+  });
+
+  test('does not lock the event while no added event is open', () => {
+    renderWithWrapper(<ReportDetailView isNewReport={false} reportId="456" />);
+
+    expect(screen.getByTestId('reportManagerContainer')).not.toHaveAttribute('inert');
+  });
+
   const renderAndAssertNoteEdition = async (updatedText, noteId) => {
     renderWithWrapper(
       <ReportDetailView
@@ -1365,7 +1377,7 @@ describe('SideBar - EventsManager - EventOverview - ReportDetailView', () => {
       file
     );
 
-    expect(uploadFile).toHaveBeenCalledWith(file, 'test-community-input');
+    expect(uploadFile).toHaveBeenCalledWith(file, 'test-community-input', expect.any(String));
   });
 
   test('shows the add report button', async () => {
@@ -1596,8 +1608,8 @@ describe('SideBar - EventsManager - EventOverview - ReportDetailView', () => {
 
       await waitFor(() => expect(navigate).toHaveBeenCalledWith(`/${TAB_KEYS.EVENTS}`));
       expect(store.getActions().filter((action) => action.type === REMOVE_UPLOAD)).toEqual([
-        { payload: { uploadId: 'upload-other.txt' }, type: REMOVE_UPLOAD },
         { payload: { uploadId: 'upload-fake.txt' }, type: REMOVE_UPLOAD },
+        { payload: { uploadId: 'upload-other.txt' }, type: REMOVE_UPLOAD },
       ]);
     });
 
@@ -1632,7 +1644,7 @@ describe('SideBar - EventsManager - EventOverview - ReportDetailView', () => {
       await userEvent.click(screen.getByRole('button', { name: 'Save' }));
 
       await waitFor(() => expect(toast.error).toHaveBeenCalledWith(
-        'Some files were not added to the event. Save again to add them.'
+        'Some files were not added to the event. Open the event and add them again.'
       ));
       await waitFor(() => expect(navigate).toHaveBeenCalledWith(`/${TAB_KEYS.EVENTS}`));
       expect(executeSaveActions).toHaveBeenCalledTimes(1);
@@ -1658,7 +1670,7 @@ describe('SideBar - EventsManager - EventOverview - ReportDetailView', () => {
       expect(screen.queryByText('fake.txt')).toBeNull();
     });
 
-    test('keeps an upload that could not be attached for the next save', async () => {
+    test('drops an upload that could not be attached once the event saves, and removes it', async () => {
       attachEventFile.mockImplementationOnce(() => () => Promise.reject(new Error('Attach error')));
 
       renderWithWrapper(<ReportDetailView
@@ -1673,12 +1685,8 @@ describe('SideBar - EventsManager - EventOverview - ReportDetailView', () => {
       await userEvent.click(screen.getByRole('button', { name: 'Save' }));
       await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled());
 
-      expect(screen.getByText('fake.txt')).toBeInTheDocument();
-
-      await userEvent.click(screen.getByRole('button', { name: 'Save' }));
-
-      await waitFor(() => expect(attachEventFile).toHaveBeenCalledTimes(2));
-      expect(attachEventFile).toHaveBeenLastCalledWith('456', 'upload-fake.txt');
+      expect(screen.queryByText('fake.txt')).toBeNull();
+      expect(store.getActions()).toContainEqual({ payload: { uploadId: 'upload-fake.txt' }, type: REMOVE_UPLOAD });
     });
 
     test('stops the upload of an attachment the user removes before saving', async () => {

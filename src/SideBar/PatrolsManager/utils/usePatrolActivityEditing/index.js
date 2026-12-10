@@ -3,7 +3,7 @@ import { useDispatch, useSelector } from 'react-redux';
 
 import { clearUserContent, removeFile, uploadFile } from '../../../../ducks/user-content';
 import { convertFileListToArray, filterDuplicateUploadFilenames } from '../../../../utils/file';
-import { selectUploadStatesByIds } from '../../../../selectors/user-content';
+import { selectUploadStatusesByIds } from '../../../../selectors/user-content';
 import { uuid } from '../../../../utils/string';
 
 import * as activitySectionStyles from '../../../../DetailViewComponents/ActivitySection/styles.module.scss';
@@ -26,19 +26,19 @@ const usePatrolActivityEditing = (patrol, tracker) => {
     [newAttachments]
   );
 
-  const newAttachmentUploads = useSelector((state) => selectUploadStatesByIds(state, newAttachmentUploadIds));
+  const uploadStatusesByIds = useSelector((state) => selectUploadStatusesByIds(state, newAttachmentUploadIds));
 
   const completedNewAttachments = useMemo(
-    () => newAttachments.filter((newAttachment) => newAttachmentUploads[newAttachment.uploadId]?.status === 'complete'),
-    [newAttachmentUploads, newAttachments]
+    () => newAttachments.filter((newAttachment) => uploadStatusesByIds[newAttachment.uploadId] === 'complete'),
+    [newAttachments, uploadStatusesByIds]
   );
 
   const hasUploadsInProgress = newAttachments.some(
-    (newAttachment) => newAttachmentUploads[newAttachment.uploadId]?.status === 'in_progress'
+    (newAttachment) => uploadStatusesByIds[newAttachment.uploadId] === 'in_progress'
   );
 
   const hasSavableNewAttachments = newAttachments.some(
-    (newAttachment) => newAttachmentUploads[newAttachment.uploadId]?.status !== 'failed'
+    (newAttachment) => uploadStatusesByIds[newAttachment.uploadId] !== 'failed'
   );
 
   const patrolAttachments = useMemo(() => Array.isArray(patrol.files) ? patrol.files : [], [patrol]);
@@ -156,7 +156,7 @@ const usePatrolActivityEditing = (patrol, tracker) => {
 
   const onAddAttachments = useCallback((files) => {
     // A failed upload is not a duplicate, so the same file can be picked again.
-    const isFailedUpload = (newAttachment) => newAttachmentUploads[newAttachment.uploadId]?.status === 'failed';
+    const isFailedUpload = (newAttachment) => uploadStatusesByIds[newAttachment.uploadId] === 'failed';
     const filesToAdd = filterDuplicateUploadFilenames(
       [
         ...patrolAttachments,
@@ -190,7 +190,7 @@ const usePatrolActivityEditing = (patrol, tracker) => {
 
       tracker.track('Added Attachment');
     }
-  }, [dispatch, newAttachmentUploads, newAttachments, patrolAttachments, tracker]);
+  }, [dispatch, newAttachments, patrolAttachments, tracker, uploadStatusesByIds]);
 
   const onDeleteAttachment = useCallback((fileToDelete) => {
     const deletedAttachment = newAttachments.find((newAttachment) => newAttachment.file === fileToDelete);
@@ -211,13 +211,13 @@ const usePatrolActivityEditing = (patrol, tracker) => {
   // A failed upload can never be attached, so a save drops it with the rest.
   const onAttachmentsUploaded = useCallback((uploadedAttachments) => {
     const droppedAttachments = newAttachments.filter((newAttachment) => uploadedAttachments.includes(newAttachment)
-      || newAttachmentUploads[newAttachment.uploadId]?.status === 'failed');
+      || uploadStatusesByIds[newAttachment.uploadId] === 'failed');
 
     droppedAttachments.forEach((droppedAttachment) => dispatch(removeFile(droppedAttachment.uploadId)));
     setNewAttachments((prevNewAttachments) => prevNewAttachments.filter(
       (newAttachment) => !droppedAttachments.includes(newAttachment)
     ));
-  }, [dispatch, newAttachmentUploads, newAttachments]);
+  }, [dispatch, newAttachments, uploadStatusesByIds]);
 
   useEffect(() => {
     const uploadOwnerId = uploadOwnerIdRef.current;

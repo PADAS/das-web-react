@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { omit } from 'lodash-es';
 import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
@@ -58,6 +58,8 @@ const LegForm = ({
   const patrolTypeFieldRef = useRef(null);
   const patrolTypeFieldsFormRef = useRef(null);
   const staticFieldsRef = useRef(null);
+
+  const uploadOwnerId = useId();
 
   const [staticFieldErrors, setStaticFieldErrors] = useState({});
 
@@ -139,7 +141,7 @@ const LegForm = ({
   }, [dispatch, isPause, leg.patrolType, patrolTypeSchemaState]);
 
   // Clear the user content that its schema driven parts uploaded.
-  useEffect(() => () => dispatch(clearUserContent()), [dispatch]);
+  useEffect(() => () => dispatch(clearUserContent(uploadOwnerId)), [dispatch, uploadOwnerId]);
 
   return <form className={styles.legForm} id={formId} onSubmit={onSubmitForm}>
     <div className={styles.section}>
@@ -167,6 +169,7 @@ const LegForm = ({
       readOnly={false}
       schema={defaultPatrolSegmentTypeSchemaState.schema}
       shouldPopulateDefaultData
+      uploadOwnerId={uploadOwnerId}
       validateRef={defaultPatrolSegmentTypeFormRef}
     />}
 
@@ -213,6 +216,7 @@ const LegForm = ({
       readOnly={false}
       schema={patrolTypeSchemaState.schema}
       shouldPopulateDefaultData
+      uploadOwnerId={uploadOwnerId}
       validateRef={patrolTypeFieldsFormRef}
     />}
   </form>;
