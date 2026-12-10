@@ -1,11 +1,11 @@
-import { memo, useCallback, useEffect, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import Alert from 'react-bootstrap/Alert';
 import Button from 'react-bootstrap/Button';
 import Form from 'react-bootstrap/Form';
 import Modal from 'react-bootstrap/Modal';
 import { Navigate, useLocation } from 'react-router';
-import { useDispatch, useSelector } from 'react-redux';
 import { Trans, useTranslation } from 'react-i18next';
+import { useDispatch, useSelector } from 'react-redux';
 
 import { acceptEula, fetchEula } from '../../ducks/eula';
 import { APP_ROUTES } from '../../constants/routes';
@@ -33,6 +33,8 @@ const EulaPage = ({ temporaryAccessToken }) => {
   const eula = useSelector((state) => state.data.eula);
   const signedInUser = useSelector(selectSignedInUser);
 
+  const hasCheckedEulaAcceptanceRef = useRef(false);
+
   const [canceled, setCanceled] = useState(false);
   const [formAccepted, setFormAccepted] = useState(false);
   const [formError, setFormError] = useState(false);
@@ -40,7 +42,6 @@ const EulaPage = ({ temporaryAccessToken }) => {
   const [rerouteOnSuccess, setRerouteOnSuccess] = useState(location.state?.from || APP_ROUTES.ROOT);
   const [submitted, setSubmitted] = useState(false);
 
-  const privacyNoticePeriod = PRIVACY_NOTICE_PERIODS.find((period) => new Date() < period.endDate);
   const hasRouteAfterEulaAcceptedCookie = document.cookie
     .split(' ')
     .find((item) => item.startsWith('routeAfterEulaAccepted='));
@@ -53,6 +54,7 @@ const EulaPage = ({ temporaryAccessToken }) => {
       .replace(';', '')
       .replace('/"', '/')
     : null;
+  const privacyNoticePeriod = PRIVACY_NOTICE_PERIODS.find((period) => new Date() < period.endDate);
 
   const adminReferrer = /admin/.test(rerouteCookieValue);
 
@@ -120,7 +122,10 @@ const EulaPage = ({ temporaryAccessToken }) => {
   }, [adminReferrer, canceled, rerouteCookieValue]);
 
   useEffect(() => {
-    if (Object.hasOwn(signedInUser, 'accepted_eula')) {
+    // Checked once: accepting reloads the user, and the submit flow reroutes.
+    if (!hasCheckedEulaAcceptanceRef.current && Object.hasOwn(signedInUser, 'accepted_eula')) {
+      hasCheckedEulaAcceptanceRef.current = true;
+
       if (!signedInUser.accepted_eula) {
         // Updating state from this effect is intended.
         // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -129,7 +134,7 @@ const EulaPage = ({ temporaryAccessToken }) => {
         navigate(-1);
       }
     }
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [navigate, signedInUser]);
 
   useEffect(() => () => {
     deleteCookie('routeAfterEulaAccepted');

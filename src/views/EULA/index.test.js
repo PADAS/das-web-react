@@ -8,7 +8,7 @@ import { clearAuth } from '../../ducks/auth';
 import { fetchCurrentUser } from '../../ducks/user';
 import { mockStore } from '../../__test-helpers/MockStore';
 import { PRIVACY_NOTICE_URL } from '../../constants';
-import { render, screen, waitFor } from '../../test-utils';
+import { act, render, screen, waitFor } from '../../test-utils';
 import useNavigate from '../../hooks/useNavigate';
 
 import EulaPage from './';
@@ -38,7 +38,7 @@ const LocationDisplay = () => {
 };
 
 describe('EulaPage', () => {
-  let navigate, store;
+  let navigate, store, storeState;
   beforeEach(() => {
     navigate = jest.fn();
 
@@ -48,12 +48,13 @@ describe('EulaPage', () => {
     fetchCurrentUser.mockImplementation(() => () => Promise.resolve());
     useNavigate.mockImplementation(() => navigate);
 
-    store = mockStore({
+    storeState = {
       data: {
         eula: { id: 'eula1', eula_url: 'https://example.com/eula.pdf', version: '1.0' },
         user: { id: 'user1', accepted_eula: false },
       },
-    });
+    };
+    store = mockStore(() => storeState);
   });
 
   afterEach(() => {
@@ -68,6 +69,11 @@ describe('EulaPage', () => {
     </Provider>,
     { initialEntries },
   );
+
+  const loadSignedInUser = (user) => act(() => {
+    storeState = { ...storeState, data: { ...storeState.data, user } };
+    store.dispatch({ type: 'TEST_LOAD_SIGNED_IN_USER' });
+  });
 
   const acceptTheEula = async () => {
     await userEvent.click(screen.getByRole('checkbox'));
@@ -92,6 +98,41 @@ describe('EulaPage', () => {
   test('navigates back to the originally intended route when the post-accept session check succeeds', async () => {
     renderEulaPage([{ pathname: '/eula', state: { from: '/patrols' } }]);
 
+    await acceptTheEula();
+
+    await waitFor(() => {
+      expect(screen.getByTestId('location')).toHaveTextContent('/patrols');
+    });
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  test('shows the EULA dialog once a user who has not accepted it loads after the page opens', () => {
+    storeState.data.user = {};
+
+    renderEulaPage();
+
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+
+    loadSignedInUser({ id: 'user1', accepted_eula: false });
+
+    expect(screen.getByRole('checkbox')).toBeVisible();
+  });
+
+  test('navigates back when a user who already accepted the EULA loads after the page opens', () => {
+    storeState.data.user = {};
+
+    renderEulaPage();
+
+    loadSignedInUser({ id: 'user1', accepted_eula: true });
+
+    expect(navigate).toHaveBeenCalledWith(-1);
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+  });
+
+  test('does not navigate back when the user reloads as accepted after accepting the EULA', async () => {
+    renderEulaPage([{ pathname: '/eula', state: { from: '/patrols' } }]);
+
+    loadSignedInUser({ id: 'user1', accepted_eula: true });
     await acceptTheEula();
 
     await waitFor(() => {

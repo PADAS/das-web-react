@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { addModal } from '../../ducks/modals';
 import { createEvent, fireEvent, render, screen } from '../../test-utils';
 import { createQuerySelectorMockImplementationWithHelpButtonReference } from '../../__test-helpers/jiraSupportWidget';
-import { DAS_HOST, PERMISSION_KEYS, PERMISSIONS, PRIVACY_NOTICE_URL, SYSTEM_CONFIG_FLAGS } from '../../constants';
+import { DAS_HOST, PERMISSION_KEYS, PERMISSIONS, SYSTEM_CONFIG_FLAGS } from '../../constants';
 import { eventTypes } from '../../__test-helpers/fixtures/event-types';
 import { fetchTableauDashboard } from '../../ducks/external-reporting';
 import { mockStore } from '../../__test-helpers/MockStore';
@@ -12,9 +12,7 @@ import { mockStore } from '../../__test-helpers/MockStore';
 import GlobalMenu, {
   COMMUNITY_SITE_URL,
   CONTACT_US_URL,
-  DATA_PRIVACY_POLICY_URL,
   ECOSCOPE_ANALYSIS_URL,
-  EULA_URL,
   GUNDI_PORTAL_URL,
   HELP_CENTER_SITE_URL,
   MOBILE_APP_STORE_URL,
@@ -498,9 +496,11 @@ describe('SideBar - GlobalMenu', () => {
   test('shows the End User License Agreement, Privacy Notice and Data Privacy Policy links', async () => {
     renderGlobalMenu();
 
-    expect(screen.getByRole('link', { name: 'End User License Agreement' })).toHaveAttribute('href', EULA_URL);
-    expect(screen.getByRole('link', { name: 'Privacy Notice' })).toHaveAttribute('href', PRIVACY_NOTICE_URL);
-    expect(screen.getByRole('link', { name: 'Data Privacy Policy' })).toHaveAttribute('href', DATA_PRIVACY_POLICY_URL);
+    expect(screen.getByRole('link', { name: 'End User License Agreement' }))
+      .toHaveAttribute('href', 'https://earthranger.com/eula');
+    expect(screen.getByRole('link', { name: 'Privacy Notice' })).toHaveAttribute('href', 'https://allenai.org/privacy');
+    expect(screen.getByRole('link', { name: 'Data Privacy Policy' }))
+      .toHaveAttribute('href', 'https://earthranger.com/dp');
   });
 
   test('lists the footer links above the versions and copyright', async () => {
