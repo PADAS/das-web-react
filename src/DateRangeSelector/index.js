@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import Button from 'react-bootstrap/Button';
-import { isValid, parseISO, subSeconds } from 'date-fns';
+import { isValid, subSeconds } from 'date-fns';
 
 import DateTimePicker, { EMPTY_DATE_TIME_VALUE } from '../DateTimePicker';
 import FilterSettingsControl from '../FilterSettingsControl';
@@ -8,10 +8,12 @@ import FilterSettingsControl from '../FilterSettingsControl';
 import * as styles from './styles.module.scss';
 import { ReactComponent as GearIcon } from '../common/images/icons/gear.svg';
 import {
+  addTimeZoneToLabel,
   formatDateToLocalISO,
-  generateMonthsAgoDate,
   generateDaysAgoDate,
+  generateMonthsAgoDate,
   generateWeeksAgoDate,
+  parseDisplayDateTime,
 } from '../utils/datetime';
 
 import DateRangeSelectionString from './DateRangeSelectionString';
@@ -73,7 +75,7 @@ const DateRangeSelector = ({
   const onStartDateTimePickerChange = (newStartDateTime) => {
     setStartDateTime(newStartDateTime);
 
-    const parsedNewStartDateTime = parseISO(newStartDateTime);
+    const parsedNewStartDateTime = parseDisplayDateTime(newStartDateTime);
     if (isValid(parsedNewStartDateTime)) {
       onStartDateChange(parsedNewStartDateTime);
     }
@@ -82,7 +84,7 @@ const DateRangeSelector = ({
   const onEndDateTimePickerChange = (newEndDateTime) => {
     setEndDateTime(newEndDateTime);
 
-    const parsedNewEndDateTime = parseISO(newEndDateTime);
+    const parsedNewEndDateTime = parseDisplayDateTime(newEndDateTime);
     if (isValid(parsedNewEndDateTime)) {
       onEndDateChange(parsedNewEndDateTime);
     }
@@ -119,7 +121,7 @@ const DateRangeSelector = ({
     </div>
     <div className={startDateLabel ? styles.dateSelectorWrapper : styles.dateSelectorWrapperInline}>
       <label data-testid='dateRangeSelector-startLabel' className={`${styles.label} ${startDateLabelClass}`}>
-        {startDateLabel && <span>{startDateLabel}</span>}
+        {startDateLabel && <span>{addTimeZoneToLabel(startDateLabel, startDate)}</span>}
         <span onClick={hideFilterSettings}>
           <DateTimePicker
             datePickerProps={{
@@ -139,7 +141,7 @@ const DateRangeSelector = ({
       </label>
 
       <label data-testid='dateRangeSelector-endLabel' className={`${styles.label} ${endDateLabelClass}`}>
-        {endDateLabel && <span>{endDateLabel}</span>}
+        {endDateLabel && <span>{addTimeZoneToLabel(endDateLabel, endDate)}</span>}
         <span onClick={hideFilterSettings}>
           <DateTimePicker
             datePickerProps={{

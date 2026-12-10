@@ -427,6 +427,11 @@
           "newEventsCheckboxLabel": "Matukio Mapya",
           "newInReachMessagesCheckboxLabel": "Ujumbe mpya wa inReach",
           "radioStateChangeToRedCheckboxLabel": "Wakati hali ya redio inabadilika kuwa nyekundu (kengele)"
+        },
+        "timeZoneFieldSet": {
+          "legend": "Eneo la saa",
+          "computerLabel": "Kompyuta",
+          "siteLabel": "Tovuti"
         }
       },
       "generalTabTitle": "Jumla",

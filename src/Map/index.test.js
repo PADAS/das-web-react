@@ -15,6 +15,7 @@ import {
 import { act, render, screen, waitFor } from '../test-utils';
 import { addMapImage } from '../utils/map';
 import { fetchTracksIfNecessary } from '../utils/tracks';
+import { setDisplayTimeZone } from '../utils/datetime';
 import { setTrackLength, TRACK_LENGTH_ORIGINS } from '../ducks/tracks';
 import { updatePatrolTrackState } from '../ducks/patrols';
 
@@ -253,6 +254,8 @@ describe('Map', () => {
 
   afterEach(() => {
     jest.restoreAllMocks();
+    jest.useRealTimers();
+    setDisplayTimeZone(null);
   });
 
   const renderMap = (props, mockedStore) => render(<Provider store={mockedStore || mockStore(store)}>
@@ -299,6 +302,17 @@ describe('Map', () => {
     const { container } = renderMap();
 
     expect(container.querySelector('.map-wrapper')).not.toHaveAttribute('inert');
+  });
+
+  test('sets the track length to the days since the event filter start in the display time zone', () => {
+    jest.useFakeTimers({ now: new Date('2021-01-01T03:00:00.000Z'), toFake: ['Date'] });
+    setDisplayTimeZone('America/Los_Angeles');
+    store.data.eventFilter.filter.date_range = { lower: '2020-12-25T08:00:00.000Z' };
+    store.view.trackSettings = { origin: TRACK_LENGTH_ORIGINS.EVENT_FILTER };
+
+    renderMap();
+
+    expect(setTrackLength).toHaveBeenCalledWith(6);
   });
 
   describe('compass', () => {

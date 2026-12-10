@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import Form from 'react-bootstrap/Form';
-import { format, isFuture, isValid, parseISO } from 'date-fns';
+import { isFuture, isSameDay, isValid, parseISO } from 'date-fns';
 import { useDispatch, useSelector } from 'react-redux';
 
 import { ReactComponent as CalendarIcon } from '../../common/images/icons/calendar.svg';
@@ -12,7 +12,13 @@ import {
   displayEndTimeForPatrol,
   displayStartTimeForPatrol
 } from '../../utils/patrols';
-import { getHoursAndMinutesString } from '../../utils/datetime';
+import {
+  addTimeZoneToLabel,
+  format,
+  getDisplayTimeZoneContext,
+  getHoursAndMinutesString,
+  parseDisplayDateTime,
+} from '../../utils/datetime';
 import { updateUserPreferences } from '../../ducks/user-preferences';
 import { setMapLocationSelectionPatrol } from '../../ducks/map-ui';
 import { useMatchMedia } from '../../hooks';
@@ -49,7 +55,9 @@ const PlanSection = ({
   const patrolLeaders = useSelector(selectPatrolLeadersWithLastPosition);
   const displayEndDate = displayEndTimeForPatrol(patrolForm);
   const displayStartDate = displayStartTimeForPatrol(patrolForm);
-  const endDayIsSameAsStart = displayEndDate && displayStartDate?.toDateString() === displayEndDate?.toDateString();
+  const endDayIsSameAsStart = !!displayEndDate
+    && !!displayStartDate
+    && isSameDay(displayStartDate, displayEndDate, { in: getDisplayTimeZoneContext() });
   const { t } = useTranslation('patrols', { keyPrefix: 'detailView.planSection' });
 
   const [endDate, setEndDate] = useState(displayEndDate ? format(displayEndDate, 'yyyy-MM-dd') : EMPTY_DATE_VALUE);
@@ -62,7 +70,7 @@ const PlanSection = ({
   const handleEndDateChange = useCallback((newEndDate) => {
     setEndDate(newEndDate);
 
-    const parsedNewEndDate = parseISO(`${newEndDate}T${isValidTime(endTime) ? endTime : '00:00'}`);
+    const parsedNewEndDate = parseDisplayDateTime(`${newEndDate}T${isValidTime(endTime) ? endTime : '00:00'}`);
     if (isValid(parsedNewEndDate)) {
       onPatrolEndDateChange(parsedNewEndDate, shouldScheduleDate(parsedNewEndDate, isAutoEnd));
     } else {
@@ -75,7 +83,7 @@ const PlanSection = ({
   const handleStartDateChange = useCallback((newStartDate) => {
     setStartDate(newStartDate);
 
-    const parsedNewStartDate = parseISO(`${newStartDate}T${isValidTime(startTime) ? startTime : '00:00'}`);
+    const parsedNewStartDate = parseDisplayDateTime(`${newStartDate}T${isValidTime(startTime) ? startTime : '00:00'}`);
     if (isValid(parsedNewStartDate)) {
       onPatrolStartDateChange(parsedNewStartDate, shouldScheduleDate(parsedNewStartDate, isAutoStart));
     } else {
@@ -88,7 +96,7 @@ const PlanSection = ({
   const handleEndTimeChange = useCallback((newEndTime) => {
     setEndTime(newEndTime);
 
-    const parsedNewEndDate = parseISO(`${endDate}T${newEndTime}`);
+    const parsedNewEndDate = parseDisplayDateTime(`${endDate}T${newEndTime}`);
     if (isValid(parsedNewEndDate)) {
       onPatrolEndDateChange(parsedNewEndDate, shouldScheduleDate(parsedNewEndDate, isAutoEnd));
     } else {
@@ -99,7 +107,7 @@ const PlanSection = ({
   const handleStartTimeChange = useCallback((newStartTime) => {
     setStartTime(newStartTime);
 
-    const parsedNewStartDate = parseISO(`${startDate}T${newStartTime}`);
+    const parsedNewStartDate = parseDisplayDateTime(`${startDate}T${newStartTime}`);
     if (isValid(parsedNewStartDate)) {
       onPatrolStartDateChange(parsedNewStartDate, shouldScheduleDate(parsedNewStartDate, isAutoStart));
     } else {
@@ -190,7 +198,7 @@ const PlanSection = ({
           </label>
 
           <label data-testid="patrolDetailView-startTimePicker" className={`${styles.fieldLabel} ${styles.timePickerLabel}`}>
-            {t('startTimeLabel')}
+            {addTimeZoneToLabel(t('startTimeLabel'), displayStartDate)}
             <TimePicker
               data-testid="patrolDetailView-planSection-startTimePicker"
               minutesInterval={15}
@@ -243,7 +251,7 @@ const PlanSection = ({
           </label>
 
           <label data-testid="patrolDetailView-endTimePicker" className={`${styles.fieldLabel} ${styles.timePickerLabel}`}>
-            {t('endTimeLabel')}
+            {addTimeZoneToLabel(t('endTimeLabel'), displayEndDate)}
             <TimePicker
               data-testid="patrolDetailView-planSection-endTimePicker"
               disabled={!isValid(parseISO(endDate))}

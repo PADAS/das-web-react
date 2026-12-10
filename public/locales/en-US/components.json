@@ -427,6 +427,11 @@
           "newEventsCheckboxLabel": "New Events",
           "newInReachMessagesCheckboxLabel": "New inReach messages",
           "radioStateChangeToRedCheckboxLabel": "When a radio state changes to red (alarm)"
+        },
+        "timeZoneFieldSet": {
+          "legend": "Time zone",
+          "computerLabel": "Computer",
+          "siteLabel": "Site"
         }
       },
       "generalTabTitle": "General",

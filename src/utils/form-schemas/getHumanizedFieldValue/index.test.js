@@ -6,6 +6,7 @@ import { choicesListOptions } from '../fixtures';
 import { DATE_TIME_ELEMENT_INPUT_TYPES, FORM_ELEMENT_TYPES } from '../constants';
 import { epsg5367 } from '../../../__test-helpers/fixtures/location';
 import { GPS_FORMATS } from '../../location';
+import { setDisplayTimeZone } from '../../datetime';
 
 import getHumanizedFieldValue from '.';
 
@@ -184,5 +185,56 @@ describe('getHumanizedFieldValue', () => {
       'default',
       GPS_FORMATS.DEG
     )).toBe('Value');
+  });
+
+  describe('with a display time zone', () => {
+    beforeEach(() => {
+      setDisplayTimeZone('America/Los_Angeles');
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+      setDisplayTimeZone(null);
+    });
+
+    test('returns the date of a date value as it was entered', () => {
+      expect(getHumanizedFieldValue(
+        { details: { inputType: DATE_TIME_ELEMENT_INPUT_TYPES.DATE }, type: FORM_ELEMENT_TYPES.DATE_TIME },
+        '2020-01-01',
+        'default',
+        GPS_FORMATS.DEG
+      )).toBe('2020/01/01');
+    });
+
+    test('returns a readable date time value in the display time zone', () => {
+      expect(getHumanizedFieldValue(
+        { details: { inputType: DATE_TIME_ELEMENT_INPUT_TYPES.DATE_TIME }, type: FORM_ELEMENT_TYPES.DATE_TIME },
+        '2020-01-01T06:30:00Z',
+        'default',
+        GPS_FORMATS.DEG
+      )).toBe('2019/12/31 10:30 PM');
+    });
+
+    test('returns a readable time value in the display time zone', () => {
+      jest.useFakeTimers({ now: new Date('2026-01-15T19:00:00.000Z') });
+
+      expect(getHumanizedFieldValue(
+        { details: { inputType: DATE_TIME_ELEMENT_INPUT_TYPES.TIME }, type: FORM_ELEMENT_TYPES.DATE_TIME },
+        '06:30:00Z',
+        'default',
+        GPS_FORMATS.DEG
+      )).toBe('10:30 PM');
+    });
+
+    test('returns a time value with the daylight saving offset of today, as the editor shows it', () => {
+      jest.useFakeTimers({ now: new Date('2026-07-15T19:00:00.000Z') });
+
+      expect(getHumanizedFieldValue(
+        { details: { inputType: DATE_TIME_ELEMENT_INPUT_TYPES.TIME }, type: FORM_ELEMENT_TYPES.DATE_TIME },
+        '09:15:00-07:00',
+        'default',
+        GPS_FORMATS.DEG
+      )).toBe('09:15 AM');
+    });
   });
 });

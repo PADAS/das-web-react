@@ -7,6 +7,7 @@ import {
 } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 
+import { getDisplayTimeZoneContext } from '../utils/datetime';
 import { REPORT_EXPORT_CATEGORY, trackEventFactory } from '../utils/analytics';
 import DataExportModal from '../DataExportModal';
 import DateRangeSelector from '../DateRangeSelector';
@@ -18,14 +19,14 @@ const reportExportTracker = trackEventFactory(REPORT_EXPORT_CATEGORY);
 const DailyReportModal = (props) => {
   const { t } = useTranslation('menu-drawer', { keyPrefix: 'dailyReportModal' });
 
-  const today = setHours(startOfDay(new Date()), 18);
-  const yesterday = subDays(today, 1);
+  const today = new Date(setHours(startOfDay(new Date(), { in: getDisplayTimeZoneContext() }), 18));
+  const yesterday = new Date(subDays(today, 1, { in: getDisplayTimeZoneContext() }));
 
-  const [customEndDate, setEndDate] = useState(setHours(today, 18));
-  const [customStartDate, setStartDate] = useState(subDays(today, 1));
+  const [customEndDate, setEndDate] = useState(today);
+  const [customStartDate, setStartDate] = useState(new Date(subDays(today, 1, { in: getDisplayTimeZoneContext() })));
 
   const setParamsForYesterday = () => {
-    setStartDate(subDays(yesterday, 1));
+    setStartDate(new Date(subDays(yesterday, 1, { in: getDisplayTimeZoneContext() })));
     setEndDate(yesterday);
 
     reportExportTracker.track('Click \'Yesterday\'s Report\' button', null);

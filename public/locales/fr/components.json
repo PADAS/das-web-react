@@ -422,6 +422,11 @@
           "newEventsCheckboxLabel": "Nouveaux événements",
           "newInReachMessagesCheckboxLabel": "Nouveaux messages inReach",
           "radioStateChangeToRedCheckboxLabel": "Lorsqu’un état radio passe au rouge (alarme)"
+        },
+        "timeZoneFieldSet": {
+          "legend": "Fuseau horaire",
+          "computerLabel": "Ordinateur",
+          "siteLabel": "Site"
         }
       },
       "generalTabTitle": "Actualisation & Langue",

@@ -13,6 +13,7 @@ import { mockStore } from '../../../../__test-helpers/MockStore';
 import patrolTypes from '../../../../__test-helpers/fixtures/patrol-types';
 import { render, screen, waitFor, within } from '../../../../test-utils';
 import { report } from '../../../../__test-helpers/fixtures/reports';
+import { setDisplayTimeZone } from '../../../../utils/datetime';
 import { TrackerContext } from '../../../../utils/analytics';
 import { uploadFile } from '../../../../ducks/user-content';
 import { VALID_EVENT_GEOMETRY_TYPES } from '../../../../constants';
@@ -90,6 +91,7 @@ describe('SideBar - EventsManager - EventOverview - DetailsSection', () => {
 
   afterEach(() => {
     jest.restoreAllMocks();
+    setDisplayTimeZone(null);
   });
 
   const renderDetailsSection = (
@@ -412,6 +414,27 @@ describe('SideBar - EventsManager - EventOverview - DetailsSection', () => {
     await userEvent.click(timeOptionsListItems[2]);
 
     expect(onReportDateChange).toHaveBeenCalled();
+  });
+
+  test('shows the date and the time of the event in the display time zone', async () => {
+    setDisplayTimeZone('America/Los_Angeles');
+
+    renderDetailsSection({ reportForm: { ...report, time: '2022-04-02T03:00:00Z' } });
+
+    expect(screen.getByTestId('datePicker-input')).toHaveValue('2022-04-01');
+    expect(screen.getByTestId('timePicker-input')).toHaveValue('20:00');
+  });
+
+  test('reads the time picked for the event as a time in the display time zone', async () => {
+    setDisplayTimeZone('America/Los_Angeles');
+
+    renderDetailsSection({ reportForm: { ...report, time: '2022-04-02T03:00:00Z' } });
+
+    const timePicker = await screen.findByRole('group', { name: 'Event Time' });
+    await userEvent.click(await within(timePicker).findByLabelText('Open time options'));
+    await userEvent.click(within(await screen.findByTestId('timePicker-optionsList')).getAllByRole('option')[2]);
+
+    expect(onReportDateChange.mock.calls[0][0].toISOString()).toBe('2022-04-01T07:30:00.000Z');
   });
 
   test('does not show the printable row with the geometry preview if report does not have a geometry', async () => {

@@ -1,8 +1,13 @@
 import patrolTypes, { dogPatrol, theDonPatrol } from '../../../../__test-helpers/fixtures/patrol-types';
+import { setDisplayTimeZone } from '../../../../utils/datetime';
 
 import buildLegDraft from './';
 
 describe('SideBar - PatrolsManager - utils - buildLegDraft', () => {
+  afterEach(() => {
+    setDisplayTimeZone(null);
+  });
+
   test('builds an empty draft when there is no leg', () => {
     expect(buildLegDraft()).toEqual({
       assets: [],
@@ -134,5 +139,18 @@ describe('SideBar - PatrolsManager - utils - buildLegDraft', () => {
 
     expect(draft.endLocation).toEqual({ latitude: 2, longitude: 3 });
     expect(draft.startLocation).toEqual({ latitude: 0, longitude: 1 });
+  });
+
+  test('shows the times of a leg in the display time zone', () => {
+    setDisplayTimeZone('America/Los_Angeles');
+
+    const draft = buildLegDraft({
+      time_range: { end_time: '2026-04-14T03:00:00Z', start_time: '2026-04-13T16:30:00Z' },
+    });
+
+    expect(draft.endDate).toBe('2026-04-13');
+    expect(draft.endTime).toBe('20:00');
+    expect(draft.startDate).toBe('2026-04-13');
+    expect(draft.startTime).toBe('09:30');
   });
 });

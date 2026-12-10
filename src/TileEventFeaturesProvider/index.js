@@ -1,6 +1,7 @@
 import { featureCollection } from '@turf/turf';
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
+import { useTranslation } from 'react-i18next';
 
 import {
   buildEventTypeValueMap,
@@ -20,6 +21,8 @@ const POINT_SOURCE_LAYER = 'events';
 // Reads the events currently rendered in the vector tiles, normalizes them to
 // plain event features, and provides them through context.
 const TileEventFeaturesProvider = ({ children }) => {
+  const { i18n } = useTranslation();
+
   const map = useContext(MapContext);
 
   const eventVectorTilesEnabled = usePreviewFeature(PREVIEW_FEATURES.EVENTS_VECTOR_TILES);
@@ -126,7 +129,7 @@ const TileEventFeaturesProvider = ({ children }) => {
     timeSliderRef.current = timeSliderParameters;
 
     recompute();
-  }, [eventVectorTilesEnabled, tileExcludedEventIds, timeSliderParameters, eventTypeValueMap, recompute]);
+  }, [eventVectorTilesEnabled, tileExcludedEventIds, timeSliderParameters, eventTypeValueMap, i18n.language, recompute]);
 
   useEffect(() => {
     // Recompute when the rendered tiles change.

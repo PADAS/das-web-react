@@ -6,6 +6,7 @@ import buildLegDraft from '../../utils/buildLegDraft';
 import { GPS_FORMATS } from '../../../../utils/location';
 import { mockStore } from '../../../../__test-helpers/MockStore';
 import { act, render, screen, within } from '../../../../test-utils';
+import { setDisplayTimeZone } from '../../../../utils/datetime';
 import { TrackerContext, trackEventFactory } from '../../../../utils/analytics';
 
 import StaticFields from './';
@@ -76,6 +77,10 @@ describe('SideBar - PatrolsManager - LegForm - StaticFields', () => {
         </TrackerContext.Provider>
       </Provider>
     );
+
+  afterEach(() => {
+    setDisplayTimeZone(null);
+  });
 
   const getDateInput = (groupName, inputName) =>
     within(screen.getByRole('group', { name: groupName })).getByRole('textbox', { name: inputName });
@@ -232,6 +237,16 @@ describe('SideBar - PatrolsManager - LegForm - StaticFields', () => {
     await userEvent.click(within(startTime).getByLabelText('Open time options'));
 
     expect(within(startTime).getAllByRole('option')).toHaveLength(64);
+  });
+
+  test('measures the start time options from the earliest start of the leg in the display time zone', async () => {
+    setDisplayTimeZone('America/Los_Angeles');
+    renderStaticFields({ earliestStartDateTime: new Date('2026-04-14T03:00:00Z') });
+
+    const startTime = screen.getByRole('group', { name: 'Start time' });
+    await userEvent.click(within(startTime).getByLabelText('Open time options'));
+
+    expect(within(startTime).getAllByRole('option')).toHaveLength(16);
   });
 
   test('offers every start time option on a day later than the earliest start of the leg', async () => {

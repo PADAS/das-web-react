@@ -2,6 +2,7 @@ import { createSelector } from 'reselect';
 import { differenceInCalendarDays, subDays } from 'date-fns';
 import uniq from 'lodash/uniq';
 
+import { getDisplayTimeZoneContext } from '../../utils/datetime';
 import { TRACK_LENGTH_ORIGINS } from '../../ducks/tracks';
 
 import {
@@ -34,7 +35,7 @@ const selectTrackLengthInDays = createSelector(
   (eventFilterLowerDateRange, trackSettingsLength, trackSettingsOrigin) =>
     // Get the track length in days depending on the origin set in the track settings.
     trackSettingsOrigin === TRACK_LENGTH_ORIGINS.EVENT_FILTER
-      ? differenceInCalendarDays(new Date(), new Date(eventFilterLowerDateRange))
+      ? differenceInCalendarDays(new Date(), new Date(eventFilterLowerDateRange), { in: getDisplayTimeZoneContext() })
       : trackSettingsLength,
 );
 
@@ -42,12 +43,16 @@ export const selectTrackTimeEnvelope = createSelector(
   [selectEventFilterLowerDateRange, selectTimeSliderState, selectTrackLengthInDays],
   (eventFilterLowerDateRange, timeSliderState, trackLengthInDays) => {
     // Substract the days of the track length from now to get the start date.
-    const trackLengthStartFromNow = subDays(new Date(), trackLengthInDays);
+    const trackLengthStartFromNow = new Date(
+      subDays(new Date(), trackLengthInDays, { in: getDisplayTimeZoneContext() })
+    );
     if (timeSliderState.active) {
       if (timeSliderState.virtualDate) {
         // If the time slider is active with a virtual date we substract the days of the track length from the virtual
         // date.
-        const trackLengthStartFromVirtualDate = subDays(timeSliderState.virtualDate, trackLengthInDays);
+        const trackLengthStartFromVirtualDate = new Date(
+          subDays(timeSliderState.virtualDate, trackLengthInDays, { in: getDisplayTimeZoneContext() })
+        );
         // The envelope is from whatever is more recent, the lower range of the event date filter or the track length
         // start from the virtual date, until the virtual date.
         return {

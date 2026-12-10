@@ -7,6 +7,7 @@ import { MapContext } from '../../MapContext';
 import MapDrawingToolsContextProvider from '../../MapDrawingTools/ContextProvider';
 import { newPatrol, overduePatrol,  patrolDefaultStoreData } from '../../__test-helpers/fixtures/patrols';
 import { render, screen, within } from '../../test-utils';
+import { setDisplayTimeZone } from '../../utils/datetime';
 import { mockStore } from '../../__test-helpers/MockStore';
 
 import PlanSection from '.';
@@ -96,6 +97,7 @@ describe('PatrolDetailView - PlanSection', () => {
 
   afterEach(() => {
     jest.restoreAllMocks();
+    setDisplayTimeZone(null);
   });
 
   test('shows the name of the tracking subject for patrols that already exist', async () => {
@@ -413,5 +415,53 @@ describe('PatrolDetailView - PlanSection', () => {
 
     expect(await screen.findByText('Start Location')).toBeDefined();
     expect(await screen.findByText('End Location')).toBeDefined();
+  });
+
+  describe('with a display time zone', () => {
+    const patrolForm = {
+      ...newPatrol,
+      patrol_segments: [{
+        scheduled_end: '2026-04-14T05:00:00Z',
+        scheduled_start: '2026-04-13T23:00:00Z',
+        time_range: { end_time: null, start_time: null },
+      }],
+    };
+
+    beforeEach(() => {
+      setDisplayTimeZone('America/Los_Angeles');
+    });
+
+    test('shows the start and the end of the patrol in the display time zone', async () => {
+      renderPlanSectionWithWrapper({ patrolForm });
+
+      const startDatePicker = await screen.findByTestId('patrolDetailView-planSection-startDatePicker');
+      const startTimePicker = await screen.findByTestId('patrolDetailView-planSection-startTimePicker');
+      const endTimePicker = await screen.findByTestId('patrolDetailView-planSection-endTimePicker');
+
+      expect(within(startDatePicker).getByTestId('datePicker-input')).toHaveValue('2026-04-13');
+      expect(within(startTimePicker).getByTestId('timePicker-input')).toHaveValue('16:00');
+      expect(within(endTimePicker).getByTestId('timePicker-input')).toHaveValue('22:00');
+    });
+
+    test('starts the end time options at the start time when both fall on the same day', async () => {
+      renderPlanSectionWithWrapper({ patrolForm });
+
+      const endTimePicker = await screen.findByTestId('patrolDetailView-planSection-endTimePicker');
+      await userEvent.click(within(endTimePicker).getByLabelText('Open time options'));
+      const firstOption = within(await screen.findByTestId('timePicker-optionsList')).getAllByRole('option')[0];
+
+      expect(firstOption).toHaveTextContent('04:00 PM');
+      expect(firstOption).toHaveTextContent('0m');
+    });
+
+    test('reads the start time picked as a time in the display time zone', async () => {
+      renderPlanSectionWithWrapper({ patrolForm });
+
+      const startTimePicker = await screen.findByTestId('patrolDetailView-planSection-startTimePicker');
+      await userEvent.click(within(startTimePicker).getByLabelText('Open time options'));
+      await userEvent.click(within(await screen.findByTestId('timePicker-optionsList')).getAllByRole('option')[2]);
+
+      expect(onPatrolStartDateChange.mock.calls[0][0].toISOString()).toBe('2026-04-13T07:30:00.000Z');
+    });
   });
 });

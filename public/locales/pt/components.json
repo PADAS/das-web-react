@@ -422,6 +422,11 @@
           "newEventsCheckboxLabel": "Novos eventos",
           "newInReachMessagesCheckboxLabel": "Novas mensagens inReach",
           "radioStateChangeToRedCheckboxLabel": "Quando um estado de rádio muda para vermelho (alarme)"
+        },
+        "timeZoneFieldSet": {
+          "legend": "Fuso horário",
+          "computerLabel": "Computador",
+          "siteLabel": "Site"
         }
       },
       "generalTabTitle": "Características Gerais",

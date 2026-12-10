@@ -5,6 +5,7 @@ import {
   selectSubjectTracksTrimmedToTrackTimeEnvelopeWithTimeOfDayPeriod,
 } from './';
 import { COLOR_TOKENS } from '../../utils/colors';
+import { setDisplayTimeZone } from '../../utils/datetime';
 import { TRACK_LENGTH_ORIGINS } from '../../ducks/tracks';
 
 jest.mock('../../store', () => ({}));
@@ -97,6 +98,38 @@ describe('Selectors - Tracks', () => {
       expect(selectTrackTimeEnvelope(state)).toEqual({
         from: new Date('2020-12-11T00:00:00.000Z'),
         until: null,
+      });
+    });
+
+    describe('with a display time zone', () => {
+      beforeEach(() => {
+        jest.setSystemTime(new Date('2021-01-01T03:00:00.000Z'));
+        setDisplayTimeZone('America/Los_Angeles');
+      });
+
+      afterEach(() => {
+        jest.setSystemTime(new Date('2021-01-01'));
+        setDisplayTimeZone(null);
+      });
+
+      test('counts the days of a track that starts with the event filter in the display time zone', () => {
+        state.data.eventFilter.filter.date_range.lower = '2020-12-25T08:00:00.000Z';
+        state.view.trackSettings.origin = TRACK_LENGTH_ORIGINS.EVENT_FILTER;
+
+        expect(selectTrackTimeEnvelope(state)).toEqual({
+          from: new Date('2020-12-26T03:00:00.000Z'),
+          until: null,
+        });
+      });
+
+      test('subtracts the track length from the virtual date in the display time zone across a clock change', () => {
+        state.data.eventFilter.filter.date_range.lower = '2026-01-01T00:00:00.000Z';
+        state.view.timeSliderState = {
+          active: true,
+          virtualDate: '2026-03-20T19:00:00.000Z',
+        };
+
+        expect(selectTrackTimeEnvelope(state).from).toEqual(new Date('2026-02-27T20:00:00.000Z'));
       });
     });
   });

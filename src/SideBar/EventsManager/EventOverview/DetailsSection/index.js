@@ -1,6 +1,6 @@
 import { memo, useCallback, useContext, useId, useState } from 'react';
 import Form from '@rjsf/react-bootstrap';
-import { format, isToday, isValid, parseISO } from 'date-fns';
+import { isToday, isValid } from 'date-fns';
 import { useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 
@@ -12,7 +12,13 @@ import {
   filterOutRequiredValueOnSchemaPropErrors,
   getLinearErrorPropTree,
 } from '../../../../utils/event-schemas';
-import { getHoursAndMinutesString } from '../../../../utils/datetime';
+import {
+  addTimeZoneToLabel,
+  format,
+  getDisplayTimeZoneContext,
+  getHoursAndMinutesString,
+  parseDisplayDateTime,
+} from '../../../../utils/datetime';
 import { REPORT_PRIORITIES, VALID_EVENT_GEOMETRY_TYPES } from '../../../../constants';
 import { selectEventTypeByValue } from '../../../../selectors/event-types';
 import { PRIORITY_COLOR_MAP, tokenVar } from '../../../../utils/colors';
@@ -101,7 +107,7 @@ const DetailsSection = ({
   const onDatePickerChange = (newDate) => {
     setDate(newDate);
 
-    const parsedNewDate = parseISO(`${newDate}T${isValidTime(time) ? time : '00:00'}`);
+    const parsedNewDate = parseDisplayDateTime(`${newDate}T${isValidTime(time) ? time : '00:00'}`);
     if (isValid(parsedNewDate)) {
       onReportDateChange(parsedNewDate);
     } else {
@@ -114,7 +120,7 @@ const DetailsSection = ({
   const onTimePickerChange = (newTime) => {
     setTime(newTime);
 
-    const parsedNewDate = parseISO(`${date}T${newTime}`);
+    const parsedNewDate = parseDisplayDateTime(`${date}T${newTime}`);
     if (isValid(parsedNewDate)) {
       onReportDateChange(parsedNewDate);
     } else {
@@ -210,11 +216,13 @@ const DetailsSection = ({
             </div>
 
             <div className={styles.field}>
-              <span className={styles.label} id={timeLabelId}>{t('timeLabel')}</span>
+              <span className={styles.label} id={timeLabelId}>{addTimeZoneToLabel(t('timeLabel'), eventTime)}</span>
 
               <TimePicker
                 aria-labelledby={timeLabelId}
-                max={eventTime && isToday(eventTime) ? getHoursAndMinutesString(new Date()) : undefined}
+                max={eventTime && isToday(eventTime, { in: getDisplayTimeZoneContext() })
+                  ? getHoursAndMinutesString(new Date())
+                  : undefined}
                 minutesInterval={15}
                 onChange={onTimePickerChange}
                 readOnly={isReadOnly}

@@ -21,7 +21,7 @@ const SubjectMessagePopup = ({ data }) => {
 
     <p style={{ marginBottom: '0.25rem' }}>{message.text}</p>
 
-    <DateTime date={message.message_time} />
+    <DateTime date={message.message_time} showTimeZone />
 
     <GpsFormatToggle lngLat={message.device_location} name="subjectMessagePopup-gpsFormatToggle" />
   </>;

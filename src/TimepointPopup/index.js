@@ -86,7 +86,7 @@ const TimepointPopup = ({ data }) => {
   return <>
     <h4>{data.properties.title || data.properties.name}</h4>
 
-    {time && <DateTime date={time} />}
+    {time && <DateTime date={time} showTimeZone />}
 
     <GpsFormatToggle
       lngLat={{ latitude: data.geometry.coordinates[1], longitude: data.geometry.coordinates[0] }}

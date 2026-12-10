@@ -2,6 +2,7 @@ import axios from 'axios';
 import { startOfDay, subDays } from 'date-fns';
 
 import { COLOR_TOKENS } from './colors';
+import { setDisplayTimeZone } from './datetime';
 import store from '../store';
 import { TIME_OF_DAY_PERIODS } from '../constants';
 import { TRACK_LENGTH_ORIGINS, TRACKS_API_URL } from '../ducks/tracks';
@@ -847,6 +848,8 @@ describe('utils - tracks', () => {
 
       jest.restoreAllMocks();
       jest.clearAllMocks();
+      jest.useRealTimers();
+      setDisplayTimeZone(null);
     });
 
     test('leaves the upper bound open while the time slider is active', async () => {
@@ -928,6 +931,30 @@ describe('utils - tracks', () => {
       expect(axios.get).toHaveBeenCalledWith(
         TRACKS_API_URL('subject-1'),
         expect.objectContaining({ params: { since: startOfDay(subDays(new Date(), 21)) } }),
+      );
+    });
+
+    test('asks for the configured track length from midnight in the display time zone', async () => {
+      jest.useFakeTimers({ now: new Date('2026-09-29T03:00:00.000Z'), toFake: ['Date'] });
+      setDisplayTimeZone('America/Los_Angeles');
+      jest.spyOn(axios, 'get').mockResolvedValue({ data: { data: { features: [] } } });
+      store.dispatch.mockImplementation((thunk) => thunk(jest.fn()));
+      store.getState.mockReturnValue({
+        data: {
+          eventFilter: { filter: { date_range: { lower: EVENT_FILTER_LOWER, upper: null } } },
+          tracks: {},
+        },
+        view: {
+          timeSliderState: { active: false },
+          trackSettings: { length: 21, origin: TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH },
+        },
+      });
+
+      await fetchTracksIfNecessary(['subject-1']);
+
+      expect(axios.get).toHaveBeenCalledWith(
+        TRACKS_API_URL('subject-1'),
+        expect.objectContaining({ params: { since: new Date('2026-09-07T07:00:00.000Z') } }),
       );
     });
 

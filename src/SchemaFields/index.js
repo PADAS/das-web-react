@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 import Button from 'react-bootstrap/Button';
 import { canExpand, getInputProps, getTemplate, getUiOptions } from '@rjsf/utils';
 import Form from 'react-bootstrap/Form';
-import { format, isValid, parseISO } from 'date-fns';
+import { isValid } from 'date-fns';
 import isPlainObject from 'lodash/isPlainObject';
 import { useTranslation } from 'react-i18next';
 
@@ -13,6 +13,7 @@ import { ReactComponent as ExternalLinkIcon } from '../common/images/icons/exter
 import { ReactComponent as TrashCanIcon } from '../common/images/icons/trash-can.svg';
 
 import { EVENT_REPORT_CATEGORY, trackEventFactory } from '../utils/analytics';
+import { addTimeZoneToLabel, format, parseDisplayDateTime } from '../utils/datetime';
 import { getElementPositionDataWithinScrollContainer } from '../utils/layout';
 import { uuid } from '../utils/string';
 
@@ -333,13 +334,13 @@ export const DateTimeWidget = ({
 
     // When there is a change, if the new date time is valid, we store it with the right offset corresponding to the
     // date (format method considers the daylight saving) and the user's current time zone.
-    const parsedNewDateTime = parseISO(newDateTime);
+    const parsedNewDateTime = parseDisplayDateTime(newDateTime);
     const newValue = isValid(parsedNewDateTime) ? format(parsedNewDateTime, 'yyyy-MM-dd\'T\'HH:mm:ssxxx') : undefined;
     onChange(newValue, fieldPathId?.path ?? []);
   };
 
   return <>
-    <label htmlFor={id}>{schema.title}{required ? '*' : ''}</label>
+    <label htmlFor={id}>{addTimeZoneToLabel(schema.title, formData)}{required ? '*' : ''}</label>
 
     <DateTimePicker
       autofocus={autofocus}

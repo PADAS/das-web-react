@@ -1,10 +1,10 @@
 import { useContext, useEffect, useId, useImperativeHandle, useMemo, useRef } from 'react';
-import { format, isFuture } from 'date-fns';
+import { isFuture } from 'date-fns';
 import { useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 
 import { calcUrlForImage } from '../../../../utils/img';
-import { getHoursAndMinutesString } from '../../../../utils/datetime';
+import { addTimeZoneToLabel, format, getHoursAndMinutesString } from '../../../../utils/datetime';
 import parseLegDraftDateTime from '../utils/parseLegDraftDateTime';
 import { TrackerContext, trackEventFactory } from '../../../../utils/analytics';
 
@@ -200,7 +200,7 @@ const StaticFields = ({
     <div className={styles.columns}>
       <div className={styles.column}>
         <div aria-labelledby={startTimeLabelId} className={styles.field} role="group">
-          <span className={styles.label} id={startTimeLabelId}>{t('startTimeLabel')}</span>
+          <span className={styles.label} id={startTimeLabelId}>{addTimeZoneToLabel(t('startTimeLabel'))}</span>
 
           <div className={styles.dateTimeInputs}>
             <DatePicker
@@ -279,7 +279,7 @@ const StaticFields = ({
 
       <div className={styles.column}>
         <div aria-labelledby={endTimeLabelId} className={styles.field} role="group">
-          <span className={styles.label} id={endTimeLabelId}>{t('endTimeLabel')}</span>
+          <span className={styles.label} id={endTimeLabelId}>{addTimeZoneToLabel(t('endTimeLabel'))}</span>
 
           <div className={styles.dateTimeInputs}>
             <DatePicker

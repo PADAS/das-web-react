@@ -25,6 +25,7 @@ import { selectTrackSettings } from '../selectors/tracks';
 import { EVENT_FILTER_CATEGORY, MAP_INTERACTION_CATEGORY, TrackerContext, trackEventFactory } from '../utils/analytics';
 import { findAnalyzerIdByChildFeatureId, getAnalyzerFeaturesAtPoint } from '../utils/analyzers';
 import { getCurrentTabFromURL } from '../utils/navigation';
+import { getDisplayTimeZoneContext } from '../utils/datetime';
 import { analyzerFeatures as analyzerFeaturesSelector, getAnalyzerFeatureCollectionsByType } from '../selectors';
 import {
   MAP_LOCATION_SELECTION_MODES,
@@ -553,7 +554,11 @@ const Map = ({ children, inert = false, onMapLoad, socket }) => {
 
   const setTrackLengthToEventFilterLowerValue = useCallback(() => {
     dispatch(
-      setTrackLength(differenceInCalendarDays(new Date(), eventFilter.filter.date_range.lower))
+      setTrackLength(differenceInCalendarDays(
+        new Date(),
+        eventFilter.filter.date_range.lower,
+        { in: getDisplayTimeZoneContext() }
+      ))
     );
   }, [dispatch, eventFilter.filter.date_range.lower]);
 

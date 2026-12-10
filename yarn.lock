@@ -2640,6 +2640,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@date-fns/tz@npm:^1.5.0":
+  version: 1.5.0
+  resolution: "@date-fns/tz@npm:1.5.0"
+  checksum: 10c0/4ef25eedd55924938fa81b23b949a3425201597e2007f5323db54d50fc19283eca5e2a7963c3d82c99b3adf273e9ea9bc7adfd1c9076e15badd99c593a984ffa
+  languageName: node
+  linkType: hard
+
 "@dnd-kit/abstract@npm:^0.5.3":
   version: 0.5.3
   resolution: "@dnd-kit/abstract@npm:0.5.3"
@@ -7997,6 +8004,7 @@ __metadata:
     "@babel/core": "npm:^8.1.5"
     "@babel/preset-env": "npm:^8.1.5"
     "@babel/preset-react": "npm:^8.1.5"
+    "@date-fns/tz": "npm:^1.5.0"
     "@dnd-kit/collision": "npm:^0.5.3"
     "@dnd-kit/dom": "npm:^0.5.3"
     "@dnd-kit/helpers": "npm:^0.5.3"

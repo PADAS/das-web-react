@@ -1,4 +1,5 @@
 import patrolTypes, { dogPatrol } from '../../../../../../__test-helpers/fixtures/patrol-types';
+import { setDisplayTimeZone } from '../../../../../../utils/datetime';
 
 import buildNewLegDraft from './';
 
@@ -29,6 +30,7 @@ describe('SideBar - PatrolsManager - LegManager - NewLeg - utils - buildNewLegDr
 
   afterEach(() => {
     jest.useRealTimers();
+    setDisplayTimeZone(null);
   });
 
   const buildDraft = (overrides) => buildNewLegDraft({
@@ -141,5 +143,16 @@ describe('SideBar - PatrolsManager - LegManager - NewLeg - utils - buildNewLegDr
     expect(draft.teamMembers).toEqual([]);
     expect(draft.startDate).toBe('2026-04-13');
     expect(draft.startTime).toBe('08:30');
+  });
+
+  test('starts the leg where the previous one ends in the display time zone', () => {
+    setDisplayTimeZone('America/Los_Angeles');
+
+    const draft = buildDraft({
+      previousPatrolSegment: { ...previousPatrolSegment, scheduled_end: '2026-04-14T03:00:00Z' },
+    });
+
+    expect(draft.startDate).toBe('2026-04-13');
+    expect(draft.startTime).toBe('20:00');
   });
 });

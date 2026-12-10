@@ -422,6 +422,11 @@
           "newEventsCheckboxLabel": "नयाँ घटना",
           "newInReachMessagesCheckboxLabel": "नयाँ inReach सन्देशहरू",
           "radioStateChangeToRedCheckboxLabel": "जब रेडियोको अवस्था रातोमा परिवर्तन हुन्छ (सावधानी)"
+        },
+        "timeZoneFieldSet": {
+          "legend": "समय क्षेत्र",
+          "computerLabel": "कम्प्युटर",
+          "siteLabel": "साइट"
         }
       },
       "generalTabTitle": "सामान्य",

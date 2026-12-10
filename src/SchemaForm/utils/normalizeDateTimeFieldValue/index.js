@@ -1,8 +1,9 @@
-import { format, isValid, parseISO } from 'date-fns';
+import { isValid } from 'date-fns';
 
 import {
   DATE_TIME_ELEMENT_INPUT_TYPES,
 } from '../../../utils/form-schemas/constants';
+import { format, parseDisplayDateTime } from '../../../utils/datetime';
 
 const normalizeDateTimeFieldValue = (value, inputType) => {
   if (!value) {
@@ -16,7 +17,7 @@ const normalizeDateTimeFieldValue = (value, inputType) => {
 
     // If the value is already a valid date-time, format it so it gets timezone
     // corrected.
-    const parsedDateTimeValue = parseISO(normalizedValue);
+    const parsedDateTimeValue = parseDisplayDateTime(normalizedValue);
     return isValid(parsedDateTimeValue)
       ? format(parsedDateTimeValue, 'yyyy-MM-dd\'T\'HH:mm:ssXXX')
       : normalizedValue;
@@ -24,7 +25,7 @@ const normalizeDateTimeFieldValue = (value, inputType) => {
 
   case DATE_TIME_ELEMENT_INPUT_TYPES.TIME: {
     // Add a dummy date so the time value can be parsed.
-    const parsedTimeValue = parseISO(
+    const parsedTimeValue = parseDisplayDateTime(
       `${format(new Date(), 'yyyy-MM-dd')}T${value}`,
     );
     // If the value is already a valid time, format it so it gets timezone

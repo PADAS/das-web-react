@@ -1,10 +1,10 @@
 import { memo } from 'react';
-import { format } from 'date-fns';
 
 import { DATE_TIME_ELEMENT_INPUT_TYPES } from '../../../utils/form-schemas/constants';
+import { addTimeZoneToLabel, dateIsValid, format, parseDisplayDateTime } from '../../../utils/datetime';
 import useFormElementDomId from '../../utils/useFormElementDomId';
 
-import DatePicker, { isValidDate, EMPTY_DATE_VALUE } from '../../../DatePicker';
+import DatePicker, { EMPTY_DATE_VALUE } from '../../../DatePicker';
 import DateTimePicker, { EMPTY_DATE_TIME_VALUE } from '../../../DateTimePicker';
 import TimePicker, { EMPTY_TIME_VALUE } from '../../../TimePicker';
 
@@ -26,12 +26,18 @@ const DateTimeInput = ({ onChange, value, ...otherProps }) => {
     if (newDateTime === EMPTY_DATE_TIME_VALUE) {
       onChange(undefined);
     } else {
-      // JSON schema date time format expects the date time with seconds and timezone offset. If the new date is valid,
-      // consider the offset of that date (to match the daylight saving), otherwise consider the current date offset.
-      const [newDateValue] = newDateTime.split('T');
-      const newOffset = format(isValidDate(newDateValue) ? newDateValue : new Date(), 'xxx');
-      const dateTimeWithSecondsAndOffset = `${newDateTime}:00${newOffset}`;
-      onChange(dateTimeWithSecondsAndOffset);
+      // JSON schema date time format expects the date time with seconds and timezone offset. A valid date time is
+      // written from its instant, so a time the clocks skip moves forward with the right offset.
+      const newInstant = parseDisplayDateTime(newDateTime);
+      if (dateIsValid(newInstant)) {
+        onChange(format(newInstant, 'yyyy-MM-dd\'T\'HH:mm:ssxxx'));
+      } else {
+        // Otherwise keep the typed value with the offset of its date, else of now.
+        const [newDateValue] = newDateTime.split('T');
+        const newDate = parseDisplayDateTime(newDateValue);
+        const newOffset = format(dateIsValid(newDate) ? newDate : new Date(), 'xxx');
+        onChange(`${newDateTime}:00${newOffset}`);
+      }
     }
   };
 
@@ -80,7 +86,9 @@ const DateTime = ({ details, error, formElementId, onFieldChange, readOnly, valu
     >
     <div className={`${styles.label} ${hasError ? styles.error : ''}`}>
       <span className={styles.labelText} id={`${domId}-label`}>
-        {details.label}
+        {details.inputType === DATE_TIME_ELEMENT_INPUT_TYPES.DATE
+          ? details.label
+          : addTimeZoneToLabel(details.label, details.inputType === DATE_TIME_ELEMENT_INPUT_TYPES.DATE_TIME ? value : undefined)}
 
         {details.isRequired && <span aria-hidden="true"> *</span>}
       </span>

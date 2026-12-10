@@ -3,6 +3,7 @@ import { differenceInCalendarDays } from 'date-fns';
 import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 
+import { getDisplayTimeZoneContext } from '../../utils/datetime';
 import { MAP_INTERACTION_CATEGORY, trackEventFactory } from '../../utils/analytics';
 import { MAX_TRACK_LENGTH, setTrackLength, setTrackLengthOrigin, TRACK_LENGTH_ORIGINS } from '../../ducks/tracks';
 import { selectTrackSettings } from '../../selectors/tracks';
@@ -39,7 +40,11 @@ const TrackSettings = () => {
     setCustomLength(trackSettings.length);
   }
 
-  const lengthFromEventFilterLowerRangeToToday = differenceInCalendarDays(new Date(), lowerEventFilterDateRange);
+  const lengthFromEventFilterLowerRangeToToday = differenceInCalendarDays(
+    new Date(),
+    lowerEventFilterDateRange,
+    { in: getDisplayTimeZoneContext() }
+  );
 
   const applyCustomLength = (length) => {
     if ((length >= MIN_TRACK_LENGTH) && (length <= MAX_TRACK_LENGTH)) {
