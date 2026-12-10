@@ -118,14 +118,23 @@ describe('EulaPage', () => {
     expect(screen.getByRole('checkbox')).toBeVisible();
   });
 
-  test('navigates back when a user who already accepted the EULA loads after the page opens', () => {
+  test('replaces the EULA page with the app root when a user who accepted it loads after the page opens', () => {
     storeState.data.user = {};
 
     renderEulaPage();
 
     loadSignedInUser({ id: 'user1', accepted_eula: true });
 
-    expect(navigate).toHaveBeenCalledWith(-1);
+    expect(navigate).toHaveBeenCalledWith(APP_ROUTES.ROOT, { replace: true });
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+  });
+
+  test('replaces the EULA page with the originally intended route when the user already accepted it', () => {
+    storeState.data.user = { id: 'user1', accepted_eula: true };
+
+    renderEulaPage([{ pathname: '/eula', state: { from: '/patrols' } }]);
+
+    expect(navigate).toHaveBeenCalledWith('/patrols', { replace: true });
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
   });
 

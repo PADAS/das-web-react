@@ -131,10 +131,10 @@ const EulaPage = ({ temporaryAccessToken }) => {
         // eslint-disable-next-line react-hooks/set-state-in-effect
         setPageLoaded(true);
       } else {
-        navigate(-1);
+        navigate(location.state?.from || APP_ROUTES.ROOT, { replace: true });
       }
     }
-  }, [navigate, signedInUser]);
+  }, [location.state, navigate, signedInUser]);
 
   useEffect(() => () => {
     deleteCookie('routeAfterEulaAccepted');
