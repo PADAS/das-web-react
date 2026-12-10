@@ -370,7 +370,7 @@
         "timeZoneFieldSet": {
           "legend": "समय क्षेत्र",
           "siteTimeZoneCheckboxLabel": "साइटको समय प्रयोग गर्नुहोस् ({{city}})",
-          "sameTimeZoneDescription": "तपाईंको कम्प्युटरले पहिले नै साइटको समय प्रयोग गर्छ।"
+          "sameTimeZoneDescription": "तपाईंको कम्प्युटरमा पहिले नै {{city}} को समय छ, यो साइट जस्तै। समय पहिले नै मिल्छ।"
         }
       },
       "generalTabTitle": "सामान्य",

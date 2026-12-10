@@ -375,7 +375,7 @@
         "timeZoneFieldSet": {
           "legend": "Time zone",
           "siteTimeZoneCheckboxLabel": "Use site time ({{city}})",
-          "sameTimeZoneDescription": "Your computer already uses site time."
+          "sameTimeZoneDescription": "Your computer is already set to {{city}} time, like this site. Times already match."
         }
       },
       "generalTabTitle": "General",

@@ -370,7 +370,7 @@
         "timeZoneFieldSet": {
           "legend": "Fuso horário",
           "siteTimeZoneCheckboxLabel": "Usar o horário do site ({{city}})",
-          "sameTimeZoneDescription": "Seu computador já usa o horário do site."
+          "sameTimeZoneDescription": "Seu computador já usa o horário de {{city}}, como este site. Os horários já são os mesmos."
         }
       },
       "generalTabTitle": "Características Gerais",

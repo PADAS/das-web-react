@@ -375,7 +375,7 @@
         "timeZoneFieldSet": {
           "legend": "Eneo la saa",
           "siteTimeZoneCheckboxLabel": "Tumia saa ya tovuti ({{city}})",
-          "sameTimeZoneDescription": "Kompyuta yako tayari inatumia saa ya tovuti."
+          "sameTimeZoneDescription": "Kompyuta yako tayari inatumia saa za {{city}}, kama tovuti hii. Saa tayari zinalingana."
         }
       },
       "generalTabTitle": "Jumla",

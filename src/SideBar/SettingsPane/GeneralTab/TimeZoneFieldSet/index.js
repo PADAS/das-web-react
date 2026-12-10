@@ -64,7 +64,7 @@ const TimeZoneFieldSet = () => {
       </div>
 
       {isSameTimeZone && <p className={styles.sectionDescription} id={descriptionId}>
-        {t('sameTimeZoneDescription')}
+        {t('sameTimeZoneDescription', { city: getTimeZoneCity(siteTimeZone) })}
       </p>}
     </div>
   </fieldset>;
