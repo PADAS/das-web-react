@@ -99,6 +99,7 @@
     "headerCell": {
       "allRowsCheckboxLabel": "सबै पङ्क्तिहरू चयन गर्नुहोस्"
     },
+    "loadingLabel": "पङ्क्तिहरू लोड गर्दै",
     "moveColumnHintMessage": "स्तम्भ सार्न स्तम्भ शीर्षकमा Alt र बायाँ वा दायाँ तीर थिच्नुहोस्।",
     "objectViewModal": {
       "breadcrumbLabel": "मार्ग",
@@ -304,22 +305,84 @@
       "searchPlaceholder": "नामद्वारा खोज्नुहोस्",
       "unknownManufacturer": "अन्य"
     },
+    "globalMenu": {
+      "adminLink": "प्रशासन",
+      "alertsButton": "सुचना",
+      "alertsModal": {
+        "title": "सुचना"
+      },
+      "appsHeader": "अर्थरेन्जर एपहरु",
+      "communityButton": "समाज",
+      "contactSupportButton": "सहायताका लागि सम्पर्क गर्नुहोस्",
+      "dailyReportModal": {
+        "title": "दैनिक रिपोर्ट"
+      },
+      "ecoscopeLink": "Ecoscope",
+      "ecoscopeTag": "विश्लेषण",
+      "exportsHeader": "निर्यात",
+      "fieldReportsModal": {
+        "content": "घटना ट्याबमा हाल सेट गरिएका फिल्टर मापदण्डसँग मेल खाने घटनाहरु मात्रै निर्यात घटनामा समावेश हुनेछन् ।",
+        "title": "फिल्ड रिपोर्ट"
+      },
+      "footer": {
+        "clientVersion": "वेब ग्राहक संस्करण: {{version}}",
+        "copyright": "©{{year}} अर्थरेन्जर",
+        "dataPrivacyPolicyLink": "डाटा गोपनियता नीति",
+        "eulaLink": "प्रयोगकर्ता लाईसेन्स सम्झौता",
+        "serverVersion": "सर्भर संस्करण: {{version}}",
+        "systemStatusLink": "प्रणालीको स्थिति",
+        "websitePrivacyPolicyLink": "वेबसाइट गोपनीयता नीति"
+      },
+      "gundiLink": "Gundi",
+      "gundiTag": "एकीकरणहरु",
+      "helpCenterButton": "सहायता केन्द्र",
+      "learnHeader": "सिक्नुहोस्",
+      "masterKMLModal": {
+        "title": "विषय KML"
+      },
+      "mobileAppStoreLink": "App Store (iPhone)",
+      "mobileGooglePlayLink": "Google Play (Android)",
+      "mobileHeader": "अर्थरेन्जर मोबाइल",
+      "subjectInformationModal": {
+        "title": "विषय सारांश"
+      },
+      "subjectReportsModal": {
+        "title": "टिप्पणी"
+      },
+      "tableauButton": "झांकी",
+      "title": "मुख्य मेनु",
+      "trainingLink": "तालिम",
+      "usersGuideButton": "प्रयोगकर्ताका लागि गाईड",
+      "whatsNewLink": "नयाँ के छ"
+    },
     "layersLink": "नक्साका तहहरु",
     "mapLayersTab": {
+      "allSubjectsTab": {
+        "title": "विषयहरु",
+        "visibilityButtonLabel": "नक्सामा सबै विषयहरु देखाउनुहोस्"
+      },
       "analyzersTabTitle": "विश्लेषकहरु",
       "clearAllMapLayersButton": "सबै हटाउनुहोस्",
       "clearAllMapLayersButtonLabel": "नक्साका सबै तहहरू खाली गर्नुहोस्",
       "eventsTabTitle": "घटनाहरु",
-      "featuresTabTitle": "विशेषताहरु",
+      "featuresTabTitle": "फिचरहरू",
       "subjectsTabTitle": "विषयहरु"
     },
+    "navigationLabel": "साइडबार ट्याबहरू",
+    "navigationMenuButton": {
+      "label": "मुख्य मेनु"
+    },
+    "navigationMenuCloseButtonLabel": "मुख्य मेनु बन्द गर्नुहोस्",
     "otusLink": "Atlas",
+    "otusLinkWithUnreadLabel_one": "Atlas, {{count}} नपढिएको कुराकानी",
+    "otusLinkWithUnreadLabel_other": "Atlas, {{count}} नपढिएका कुराकानीहरु",
     "otusTab": {
       "header": {
         "betaBadgeLabel": "बिटा",
         "closeButtonLabel": "Atlas बन्द गर्नुहोस्",
         "newConversationButtonLabel": "नयाँ कुराकानी",
         "recentButtonLabel": "हालका",
+        "startingTooltip": "Atlas सुरु हुँदैछ…",
         "title": "Atlas"
       },
       "iframeTitle": "Atlas सँग च्याट",
@@ -330,6 +393,7 @@
       "retryButtonLabel": "फेरि प्रयास गर्नुहोस्",
       "sessionExpiringMessage": "तपाईंको सत्र छिट्टै समाप्त हुँदैछ। Atlas प्रयोग गर्न फेरि लग इन गर्नुहोस्।"
     },
+    "panelLabel": "साइडबार",
     "patrolsLink": "गस्ती",
     "settingsLink": "सेटिङ",
     "settingsPane": {
@@ -428,6 +492,7 @@
             "legend": "नक्सामा राखिने चिन्ह",
             "markerNamesAllCheckboxLabel": "सबै",
             "markerNamesCheckboxLabel": {
+              "features": "फिचरहरू",
               "patrols": "गस्तीहरु",
               "reports": "घटनाहरु",
               "stationary_subjects": "स्थीर विषयहरु",
@@ -442,6 +507,7 @@
     },
     "showListButtonLabel": "सूचीको रूपमा देखाउनुहोस्",
     "showTableButtonLabel": "तालिकाको रूपमा देखाउनुहोस्",
+    "subjectsLink": "विषयहरु",
     "titleInput": {
       "editButtonLabel": "शीर्षक सम्पादन गर्नुहोस्"
     }

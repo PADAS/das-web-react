@@ -10,7 +10,9 @@ import useFeedTableView, { useIsListReturning } from '../../../FeedTable/useFeed
 import useFetchPatrolsFeed from '../../useFetchPatrolsFeed';
 
 import DetailViewLoader from '../DetailViewLoader';
+import FeedTableSkeleton from '../../../FeedTable/FeedTableSkeleton';
 import Filters from './Filters';
+import PatrolListSkeleton from './PatrolListSkeleton';
 import PatrolRow from './PatrolRow';
 import { ScrollRestoration } from '../../../SidebarScrollContext';
 
@@ -34,17 +36,23 @@ const PatrolsFeed = () => {
   const patrols = useMemo(() => sortPatrolList(patrolsFeedMappedFromStore), [patrolsFeedMappedFromStore]);
 
   return <TrackerContext.Provider value={patrolsFeedTracker}>
-    <div className={`${styles.patrolsFeed} ${isTableView ? styles.tableView : ''} ${isListReturning ? styles.listReturning : ''}`}>
+    <div className={`${styles.patrolsFeed} ${isTableView ? styles.tableView : ''} ${
+      isListReturning ? styles.listReturning : ''
+    }`}>
       <Filters
         resultCount={patrols.length}
         summaryActionsRef={isTableView ? setTableToolbarContainer : undefined}
       />
 
-      {isTableView && <Suspense fallback={<DetailViewLoader className={styles.loader} />}>
+      {isTableView && <Suspense fallback={<DetailViewLoader className={styles.loader}>
+        <FeedTableSkeleton />
+      </DetailViewLoader>}>
         <PatrolsTable loading={loadingPatrolsFeed} patrols={patrols} toolbarContainer={tableToolbarContainer} />
       </Suspense>}
 
-      {!isTableView && loadingPatrolsFeed && <DetailViewLoader className={styles.loader} />}
+      {!isTableView && loadingPatrolsFeed && <DetailViewLoader className={styles.loader}>
+        <PatrolListSkeleton />
+      </DetailViewLoader>}
 
       {!isTableView && !loadingPatrolsFeed && patrols.length === 0 && <p className={styles.emptyStateMessage}>
         {t('emptyStateMessage')}

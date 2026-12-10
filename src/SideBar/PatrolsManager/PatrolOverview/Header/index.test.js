@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Provider } from 'react-redux';
 import { useLocation } from 'react-router';
-import userEvent from '@testing-library/user-event';
 import { useReactToPrint } from 'react-to-print';
+import userEvent from '@testing-library/user-event';
 
 import { createMapMock } from '../../../../__test-helpers/mocks';
 import { downloadJsonAsFile } from '../../../../utils/download';
@@ -112,6 +112,7 @@ describe('SideBar - PatrolsManager - PatrolOverview - Header', () => {
           pinned: [],
           visible: [],
         },
+        sideBar: { isNavigationMenuExpanded: false },
         timeSliderState: {
           active: false,
         },
@@ -155,6 +156,17 @@ describe('SideBar - PatrolsManager - PatrolOverview - Header', () => {
   const openStatusSelect = async () => {
     await userEvent.click(screen.getByRole('button', { name: /Change patrol status/ }));
   };
+
+  test('marks the visible title bar, named by the panel heading, as the panel title focus can move to', () => {
+    renderHeader();
+
+    const heading = screen.getByRole('heading', { level: 2 });
+    const titleBar = screen.getByRole('group', { name: heading.textContent });
+
+    expect(titleBar).toHaveAttribute('data-sidebar-panel-title', 'true');
+    expect(titleBar).toHaveAttribute('tabindex', '-1');
+    expect(titleBar).toBeVisible();
+  });
 
   test('shows the breadcrumbs', () => {
     renderHeader();

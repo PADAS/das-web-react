@@ -1,4 +1,4 @@
-import { memo, useContext } from 'react';
+import { memo, useContext, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ReactComponent as MarkerFeedIcon } from '../../../../common/images/icons/marker-feed.svg';
@@ -21,6 +21,7 @@ const Header = ({
   canLinkReport = false,
   isChangingLinks = false,
   isCommunity = false,
+  isPanelTitle = false,
   isReadOnly = false,
   isStateDirty = false,
   isTitleDirty = false,
@@ -42,6 +43,8 @@ const Header = ({
   const { coordinates, displayPriority, displaySubtitle, displayTitle, eventTypeTitle } = useReport(report);
 
   const tracker = useContext(TrackerContext);
+
+  const headingId = useId();
 
   const title = report.title ?? displayTitle;
 
@@ -105,9 +108,15 @@ const Header = ({
   </>;
 
   const renderTitleBar = () => <>
-    <h2 className="sr-only">{displayTitle}</h2>
+    <h2 className="sr-only" id={headingId}>{displayTitle}</h2>
 
-    <div className={styles.titleBarMain}>
+    <div
+      aria-labelledby={headingId}
+      className={styles.titleBarMain}
+      data-sidebar-panel-title={isPanelTitle || undefined}
+      role="group"
+      tabIndex={-1}
+    >
       <div className={`${styles.icon} ${styles[priorityKey]}`} data-testid="eventOverviewHeader-icon">
         <EventIcon report={report} />
 

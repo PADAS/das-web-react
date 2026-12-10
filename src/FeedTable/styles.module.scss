@@ -1,12 +1,15 @@
 @use '../common/styles/animations';
 @use '../common/styles/buttons';
+@use './shared';
 
 :export {
   accentColor: var(--er-ui-cta-primary);
   backgroundColor: var(--er-ui-background-primary-background);
   borderColor: var(--er-ui-divider-lines);
   foregroundColor: var(--er-ui-text-primary-text);
+  headerHeight: shared.$header-height;
   headerTextColor: var(--er-ui-text-secondary-text);
+  rowHeight: shared.$row-height;
   rowHoverColor: var(--er-ui-background-hover-background);
   selectedRowBackgroundColor: var(--er-ui-background-selected-background);
 }
@@ -105,11 +108,17 @@
 }
 
 .loadingOverlay {
-  text-align: left;
+  align-self: stretch;
+  display: flex;
+  width: 100%;
 }
 
 .row {
   cursor: pointer;
+
+  &:has(input:hover) {
+    --ag-row-hover-color: transparent;
+  }
 }
 
 // Rows glide to their new places when a sort or a loaded page reorders them.

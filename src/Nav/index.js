@@ -13,11 +13,9 @@ import { clearAuth } from '../ducks/auth';
 import { clearUserProfile, fetchCurrentUser, fetchCurrentUserProfiles, fetchUserProfile } from '../ducks/user';
 import { getQuickLinkTitle } from '../utils/quick-links';
 import getWindowLocation from '../utils/getWindowLocation';
-import { GLOBAL_MENU_DRAWER_ID } from '../Drawer';
 import { MAIN_TOOLBAR_CATEGORY, trackEventFactory } from '../utils/analytics';
 import { selectActiveUser, selectSignedInUser } from '../selectors/user';
 import { setHomeMap } from '../ducks/maps';
-import { showDrawer } from '../ducks/drawer';
 import { showToast } from '../utils/toast';
 import useJumpToLocation from '../hooks/useJumpToLocation';
 import { useMatchMedia } from '../hooks';
@@ -26,6 +24,7 @@ import useNavigate from '../hooks/useNavigate';
 
 import EarthRangerLogo from '../EarthRangerLogo';
 import NavHomeMenu from './NavHomeMenu';
+import NavigationMenuButton from '../SideBar/NavigationMenuButton';
 import NotificationMenu from '../NotificationMenu';
 import ProfilePINModal from '../ProfilePINModal';
 import SystemStatus from '../SystemStatus';
@@ -66,10 +65,8 @@ const Nav = () => {
 
   const activeUser = useSelector(selectActiveUser);
   const homeMap = useSelector((state) => state.view.homeMap);
-  const isGlobalMenuOpen = useSelector(
-    (state) => state.view.drawer.isOpen && state.view.drawer.drawerId === GLOBAL_MENU_DRAWER_ID
-  );
   const isIdpRequired = useSelector((state) => !!state.view.systemConfig?.require_idp);
+  const isNavigationMenuExpanded = useSelector((state) => state.view.sideBar.isNavigationMenuExpanded);
   const maps = useSelector((state) => state.data.maps);
   const signedInUser = useSelector(selectSignedInUser);
   const userProfiles = useSelector((state) => state.data.userProfiles);
@@ -168,19 +165,12 @@ const Nav = () => {
     dispatch(fetchCurrentUserProfiles());
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  return <header className={styles.primaryNav}>
+  // On small layouts the expanded navigation menu covers the top bar.
+  return <header className={styles.primaryNav} inert={isNavigationMenuExpanded && !isMediumLayoutOrLarger}>
     <div className={styles.leftControls}>
-      <button
-        aria-expanded={isGlobalMenuOpen}
-        aria-haspopup="dialog"
-        aria-label={t('hamburgerMenuLabel')}
-        className={styles.globalMenuButton}
-        onClick={() => dispatch(showDrawer(GLOBAL_MENU_DRAWER_ID))}
-        title={t('hamburgerMenuLabel')}
-        type="button"
-      >
-        <MenuIcon aria-hidden="true" className={styles.globalMenuIcon} />
-      </button>
+      {!isMediumLayoutOrLarger && <NavigationMenuButton className={styles.navigationMenuButton}>
+        <MenuIcon aria-hidden="true" className={styles.navigationMenuButtonIcon} />
+      </NavigationMenuButton>}
 
       <div className={styles.logoWrapper}>
         <EarthRangerLogo className={styles.logo} />

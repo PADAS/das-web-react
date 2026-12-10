@@ -101,6 +101,10 @@
     }
   }
 
+  .label .checkmarkSkeleton {
+    margin: 0.25rem;
+  }
+
   .label {
     align-items: center;
     cursor: pointer;
@@ -116,6 +120,15 @@
       width: 2rem;
     }
   }
+}
+
+.checkmarkSkeleton {
+  height: 1.5rem;
+  width: 1.5rem;
+}
+
+.loader {
+  max-width: 100%;
 }
 
 .flatCheckableList {
@@ -355,6 +368,12 @@
 
 .featureTitle {
   @extend %feature-title;
+
+  .featureName {
+    align-items: center;
+    display: inline-flex;
+    gap: 0.375rem;
+  }
 }
 
 .analyzerTitle {

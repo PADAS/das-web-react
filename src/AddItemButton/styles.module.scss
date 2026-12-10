@@ -87,10 +87,12 @@
 
     svg {
       background-color: var(--er-ui-background-primary-background);
+      outline: 2px solid var(--er-ui-cta-primary);
+      outline-offset: -2px;
 
       path {
-        fill: var(--er-ui-cta-primary);
-        stroke: var(--er-ui-cta-primary);
+        fill: none;
+        stroke: none;
       }
 
       rect {

@@ -227,7 +227,8 @@
     "saveErrorMessage": "गस्ती सिर्जना गर्न सकिएन। कृपया फेरि प्रयास गर्नुहोस्।"
   },
   "patrolList": {
-    "emptyPatrolList": "प्रदर्शनीका लागि कुनै गस्ती छैन ।"
+    "emptyPatrolList": "प्रदर्शनीका लागि कुनै गस्ती छैन ।",
+    "loadingLabel": "गस्तीहरु लोड हुँदै"
   },
   "patrolListItem": {
     "restoreButton": "पुर्नस्थापना गर्नुहोस्",

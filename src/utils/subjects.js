@@ -85,6 +85,9 @@ export const canShowTrackForSubject = subject =>
 export const getSubjectsWithViewableTrackingDataFromGroups = (...groups) => getUniqueSubjectGroupSubjects(...groups)
   .filter(canShowTrackForSubject);
 
+// TODO: Prefer the time of the subject's current state once DAS serves it.
+export const getSubjectLastUpdateTime = (subject) => subject.last_position?.properties?.coordinateProperties?.time;
+
 export const getSubjectLastPositionCoordinates = subject => {
   return subject.last_position && subject.last_position.geometry ? subject.last_position.geometry.coordinates
     : subject.geometry ? subject.geometry.coordinates : null;

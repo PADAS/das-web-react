@@ -26,5 +26,70 @@
     "micActivityHeader": "Mic activity",
     "noHistoricalDataSpan": "No historical data",
     "subjectIconAlt": "Subject icon for {{name}}"
+  },
+  "subjectsManager": {
+    "subjectGroup": {
+      "breadcrumbLabel": "Subject navigation",
+      "loadingLabel": "Loading the subject group",
+      "noMatchingSubjectsMessage": "No subjects match your search.",
+      "noSubjectsMessage": "There are no subjects in this group.",
+      "subjectGroupCrumbLabel": "{{name}} (Subject Group)",
+      "subjectGroupTable": {
+        "actionsColumnTitle": "Actions",
+        "lastUpdateColumnTitle": "Last Update",
+        "nameColumnTitle": "Name",
+        "tableCaption": "Subjects",
+        "updatedByColumnTitle": "Updated By",
+        "viewSubjectButtonLabel": "View {{name}}",
+        "viewSubjectGroupButtonLabel": "View {{name}}",
+        "visibilityCheckboxLabel": "Show {{name}} on the map",
+        "visibilityColumnTitle": "Shown on the map"
+      },
+      "subjectsCrumbLabel": "Subjects",
+      "subtitle": "Subject Group"
+    },
+    "subjectListFilters": {
+      "searchBarLabel": "Search subjects",
+      "searchBarPlaceholder": "Search subjects...",
+      "searchLandmarkLabel": "Subjects"
+    },
+    "subjectsMapActions": {
+      "fitToBoundsButtonLabel": "Zoom to {{name}} bounds",
+      "heatmapButtonLabel": {
+        "mixed": "Add all of {{name}} to the heatmap",
+        "off": "Add {{name}} to the heatmap",
+        "on": "Remove {{name}} from the heatmap"
+      },
+      "jumpToLocationButtonLabel": "Jump to {{name}}",
+      "moreOptionsButtonLabel": "More options for {{name}}",
+      "trackButtonLabel": {
+        "hidden_one": "Show the track of {{name}}",
+        "hidden_other": "Show the tracks of {{name}}",
+        "mixed_one": "Show every track of {{name}}",
+        "mixed_other": "Show every track of {{name}}",
+        "partiallyPinned_one": "Pin every track of {{name}}",
+        "partiallyPinned_other": "Pin every track of {{name}}",
+        "pinned_one": "Hide the track of {{name}}",
+        "pinned_other": "Hide the tracks of {{name}}",
+        "visible_one": "Pin the track of {{name}}",
+        "visible_other": "Pin the tracks of {{name}}"
+      }
+    },
+    "subjectsTab": {
+      "loadErrorMessage": "The subjects couldn't be loaded.",
+      "loadingLabel": "Loading subjects",
+      "noMatchingSubjectsMessage": "No subjects match your search.",
+      "noSubjectsMessage": "There are no subjects of this type.",
+      "noSubjectTypesMessage": "There are no subject types.",
+      "otherSubjectTypesTabTitle": "Other",
+      "retryButtonLabel": "Try again",
+      "subjectTree": {
+        "allSubjectsOfTypeLabel": "All {{subjectType}}",
+        "expandButtonLabel": "Contents of {{name}}",
+        "listLabel": "Subjects",
+        "visibilityCheckboxLabel": "Show {{name}} on the map"
+      },
+      "tabsLabel": "Subject types"
+    }
   }
 }

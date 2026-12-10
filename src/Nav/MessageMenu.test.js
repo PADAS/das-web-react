@@ -1,0 +1,58 @@
+import { Provider } from 'react-redux';
+
+import { allSubjects } from '../selectors/subjects';
+import { fetchAllMessages, fetchUnreadMessagesCount } from '../ducks/messaging';
+import { mockStore } from '../__test-helpers/MockStore';
+import { act, render, screen, waitFor } from '../test-utils';
+import SocketProvider, { mockedSocket } from '../__test-helpers/MockSocketContext';
+
+import MessageMenu from './MessageMenu';
+
+jest.mock('../ducks/messaging', () => ({
+  ...jest.requireActual('../ducks/messaging'),
+  fetchAllMessages: jest.fn(),
+  fetchUnreadMessagesCount: jest.fn(),
+}));
+jest.mock('../selectors/subjects', () => ({
+  ...jest.requireActual('../selectors/subjects'),
+  allSubjects: jest.fn(),
+}));
+jest.mock('../MessagesModal', () => {
+  const MockMessagesModal = () => null;
+
+  return MockMessagesModal;
+});
+
+const SUBJECTS_WITH_MESSAGING = [{ messaging: [{ type: 'inreach' }] }];
+
+describe('MessageMenu', () => {
+  beforeEach(() => {
+    allSubjects.mockImplementation(() => SUBJECTS_WITH_MESSAGING);
+    fetchAllMessages.mockImplementation(() => Promise.resolve([]));
+    fetchUnreadMessagesCount.mockImplementation(() => Promise.resolve({ data: { data: { count: 2 } } }));
+  });
+
+  const renderMessageMenu = () => render(<Provider store={mockStore({})}>
+    <SocketProvider>
+      <MessageMenu />
+    </SocketProvider>
+  </Provider>);
+
+  test('does not announce the unread messages it loads with', async () => {
+    renderMessageMenu();
+
+    await screen.findByRole('button', { name: 'Messages, 2 unread' });
+
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+  });
+
+  test('announces the unread count when a new message raises it', async () => {
+    renderMessageMenu();
+    await screen.findByRole('button', { name: 'Messages, 2 unread' });
+
+    fetchUnreadMessagesCount.mockImplementation(() => Promise.resolve({ data: { data: { count: 3 } } }));
+    act(() => mockedSocket.socketClient.emit('radio_message', { mid: 5 }));
+
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Messages, 3 unread'));
+  });
+});

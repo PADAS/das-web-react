@@ -1,8 +1,9 @@
+import { useContext } from 'react';
 import { CanceledError } from 'axios';
 import { Provider } from 'react-redux';
 import ReactGA4 from 'react-ga4';
 import { toast } from 'react-toastify';
-import { useLocation, useParams } from 'react-router';
+import { Route, Routes, useLocation, useNavigate as useRouterNavigate, useParams } from 'react-router';
 import userEvent from '@testing-library/user-event';
 
 import { act, render, screen, waitFor } from '../../../test-utils';
@@ -11,6 +12,7 @@ import { addEventToPatrol } from '../../../ducks/events';
 import { fetchPatrol, updatePatrol, uploadPatrolFile } from '../../../ducks/patrols';
 import { GA4_MAX_ACTION_LENGTH } from '../../../__test-helpers/analytics';
 import { mockStore } from '../../../__test-helpers/MockStore';
+import { NavigationContext } from '../../../NavigationContextProvider';
 import { PATROL_OVERVIEW_CATEGORY } from '../../../utils/analytics';
 import patrolTypes from '../../../__test-helpers/fixtures/patrol-types';
 import patrols from '../../../__test-helpers/fixtures/patrols';
@@ -108,7 +110,10 @@ describe('SideBar - PatrolsManager - PatrolOverview', () => {
     jest.restoreAllMocks();
   });
 
-  const renderPatrolOverview = async (patrolId, { withLocationDisplay = false, withNavigateAwayButton = false } = {}) => {
+  const renderPatrolOverview = async (
+    patrolId,
+    { withLocationDisplay = false, withNavigateAwayButton = false } = {}
+  ) => {
     useParams.mockReturnValue({ patrolId });
 
     const renderResult = render(
@@ -187,6 +192,111 @@ describe('SideBar - PatrolsManager - PatrolOverview', () => {
 
     expect(screen.getByRole('status')).toHaveTextContent('Loading patrol data');
     expect(screen.queryByTestId('patrolOverview-title')).not.toBeInTheDocument();
+  });
+
+  describe('opened by a navigation that just fetched the patrol', () => {
+    const Navigator = () => {
+      const navigate = useNavigate();
+      const routerNavigate = useRouterNavigate();
+
+      const { navigationData } = useContext(NavigationContext);
+
+      const openFetchedPatrol = () => navigate(
+        `/patrols/${patrolWithLeader.id}`,
+        undefined,
+        { fetchedPatrolId: patrolWithLeader.id }
+      );
+
+      return <>
+        <button onClick={openFetchedPatrol} type="button">
+          Open fetched patrol
+        </button>
+
+        <button onClick={() => routerNavigate('/patrols')} type="button">Open feed</button>
+
+        <button onClick={() => routerNavigate(-1)} type="button">Go back</button>
+
+        <p data-testid="navigator-navigationData">{JSON.stringify(navigationData)}</p>
+      </>;
+    };
+
+    const renderRoutes = async (initialPatrolId) => {
+      useParams.mockImplementation(jest.requireActual('react-router').useParams);
+
+      render(<Provider store={mockStore(store)}>
+        <Routes>
+          <Route element={<PatrolOverview />} path="/patrols/:patrolId" />
+
+          <Route element={null} path="*" />
+        </Routes>
+
+        <LocationDisplay />
+
+        <Navigator />
+      </Provider>, { initialEntries: [initialPatrolId ? `/patrols/${initialPatrolId}` : '/'] });
+      await act(async () => {});
+    };
+
+    beforeEach(() => {
+      store.data.patrolStore[patrolWithLeader.id] = patrolWithLeader;
+    });
+
+    test('shows the patrol without fetching it again', async () => {
+      await renderRoutes();
+
+      await userEvent.click(screen.getByRole('button', { name: 'Open fetched patrol' }));
+
+      expect(fetchPatrol).not.toHaveBeenCalled();
+      expect(screen.queryByRole('status')).not.toBeInTheDocument();
+      expect(screen.getByTestId('patrolOverview-title')).toBeInTheDocument();
+    });
+
+    test('clears the fetched patrol once a navigation hands it to the patrol already open', async () => {
+      await renderRoutes(patrolWithLeader.id);
+
+      await userEvent.click(screen.getByRole('button', { name: 'Open fetched patrol' }));
+
+      expect(screen.getByTestId('navigator-navigationData')).not.toHaveTextContent('fetchedPatrolId');
+    });
+
+    test('fetches the patrol again when history returns to it', async () => {
+      await renderRoutes();
+
+      await userEvent.click(screen.getByRole('button', { name: 'Open fetched patrol' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Open feed' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Go back' }));
+
+      expect(screen.getByTestId('test-location')).toHaveTextContent(`/patrols/${patrolWithLeader.id}`);
+      expect(fetchPatrol).toHaveBeenCalledWith(patrolWithLeader.id);
+    });
+
+    test('shows it while another patrol is still loading, and stays when that one fails', async () => {
+      let rejectFirstPatrol;
+      fetchPatrol.mockImplementation(() => () => new Promise((resolve, reject) => {
+        rejectFirstPatrol = reject;
+      }));
+      await renderRoutes(patrolWithoutLeader.id);
+
+      await userEvent.click(screen.getByRole('button', { name: 'Open fetched patrol' }));
+      await act(async () => rejectFirstPatrol(Object.assign(new Error('Not found'), { response: { status: 404 } })));
+
+      expect(screen.getByTestId('test-location')).toHaveTextContent(`/patrols/${patrolWithLeader.id}`);
+      expect(screen.getByTestId('patrolOverview-title')).toBeInTheDocument();
+    });
+
+    test('keeps showing it when another patrol that was still loading arrives', async () => {
+      let resolveFirstPatrol;
+      fetchPatrol.mockImplementation(() => () => new Promise((resolve) => {
+        resolveFirstPatrol = resolve;
+      }));
+      await renderRoutes(patrolWithoutLeader.id);
+
+      await userEvent.click(screen.getByRole('button', { name: 'Open fetched patrol' }));
+      await act(async () => resolveFirstPatrol({ data: { data: patrolWithoutLeader } }));
+
+      expect(screen.queryByRole('status')).not.toBeInTheDocument();
+      expect(screen.getByTestId('patrolOverview-title')).toBeInTheDocument();
+    });
   });
 
   test('shows a loader until the patrol detail arrives, even when the store already lists the patrol', async () => {
@@ -1144,6 +1254,26 @@ describe('SideBar - PatrolsManager - PatrolOverview', () => {
       patrol_segments: [{ ...patrol.patrol_segments.at(-1), ...segment }],
     });
 
+    const pausedPatrol = {
+      ...patrolWithLeader,
+      patrol_segments: [
+        {
+          ...patrolWithLeader.patrol_segments.at(-1),
+          time_range: { end_time: '2021-11-01T12:50:00.724000-07:00', start_time: '2021-11-01T11:50:00.724000-07:00' },
+        },
+        {
+          ...patrolWithLeader.patrol_segments.at(-1),
+          id: '1b3f1d66-5a26-4a12-9f5e-0a43c0f55a8e',
+          is_pause: true,
+          time_range: { end_time: null, start_time: '2021-11-01T12:50:00.724000-07:00' },
+        },
+      ],
+    };
+
+    const trackedLabels = () => ReactGA4.event.mock.calls
+      .filter(([event]) => event.action === 'Select a status from patrol overview')
+      .map(([event]) => event.label);
+
     test('follows the patrol state while the user has not picked one', async () => {
       const { rerender } = await renderPatrolInStore(patrolWithLeader);
 
@@ -1325,6 +1455,64 @@ describe('SideBar - PatrolsManager - PatrolOverview', () => {
       expect(patrolSegments.at(-1).is_pause).toBe(true);
       expect(patrolSegments.at(-1).time_range.end_time).toBeNull();
       expect(patrolSegments.at(-2).time_range.end_time).toBe(patrolSegments.at(-1).time_range.start_time);
+    });
+
+    test('labels the move the saved status makes', async () => {
+      await renderPatrolInStore(patrolWithLeader);
+
+      await selectStatus('End');
+      await savedPayload();
+
+      await waitFor(() => expect(ReactGA4.event).toHaveBeenCalledWith({
+        action: 'Select a status from patrol overview',
+        category: PATROL_OVERVIEW_CATEGORY,
+        label: 'end',
+      }));
+    });
+
+    test('labels resuming a paused patrol apart from the moves that also land it active', async () => {
+      await renderPatrolInStore(pausedPatrol);
+
+      await selectStatus('Resume');
+      await savedPayload();
+
+      await waitFor(() => expect(ReactGA4.event).toHaveBeenCalledWith({
+        action: 'Select a status from patrol overview',
+        category: PATROL_OVERVIEW_CATEGORY,
+        label: 'resume',
+      }));
+    });
+
+    test('tracks no move while the picked status is still unsaved', async () => {
+      await renderPatrolInStore(patrolWithLeader);
+
+      await selectStatus('End');
+
+      expect(trackedLabels()).toHaveLength(0);
+    });
+
+    test('tracks no move when the status the patrol is already in is picked back and saved', async () => {
+      await renderPatrolInStore(patrolWithLeader);
+
+      await selectStatus('End');
+      await selectStatus('Active');
+      await userEvent.type(screen.getByTestId('patrolOverview-title'), ' edited');
+      await savedPayload();
+
+      expect(trackedLabels()).toHaveLength(0);
+    });
+
+    test('tracks no move when the patrol update fails', async () => {
+      updatePatrol.mockImplementation(() => () => Promise.reject(new Error('Update error')));
+      jest.spyOn(console, 'warn').mockImplementation(() => {});
+
+      await renderPatrolInStore(patrolWithLeader);
+
+      await selectStatus('End');
+      await savedPayload();
+
+      await waitFor(() => expect(toast.error).toHaveBeenCalled());
+      expect(trackedLabels()).toHaveLength(0);
     });
 
     test('prompts before navigating away with a picked status', async () => {

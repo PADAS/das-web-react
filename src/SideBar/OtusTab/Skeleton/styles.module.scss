@@ -1,0 +1,54 @@
+.otusTabSkeleton {
+  background-color: var(--er-ui-background-secondary-background);
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+
+  .messages {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.875rem;
+    padding: 1.25rem;
+
+    .message {
+      align-self: flex-start;
+      background-color: var(--er-ui-background-primary-background);
+      border: 1px solid var(--er-ui-divider-lines);
+      border-radius: 0.75rem 0.75rem 0.75rem 0.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      padding: 0.875rem;
+      width: 70%;
+
+      &.fromUser {
+        align-self: flex-end;
+        border-radius: 0.75rem 0.75rem 0.25rem;
+        width: 45%;
+      }
+    }
+  }
+
+  .composer {
+    align-items: center;
+    border-top: 1px solid var(--er-ui-divider-lines);
+    display: flex;
+    gap: 0.625rem;
+    padding: 0.875rem 1.25rem;
+
+    .composerField {
+      background-color: var(--er-ui-background-primary-background);
+      border: 1px solid var(--er-ui-field-outline);
+      border-radius: 0.5rem;
+      flex: 1;
+      height: 3rem;
+    }
+
+    .composerSendButton {
+      height: 3rem;
+      width: 3rem;
+    }
+  }
+}

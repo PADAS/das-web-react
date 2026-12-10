@@ -1,30 +1,46 @@
-import { Provider } from 'react-redux';
+import { useContext } from 'react';
 import { http, HttpResponse } from 'msw/http';
+import { Provider } from 'react-redux';
 import { setupServer } from 'msw/node';
 import { useLocation } from 'react-router';
 import userEvent from '@testing-library/user-event';
 
-import { createMapMock } from '../__test-helpers/mocks';
-import { events, eventWithPoint } from '../__test-helpers/fixtures/events';
-import { EVENTS_API_URL, EVENT_API_URL } from '../ducks/events';
+import { act, createEvent, fireEvent, render, screen, waitFor, within } from '../test-utils';
+import AtlasToolsProvider, { AtlasToolsContext } from '../AtlasTools';
+import {
+  BREAKPOINTS,
+  FIRST_HISTORY_ENTRY_STATE_KEY,
+  NAVIGATION_MENU_BUTTON_ID,
+  NAVIGATION_MENU_ID,
+  PERMISSION_KEYS,
+  PERMISSIONS,
+  PREVIEW_FEATURES,
+  SIDEBAR_PANEL_TITLE_ID,
+  SYSTEM_CONFIG_FLAGS,
+} from '../constants';
+import { createAnimatedMapMock, createMapMock } from '../__test-helpers/mocks';
+import { EVENT_API_URL, EVENTS_API_URL } from '../ducks/events';
 import eventCategories from '../__test-helpers/fixtures/event-categories';
+import { events, eventWithPoint } from '../__test-helpers/fixtures/events';
 import { eventTypes } from '../__test-helpers/fixtures/event-types';
 import { fetchPatrols, PATROLS_API_URL } from '../ducks/patrols';
 import { INITIAL_FILTER_STATE } from '../ducks/patrol-filter';
 import { INITIAL_GEAR_STATE } from '../ducks/gear';
 import { INITIAL_PATROLS_STATE } from '../ducks/patrols';
+import { MapContext } from '../MapContext';
 import mockPatrolData from '../__test-helpers/fixtures/patrols';
 import MockSocketProvider, { mockedSocket } from '../__test-helpers/MockSocketContext';
 import { mockStore } from '../__test-helpers/MockStore';
 import patrols from '../__test-helpers/fixtures/patrols';
 import patrolTypes from '../__test-helpers/fixtures/patrol-types';
-import { act, createEvent, fireEvent, render, screen, waitFor } from '../test-utils';
-import SideBar from '.';
-import { BREAKPOINTS, PERMISSION_KEYS, PERMISSIONS, PREVIEW_FEATURES, SYSTEM_CONFIG_FLAGS } from '../constants';
-import { SET_FEED_TABLE_VIEW, setFeedTableView } from '../ducks/feed-table-view';
-import useNavigate from '../hooks/useNavigate';
-import { MapContext } from '../MapContext';
 import { report } from '../__test-helpers/fixtures/reports';
+import { SET_FEED_TABLE_VIEW, setFeedTableView } from '../ducks/feed-table-view';
+import { addOtusUnreadThread, clearOtusUnreadThreads } from '../ducks/otus-unread-threads';
+import { addUpdatedEvent, clearUpdatedEvents } from '../ducks/updated-events';
+import { SET_IS_NAVIGATION_MENU_EXPANDED, setIsNavigationMenuExpanded } from '../ducks/side-bar';
+import useNavigate from '../hooks/useNavigate';
+
+import SideBar from './';
 
 jest.mock('react-router', () => ({
   ...jest.requireActual('react-router'),
@@ -43,8 +59,25 @@ jest.mock('../PatrolDetailView', () => {
 
   return MockPatrolDetailView;
 });
+let mockRecordTitleDelayMs = null;
 jest.mock('./EventsManager', () => {
-  const MockEventsManager = () => <div data-testid="eventsManager" />;
+  const { useEffect, useState } = jest.requireActual('react');
+
+  const MockEventsManager = () => {
+    const [isRecordLoaded, setIsRecordLoaded] = useState(false);
+
+    useEffect(() => {
+      if (mockRecordTitleDelayMs !== null) {
+        const timeoutId = setTimeout(() => setIsRecordLoaded(true), mockRecordTitleDelayMs);
+
+        return () => clearTimeout(timeoutId);
+      }
+    }, []);
+
+    return <div data-testid="eventsManager">
+      {isRecordLoaded && <h2 data-sidebar-panel-title tabIndex={-1}>Record title</h2>}
+    </div>;
+  };
 
   return MockEventsManager;
 });
@@ -52,6 +85,11 @@ jest.mock('./GearTab', () => {
   const MockGearTab = () => <div data-testid="gearTab" />;
 
   return MockGearTab;
+});
+jest.mock('./GlobalMenu', () => {
+  const MockGlobalMenu = (props) => <div data-testid="globalMenu" {...props} />;
+
+  return MockGlobalMenu;
 });
 jest.mock('./MapLayersTab', () => {
   const MockMapLayersTab = () => <div data-testid="mapLayersTab" />;
@@ -72,6 +110,11 @@ jest.mock('./SettingsPane', () => {
   const MockSettingsPane = () => <div data-testid="settingsPane" />;
 
   return MockSettingsPane;
+});
+jest.mock('./SubjectsManager', () => {
+  const MockSubjectsManager = () => <div data-testid="subjectsManager" />;
+
+  return MockSubjectsManager;
 });
 
 const eventFeedResponse = { data: { results: events, next: null, count: events.length, page: 1 } };
@@ -142,6 +185,7 @@ describe('SideBar', () => {
         patrolTypes,
         subjectGroups: [],
         subjectStore: {},
+        token: { access_token: 'token' },
         user: {
           permissions: {
             [PERMISSION_KEYS.EVENTS]: [PERMISSIONS.READ, PERMISSIONS.CREATE],
@@ -150,8 +194,10 @@ describe('SideBar', () => {
         },
       },
       view: {
+        otusUnreadThreads: { threadIds: [] },
+        updatedEvents: { eventIds: [] },
         userPreferences: {},
-        sideBar: {},
+        sideBar: { isNavigationMenuExpanded: false, showSideBar: true },
         systemConfig: {
           [SYSTEM_CONFIG_FLAGS.ANALYZERS]: true,
           [SYSTEM_CONFIG_FLAGS.EVENTS]: true,
@@ -167,17 +213,52 @@ describe('SideBar', () => {
   const sideBarTree = (mockedStore) => <Provider store={mockedStore}>
     <MockSocketProvider>
       <MapContext.Provider value={map}>
-        <SideBar />
+        <AtlasToolsProvider>
+          <SideBar />
+        </AtlasToolsProvider>
       </MapContext.Provider>
     </MockSocketProvider>
   </Provider>;
 
   const renderSideBar = (mockedStore = mockStore(store)) => render(sideBarTree(mockedStore));
 
+  const dispatchOtusReplyMessage = (otusFrameWindow, threadId) => act(() => window.dispatchEvent(
+    new MessageEvent('message', {
+      data: { thread_id: threadId, type: 'otus:reply' },
+      origin: 'https://otus.example.com',
+      source: otusFrameWindow,
+    })
+  ));
+
   test('shows the events tab if user has permissions', async () => {
     renderSideBar();
 
     expect(screen.getByRole('link', { name: 'Events' })).toBeVisible();
+  });
+
+  test('lists the tab links in a labeled navigation landmark that leaves out the tab content', async () => {
+    renderSideBar();
+
+    const navigation = screen.getByRole('navigation', { name: 'Sidebar tabs' });
+    const tabListItems = within(within(navigation).getByRole('list')).getAllByRole('listitem');
+
+    expect(tabListItems.map((tabListItem) => within(tabListItem).getByRole('link')))
+      .toEqual(within(navigation).getAllByRole('link'));
+    expect(tabListItems).toHaveLength(4);
+    expect(navigation).not.toContainElement(screen.getByTestId('sideBar-tab'));
+  });
+
+  test('keeps the sidebar out of keyboard reach while it is hidden', async () => {
+    store.view.sideBar.showSideBar = false;
+    renderSideBar();
+
+    expect(screen.getByRole('navigation', { name: 'Sidebar tabs' }).closest('[inert]')).not.toBeNull();
+  });
+
+  test('keeps the sidebar within keyboard reach while it is shown', async () => {
+    renderSideBar();
+
+    expect(screen.getByRole('navigation', { name: 'Sidebar tabs' }).closest('[inert]')).toBeNull();
   });
 
   test('does not show the events tab if events are not enabled', async () => {
@@ -187,104 +268,128 @@ describe('SideBar', () => {
     expect(screen.queryByRole('link', { name: 'Events' })).toBeNull();
   });
 
-  test('sets the event tab as active', async () => {
+  test('marks the events tab as the current page', async () => {
     renderSideBar();
 
-    expect(screen.getByRole('link', { name: 'Events' })).toHaveClass('active');
-    expect(screen.getByRole('link', { name: 'Patrols' })).not.toHaveClass('active');
-    expect(screen.getByRole('link', { name: 'Map Layers' })).not.toHaveClass('active');
-    expect(screen.getByRole('link', { name: 'Settings' })).not.toHaveClass('active');
+    expect(screen.getByRole('link', { name: 'Events' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Patrols' })).not.toHaveAttribute('aria-current');
+    expect(screen.getByRole('link', { name: 'Map Layers' })).not.toHaveAttribute('aria-current');
+    expect(screen.getByRole('link', { name: 'Settings' })).not.toHaveAttribute('aria-current');
   });
 
-  test('shows the events badge when an event update comes through the socket and sidebar is closed', async () => {
+  test('adds an event updated through the socket while the sidebar is closed', () => {
     useLocationMock = jest.fn((() => ({ pathname: '/' })));
     useLocation.mockImplementation(useLocationMock);
+    const mockedStore = mockStore(store);
 
-    renderSideBar();
+    renderSideBar(mockedStore);
+    act(() => mockedSocket.socketClient.emit('update_event', { event_id: 'event-1', matches_current_filter: true }));
 
-    expect(screen.queryByTestId('badgeIcon')).toBeNull();
-
-    mockedSocket.socketClient.emit('update_event', { matches_current_filter: true });
-
-    await waitFor(() => {
-      expect(screen.getByTestId('badgeIcon')).toBeDefined();
-    });
+    expect(mockedStore.getActions()).toContainEqual(addUpdatedEvent('event-1'));
   });
 
-  test('shows the events badge when the sidebar is open but not in the reports tab', async () => {
+  test('adds an event updated through the socket while another tab is open', () => {
     useLocationMock = jest.fn((() => ({ pathname: '/patrols' })));
     useLocation.mockImplementation(useLocationMock);
+    const mockedStore = mockStore(store);
 
-    renderSideBar();
+    renderSideBar(mockedStore);
+    act(() => mockedSocket.socketClient.emit('update_event', { event_id: 'event-1', matches_current_filter: true }));
 
-    expect(screen.queryByTestId('badgeIcon')).toBeNull();
-
-    mockedSocket.socketClient.emit('update_event', { matches_current_filter: true });
-
-    await waitFor(() => {
-      expect(screen.getByTestId('badgeIcon')).toBeDefined();
-    });
+    expect(mockedStore.getActions()).toContainEqual(addUpdatedEvent('event-1'));
   });
 
-  test('shows the events badge when the sidebar is open in the report detail view', async () => {
+  test('adds an event updated through the socket while an event detail view is open', () => {
     useLocationMock = jest.fn((() => ({ pathname: `/events/${report.id}` })));
     useLocation.mockImplementation(useLocationMock);
+    const mockedStore = mockStore(store);
 
-    renderSideBar();
+    renderSideBar(mockedStore);
+    act(() => mockedSocket.socketClient.emit('update_event', { event_id: 'event-1', matches_current_filter: true }));
 
-    expect(screen.queryByTestId('badgeIcon')).toBeNull();
-
-    mockedSocket.socketClient.emit('update_event', { matches_current_filter: true });
-
-    await waitFor(() => {
-      expect(screen.getByTestId('badgeIcon')).toBeDefined();
-    });
+    expect(mockedStore.getActions()).toContainEqual(addUpdatedEvent('event-1'));
   });
 
-  test('shows the events badge when a new event comes through the socket', async () => {
+  test('adds an event created through the socket', () => {
+    useLocationMock = jest.fn((() => ({ pathname: '/' })));
+    useLocation.mockImplementation(useLocationMock);
+    const mockedStore = mockStore(store);
+
+    renderSideBar(mockedStore);
+    act(() => mockedSocket.socketClient.emit('new_event', { event_id: 'event-1', matches_current_filter: true }));
+
+    expect(mockedStore.getActions()).toContainEqual(addUpdatedEvent('event-1'));
+  });
+
+  test('does not add an event that does not match the current filter', () => {
+    useLocationMock = jest.fn((() => ({ pathname: '/' })));
+    useLocation.mockImplementation(useLocationMock);
+    const mockedStore = mockStore(store);
+
+    renderSideBar(mockedStore);
+    act(() => mockedSocket.socketClient.emit('update_event', { event_id: 'event-1', matches_current_filter: false }));
+
+    expect(mockedStore.getActions()).not.toContainEqual(addUpdatedEvent('event-1'));
+  });
+
+  test('does not add an event updated through the socket while the Events tab shows the feed', () => {
+    const mockedStore = mockStore(store);
+
+    renderSideBar(mockedStore);
+    act(() => mockedSocket.socketClient.emit('update_event', { event_id: 'event-1', matches_current_filter: true }));
+    act(() => mockedSocket.socketClient.emit('new_event', { event_id: 'event-2', matches_current_filter: true }));
+
+    expect(mockedStore.getActions()).not.toContainEqual(addUpdatedEvent('event-1'));
+    expect(mockedStore.getActions()).not.toContainEqual(addUpdatedEvent('event-2'));
+  });
+
+  test('keeps its socket subscriptions while the user switches tabs', () => {
+    const socketOnSpy = jest.spyOn(mockedSocket, 'on');
+    useLocationMock = jest.fn((() => ({ pathname: '/' })));
+    useLocation.mockImplementation(useLocationMock);
+
+    const { rerender } = renderSideBar();
+    useLocationMock = jest.fn((() => ({ pathname: '/patrols' })));
+    useLocation.mockImplementation(useLocationMock);
+    rerender(sideBarTree(mockStore(store)));
+
+    expect(socketOnSpy).toHaveBeenCalledTimes(2);
+
+    socketOnSpy.mockRestore();
+  });
+
+  test('badges the Events tab with its updated events, naming the link with the count', () => {
+    store.view.updatedEvents = { eventIds: ['event-1', 'event-2'] };
     useLocationMock = jest.fn((() => ({ pathname: '/' })));
     useLocation.mockImplementation(useLocationMock);
 
     renderSideBar();
 
-    expect(screen.queryByTestId('badgeIcon')).toBeNull();
+    const eventsLink = screen.getByRole('link', { name: 'Events, 2 new or updated' });
 
-    mockedSocket.socketClient.emit('new_event', { matches_current_filter: true });
-
-    await waitFor(() => {
-      expect(screen.getByTestId('badgeIcon')).toBeDefined();
-    });
+    expect(within(eventsLink).getByTestId('badgeIcon')).toHaveTextContent('2');
   });
 
-  test('counts each event created or updated through the socket once, naming the events link with the count',
-    async () => {
-      useLocationMock = jest.fn((() => ({ pathname: '/' })));
-      useLocation.mockImplementation(useLocationMock);
+  test('announces the updated event count when it goes up', () => {
+    useLocationMock = jest.fn((() => ({ pathname: '/' })));
+    useLocation.mockImplementation(useLocationMock);
 
-      renderSideBar();
+    const { rerender } = renderSideBar();
+    rerender(sideBarTree(mockStore({ ...store, view: { ...store.view, updatedEvents: { eventIds: ['event-1'] } } })));
 
-      mockedSocket.socketClient.emit('new_event', { event_id: 'event-1', matches_current_filter: true });
-      mockedSocket.socketClient.emit('update_event', { event_id: 'event-1', matches_current_filter: true });
-      mockedSocket.socketClient.emit('update_event', { event_id: 'event-2', matches_current_filter: true });
+    expect(screen.getByText('Events, 1 new or updated', { selector: '[role="status"]' })).toBeInTheDocument();
+  });
 
-      await waitFor(() => {
-        expect(screen.getByTestId('badgeIcon')).toHaveTextContent('2');
-      });
-      expect(screen.getByRole('link', { name: 'Events, 2 new or updated' })).toBeInTheDocument();
-    });
+  test('still announces the updated event count while the sidebar is hidden', () => {
+    useLocationMock = jest.fn((() => ({ pathname: '/' })));
+    useLocation.mockImplementation(useLocationMock);
+    store.view.sideBar.showSideBar = false;
 
-  test('does not show the report badge if sidebar is open in reports tab', async () => {
-    renderSideBar();
+    const { rerender } = renderSideBar();
+    rerender(sideBarTree(mockStore({ ...store, view: { ...store.view, updatedEvents: { eventIds: ['event-1'] } } })));
 
-    expect(screen.queryByTestId('badgeIcon')).toBeNull();
-
-    mockedSocket.socketClient.emit('update_event', { matches_current_filter: true });
-
-    expect(screen.queryByTestId('badgeIcon')).toBeNull();
-
-    mockedSocket.socketClient.emit('new_event', { matches_current_filter: true });
-
-    expect(screen.queryByTestId('badgeIcon')).toBeNull();
+    expect(screen.getByText('Events, 1 new or updated', { selector: '[role="status"]' }).closest('[inert]'))
+      .toBeNull();
   });
 
   test('shows the patrols tab if user has permissions', async () => {
@@ -300,16 +405,73 @@ describe('SideBar', () => {
     expect(screen.queryByRole('link', { name: 'Patrols' })).toBeNull();
   });
 
-  test('sets the patrols tab as active', async () => {
+  test('marks the patrols tab as the current page', async () => {
     useLocationMock = jest.fn((() => ({ pathname: '/patrols' })));
     useLocation.mockImplementation(useLocationMock);
 
     renderSideBar();
 
-    expect(screen.getByRole('link', { name: 'Events' })).not.toHaveClass('active');
-    expect(screen.getByRole('link', { name: 'Patrols' })).toHaveClass('active');
-    expect(screen.getByRole('link', { name: 'Map Layers' })).not.toHaveClass('active');
-    expect(screen.getByRole('link', { name: 'Settings' })).not.toHaveClass('active');
+    expect(screen.getByRole('link', { name: 'Events' })).not.toHaveAttribute('aria-current');
+    expect(screen.getByRole('link', { name: 'Patrols' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Map Layers' })).not.toHaveAttribute('aria-current');
+    expect(screen.getByRole('link', { name: 'Settings' })).not.toHaveAttribute('aria-current');
+  });
+
+  test('marks the patrols tab as the current page in a patrol detail view', async () => {
+    useLocationMock = jest.fn((() => ({ pathname: `/patrols/${patrols[0].id}` })));
+    useLocation.mockImplementation(useLocationMock);
+
+    renderSideBar();
+
+    expect(screen.getByRole('link', { name: 'Patrols' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  test('shows the subjects tab when subjects and subject schemas are enabled', async () => {
+    store.view.systemConfig.previewFeatures = { [PREVIEW_FEATURES.SUBJECT_SCHEMAS]: true };
+
+    renderSideBar();
+
+    expect(screen.getByRole('link', { name: 'Subjects' })).toBeVisible();
+  });
+
+  test('does not show the subjects tab when subject schemas are disabled', async () => {
+    renderSideBar();
+
+    expect(screen.queryByRole('link', { name: 'Subjects' })).toBeNull();
+  });
+
+  test('marks the subjects tab as the current page', async () => {
+    store.view.systemConfig.previewFeatures = { [PREVIEW_FEATURES.SUBJECT_SCHEMAS]: true };
+    useLocationMock = jest.fn((() => ({ pathname: '/subjects' })));
+    useLocation.mockImplementation(useLocationMock);
+
+    renderSideBar();
+
+    expect(screen.getByRole('link', { name: 'Events' })).not.toHaveAttribute('aria-current');
+    expect(screen.getByRole('link', { name: 'Subjects' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Settings' })).not.toHaveAttribute('aria-current');
+  });
+
+  test('marks the subjects tab as the current page in a subject group page', async () => {
+    store.view.systemConfig.previewFeatures = { [PREVIEW_FEATURES.SUBJECT_SCHEMAS]: true };
+    useLocationMock = jest.fn((() => ({ pathname: '/subjects/groups/group-id' })));
+    useLocation.mockImplementation(useLocationMock);
+
+    renderSideBar();
+
+    expect(screen.getByRole('link', { name: 'Subjects' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  test('marks the gear tab as the current page', async () => {
+    store.data.gear = { ...INITIAL_GEAR_STATE, hasGear: true };
+    useLocationMock = jest.fn((() => ({ pathname: '/gear' })));
+    useLocation.mockImplementation(useLocationMock);
+
+    renderSideBar();
+
+    expect(screen.getByRole('link', { name: 'Events' })).not.toHaveAttribute('aria-current');
+    expect(screen.getByRole('link', { name: 'Gear' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Settings' })).not.toHaveAttribute('aria-current');
   });
 
   test('shows the map layers tab if at least one layer is enabled in the system configuration', async () => {
@@ -328,16 +490,16 @@ describe('SideBar', () => {
     expect(screen.queryByRole('link', { name: 'Map Layers' })).toBeNull();
   });
 
-  test('sets the map layers tab as active', async () => {
+  test('marks the map layers tab as the current page', async () => {
     useLocationMock = jest.fn((() => ({ pathname: '/layers' })));
     useLocation.mockImplementation(useLocationMock);
 
     renderSideBar();
 
-    expect(screen.getByRole('link', { name: 'Events' })).not.toHaveClass('active');
-    expect(screen.getByRole('link', { name: 'Patrols' })).not.toHaveClass('active');
-    expect(screen.getByRole('link', { name: 'Map Layers' })).toHaveClass('active');
-    expect(screen.getByRole('link', { name: 'Settings' })).not.toHaveClass('active');
+    expect(screen.getByRole('link', { name: 'Events' })).not.toHaveAttribute('aria-current');
+    expect(screen.getByRole('link', { name: 'Patrols' })).not.toHaveAttribute('aria-current');
+    expect(screen.getByRole('link', { name: 'Map Layers' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Settings' })).not.toHaveAttribute('aria-current');
   });
 
   test('shows the Otus tab when an Otus URL is configured', async () => {
@@ -361,16 +523,16 @@ describe('SideBar', () => {
     expect(screen.getByRole('link', { name: 'Atlas' })).toHaveAttribute('href', '/atlas');
   });
 
-  test('sets the Otus tab as active', async () => {
+  test('marks the Otus tab as the current page', async () => {
     store.view.systemConfig.otusUrl = 'https://otus.example.com';
     useLocationMock = jest.fn((() => ({ pathname: '/atlas' })));
     useLocation.mockImplementation(useLocationMock);
 
     renderSideBar();
 
-    expect(screen.getByRole('link', { name: 'Events' })).not.toHaveClass('active');
-    expect(screen.getByRole('link', { name: 'Atlas' })).toHaveClass('active');
-    expect(screen.getByRole('link', { name: 'Settings' })).not.toHaveClass('active');
+    expect(screen.getByRole('link', { name: 'Events' })).not.toHaveAttribute('aria-current');
+    expect(screen.getByRole('link', { name: 'Atlas' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Settings' })).not.toHaveAttribute('aria-current');
   });
 
   test('keeps the Otus frame mounted when navigating to another tab', async () => {
@@ -422,6 +584,101 @@ describe('SideBar', () => {
     expect(navigate).not.toHaveBeenCalledWith('/');
   });
 
+  test('adds the thread of a reply that lands while the Otus tab is closed', () => {
+    store.view.systemConfig.otusUrl = 'https://otus.example.com';
+    useLocationMock = jest.fn((() => ({ pathname: '/atlas' })));
+    useLocation.mockImplementation(useLocationMock);
+
+    const { rerender } = renderSideBar();
+
+    const otusFrameWindow = screen.getByTitle('Atlas chat').contentWindow;
+
+    useLocationMock = jest.fn((() => ({ pathname: '/' })));
+    useLocation.mockImplementation(useLocationMock);
+    const mockedStore = mockStore(store);
+
+    rerender(sideBarTree(mockedStore));
+
+    dispatchOtusReplyMessage(otusFrameWindow, 'thread-1');
+
+    expect(mockedStore.getActions()).toContainEqual(addOtusUnreadThread('thread-1'));
+  });
+
+  test('does not add the thread of a reply that lands while the Otus tab is open', () => {
+    store.view.systemConfig.otusUrl = 'https://otus.example.com';
+    useLocationMock = jest.fn((() => ({ pathname: '/atlas' })));
+    useLocation.mockImplementation(useLocationMock);
+    const mockedStore = mockStore(store);
+
+    renderSideBar(mockedStore);
+
+    dispatchOtusReplyMessage(screen.getByTitle('Atlas chat').contentWindow, 'thread-1');
+
+    expect(mockedStore.getActions()).not.toContainEqual(addOtusUnreadThread('thread-1'));
+  });
+
+  test('badges the Otus tab with its unread threads, naming the link with the count', () => {
+    store.view.otusUnreadThreads = { threadIds: ['thread-1', 'thread-2'] };
+    store.view.systemConfig.otusUrl = 'https://otus.example.com';
+    useLocationMock = jest.fn((() => ({ pathname: '/' })));
+    useLocation.mockImplementation(useLocationMock);
+
+    renderSideBar();
+
+    const otusLink = screen.getByRole('link', { name: 'Atlas, 2 unread conversations' });
+
+    expect(within(otusLink).getByTestId('badgeIcon')).toHaveTextContent('2');
+  });
+
+  test('clears the Otus unread threads when the Otus tab is opened', () => {
+    store.view.otusUnreadThreads = { threadIds: ['thread-1'] };
+    store.view.systemConfig.otusUrl = 'https://otus.example.com';
+    useLocationMock = jest.fn((() => ({ pathname: '/atlas' })));
+    useLocation.mockImplementation(useLocationMock);
+    const mockedStore = mockStore(store);
+
+    renderSideBar(mockedStore);
+
+    expect(mockedStore.getActions()).toContainEqual(clearOtusUnreadThreads());
+  });
+
+  test('does not clear the Otus unread threads while the Otus tab is closed', () => {
+    store.view.otusUnreadThreads = { threadIds: ['thread-1'] };
+    store.view.systemConfig.otusUrl = 'https://otus.example.com';
+    useLocationMock = jest.fn((() => ({ pathname: '/' })));
+    useLocation.mockImplementation(useLocationMock);
+    const mockedStore = mockStore(store);
+
+    renderSideBar(mockedStore);
+
+    expect(mockedStore.getActions()).not.toContainEqual(clearOtusUnreadThreads());
+  });
+
+  test('announces the Otus unread count when it goes up', () => {
+    store.view.systemConfig.otusUrl = 'https://otus.example.com';
+    useLocationMock = jest.fn((() => ({ pathname: '/' })));
+    useLocation.mockImplementation(useLocationMock);
+
+    const { rerender } = renderSideBar();
+    rerender(sideBarTree(mockStore({
+      ...store,
+      view: { ...store.view, otusUnreadThreads: { threadIds: ['thread-1'] } },
+    })));
+
+    expect(screen.getByText('Atlas, 1 unread conversation', { selector: '[role="status"]' })).toBeInTheDocument();
+  });
+
+  test('does not announce the Otus unread count restored with the page', () => {
+    store.view.otusUnreadThreads = { threadIds: ['thread-1'] };
+    store.view.systemConfig.otusUrl = 'https://otus.example.com';
+    useLocationMock = jest.fn((() => ({ pathname: '/' })));
+    useLocation.mockImplementation(useLocationMock);
+
+    renderSideBar();
+
+    expect(screen.queryByText('Atlas, 1 unread conversation', { selector: '[role="status"]' })).toBeNull();
+  });
+
   test('does not navigate home when the user clicks the Events tab link from an event detail view', async () => {
     useLocationMock = jest.fn((() => ({ pathname: '/events/some-id' })));
     useLocation.mockImplementation(useLocationMock);
@@ -433,16 +690,16 @@ describe('SideBar', () => {
     expect(navigate).not.toHaveBeenCalledWith('/');
   });
 
-  test('sets the settings tab as active', async () => {
+  test('marks the settings tab as the current page', async () => {
     useLocationMock = jest.fn((() => ({ pathname: '/settings' })));
     useLocation.mockImplementation(useLocationMock);
 
     renderSideBar();
 
-    expect(screen.getByRole('link', { name: 'Events' })).not.toHaveClass('active');
-    expect(screen.getByRole('link', { name: 'Patrols' })).not.toHaveClass('active');
-    expect(screen.getByRole('link', { name: 'Map Layers' })).not.toHaveClass('active');
-    expect(screen.getByRole('link', { name: 'Settings' })).toHaveClass('active');
+    expect(screen.getByRole('link', { name: 'Events' })).not.toHaveAttribute('aria-current');
+    expect(screen.getByRole('link', { name: 'Patrols' })).not.toHaveAttribute('aria-current');
+    expect(screen.getByRole('link', { name: 'Map Layers' })).not.toHaveAttribute('aria-current');
+    expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute('aria-current', 'page');
   });
 
   test('shows the Add Report button in the events tab', async () => {
@@ -525,6 +782,20 @@ describe('SideBar', () => {
     expect(screen.queryByRole('button', { name: 'Create Event' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Create Patrol' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Go Back' })).toBeNull();
+  });
+
+  test('navigates to current tab from the back button of the first entry, after Atlas replaced it', async () => {
+    useLocationMock = jest.fn((() => ({
+      key: 'a1b2c3',
+      pathname: '/patrols/123',
+      state: { [FIRST_HISTORY_ENTRY_STATE_KEY]: true },
+    })));
+    useLocation.mockImplementation(useLocationMock);
+    renderSideBar();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Go Back' }));
+
+    expect(navigate).toHaveBeenCalledWith('/patrols');
   });
 
   test('navigates to current tab when user clicks the back button in the patrol detail view and location.key is default', async () => {
@@ -611,6 +882,30 @@ describe('SideBar', () => {
     renderSideBar();
 
     expect(screen.getByRole('heading')).toHaveTextContent('Patrols');
+  });
+
+  test('names the panel focus can move to', async () => {
+    renderSideBar();
+
+    expect(screen.getByRole('region', { name: 'Sidebar' })).toHaveAttribute('tabindex', '-1');
+  });
+
+  test('does not name the panel as a landmark while the sidebar is closed', async () => {
+    useLocationMock = jest.fn((() => ({ pathname: '/' })));
+    useLocation.mockImplementation(useLocationMock);
+    renderSideBar();
+
+    expect(screen.queryByRole('region', { name: 'Sidebar' })).not.toBeInTheDocument();
+    expect(screen.getByTestId('sideBar-tab')).not.toHaveAttribute('aria-label');
+    expect(screen.getByTestId('sideBar-tab')).not.toHaveAttribute('role');
+  });
+
+  test('lets focus move to the tab title, by its shared id', async () => {
+    renderSideBar();
+
+    expect(screen.getByRole('heading', { name: 'Events' })).toHaveAttribute('id', SIDEBAR_PANEL_TITLE_ID);
+    expect(screen.getByRole('heading', { name: 'Events' })).toHaveAttribute('data-sidebar-panel-title', 'true');
+    expect(screen.getByRole('heading', { name: 'Events' })).toHaveAttribute('tabindex', '-1');
   });
 
   test('sets the tab title for the Map Layers tab', async () => {
@@ -724,100 +1019,35 @@ describe('SideBar', () => {
     expect(navigate).toHaveBeenCalledWith('/', { replace: true });
   });
 
-  test('clears events badge when navigating to events tab and not in report detail view', async () => {
-    useLocationMock = jest.fn((() => ({ pathname: '/' })));
-    useLocation.mockImplementation(useLocationMock);
+  test('clears the updated events when the Events tab shows the feed', () => {
+    store.view.updatedEvents = { eventIds: ['event-1'] };
+    const mockedStore = mockStore(store);
 
-    const { rerender } = renderSideBar();
+    renderSideBar(mockedStore);
 
-    expect(screen.queryByTestId('badgeIcon')).toBeNull();
-
-    mockedSocket.socketClient.emit('update_event', { matches_current_filter: true });
-
-    await waitFor(() => {
-      expect(screen.getByTestId('badgeIcon')).toBeDefined();
-    });
-
-    useLocationMock = jest.fn((() => ({ pathname: '/events' })));
-    useLocation.mockImplementation(useLocationMock);
-
-    rerender(
-      <Provider store={mockStore(store)}>
-        <MockSocketProvider>
-          <MapContext.Provider value={map}>
-            <SideBar />
-          </MapContext.Provider>
-        </MockSocketProvider>
-      </Provider>
-    );
-
-    await waitFor(() => {
-      expect(screen.queryByTestId('badgeIcon')).toBeNull();
-    });
+    expect(mockedStore.getActions()).toContainEqual(clearUpdatedEvents());
   });
 
-  test('does not clear events badge when navigating to events tab but in report detail view', async () => {
-    useLocationMock = jest.fn((() => ({ pathname: '/' })));
-    useLocation.mockImplementation(useLocationMock);
-
-    const { rerender } = renderSideBar();
-
-    expect(screen.queryByTestId('badgeIcon')).toBeNull();
-
-    mockedSocket.socketClient.emit('update_event', { matches_current_filter: true });
-
-    await waitFor(() => {
-      expect(screen.getByTestId('badgeIcon')).toBeDefined();
-    });
-
+  test('does not clear the updated events while an event detail view is open', () => {
+    store.view.updatedEvents = { eventIds: ['event-1'] };
     useLocationMock = jest.fn((() => ({ pathname: `/events/${report.id}` })));
     useLocation.mockImplementation(useLocationMock);
+    const mockedStore = mockStore(store);
 
-    rerender(
-      <Provider store={mockStore(store)}>
-        <MockSocketProvider>
-          <MapContext.Provider value={map}>
-            <SideBar />
-          </MapContext.Provider>
-        </MockSocketProvider>
-      </Provider>
-    );
+    renderSideBar(mockedStore);
 
-    await waitFor(() => {
-      expect(screen.getByTestId('badgeIcon')).toBeDefined();
-    });
+    expect(mockedStore.getActions()).not.toContainEqual(clearUpdatedEvents());
   });
 
-  test('does not clear events badge when not in events tab', async () => {
-    useLocationMock = jest.fn((() => ({ pathname: '/' })));
-    useLocation.mockImplementation(useLocationMock);
-
-    const { rerender } = renderSideBar();
-
-    expect(screen.queryByTestId('badgeIcon')).toBeNull();
-
-    mockedSocket.socketClient.emit('update_event', { matches_current_filter: true });
-
-    await waitFor(() => {
-      expect(screen.getByTestId('badgeIcon')).toBeDefined();
-    });
-
+  test('does not clear the updated events while another tab is open', () => {
+    store.view.updatedEvents = { eventIds: ['event-1'] };
     useLocationMock = jest.fn((() => ({ pathname: '/patrols' })));
     useLocation.mockImplementation(useLocationMock);
+    const mockedStore = mockStore(store);
 
-    rerender(
-      <Provider store={mockStore(store)}>
-        <MockSocketProvider>
-          <MapContext.Provider value={map}>
-            <SideBar />
-          </MapContext.Provider>
-        </MockSocketProvider>
-      </Provider>
-    );
+    renderSideBar(mockedStore);
 
-    await waitFor(() => {
-      expect(screen.getByTestId('badgeIcon')).toBeDefined();
-    });
+    expect(mockedStore.getActions()).not.toContainEqual(clearUpdatedEvents());
   });
 
   test('does not redirect away from /gear while the initial gear list is still loading', async () => {
@@ -868,8 +1098,8 @@ describe('SideBar', () => {
       return null;
     };
 
-    const renderOpenSideBar = () => render(
-      <Provider store={mockStore(store)}>
+    const renderOpenSideBar = (initialEntry = '/settings', mockedStore = mockStore(store)) => render(
+      <Provider store={mockedStore}>
         <MockSocketProvider>
           <MapContext.Provider value={map}>
             <RouterNavigateCapture />
@@ -878,7 +1108,7 @@ describe('SideBar', () => {
           </MapContext.Provider>
         </MockSocketProvider>
       </Provider>,
-      { initialEntries: ['/settings'] }
+      { initialEntries: [initialEntry] }
     );
 
     const navigateTo = (pathname) => act(() => routerNavigate(pathname));
@@ -972,6 +1202,19 @@ describe('SideBar', () => {
       expect(screen.getByTestId('sideBar-tab').parentElement).not.toHaveClass('tableView');
     });
 
+    test('adds the thread of a reply that lands while the Otus tab slides out', () => {
+      store.view.systemConfig.otusUrl = 'https://otus.example.com';
+      const mockedStore = mockStore(store);
+      renderOpenSideBar('/atlas', mockedStore);
+      const otusFrameWindow = screen.getByTitle('Atlas chat').contentWindow;
+
+      navigateTo('/');
+      dispatchOtusReplyMessage(otusFrameWindow, 'thread-1');
+
+      expect(screen.getByTestId('sideBar-tab')).toHaveAttribute('inert');
+      expect(mockedStore.getActions()).toContainEqual(addOtusUnreadThread('thread-1'));
+    });
+
     test('renders the new tab when the sidebar opens again while it slides out', () => {
       renderOpenSideBar();
 
@@ -981,6 +1224,197 @@ describe('SideBar', () => {
       expect(screen.getByTestId('mapLayersTab')).toBeInTheDocument();
       expect(screen.queryByTestId('settingsPane')).toBeNull();
       expect(screen.getByTestId('sideBar-tab')).not.toHaveAttribute('inert');
+    });
+  });
+
+  describe('main menu', () => {
+    const getMenuButton = () => screen.getByRole('button', { name: 'Main menu' });
+
+    const navigationMenuActions = (mockedStore) => mockedStore.getActions()
+      .filter((action) => action.type === SET_IS_NAVIGATION_MENU_EXPANDED);
+
+    const renderWithNavigationMenu = (isNavigationMenuExpanded = false) => {
+      store.view.sideBar.isNavigationMenuExpanded = isNavigationMenuExpanded;
+      const mockedStore = mockStore(store);
+      renderSideBar(mockedStore);
+
+      return mockedStore;
+    };
+
+    afterEach(() => {
+      BREAKPOINTS.screenIsMediumLayoutOrLarger.matches = true;
+    });
+
+    test('holds the button that controls it on medium layouts and up', () => {
+      renderWithNavigationMenu();
+
+      expect(document.getElementById(getMenuButton().getAttribute('aria-controls'))).toContainElement(getMenuButton());
+    });
+
+    test('leaves its button to the top bar on small layouts', () => {
+      BREAKPOINTS.screenIsMediumLayoutOrLarger.matches = false;
+      renderWithNavigationMenu();
+
+      expect(screen.queryByRole('button', { name: 'Main menu' })).toBeNull();
+    });
+
+    test('keeps the global menu out of reach while collapsed', () => {
+      renderWithNavigationMenu();
+
+      expect(screen.getByTestId('globalMenu')).toHaveAttribute('inert');
+    });
+
+    test('brings the global menu within reach while expanded', () => {
+      renderWithNavigationMenu(true);
+
+      expect(screen.getByTestId('globalMenu')).not.toHaveAttribute('inert');
+    });
+
+    test('collapses and returns focus to its button when the user presses escape inside it', async () => {
+      const mockedStore = renderWithNavigationMenu(true);
+
+      screen.getByRole('link', { name: 'Patrols' }).focus();
+      await userEvent.keyboard('{Escape}');
+
+      expect(navigationMenuActions(mockedStore)).toEqual([setIsNavigationMenuExpanded(false)]);
+      expect(getMenuButton()).toHaveFocus();
+    });
+
+    test('leaves focus where it is when the user presses escape while it is collapsed', async () => {
+      const mockedStore = renderWithNavigationMenu();
+
+      screen.getByRole('link', { name: 'Patrols' }).focus();
+      await userEvent.keyboard('{Escape}');
+
+      expect(navigationMenuActions(mockedStore)).toEqual([]);
+      expect(screen.getByRole('link', { name: 'Patrols' })).toHaveFocus();
+    });
+
+    test('scrolls back to its top when it collapses, where the rail shows the tab links', () => {
+      const scrollTopSetter = jest.spyOn(Element.prototype, 'scrollTop', 'set');
+      const { rerender } = renderSideBar(mockStore({
+        ...store,
+        view: { ...store.view, sideBar: { ...store.view.sideBar, isNavigationMenuExpanded: true } },
+      }));
+
+      expect(scrollTopSetter).not.toHaveBeenCalled();
+
+      rerender(sideBarTree(mockStore(store)));
+
+      expect(scrollTopSetter).toHaveBeenCalledWith(0);
+    });
+
+    test('titles the tab links with their labels while collapsed', () => {
+      renderWithNavigationMenu();
+
+      expect(screen.getByRole('link', { name: 'Patrols' })).toHaveAttribute('title', 'Patrols');
+      expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute('title', 'Settings');
+    });
+
+    test('leaves the tab links untitled while expanded, since their labels show', () => {
+      renderWithNavigationMenu(true);
+
+      expect(screen.getByRole('link', { name: 'Patrols' })).not.toHaveAttribute('title');
+    });
+
+    test('stays expanded after a tab link is followed on medium layouts and up', async () => {
+      const mockedStore = renderWithNavigationMenu(true);
+
+      await userEvent.click(screen.getByRole('link', { name: 'Patrols' }));
+
+      expect(navigationMenuActions(mockedStore)).toEqual([]);
+    });
+
+    describe('on small layouts', () => {
+      let topBarMenuButton;
+      beforeEach(() => {
+        BREAKPOINTS.screenIsMediumLayoutOrLarger.matches = false;
+
+        topBarMenuButton = document.createElement('button');
+        topBarMenuButton.id = NAVIGATION_MENU_BUTTON_ID;
+        document.body.append(topBarMenuButton);
+      });
+
+      afterEach(() => {
+        topBarMenuButton.remove();
+      });
+
+      const getCloseButton = () => screen.getByRole('button', { name: 'Close main menu' });
+
+      test('heads the menu with the logo, since it covers the top bar', () => {
+        renderWithNavigationMenu(true);
+
+        expect(document.getElementById(NAVIGATION_MENU_ID))
+          .toContainElement(screen.getByRole('img', { name: 'EarthRanger Logo' }));
+      });
+
+      test('moves focus to its close button when it expands', () => {
+        renderWithNavigationMenu(true);
+
+        expect(getCloseButton()).toHaveFocus();
+      });
+
+      test('collapses and returns focus to the top bar button when its close button is clicked', async () => {
+        const mockedStore = renderWithNavigationMenu(true);
+
+        await userEvent.click(getCloseButton());
+
+        expect(navigationMenuActions(mockedStore)).toEqual([setIsNavigationMenuExpanded(false)]);
+        expect(topBarMenuButton).toHaveFocus();
+      });
+
+      test('collapses when the user presses escape after clicking a blank spot inside it', async () => {
+        const mockedStore = renderWithNavigationMenu(true);
+
+        await userEvent.click(screen.getByRole('img', { name: 'EarthRanger Logo' }));
+        await userEvent.keyboard('{Escape}');
+
+        expect(navigationMenuActions(mockedStore)).toEqual([setIsNavigationMenuExpanded(false)]);
+        expect(topBarMenuButton).toHaveFocus();
+      });
+
+      test('collapses and returns focus to the top bar button when a tab link is followed', async () => {
+        const mockedStore = renderWithNavigationMenu(true);
+
+        await userEvent.click(screen.getByRole('link', { name: 'Patrols' }));
+
+        expect(navigationMenuActions(mockedStore)).toEqual([setIsNavigationMenuExpanded(false)]);
+        expect(topBarMenuButton).toHaveFocus();
+      });
+
+      test('keeps the panel it covers out of reach while expanded', () => {
+        renderWithNavigationMenu(true);
+
+        expect(screen.getByTestId('sideBar-tab').parentElement).toHaveAttribute('inert');
+      });
+
+      test('leaves the panel within reach while collapsed', () => {
+        renderWithNavigationMenu();
+
+        expect(screen.getByTestId('sideBar-tab').parentElement).not.toHaveAttribute('inert');
+      });
+
+      test('shows Atlas, rather than closing it, when the user follows its active tab link', async () => {
+        store.view.systemConfig.otusUrl = 'https://otus.example.com';
+        useLocationMock = jest.fn((() => ({ pathname: '/atlas' })));
+        useLocation.mockImplementation(useLocationMock);
+        const mockedStore = renderWithNavigationMenu(true);
+
+        await userEvent.click(screen.getByRole('link', { name: 'Atlas' }));
+
+        expect(navigate).not.toHaveBeenCalledWith('/');
+        expect(navigationMenuActions(mockedStore)).toEqual([setIsNavigationMenuExpanded(false)]);
+      });
+
+      test('moves focus to its button in the rail when the layout widens while it is expanded', () => {
+        renderWithNavigationMenu(true);
+        topBarMenuButton.remove();
+
+        BREAKPOINTS.screenIsMediumLayoutOrLarger.matches = true;
+        act(() => window.dispatchEvent(new Event('resize')));
+
+        expect(getMenuButton()).toHaveFocus();
+      });
     });
   });
 
@@ -1063,6 +1497,70 @@ describe('SideBar', () => {
       renderWithFeedTable();
 
       expect(screen.queryByRole('button', { name: 'Show as table' })).toBeNull();
+    });
+  });
+
+  describe('when Atlas opens a record from its frame', () => {
+    let atlasTools;
+    beforeEach(() => {
+      mockRecordTitleDelayMs = 300;
+      map = createAnimatedMapMock();
+      store.view.systemConfig.otusUrl = 'https://otus.example.com';
+      store.view.timeSliderState = { active: false, virtualDate: null };
+      useLocationMock = jest.fn((() => ({ key: 'default', pathname: '/atlas' })));
+      useLocation.mockImplementation(useLocationMock);
+      window.history.replaceState(null, '', '/atlas');
+    });
+
+    afterEach(() => {
+      mockRecordTitleDelayMs = null;
+      window.history.replaceState(null, '', '/');
+    });
+
+    const AtlasToolsReader = () => {
+      atlasTools = useContext(AtlasToolsContext);
+
+      return null;
+    };
+
+    const renderSideBarWithAtlasTools = () => {
+      const mockedStore = mockStore(store);
+      const tree = () => <Provider store={mockedStore}>
+        <MockSocketProvider>
+          <MapContext.Provider value={map}>
+            <AtlasToolsProvider>
+              <SideBar />
+
+              <AtlasToolsReader />
+            </AtlasToolsProvider>
+          </MapContext.Provider>
+        </MockSocketProvider>
+      </Provider>;
+      const { rerender } = render(tree());
+
+      navigate.mockImplementation((path, options) => {
+        window.history[options?.replace ? 'replaceState' : 'pushState']({ key: path, usr: null }, '', path);
+        useLocation.mockImplementation(() => ({ key: path, pathname: path }));
+        act(() => rerender(tree()));
+      });
+    };
+
+    test('moves focus from the frame to the panel at once, then to the record title once it loads', async () => {
+      renderSideBarWithAtlasTools();
+      screen.getByTitle('Atlas chat').focus();
+
+      const calling = atlasTools.callTool('open-event', { id: eventWithPoint.id });
+
+      await waitFor(() => expect(screen.getByTestId('sideBar-tab')).toHaveFocus());
+      expect(screen.queryByRole('heading', { name: 'Record title' })).toBeNull();
+
+      await waitFor(() => expect(screen.getByRole('heading', { name: 'Record title' })).toHaveFocus());
+      let result;
+      await act(async () => {
+        result = await calling;
+      });
+
+      expect(result.content[0].text).toMatch(new RegExp(`^Opened event ${eventWithPoint.id}`));
     });
   });
 });
