@@ -113,8 +113,14 @@ export const SIDEBAR_DETAIL_VIEW_WIDTH_PIXELS = 736;
 // Room for the map controls plus some map beside a resizable panel.
 export const MIN_VISIBLE_MAP_WIDTH_PIXELS = 240;
 
+// Keep in sync with --expanded-vertical-nav-width in App.scss.
+export const EXPANDED_VERTICAL_NAV_WIDTH_PIXELS = 256;
+
+export const NAVIGATION_MENU_BUTTON_ID = 'navigation-menu-button';
+export const NAVIGATION_MENU_ID = 'navigation-menu';
+
 // Keep in sync with --vertical-nav-width in App.scss.
-export const VERTICAL_NAV_RAIL_WIDTH_PIXELS = 70;
+export const VERTICAL_NAV_RAIL_WIDTH_PIXELS = 44;
 
 export const FOCUSABLE_SELECTOR = [
   'button:not(:disabled)',

@@ -23,6 +23,18 @@ describe('SideBar - PatrolsManager - LegManager - NewLeg - Footer', () => {
       .toHaveAttribute('href', '/patrols/93485e1d-6804-459b-9243-1d239556bb48');
   });
 
+  test('disables the save button while there is no form to save yet', () => {
+    renderFooter({ disableSaveButton: true });
+
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+  });
+
+  test('enables the save button by default', () => {
+    renderFooter();
+
+    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
+  });
+
   test('shows the save button as busy while the leg is being added', () => {
     renderFooter({ isSaving: true });
 

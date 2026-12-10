@@ -36,9 +36,9 @@ import usePatrolActivityEditing from '../../utils/usePatrolActivityEditing';
 import usePatrolState from '../../../../hooks/usePatrolState';
 
 import Activity from '../../Activity';
-import DetailViewLoader from '../../DetailViewLoader';
 import Footer from './Footer';
 import Header from './Header';
+import LegOverviewSkeleton from './Skeleton';
 import NavigationPromptModal from '../../../../NavigationPromptModal';
 import Plan from './Plan';
 
@@ -326,7 +326,7 @@ const LegOverview = ({ patrol }) => {
       patrol={patrol}
       patrolSegment={shownLeg.patrolSegment}
     />
-    : <DetailViewLoader />;
+    : <LegOverviewSkeleton />;
 };
 
 export default LegOverview;

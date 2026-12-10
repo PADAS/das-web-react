@@ -1,0 +1,28 @@
+@use '../../shared';
+
+.patrolOverviewSkeleton {
+  @include shared.header-skeleton;
+  @include shared.footer-skeleton;
+
+  .loader {
+    overflow: visible;
+    width: auto;
+  }
+
+  .legTableHeaderCell {
+    height: 0.875rem;
+    margin: 0.1875rem 0;
+    width: 4rem;
+  }
+
+  .legTableCell {
+    height: 0.875rem;
+    margin: 0.1875rem 0;
+    width: 5rem;
+  }
+
+  .newLegButton {
+    margin-bottom: 1rem;
+    width: 8rem;
+  }
+}

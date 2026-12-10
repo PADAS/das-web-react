@@ -79,6 +79,7 @@ import MapRulerControl from '../MapRulerControl';
 import MapPrintControl from '../MapPrintControl';
 import MapMarkerDropper from '../MapMarkerDropper';
 import MapBaseLayerControl from '../MapBaseLayerControl';
+import MapCompassControl from '../MapCompassControl';
 import PatrolTracks from '../PatrolTracks';
 import CursorGpsDisplay from '../CursorGpsDisplay';
 import RightClickMarkerDropper from '../RightClickMarkerDropper';
@@ -414,10 +415,6 @@ const Map = ({ children, inert = false, onMapLoad, socket }) => {
     );
   }, [dispatch]);
 
-  const onRotationControlClick = useCallback(() => {
-    map.easeTo({ bearing: 0, pitch: 0 });
-  }, [map]);
-
   const onTimepointClick = withLocationPickerState((layer) => {
     const { geometry, properties } = layer;
     showPopup('timepoint', { geometry, properties, coordinates: geometry.coordinates });
@@ -721,7 +718,7 @@ const Map = ({ children, inert = false, onMapLoad, socket }) => {
   if (!maps.length) return null;
 
   return <EarthRangerMap
-    className={`main-map mapboxgl-map ${mapIsLocked ? 'locked' : ''} ${timeSliderActive ? 'timeslider-active' : ''}`}
+    className={`main-map mapboxgl-map ${timeSliderActive ? 'timeslider-active' : ''}`}
     controls={<>
       <AddItemButton
         analyticsMetadata={{ category: MAP_INTERACTION_CATEGORY, location: 'map controls' }}
@@ -735,6 +732,7 @@ const Map = ({ children, inert = false, onMapLoad, socket }) => {
       <TimeSliderMapControl />
     </>}
     inert={inert}
+    isLocked={mapIsLocked}
     onMapLoaded={setMap}
     >
     {map && <TileEventFeaturesProvider>
@@ -774,9 +772,11 @@ const Map = ({ children, inert = false, onMapLoad, socket }) => {
       {isSelectingEventLocation && <MapLocationSelectionOverview />}
 
       <div className='map-legends'>
-        <span className='compass-wrapper' onClick={onRotationControlClick} >
+        <div className='compass-wrapper'>
           <CursorGpsDisplay />
-        </span>
+
+          <MapCompassControl className='map-compass-control' inert={mapIsLocked} />
+        </div>
 
         <>
           <SubjectTrackLegend />

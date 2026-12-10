@@ -112,6 +112,7 @@ describe('SideBar - PatrolsManager - PatrolOverview - Header', () => {
           pinned: [],
           visible: [],
         },
+        sideBar: { isNavigationMenuExpanded: false },
         timeSliderState: {
           active: false,
         },

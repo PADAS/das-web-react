@@ -7,8 +7,8 @@ import globallyResettableReducer from '../reducers/global-resettable';
 export const ANALYZERS_API_URL = `${API_URL}analyzers/spatial`;
 
 // actions
-export const FETCH_ANALYZERS_SUCCESS = 'FETCH_ANALYZERS_SUCCESS';
-export const FETCH_ANALYZERS_ERROR = 'FETCH_ANALYZERS_ERROR';
+export const FETCH_ANALYZERS_ERROR = 'ANALYZERS.FETCH_ANALYZERS_ERROR';
+export const FETCH_ANALYZERS_SUCCESS = 'ANALYZERS.FETCH_ANALYZERS_SUCCESS';
 
 const DEFAULT_PROXIMITY_ANALYZER_DISPLAY_RADIUS = 500; // meters
 const PROXIMITY_BUFFER_STEPS = 32;
@@ -119,13 +119,15 @@ export const fetchAnalyzers = () => async (dispatch) => {
 
     console.warn('error fetching the analyzer list', error);
 
-    return dispatch({ type: FETCH_ANALYZERS_ERROR });
+    return dispatch({ payload: error, type: FETCH_ANALYZERS_ERROR });
   }
 
   if (!Array.isArray(activeAnalyzers)) {
-    console.warn('the analyzer list response carried no analyzers', activeAnalyzers);
+    const error = new TypeError('the analyzer list response carried no analyzers');
 
-    return dispatch({ type: FETCH_ANALYZERS_ERROR });
+    console.warn(error.message, activeAnalyzers);
+
+    return dispatch({ payload: error, type: FETCH_ANALYZERS_ERROR });
   }
 
   // One unusable analyzer shouldn't discard the rest of the list.
@@ -190,5 +192,21 @@ const analyzersReducer = (state, action) => {
 
   return state;
 };
+
+export const INITIAL_ANALYZERS_STATUS_STATE = { error: null, isLoaded: false };
+
+// The analyzers are persisted, so this says whether this session loaded them.
+export const analyzersStatusReducer = globallyResettableReducer((state, action) => {
+  switch (action.type) {
+  case FETCH_ANALYZERS_ERROR:
+    return { error: action.payload, isLoaded: true };
+
+  case FETCH_ANALYZERS_SUCCESS:
+    return { error: null, isLoaded: true };
+
+  default:
+    return state;
+  }
+}, INITIAL_ANALYZERS_STATUS_STATE);
 
 export default globallyResettableReducer(analyzersReducer, INITIAL_ANALYZER_FEATURE_STATE);

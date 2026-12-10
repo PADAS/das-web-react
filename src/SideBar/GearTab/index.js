@@ -1,6 +1,5 @@
 import { memo, useCallback, useMemo, useState } from 'react';
 import Button from 'react-bootstrap/Button';
-import MoonLoader from 'react-spinners/MoonLoader';
 import Collapsible from 'react-collapsible';
 import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
@@ -22,6 +21,8 @@ import { BREAKPOINTS } from '../../constants';
 import CheckMark from '../../Checkmark';
 import CheckableList from '../../CheckableList';
 import DateTime from '../../DateTime';
+import DetailViewLoader from '../DetailViewLoader';
+import GearTabSkeleton from './Skeleton';
 import useJumpToLocation from '../../hooks/useJumpToLocation';
 import useNavigate from '../../hooks/useNavigate';
 import LocationJumpButton from '../../LocationJumpButton';
@@ -239,10 +240,9 @@ const GearTab = () => {
       </Button>
     </div>}
 
-    {showInitialLoader && <div className={styles.loaderWrapper}>
-      <MoonLoader aria-hidden color="var(--er-ui-cta-primary)" size={40} />
-      <p className={styles.loadingHint}>{t('loadingInitial')}</p>
-    </div>}
+    {showInitialLoader && <DetailViewLoader className={mapLayersStyles.loader} label={t('loadingInitial')}>
+      <GearTabSkeleton isGrouped={mapLayerFilter.grouped} />
+    </DetailViewLoader>}
 
     {!showInitialLoader && <>
       {showPaginatingHint && <p className={styles.loadingList}>{t('loadingList')}</p>}

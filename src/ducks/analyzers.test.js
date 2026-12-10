@@ -2,11 +2,15 @@ import axios from 'axios';
 import { http, HttpResponse } from 'msw/http';
 import { setupServer } from 'msw/node';
 
+import { resetGlobalState } from '../reducers/global-resettable';
+
 import analyzersReducer, {
   ANALYZERS_API_URL,
+  analyzersStatusReducer,
   fetchAnalyzers,
   FETCH_ANALYZERS_ERROR,
   FETCH_ANALYZERS_SUCCESS,
+  INITIAL_ANALYZERS_STATUS_STATE,
 } from './analyzers';
 
 const GOOD_GEOFENCE_LINK = 'http://localhost/spatial-group/good-geofence';
@@ -222,7 +226,10 @@ describe('fetchAnalyzers', () => {
     server.use(http.get('*/analyzers/spatial', () => new HttpResponse(null, { status: 503 })));
     const dispatch = jest.fn((action) => action);
 
-    await expect(fetchAnalyzers()(dispatch)).resolves.toEqual({ type: FETCH_ANALYZERS_ERROR });
+    await expect(fetchAnalyzers()(dispatch)).resolves.toEqual({
+      payload: expect.any(Error),
+      type: FETCH_ANALYZERS_ERROR,
+    });
   });
 
   test('reports an analyzer list response that carries no analyzers', async () => {
@@ -231,7 +238,7 @@ describe('fetchAnalyzers', () => {
 
     await fetchAnalyzers()(dispatch);
 
-    expect(dispatch).toHaveBeenCalledWith({ type: FETCH_ANALYZERS_ERROR });
+    expect(dispatch).toHaveBeenCalledWith({ payload: expect.any(TypeError), type: FETCH_ANALYZERS_ERROR });
   });
 
   test('a nullish entry in the analyzer list does not discard the rest of it', async () => {
@@ -305,5 +312,37 @@ describe('analyzersReducer', () => {
     const state = analyzersReducer({ data: [analyzer], hasFailures: false }, { type: FETCH_ANALYZERS_ERROR });
 
     expect(state).toEqual({ data: [analyzer], hasFailures: true });
+  });
+});
+
+describe('analyzersStatusReducer', () => {
+  test('starts out not loaded', () => {
+    expect(analyzersStatusReducer(undefined, { type: 'UNKNOWN' })).toEqual(INITIAL_ANALYZERS_STATUS_STATE);
+  });
+
+  test('marks the analyzers loaded once they load', () => {
+    expect(analyzersStatusReducer(INITIAL_ANALYZERS_STATUS_STATE, {
+      payload: { analyzers: [], hasFailures: false },
+      type: FETCH_ANALYZERS_SUCCESS,
+    })).toEqual({ error: null, isLoaded: true });
+  });
+
+  test('marks the analyzers loaded with the error when their request fails', () => {
+    const error = new Error('Network Error');
+
+    expect(analyzersStatusReducer(INITIAL_ANALYZERS_STATUS_STATE, { payload: error, type: FETCH_ANALYZERS_ERROR }))
+      .toEqual({ error, isLoaded: true });
+  });
+
+  test('clears the error once a retry succeeds', () => {
+    expect(analyzersStatusReducer({ error: new Error('Network Error'), isLoaded: true }, {
+      payload: { analyzers: [], hasFailures: false },
+      type: FETCH_ANALYZERS_SUCCESS,
+    })).toEqual({ error: null, isLoaded: true });
+  });
+
+  test('forgets the status on sign-out', () => {
+    expect(analyzersStatusReducer({ error: null, isLoaded: true }, resetGlobalState()))
+      .toEqual(INITIAL_ANALYZERS_STATUS_STATE);
   });
 });

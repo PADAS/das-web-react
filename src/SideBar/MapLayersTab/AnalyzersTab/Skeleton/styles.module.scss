@@ -1,0 +1,15 @@
+@use '../../../../common/styles/buttons';
+
+.analyzerName {
+  flex: 1;
+}
+
+.analyzerIcon {
+  height: 1.5rem;
+  width: 1.5rem;
+}
+
+.jumpButton {
+  height: buttons.$square-button-dimension;
+  width: buttons.$square-button-dimension;
+}

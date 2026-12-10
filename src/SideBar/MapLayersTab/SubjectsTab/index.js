@@ -1,16 +1,22 @@
 import { useContext, useMemo } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
+import { useTranslation } from 'react-i18next';
 
 import { calcDisplayNameForSubject, getUniqueSubjectGroupSubjects } from '../../../utils/subjects';
 import { hideSubjects, showSubjects } from '../../../ducks/map-layer-filter';
 import { MAP_LAYERS_CATEGORY, trackEventFactory } from '../../../utils/analytics';
 import { MapContext } from '../../../MapContext';
 import { MAP_LAYER_SORT_VALUES, SORT_DIRECTION } from '../../../constants';
-import { selectHydratedSubjectGroupsWithLastPositionTime } from '../../../selectors/subjects';
+import {
+  selectHydratedSubjectGroupsWithLastPositionTime,
+  selectIsSubjectGroupListLoading,
+} from '../../../selectors/subjects';
 
 import CheckableList from '../../../CheckableList';
 import Content from './Content';
+import DetailViewLoader from '../../DetailViewLoader';
 import SubjectListItem from './SubjectListItem';
+import SubjectsTabSkeleton from './Skeleton';
 
 import * as styles from '../styles.module.scss';
 
@@ -72,7 +78,9 @@ const lastUpdateCompareFunction = (sortDirection) => (itemA, itemB) => {
 
 const SubjectsTab = () => {
   const dispatch = useDispatch();
+  const { t } = useTranslation('layers', { keyPrefix: 'layerList' });
 
+  const isSubjectGroupListLoading = useSelector(selectIsSubjectGroupListLoading);
   const mapLayerFilter = useSelector((state) => state.data.mapLayerFilter);
   const subjectGroups = useSelector(selectHydratedSubjectGroupsWithLastPositionTime);
 
@@ -169,6 +177,12 @@ const SubjectsTab = () => {
       mapLayerTracker.track('Check Group Map Layer checkbox', `Group:${subjectGroup.name}`);
     }
   };
+
+  if (isSubjectGroupListLoading) {
+    return <DetailViewLoader className={styles.loader} label={t('subjectsLoadingLabel')}>
+      <SubjectsTabSkeleton isGrouped={mapLayerFilter.grouped} />
+    </DetailViewLoader>;
+  }
 
   if (sortedSubjectGroups.length === 0) {
     return null;

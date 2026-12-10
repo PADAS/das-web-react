@@ -13,7 +13,6 @@
     "restrictedOptionLabel": "RESTRICTED"
   },
   "nav": {
-    "hamburgerMenuLabel": "Open main menu",
     "messageMenu": {
       "toggleLabel": "Messages",
       "unreadToggleLabel_one": "Messages, {{count}} unread",
