@@ -43,7 +43,7 @@ const WIDTH_BY_RESIZE_KEY = {
   Home: () => SIDEBAR_WIDTH_PIXELS,
 };
 
-const OtusTab = ({ isActive, onFocusInput, onReply, shouldFocusInput = false, url }) => {
+const OtusTab = ({ isActive, onFocusInputRequestEnd, onReply, shouldFocusInput = false, url }) => {
   const dispatch = useDispatch();
   const { t } = useTranslation('components', { keyPrefix: 'sideBar.otusTab' });
 
@@ -160,7 +160,7 @@ const OtusTab = ({ isActive, onFocusInput, onReply, shouldFocusInput = false, ur
 
   const onReplyMessage = useEffectEvent((threadId) => onReply(threadId));
 
-  const onFocusInputSent = useEffectEvent(() => onFocusInput?.());
+  const endFocusInputRequest = useEffectEvent(() => onFocusInputRequestEnd?.());
 
   useEffect(() => {
     let latestAtlasTokenRequest = null;
@@ -243,16 +243,26 @@ const OtusTab = ({ isActive, onFocusInput, onReply, shouldFocusInput = false, ur
     };
   }, [atlasMcpServer, dispatch, frameKey, otusOrigin]);
 
-  // Otus holds the command until its session is ready. A cross-origin frame
-  // cannot take focus from its parent on its own, so the frame is focused first.
+  useEffect(() => {
+    if (isActive && shouldFocusInput) frameWrapperRef.current?.focus();
+  }, [isActive, shouldFocusInput]);
+
+  // A cross-origin frame cannot take focus from its parent, so it is focused
+  // first, unless the user moved focus out of the panel while Otus connected.
   useEffect(() => {
     if (isActive && shouldFocusInput && connectedFrameKey === frameKey) {
-      iframeRef.current?.focus();
-      postCommand(OTUS_COMMANDS.FOCUS_INPUT);
+      if (frameWrapperRef.current?.contains(document.activeElement)) {
+        iframeRef.current?.focus();
+        postCommand(OTUS_COMMANDS.FOCUS_INPUT);
+      }
 
-      onFocusInputSent();
+      endFocusInputRequest();
     }
   }, [connectedFrameKey, frameKey, isActive, postCommand, shouldFocusInput]);
+
+  useEffect(() => {
+    if (!isActive) endFocusInputRequest();
+  }, [isActive]);
 
   useEffect(() => {
     if (isWaitingForConnection) {

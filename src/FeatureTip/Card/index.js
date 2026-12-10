@@ -1,13 +1,11 @@
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { ReactComponent as CloseButtonIcon } from '../../common/images/icons/close-button.svg';
+import { ReactComponent as CrossIcon } from '../../common/images/icons/cross.svg';
 import { ReactComponent as TipIcon } from '../../common/images/icons/tips-and-updates.svg';
 
 import * as styles from './styles.module.scss';
 
-// A step shows an image, or any element in the image's place such as an
-// animation. With onMediaClick it becomes a button that leads to the feature.
 const renderMedia = (step) => {
   const media = step.media
     ?? (!!step.image && <img alt={step.image.alt ?? ''} className={styles.image} src={step.image.src} />);
@@ -55,8 +53,14 @@ const Card = ({ doneButtonLabel, onBack, onClose, onDone, onNext, step, stepCoun
         </div>
       </div>
 
-      <button aria-label={t('dismissButtonLabel')} className={styles.dismissButton} onClick={onClose} type="button">
-        <CloseButtonIcon aria-hidden="true" />
+      <button
+        aria-label={t('dismissButtonLabel')}
+        className={styles.dismissButton}
+        onClick={onClose}
+        title={t('dismissButtonLabel')}
+        type="button"
+      >
+        <CrossIcon aria-hidden="true" className={styles.dismissButtonIcon} />
       </button>
     </div>
 

@@ -67,6 +67,15 @@
     "hideDetailsButton": "Ficha Maelezo",
     "showDetailsButton": "Angalia Maelezo"
   },
+  "featureTip": {
+    "card": {
+      "backButtonLabel": "Nyuma",
+      "closeButtonLabel": "Funga",
+      "dismissButtonLabel": "Ondoa kidokezo",
+      "nextButtonLabel": "Ifuatayo",
+      "stepCountLabel": "{{current}} kati ya {{total}}"
+    }
+  },
   "feedTable": {
     "clearSelectionButtonLabel": "Futa",
     "clientSortFinishedMessage": "Imepangwa kwa {{column}}: safu zote zimepakiwa",
@@ -128,15 +137,6 @@
     "selectedCountMessage_other": "{{count}} vimechaguliwa",
     "titleCell": {
       "rowCheckboxLabel": "Chagua {{title}}"
-    }
-  },
-  "featureTip": {
-    "card": {
-      "backButtonLabel": "Nyuma",
-      "closeButtonLabel": "Funga",
-      "dismissButtonLabel": "Ondoa kidokezo",
-      "nextButtonLabel": "Ifuatayo",
-      "stepCountLabel": "{{current}} kati ya {{total}}"
     }
   },
   "geoLocationWatcher": {

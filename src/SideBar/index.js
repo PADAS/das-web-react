@@ -1,4 +1,4 @@
-import { memo, useCallback, useContext, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useContext, useEffect, useEffectEvent, useId, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { matchPath, Route, Routes, useLocation } from 'react-router';
 import { useDispatch, useSelector } from 'react-redux';
@@ -31,6 +31,8 @@ import {
 } from '../constants';
 import { detailViewPattern, getCurrentIdFromURL, getCurrentTabFromURL, tabPath } from '../utils/navigation';
 import { FEED_CATEGORY } from '../utils/analytics';
+import { markFeatureTipSeen } from '../ducks/user-preferences';
+import { selectIsFeatureTipSeen } from '../selectors/user-preferences';
 import { selectOtusUnreadThreadCount } from '../selectors/otus';
 import { selectUpdatedEventCount } from '../selectors/updated-events';
 import { setIsNavigationMenuExpanded } from '../ducks/side-bar';
@@ -45,6 +47,7 @@ import AddItemButton from '../AddItemButton';
 import Badge from '../Badge';
 import CountAnnouncer from '../CountAnnouncer';
 import EarthRangerLogo from '../EarthRangerLogo';
+import FeatureTip from '../FeatureTip';
 import Link from '../Link';
 import PatrolDetailView from '../PatrolDetailView';
 import SoundNotificationsPlayer from '../SoundNotificationsPlayer';
@@ -55,6 +58,7 @@ import GlobalMenu from './GlobalMenu';
 import MapLayersTab from './MapLayersTab';
 import NavigationMenuButton from './NavigationMenuButton';
 import OtusTab from './OtusTab';
+import OtusTipAnimation from './OtusTipAnimation';
 import PatrolsFeed from './PatrolsFeed';
 import PatrolsManager from './PatrolsManager';
 import SettingsPane from './SettingsPane';
@@ -66,6 +70,8 @@ import * as styles from './styles.module.scss';
 const CLOSING_UNMOUNT_DELAY = 450;
 
 const LEGACY_EVENTS_TAB_KEY = 'reports';
+
+export const OTUS_TIP_KEY = 'atlasIntroduction';
 
 const SideBar = () => {
   const dispatch = useDispatch();
@@ -86,6 +92,7 @@ const SideBar = () => {
   const isGearInitialLoadInProgress = useSelector((state) => state.data.gear.initialLoadInProgress);
   const isGearLoading = useSelector((state) => state.data.gear.loading);
   const isNavigationMenuExpanded = useSelector((state) => state.view.sideBar.isNavigationMenuExpanded);
+  const isOtusTipSeen = useSelector((state) => selectIsFeatureTipSeen(state, OTUS_TIP_KEY));
   const isSideBarShown = useSelector((state) => state.view.sideBar.showSideBar);
   const otusUnreadThreadCount = useSelector(selectOtusUnreadThreadCount);
   const otusUrl = useSelector((state) => state.view.systemConfig.otusUrl);
@@ -100,6 +107,10 @@ const SideBar = () => {
   const navigationMenuBodyRef = useRef(null);
   const navigationMenuCloseButtonRef = useRef(null);
 
+  const otusLinkId = useId();
+
+  const [otusTipContainer, setOtusTipContainer] = useState(null);
+  const [shouldFocusOtusInput, setShouldFocusOtusInput] = useState(false);
   const [tabLocation, setTabLocation] = useState(null);
 
   const canReadPatrols = patrolManagementEnabled && hasPatrolsReadPermission;
@@ -116,6 +127,12 @@ const SideBar = () => {
   const shouldShowSubjectsTab = subjectsEnabled && subjectSchemasEnabled;
 
   const isOtusTabActive = shouldShowOtusTab && currentTab === TAB_KEYS.OTUS;
+
+  const shouldShowOtusTip = shouldShowOtusTab
+    && !isOtusTipSeen
+    && isSideBarShown
+    && !isNavigationMenuExpanded
+    && !isOtusTabActive;
 
   const isGearStillResolving = !isGearEndpointUnavailable
     && (isGearInitialLoadInProgress || (isGearLoading && !hasGear));
@@ -142,6 +159,32 @@ const SideBar = () => {
       navigate('/');
     }
   };
+
+  const markOtusTipSeen = useCallback(() => dispatch(markFeatureTipSeen(OTUS_TIP_KEY)), [dispatch]);
+
+  // Link keeps its ref to itself, so the tip finds the link by its id.
+  const getOtusLink = useCallback(() => document.getElementById(otusLinkId), [otusLinkId]);
+
+  const openOtusFromTip = useCallback(() => {
+    markOtusTipSeen();
+    setShouldFocusOtusInput(true);
+    navigate(tabPath(TAB_KEYS.OTUS));
+  }, [markOtusTipSeen, navigate]);
+
+  const onFocusOtusInputRequestEnd = useCallback(() => setShouldFocusOtusInput(false), []);
+
+  const otusTipSteps = useMemo(() => [{
+    badge: t('otusTip.badgeLabel'),
+    badgePlacement: 'inline',
+    body: t('otusTip.bodyMessage'),
+    media: <OtusTipAnimation
+      agentMessage={t('otusTip.animationAgentMessage')}
+      userMessage={t('otusTip.animationUserMessage')}
+    />,
+    mediaLabel: t('otusTip.animationButtonLabel'),
+    onMediaClick: openOtusFromTip,
+    title: t('otusTip.title'),
+  }], [openOtusFromTip, t]);
 
   // Decided by the URL, since the panel still shows Atlas while it slides out.
   const onOtusReply = useCallback((threadId) => {
@@ -277,6 +320,11 @@ const SideBar = () => {
     if (isOtusTabActive && otusUnreadThreadCount) dispatch(clearOtusUnreadThreads());
   }, [dispatch, isOtusTabActive, otusUnreadThreadCount]);
 
+  // Opening Atlas introduces it better than the tip would.
+  useEffect(() => {
+    if (isOtusTabActive && !isOtusTipSeen) markOtusTipSeen();
+  }, [isOtusTabActive, isOtusTipSeen, markOtusTipSeen]);
+
   useEffect(() => {
     if (socket) {
       const [, newEventFnRef] = socket.on('new_event', onEventUpdate);
@@ -302,6 +350,7 @@ const SideBar = () => {
       aria-current={currentTab === tabKey ? 'page' : undefined}
       aria-label={tabLinkOptions?.ariaLabel}
       className={styles.tabLink}
+      id={tabLinkOptions?.id}
       onClick={(event) => onTabLinkClick(event, tabLinkOptions?.onClick)}
       title={isNavigationMenuExpanded ? undefined : label}
       to={tabPath(tabKey)}
@@ -388,6 +437,7 @@ const SideBar = () => {
                   className={styles.badge}
                   count={otusUnreadThreadCount}
                 />,
+                id: otusLinkId,
                 // On small layouts the menu covers Atlas, so the link shows it.
                 onClick: isOtusTabActive && isMediumLayoutOrLarger ? onActiveOtusLinkClick : undefined,
               })}
@@ -399,6 +449,21 @@ const SideBar = () => {
           <GlobalMenu className={styles.globalMenu} inert={!isNavigationMenuExpanded} />
         </div>
       </div>
+
+      {/* Outside the menu, whose overflow would clip it. */}
+      {shouldShowOtusTab && !isOtusTipSeen && <div ref={setOtusTipContainer} />}
+
+      {!!otusTipContainer && !isOtusTipSeen && <FeatureTip
+        container={otusTipContainer}
+        doneButtonLabel={t('otusTip.tryItButtonLabel')}
+        hasPointer={isMediumLayoutOrLarger}
+        onClose={markOtusTipSeen}
+        onDone={openOtusFromTip}
+        placement="right-start"
+        show={shouldShowOtusTip}
+        steps={otusTipSteps}
+        target={getOtusLink}
+      />}
 
       <div
         className={`${styles.tabsContainer} ${isSideBarOpen ? 'open' : ''} `
@@ -477,7 +542,9 @@ const SideBar = () => {
             {/* Outside the routes so a tab switch keeps the frame mounted. */}
             {shouldShowOtusTab && <OtusTab
               isActive={displayedTab === TAB_KEYS.OTUS}
+              onFocusInputRequestEnd={onFocusOtusInputRequestEnd}
               onReply={onOtusReply}
+              shouldFocusInput={shouldFocusOtusInput}
               url={otusUrl}
             />}
 

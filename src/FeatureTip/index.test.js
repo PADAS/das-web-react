@@ -5,7 +5,7 @@ import { render, screen } from '../test-utils';
 import FeatureTip from './';
 
 describe('FeatureTip', () => {
-  let onClose, onDone, steps, target;
+  let container, onClose, onDone, steps, target;
   beforeEach(() => {
     onClose = jest.fn();
     onDone = jest.fn();
@@ -15,11 +15,15 @@ describe('FeatureTip', () => {
       { body: 'Tap the pencil icon.', title: 'Edit Event Location' },
     ];
 
+    container = document.createElement('div');
+    document.body.appendChild(container);
+
     target = document.createElement('button');
     document.body.appendChild(target);
   });
 
   afterEach(() => {
+    container.remove();
     target.remove();
   });
 
@@ -39,41 +43,34 @@ describe('FeatureTip', () => {
 
     expect(screen.getByRole('dialog', { name: 'Sync Your Device' })).toBeVisible();
     expect(screen.getByTestId('featureTip-box')).toBeInTheDocument();
-    expect(screen.queryByTestId('featureTip-popover')).toBeNull();
+    expect(screen.queryByTestId('featureTip-popover')).not.toBeInTheDocument();
   });
 
   test('renders inside the container it is given', async () => {
-    const container = document.createElement('div');
-    document.body.appendChild(container);
-
     renderFeatureTip({ container });
 
     expect(container).toContainElement(await screen.findByRole('dialog', { name: 'Sync Your Device' }));
-
-    container.remove();
   });
 
-  test('renders a box without a pointer inside the container it is given', () => {
-    const container = document.createElement('div');
-    document.body.appendChild(container);
-
+  test('renders a box without a pointer at the end of the page, outside the container it is given', () => {
     renderFeatureTip({ container, hasPointer: false, target: undefined });
 
-    expect(container).toContainElement(screen.getByRole('dialog', { name: 'Sync Your Device' }));
+    const dialog = screen.getByRole('dialog', { name: 'Sync Your Device' });
 
-    container.remove();
+    expect(container).not.toContainElement(dialog);
+    expect(document.body.lastElementChild).toBe(dialog);
   });
 
   test('does not render while it is not shown', () => {
     renderFeatureTip({ show: false });
 
-    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   test('does not render a box without a pointer while it is not shown', () => {
     renderFeatureTip({ hasPointer: false, show: false });
 
-    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   test('walks forward and back through the steps of a tutorial', async () => {
@@ -86,6 +83,16 @@ describe('FeatureTip', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Back' }));
 
     expect(screen.getByRole('dialog', { name: 'Sync Your Device' })).toBeVisible();
+  });
+
+  test('starts over from the first step when it is shown again', async () => {
+    const { rerender } = renderFeatureTip();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Next' }));
+    rerender(<FeatureTip onClose={onClose} show={false} steps={steps} target={target} />);
+    rerender(<FeatureTip onClose={onClose} show steps={steps} target={target} />);
+
+    expect(await screen.findByRole('dialog', { name: 'Sync Your Device' })).toBeVisible();
   });
 
   test('closes from the last step of a tutorial', async () => {

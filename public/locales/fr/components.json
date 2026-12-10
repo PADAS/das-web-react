@@ -62,6 +62,15 @@
     "hideDetailsButton": "Masquer les Détails",
     "showDetailsButton": "Afficher les Détails"
   },
+  "featureTip": {
+    "card": {
+      "backButtonLabel": "Retour",
+      "closeButtonLabel": "Fermer",
+      "dismissButtonLabel": "Ignorer le conseil",
+      "nextButtonLabel": "Suivant",
+      "stepCountLabel": "{{current}} sur {{total}}"
+    }
+  },
   "feedTable": {
     "clearSelectionButtonLabel": "Effacer",
     "clientSortFinishedMessage": "Trié par {{column}} : toutes les lignes chargées",
@@ -123,15 +132,6 @@
     "selectedCountMessage_other": "{{count}} sélectionnés",
     "titleCell": {
       "rowCheckboxLabel": "Sélectionner {{title}}"
-    }
-  },
-  "featureTip": {
-    "card": {
-      "backButtonLabel": "Retour",
-      "closeButtonLabel": "Fermer",
-      "dismissButtonLabel": "Ignorer le conseil",
-      "nextButtonLabel": "Suivant",
-      "stepCountLabel": "{{current}} sur {{total}}"
     }
   },
   "geoLocationWatcher": {

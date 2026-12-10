@@ -87,8 +87,8 @@ describe('FeatureTip - Card', () => {
     step.badge = 'New in beta';
     renderCard();
 
-    expect(screen.getByRole('heading', { name: 'Sync Your Device' }).parentElement)
-      .not.toContainElement(screen.getByText('New in beta'));
+    expect(screen.getByRole('heading', { name: 'Sync Your Device' }).compareDocumentPosition(screen.getByText('New in beta')))
+      .toBe(Node.DOCUMENT_POSITION_PRECEDING);
   });
 
   test('shows the badge beside the title when its placement is inline', () => {
@@ -96,8 +96,8 @@ describe('FeatureTip - Card', () => {
     step.badgePlacement = 'inline';
     renderCard();
 
-    expect(screen.getByRole('heading', { name: 'Sync Your Device' }).parentElement)
-      .toContainElement(screen.getByText('New in beta'));
+    expect(screen.getByRole('heading', { name: 'Sync Your Device' }).compareDocumentPosition(screen.getByText('New in beta')))
+      .toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
   test('shows only a Close button, with no count, as a single tip', async () => {

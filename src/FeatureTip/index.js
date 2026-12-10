@@ -9,9 +9,7 @@ import * as styles from './styles.module.scss';
 
 const POPPER_CONFIG = { modifiers: [{ name: 'offset', options: { offset: [0, 12] } }] };
 
-// A tutorial is a tip with more than one step. With a pointer it points at its
-// target; without one it floats centered over the page. It never takes focus, so
-// a container right after its target puts it next in the reading and Tab order.
+// It never takes focus, so a container right after its target makes it next.
 const FeatureTip = ({
   container,
   doneButtonLabel,
@@ -28,6 +26,13 @@ const FeatureTip = ({
   const titleId = useId();
 
   const [stepIndex, setStepIndex] = useState(0);
+  const [wasShown, setWasShown] = useState(show);
+
+  if (show !== wasShown) {
+    setWasShown(show);
+
+    if (show) setStepIndex(0);
+  }
 
   const step = steps[stepIndex];
 
@@ -51,7 +56,9 @@ const FeatureTip = ({
     if (show) previouslyFocusedElementRef.current = document.activeElement;
   }, [show]);
 
-  const renderCard = () => <Card
+  if (!show || !step) return null;
+
+  const card = <Card
     doneButtonLabel={doneButtonLabel}
     onBack={() => setStepIndex(stepIndex - 1)}
     onClose={closeTip}
@@ -63,25 +70,20 @@ const FeatureTip = ({
     titleId={titleId}
   />;
 
+  // A fixed box inside a filtered or transformed ancestor would center on it.
   if (!hasPointer) {
-    return show && !!step && createPortal(<div
+    return createPortal(<div
       aria-labelledby={titleId}
-      className={`${styles.featureTip} ${styles.floating}`}
+      className={`popover ${styles.featureTip} ${styles.floating}`}
       data-testid="featureTip-box"
       onKeyDown={onKeyDown}
       role="dialog"
     >
-      {renderCard()}
-    </div>, container ?? document.body);
+      {card}
+    </div>, document.body);
   }
 
-  return <Overlay
-    container={container}
-    placement={placement}
-    popperConfig={POPPER_CONFIG}
-    show={show && !!step}
-    target={target}
-  >
+  return <Overlay container={container} placement={placement} popperConfig={POPPER_CONFIG} show target={target}>
     <Popover
       aria-labelledby={titleId}
       className={styles.featureTip}
@@ -89,7 +91,7 @@ const FeatureTip = ({
       onKeyDown={onKeyDown}
       role="dialog"
     >
-      {!!step && renderCard()}
+      {card}
     </Popover>
   </Overlay>;
 };

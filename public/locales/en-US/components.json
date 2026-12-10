@@ -67,6 +67,15 @@
     "hideDetailsButton": "Hide Details",
     "showDetailsButton": "See Details"
   },
+  "featureTip": {
+    "card": {
+      "backButtonLabel": "Back",
+      "closeButtonLabel": "Close",
+      "dismissButtonLabel": "Dismiss tip",
+      "nextButtonLabel": "Next",
+      "stepCountLabel": "{{current}} of {{total}}"
+    }
+  },
   "feedTable": {
     "clearSelectionButtonLabel": "Clear",
     "clientSortFinishedMessage": "Sorted by {{column}}: every row loaded",
@@ -128,15 +137,6 @@
     "selectedCountMessage_other": "{{count}} selected",
     "titleCell": {
       "rowCheckboxLabel": "Select {{title}}"
-    }
-  },
-  "featureTip": {
-    "card": {
-      "backButtonLabel": "Back",
-      "closeButtonLabel": "Close",
-      "dismissButtonLabel": "Dismiss tip",
-      "nextButtonLabel": "Next",
-      "stepCountLabel": "{{current}} of {{total}}"
     }
   },
   "geoLocationWatcher": {
@@ -408,7 +408,7 @@
       "sessionExpiringMessage": "Your session ends soon. Log in again to use Atlas."
     },
     "otusTip": {
-      "animationAgentMessage": "I’m here to help. What are you looking at today?",
+      "animationAgentMessage": "I'm here to help. What are you looking at today?",
       "animationButtonLabel": "Open Atlas",
       "animationUserMessage": "Hey Atlas!",
       "badgeLabel": "New in beta",
