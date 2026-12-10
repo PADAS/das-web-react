@@ -1,5 +1,4 @@
 import { useEffect, useMemo } from 'react';
-import MoonLoader from 'react-spinners/MoonLoader';
 import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 
@@ -11,12 +10,11 @@ import {
 } from '../../../../../ducks/patrol-schemas';
 import { isPatrolSegmentAPause } from '../../../../../utils/patrols';
 
+import FormFieldsSkeleton from '../../../../FormFieldsSkeleton';
 import SchemaFormSummary from '../../../../../SchemaFormSummary';
 import StaticFields from './StaticFields';
 
 import * as styles from './styles.module.scss';
-
-const SCHEMA_LOADER_SIZE = 40;
 
 const Plan = ({ patrol, patrolSegment }) => {
   const dispatch = useDispatch();
@@ -58,8 +56,8 @@ const Plan = ({ patrol, patrolSegment }) => {
   }
 
   const renderSchemaLoader = (label, testId) => <div className={styles.section}>
-    <div className={styles.schemaLoader} data-testid={testId} role="status">
-      <MoonLoader color="var(--er-ui-cta-primary)" size={SCHEMA_LOADER_SIZE} />
+    <div data-testid={testId} role="status">
+      <FormFieldsSkeleton isReadOnly />
 
       <span className="sr-only">{label}</span>
     </div>

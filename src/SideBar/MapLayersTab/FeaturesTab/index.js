@@ -8,10 +8,13 @@ import { getFeatureLayerListState } from './selectors';
 import { hideFeatures, showFeatures } from '../../../ducks/map-layer-filter';
 import { MAP_LAYERS_CATEGORY, trackEventFactory } from '../../../utils/analytics';
 import { MapContext } from '../../../MapContext';
+import { selectIsFeatureSetListLoading } from '../../../selectors/features';
 
 import CheckableList from '../../../CheckableList';
 import Checkmark from '../../../Checkmark';
 import Content from './Content';
+import DetailViewLoader from '../../DetailViewLoader';
+import FeaturesTabSkeleton from './Skeleton';
 
 import * as styles from '../styles.module.scss';
 
@@ -22,6 +25,7 @@ const FeaturesTab = () => {
   const { t } = useTranslation('layers', { keyPrefix: 'layerList' });
 
   const featureLayerList = useSelector(getFeatureLayerListState);
+  const isFeatureSetListLoading = useSelector(selectIsFeatureSetListLoading);
   const mapLayerFilter = useSelector((state) => state.data.mapLayerFilter);
 
   const map = useContext(MapContext);
@@ -93,6 +97,11 @@ const FeaturesTab = () => {
     }
   }, [areFeaturesPartiallyChecked]);
 
+  if (isFeatureSetListLoading) {
+    return <DetailViewLoader className={styles.loader} label={t('featuresLoadingLabel')}>
+      <FeaturesTabSkeleton />
+    </DetailViewLoader>;
+  }
   return <>
     <div className={styles.allCheckboxWrapper}>
       <input

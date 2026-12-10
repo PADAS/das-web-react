@@ -1,4 +1,9 @@
-import { MIN_VISIBLE_MAP_WIDTH_PIXELS, SIDEBAR_WIDTH_PIXELS, VERTICAL_NAV_RAIL_WIDTH_PIXELS } from '../constants';
+import {
+  EXPANDED_VERTICAL_NAV_WIDTH_PIXELS,
+  MIN_VISIBLE_MAP_WIDTH_PIXELS,
+  SIDEBAR_WIDTH_PIXELS,
+  VERTICAL_NAV_RAIL_WIDTH_PIXELS,
+} from '../constants';
 
 import { calcMaxOtusTabWidth, clampOtusTabWidth } from './otus';
 
@@ -16,6 +21,10 @@ describe('utils - otus', () => {
   describe('calcMaxOtusTabWidth', () => {
     test('leaves room for the vertical nav rail and some map', () => {
       expect(calcMaxOtusTabWidth()).toBe(1440 - VERTICAL_NAV_RAIL_WIDTH_PIXELS - MIN_VISIBLE_MAP_WIDTH_PIXELS);
+    });
+
+    test('leaves room for the expanded main menu and some map', () => {
+      expect(calcMaxOtusTabWidth(true)).toBe(1440 - EXPANDED_VERTICAL_NAV_WIDTH_PIXELS - MIN_VISIBLE_MAP_WIDTH_PIXELS);
     });
 
     test('never goes below the minimum panel width on a narrow viewport', () => {
@@ -36,6 +45,10 @@ describe('utils - otus', () => {
 
     test('lowers a width above the maximum panel width', () => {
       expect(clampOtusTabWidth(5000)).toBe(calcMaxOtusTabWidth());
+    });
+
+    test('lowers a width above the maximum panel width beside the expanded main menu', () => {
+      expect(clampOtusTabWidth(5000, true)).toBe(calcMaxOtusTabWidth(true));
     });
   });
 });

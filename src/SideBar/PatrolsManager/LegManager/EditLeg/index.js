@@ -25,7 +25,7 @@ import useNavigate from '../../../../hooks/useNavigate';
 import { usePatrolsPermissions } from '../../../../hooks/usePermissions';
 import usePatrolState from '../../../../hooks/usePatrolState';
 
-import DetailViewLoader from '../../DetailViewLoader';
+import EditLegSkeleton from './Skeleton';
 import Footer from './Footer';
 import Header from './Header';
 import LegForm from '../../LegForm';
@@ -182,7 +182,7 @@ const EditLegContent = ({ patrol, patrolSegment }) => {
   }, [hasSavedLeg, legOverviewPath, navigate]);
 
   if (!canEditLeg) {
-    return <DetailViewLoader />;
+    return <EditLegSkeleton legId={patrolSegment.id} patrolId={patrol.id} />;
   }
 
   return <TrackerContext.Provider value={editLegTracker}>
@@ -246,7 +246,7 @@ const EditLeg = ({ patrol }) => {
   // next.
   return patrolSegment
     ? <EditLegContent key={patrolSegment.id} patrol={patrol} patrolSegment={patrolSegment} />
-    : <DetailViewLoader />;
+    : <EditLegSkeleton legId={legId} patrolId={patrol.id} />;
 };
 
 export default EditLeg;

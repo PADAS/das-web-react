@@ -1,0 +1,34 @@
+@use '../common/styles/buttons';
+
+@keyframes skeleton-pulse {
+  50% {
+    opacity: 0.6;
+  }
+}
+
+.skeleton {
+  animation: skeleton-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  background-color: var(--er-ui-divider-lines);
+  border-radius: 0.25rem;
+  display: block;
+  flex: none;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+.bar {
+  height: 1rem;
+  width: 100%;
+}
+
+.block {
+  height: buttons.$chip-height;
+  width: 100%;
+}
+
+.chip {
+  height: buttons.$chip-height;
+  width: buttons.$chip-height;
+}

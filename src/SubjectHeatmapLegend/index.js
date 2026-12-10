@@ -8,7 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { ReactComponent as InfoIcon } from '../common/images/icons/information.svg';
 
 import { MAP_INTERACTION_CATEGORY, trackEventFactory } from '../utils/analytics';
-import { selectHeatmapSubjectTracksTrimmedToTrackTimeEnvelope } from '../selectors/tracks';
+import { selectHeatmapSubjectTracksTrimmedToTrackTimeEnvelope, selectTrackSettings } from '../selectors/tracks';
 import { updateHeatmapSubjects } from '../ducks/map-ui';
 
 import HeatmapLegend from '../HeatmapLegend';
@@ -65,7 +65,7 @@ const SubjectHeatmapLegend = ({ onClose }) => {
 
   const heatmapSubjectIDs = useSelector((state) => state.view.heatmapSubjectIDs);
   const trackData = useSelector(selectHeatmapSubjectTracksTrimmedToTrackTimeEnvelope);
-  const trackSettings = useSelector((state) => state.view.trackSettings);
+  const trackSettings = useSelector(selectTrackSettings);
 
   const subjectCount = trackData.length;
   const trackPointCount = trackData.reduce((accumulator, item) => accumulator + item.points.features.length, 0);

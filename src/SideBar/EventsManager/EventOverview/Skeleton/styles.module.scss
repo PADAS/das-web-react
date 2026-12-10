@@ -1,0 +1,38 @@
+@use '../../../../common/styles/buttons';
+@use '../../../shared';
+
+.eventOverviewSkeleton {
+  @include shared.header-skeleton;
+  @include shared.footer-skeleton;
+
+  .body {
+    flex-direction: row;
+    width: auto;
+
+    .sectionLinkIcon {
+      height: 1.5rem;
+      margin-bottom: 0.5rem;
+      width: 1.5rem;
+    }
+
+    .sectionLinkLabel {
+      height: 0.625rem;
+      width: 2.5rem;
+    }
+
+    .sectionTitleIcon {
+      height: 1.5rem;
+      margin-right: 0.5rem;
+      width: 1.5rem;
+    }
+
+    .sectionTitle {
+      height: 1.125rem;
+      width: 5rem;
+    }
+  }
+
+  .saveButton {
+    width: calc(#{shared.$footer-button-min-width} + #{buttons.$chip-height});
+  }
+}

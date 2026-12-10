@@ -228,7 +228,8 @@
     "saveErrorMessage": "Não foi possível criar a patrulha. Tente novamente."
   },
   "patrolList": {
-    "emptyPatrolList": "Não há patrulhas para mostrar"
+    "emptyPatrolList": "Não há patrulhas para mostrar",
+    "loadingLabel": "Carregando patrulhas"
   },
   "patrolListItem": {
     "restoreButton": "Restaurar",

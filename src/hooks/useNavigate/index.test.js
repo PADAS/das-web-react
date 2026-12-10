@@ -6,6 +6,7 @@ import { useNavigate as useRouterNavigate } from 'react-router';
 import { mockStore } from '../../__test-helpers/MockStore';
 import { NavigationContext } from '../../NavigationContextProvider';
 import NavigationWrapper from '../../__test-helpers/navigationWrapper';
+import { SET_SHOW_SIDE_BAR } from '../../ducks/side-bar';
 import useNavigate from './';
 
 jest.mock('react-router', () => ({
@@ -54,7 +55,7 @@ describe('useNavigate', () => {
 
     expect(routerNavigate).toHaveBeenCalledWith('/', { state: 'stateee' });
     expect(setNavigationData).toHaveBeenCalledWith({});
-    expect(mockStoreInstance.getActions()[0].type).toEqual('SET_SHOW_SIDE_BAR');
+    expect(mockStoreInstance.getActions()[0].type).toEqual(SET_SHOW_SIDE_BAR);
   });
 
   test('Passes along the provided navigation context data', async () => {

@@ -1,0 +1,30 @@
+.allSubjectsTab {
+  align-items: center;
+  border-bottom: 1px solid var(--er-ui-divider-lines);
+  display: flex;
+  justify-content: space-between;
+  padding: 1rem;
+
+  .title {
+    display: flex;
+
+    .visibilityButton {
+      background: none;
+      border: none;
+      border-radius: 0.125rem;
+      cursor: pointer;
+      display: flex;
+      padding: 0;
+
+      &:focus-visible {
+        outline: 2px solid var(--er-ui-cta-primary);
+        outline-offset: 2px;
+      }
+    }
+
+    h5 {
+      font-weight: 600;
+      margin: 0 0 0 1rem;
+    }
+  }
+}

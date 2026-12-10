@@ -926,6 +926,46 @@ describe('SchemaForm - formElements - Attachment', () => {
     expect(screen.getByRole('status')).not.toHaveTextContent('File is too large');
   });
 
+  test('tracks each newly failed upload with its reason and tries', () => {
+    const tracker = { track: jest.fn() };
+    const renderWithStore = (uploadStore) => (
+      <Provider store={uploadStore}>
+        <TrackerContext.Provider value={tracker}>
+          <Attachment
+            details={details}
+            error={undefined}
+            formElementId="attachment-1"
+            onFieldChange={onFieldChange}
+            value={[{ uploadId: 'upload-1' }]}
+          />
+        </TrackerContext.Provider>
+      </Provider>
+    );
+    const pendingStore = mockStore({
+      data: { userContent: {
+        'upload-1': { uploadId: 'upload-1', filename: 'file1.pdf', progress: 0, status: 'in_progress' },
+      } },
+    });
+    const failedStore = mockStore({
+      data: { userContent: {
+        'upload-1': {
+          uploadId: 'upload-1',
+          filename: 'file1.pdf',
+          progress: 0,
+          reason: UPLOAD_FAILURE_REASONS.UNKNOWN,
+          status: 'failed',
+          tries: 6,
+        },
+      } },
+    });
+
+    const { rerender } = render(renderWithStore(pendingStore));
+    rerender(renderWithStore(failedStore));
+
+    expect(tracker.track).toHaveBeenCalledTimes(1);
+    expect(tracker.track).toHaveBeenCalledWith('Upload attachment failed', 'unknown, tries: 6');
+  });
+
   test('announces multiple completed uploads to screen readers', () => {
     const pendingStore = mockStore({
       data: { userContent: {

@@ -40,6 +40,8 @@ const Filters = ({ resultCount, summaryActionsRef }) => {
   const [datesAnchor, setDatesAnchor] = useState(null);
   const [filterText, setFilterText] = useState(patrolFilter.filter.text);
   const [filtersAnchor, setFiltersAnchor] = useState(null);
+  const [lastDispatchedText, setLastDispatchedText] = useState(patrolFilter.filter.text);
+  const [lastSeenText, setLastSeenText] = useState(patrolFilter.filter.text);
   const [openPopover, setOpenPopover] = useState(null);
 
   const isDatesModified = !isEqual(INITIAL_FILTER_STATE.filter.date_range, patrolFilter.filter.date_range)
@@ -59,11 +61,26 @@ const Filters = ({ resultCount, summaryActionsRef }) => {
 
   const updateTextFilterDebounced = useMemo(
     () => debounce(
-      (text) => dispatch(updatePatrolFilter({ filter: { text } })),
+      (text) => {
+        setLastDispatchedText(text);
+        dispatch(updatePatrolFilter({ filter: { text } }));
+      },
       TEXT_FILTER_DEBOUNCE_DELAY
     ),
     [dispatch]
   );
+
+  // A text set from outside the box, such as by Atlas, replaces what it shows;
+  // its own debounced echo does not.
+  if (patrolFilter.filter.text !== lastSeenText) {
+    setLastSeenText(patrolFilter.filter.text);
+
+    if (patrolFilter.filter.text !== lastDispatchedText) {
+      updateTextFilterDebounced.cancel();
+      setFilterText(patrolFilter.filter.text);
+      setLastDispatchedText(null);
+    }
+  }
 
   const hideDatesPopover = useCallback(() => setOpenPopover(hidePopoverIfOpen(POPOVER_KEYS.DATES)), []);
   const hideFiltersPopover = useCallback(() => setOpenPopover(hidePopoverIfOpen(POPOVER_KEYS.FILTERS)), []);
@@ -80,6 +97,7 @@ const Filters = ({ resultCount, summaryActionsRef }) => {
     setFilterText('');
 
     updateTextFilterDebounced.cancel();
+    setLastDispatchedText('');
     dispatch(updatePatrolFilter({ filter: { text: '' } }));
 
     tracker.track('Clear the search text filter');
@@ -87,6 +105,7 @@ const Filters = ({ resultCount, summaryActionsRef }) => {
 
   const onReset = () => {
     setFilterText('');
+    setLastDispatchedText(INITIAL_FILTER_STATE.filter.text);
 
     updateTextFilterDebounced.cancel();
     dispatch(updatePatrolFilter({

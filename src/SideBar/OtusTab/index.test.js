@@ -1,17 +1,21 @@
 import { Provider } from 'react-redux';
 import userEvent from '@testing-library/user-event';
 
+import { act, fireEvent, render, screen } from '../../test-utils';
+import { ATLAS_TOOL_NAMES, ATLAS_TOOLS_VERSION } from '../../AtlasTools/utils/constants';
+import { clearAuth } from '../../ducks/auth';
 import {
+  CLIENT_BUILD_VERSION,
   DAS_HOST,
+  EXPANDED_VERTICAL_NAV_WIDTH_PIXELS,
   MIN_VISIBLE_MAP_WIDTH_PIXELS,
   SIDEBAR_WIDTH_PIXELS,
   VERTICAL_NAV_RAIL_WIDTH_PIXELS,
 } from '../../constants';
-import { act, fireEvent, render, screen } from '../../test-utils';
-import { clearAuth } from '../../ducks/auth';
 import { fetchAtlasToken } from '../../ducks/atlas-token';
 import { mockStore } from '../../__test-helpers/MockStore';
 import { updateUserPreferences } from '../../ducks/user-preferences';
+import useAtlasMcpServer from '../../AtlasTools/utils/useAtlasMcpServer';
 import { useMatchMedia } from '../../hooks';
 import useNavigate from '../../hooks/useNavigate';
 
@@ -34,6 +38,8 @@ jest.mock('../../hooks', () => ({
 
 jest.mock('../../hooks/useNavigate', () => jest.fn());
 
+jest.mock('../../AtlasTools/utils/useAtlasMcpServer', () => jest.fn());
+
 const ATLAS_TOKEN = { expiresAt: '2026-11-18T20:00:00Z', expiresIn: 28800, token: 'the-atlas-token' };
 const OTUS_URL = 'https://otus.example.com';
 const RATE_LIMITED_ERROR = Object.assign(new Error('Request failed with status code 429'), {
@@ -46,13 +52,20 @@ const UNAUTHORIZED_ERROR = Object.assign(new Error('Request failed with status c
   response: { data: { detail: 'Invalid token.' }, status: 401 },
 });
 const MAX_WIDTH = 1440 - VERTICAL_NAV_RAIL_WIDTH_PIXELS - MIN_VISIBLE_MAP_WIDTH_PIXELS;
+const MAX_WIDTH_BESIDE_EXPANDED_MENU = 1440 - EXPANDED_VERTICAL_NAV_WIDTH_PIXELS - MIN_VISIBLE_MAP_WIDTH_PIXELS;
 
 describe('SideBar - OtusTab', () => {
-  let navigate, reduxStore, store, user;
+  let closeMcpSession, navigate, onReply, openMcpSession, preloadMcpServer, reduxStore, store, user;
   beforeEach(() => {
     clearAuth.mockImplementation(() => () => {});
     fetchAtlasToken.mockImplementation(() => () => Promise.resolve(ATLAS_TOKEN));
+    closeMcpSession = jest.fn();
+    openMcpSession = jest.fn(async () => true);
+    preloadMcpServer = jest.fn();
+    const atlasMcpServer = { closeMcpSession, openMcpSession, preloadMcpServer };
+    useAtlasMcpServer.mockImplementation(() => atlasMcpServer);
     navigate = jest.fn();
+    onReply = jest.fn();
     useNavigate.mockImplementation(() => navigate);
     useMatchMedia.mockImplementation(() => true);
     Element.prototype.setPointerCapture = jest.fn();
@@ -61,12 +74,12 @@ describe('SideBar - OtusTab', () => {
 
     store = {
       data: { token: { access_token: 'the-user-token' } },
-      view: { userPreferences: {} },
+      view: { sideBar: { isNavigationMenuExpanded: false }, userPreferences: {} },
     };
   });
 
   const otusTabTree = (props = {}) => <Provider store={reduxStore}>
-    <OtusTab isActive url={OTUS_URL} {...props} />
+    <OtusTab isActive onReply={onReply} url={OTUS_URL} {...props} />
   </Provider>;
 
   const renderOtusTab = (props = {}) => {
@@ -109,15 +122,32 @@ describe('SideBar - OtusTab', () => {
     ...overrides,
   })));
 
-  const dispatchThreadsMessage = (data, overrides = {}) => act(() => window.dispatchEvent(new MessageEvent('message', {
-    data: { type: 'otus:threads', ...data },
+  const dispatchFrameMessage = (data, overrides = {}) => act(() => window.dispatchEvent(new MessageEvent('message', {
+    data,
     origin: OTUS_URL,
     source: getFrame().contentWindow,
     ...overrides,
   })));
 
+  const dispatchReplyMessage = (data, overrides = {}) => dispatchFrameMessage(
+    { type: 'otus:reply', ...data },
+    overrides
+  );
+
+  const dispatchThreadsMessage = (data, overrides = {}) => dispatchFrameMessage(
+    { type: 'otus:threads', ...data },
+    overrides
+  );
+
   const connectMessage = (atlasToken = ATLAS_TOKEN) => [
-    { expires_at: atlasToken.expiresAt, site_url: DAS_HOST, token: atlasToken.token, type: 'otus:connect' },
+    {
+      atlas_tools: { names: ATLAS_TOOL_NAMES, version: ATLAS_TOOLS_VERSION },
+      client_version: CLIENT_BUILD_VERSION,
+      expires_at: atlasToken.expiresAt,
+      site_url: DAS_HOST,
+      token: atlasToken.token,
+      type: 'otus:connect',
+    },
     OTUS_URL,
   ];
 
@@ -192,6 +222,7 @@ describe('SideBar - OtusTab', () => {
     renderOtusTab();
 
     expect(screen.getByRole('status')).toHaveTextContent('Loading Atlas…');
+    expect(screen.getByTestId('otusTabSkeleton')).toBeInTheDocument();
 
     fireEvent.load(getFrame());
 
@@ -243,6 +274,36 @@ describe('SideBar - OtusTab', () => {
     expect(postMessage).toHaveBeenCalledWith({ command: 'toggle-threads', type: 'otus:command' }, OTUS_URL);
   });
 
+  test('disables the new conversation button, saying why, while the frame reports Atlas is starting', async () => {
+    renderOtusTab();
+    const postMessage = mockFramePostMessage();
+
+    dispatchFrameMessage({ type: 'otus:booting', booting: true });
+    const newConversationButton = screen.getByRole('button', { name: 'New conversation' });
+    await userEvent.click(newConversationButton);
+
+    expect(newConversationButton).toHaveAttribute('aria-disabled', 'true');
+    expect(newConversationButton).toHaveAccessibleDescription('Atlas is starting up…');
+    expect(postMessage).not.toHaveBeenCalled();
+  });
+
+  test('enables the new conversation button once the frame reports Atlas has started', () => {
+    renderOtusTab();
+    dispatchFrameMessage({ type: 'otus:booting', booting: true });
+
+    dispatchFrameMessage({ type: 'otus:booting', booting: false });
+
+    expect(screen.getByRole('button', { name: 'New conversation' })).not.toHaveAttribute('aria-disabled', 'true');
+  });
+
+  test('ignores a booting message that does not come from the frame origin', () => {
+    renderOtusTab();
+
+    dispatchFrameMessage({ type: 'otus:booting', booting: true }, { origin: 'https://evil.example.com' });
+
+    expect(screen.getByRole('button', { name: 'New conversation' })).not.toHaveAttribute('aria-disabled', 'true');
+  });
+
   test('shows the recent button as pressed once the frame reports the recent conversations are open', () => {
     renderOtusTab();
 
@@ -276,6 +337,77 @@ describe('SideBar - OtusTab', () => {
     expect(screen.getByRole('button', { name: 'Recent' })).toHaveAttribute('aria-pressed', 'false');
   });
 
+  test('reports the thread of each reply the frame announces', () => {
+    renderOtusTab();
+
+    dispatchReplyMessage({ thread_id: 'thread-1' });
+
+    expect(onReply).toHaveBeenCalledTimes(1);
+    expect(onReply).toHaveBeenCalledWith('thread-1');
+  });
+
+  test('ignores a reply message from another origin', () => {
+    renderOtusTab();
+
+    dispatchReplyMessage({ thread_id: 'thread-1' }, { origin: 'https://evil.example.com' });
+
+    expect(onReply).not.toHaveBeenCalled();
+  });
+
+  test('ignores a reply message that does not come from the frame window', () => {
+    renderOtusTab();
+
+    dispatchReplyMessage({ thread_id: 'thread-1' }, { source: window });
+
+    expect(onReply).not.toHaveBeenCalled();
+  });
+
+  test('ignores a reply message that names no thread', () => {
+    renderOtusTab();
+
+    dispatchReplyMessage({});
+
+    expect(onReply).not.toHaveBeenCalled();
+  });
+
+  test('keeps connecting the frame when it is given a new reply handler during the Atlas token request', async () => {
+    const atlasTokenRequest = deferAtlasToken();
+    const { rerender } = renderOtusTab();
+    const postMessage = mockFramePostMessage();
+    await dispatchReadyMessage();
+
+    rerender(otusTabTree({ onReply: jest.fn() }));
+    await atlasTokenRequest.resolve(ATLAS_TOKEN);
+
+    expect(postMessage).toHaveBeenCalledWith(...connectMessage());
+  });
+
+  test('keeps its tools session when the tab closes and opens again, with a new reply handler each time', async () => {
+    const atlasTokenRequest = deferAtlasToken();
+    const { rerender } = renderOtusTab();
+    const postMessage = mockFramePostMessage();
+    await dispatchReadyMessage();
+
+    rerender(otusTabTree({ isActive: false, onReply: jest.fn() }));
+    await atlasTokenRequest.resolve(ATLAS_TOKEN);
+    rerender(otusTabTree({ onReply: jest.fn() }));
+
+    expect(postMessage).toHaveBeenCalledWith(...connectMessage());
+    expect(openMcpSession).toHaveBeenCalledTimes(1);
+    expect(closeMcpSession).not.toHaveBeenCalled();
+  });
+
+  test('reports a reply to the latest reply handler', () => {
+    const latestOnReply = jest.fn();
+    const { rerender } = renderOtusTab();
+
+    rerender(otusTabTree({ onReply: latestOnReply }));
+    dispatchReplyMessage({ thread_id: 'thread-1' });
+
+    expect(onReply).not.toHaveBeenCalled();
+    expect(latestOnReply).toHaveBeenCalledWith('thread-1');
+  });
+
   test('requests an Atlas token when the frame announces it is ready', async () => {
     renderOtusTab();
     mockFramePostMessage();
@@ -283,6 +415,21 @@ describe('SideBar - OtusTab', () => {
     await dispatchReadyMessage();
 
     expect(fetchAtlasToken).toHaveBeenCalledTimes(1);
+  });
+
+  test('starts loading the tools server while the Atlas token is requested', async () => {
+    let isPreloadedWhenRequested;
+    fetchAtlasToken.mockImplementation(() => () => {
+      isPreloadedWhenRequested = preloadMcpServer.mock.calls.length === 1;
+
+      return new Promise(() => {});
+    });
+    renderOtusTab();
+    mockFramePostMessage();
+
+    await dispatchReadyMessage();
+
+    expect(isPreloadedWhenRequested).toBe(true);
   });
 
   test('posts the site, the Atlas token and its expiry to the frame once the token arrives', async () => {
@@ -293,6 +440,34 @@ describe('SideBar - OtusTab', () => {
 
     expect(postMessage).toHaveBeenCalledTimes(1);
     expect(postMessage).toHaveBeenCalledWith(...connectMessage());
+  });
+
+  test('tells the frame on connecting which version of the tools contract it has, and every tool\'s name', async () => {
+    renderOtusTab();
+    const postMessage = mockFramePostMessage();
+
+    await dispatchReadyMessage();
+
+    expect(postMessage.mock.calls[0][0].atlas_tools).toEqual({
+      names: [
+        'filter-events',
+        'filter-patrols',
+        'open-event',
+        'open-patrol',
+        'show-subject',
+        'show-subject-tracks',
+        'show-subject-at-time',
+        'show-subjects-heatmap',
+        'set-events-heatmap',
+        'set-subjects-visibility',
+        'show-feature',
+        'show-analyzer',
+        'search-map-layers',
+        'jump-to',
+        'fit-bounds',
+      ],
+      version: 2,
+    });
   });
 
   test('does not post to the frame while the Atlas token request runs', async () => {
@@ -604,6 +779,70 @@ describe('SideBar - OtusTab', () => {
     expect(postMessage).not.toHaveBeenCalled();
   });
 
+  describe('the MCP session', () => {
+    test('opens a session with the frame window, at its origin, once the Atlas token arrives', async () => {
+      renderOtusTab();
+      mockFramePostMessage();
+
+      await dispatchReadyMessage();
+
+      expect(openMcpSession).toHaveBeenCalledWith(OTUS_URL, getFrame().contentWindow);
+    });
+
+    test('does not open a session when the Atlas token request fails', async () => {
+      rejectAtlasTokenRequests();
+      renderOtusTab();
+      mockFramePostMessage();
+
+      await dispatchReadyMessage();
+
+      expect(openMcpSession).not.toHaveBeenCalled();
+    });
+
+    test('does not open a session for an Atlas token that arrives after a newer ready message', async () => {
+      const atlasTokenRequest = deferAtlasToken();
+      renderOtusTab();
+      mockFramePostMessage();
+
+      await dispatchReadyMessage();
+      await dispatchReadyMessage();
+      await atlasTokenRequest.resolve(ATLAS_TOKEN);
+
+      expect(openMcpSession).toHaveBeenCalledTimes(1);
+    });
+
+    test('leaves the tools out of the connect message when the session could not open', async () => {
+      openMcpSession.mockImplementation(async () => false);
+      renderOtusTab();
+      const postMessage = mockFramePostMessage();
+
+      await dispatchReadyMessage();
+
+      expect(postMessage)
+        .toHaveBeenCalledWith(expect.not.objectContaining({ atlas_tools: expect.anything() }), OTUS_URL);
+    });
+
+    test('closes the session when the frame changes', async () => {
+      const { rerender } = renderOtusTab();
+      mockFramePostMessage();
+      await dispatchReadyMessage();
+
+      rerender(otusTabTree({ url: 'https://otus.example.org' }));
+
+      expect(closeMcpSession).toHaveBeenCalledTimes(1);
+    });
+
+    test('closes the session once unmounted', async () => {
+      const { unmount } = renderOtusTab();
+      mockFramePostMessage();
+      await dispatchReadyMessage();
+
+      unmount();
+
+      expect(closeMcpSession).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe('when the frame does not announce it is ready', () => {
     beforeEach(() => {
       jest.useFakeTimers();
@@ -806,6 +1045,15 @@ describe('SideBar - OtusTab', () => {
     expect(getPanel()).toHaveStyle({ width: `${MAX_WIDTH}px` });
   });
 
+  test('narrows the panel to leave some map beside the expanded main menu', () => {
+    store.view.sideBar.isNavigationMenuExpanded = true;
+    store.view.userPreferences.otusTabWidth = 5000;
+    renderOtusTab();
+
+    expect(getPanel()).toHaveStyle({ width: `${MAX_WIDTH_BESIDE_EXPANDED_MENU}px` });
+    expect(getResizeHandle()).toHaveAttribute('aria-valuemax', `${MAX_WIDTH_BESIDE_EXPANDED_MENU}`);
+  });
+
   test('shows the width bounds of the panel in the resize handle', () => {
     renderOtusTab();
 
@@ -867,6 +1115,17 @@ describe('SideBar - OtusTab', () => {
     expect(reduxStore.getActions()).toEqual([updateUserPreferences({ otusTabWidth: MAX_WIDTH })]);
   });
 
+  test('widens the panel no further than leaves some map beside the expanded main menu', async () => {
+    store.view.sideBar.isNavigationMenuExpanded = true;
+    renderOtusTab();
+
+    getResizeHandle().focus();
+    await userEvent.keyboard('{End}');
+
+    expect(reduxStore.getActions())
+      .toEqual([updateUserPreferences({ otusTabWidth: MAX_WIDTH_BESIDE_EXPANDED_MENU })]);
+  });
+
   test('ignores other keys pressed on the resize handle', async () => {
     renderOtusTab();
 
@@ -880,17 +1139,39 @@ describe('SideBar - OtusTab', () => {
     renderOtusTab();
 
     await pressResizeHandle();
-    await movePointerTo(870);
+    await movePointerTo(800);
     await releaseResizeHandle();
 
     expect(reduxStore.getActions()).toEqual([updateUserPreferences({ otusTabWidth: 800 })]);
+  });
+
+  test('measures the dragged width from the left edge of the panel, wherever the expanded menu leaves it', async () => {
+    renderOtusTab();
+    jest.spyOn(getPanel(), 'getBoundingClientRect').mockReturnValue({ left: 256 });
+
+    await pressResizeHandle();
+    await movePointerTo(1056);
+    await releaseResizeHandle();
+
+    expect(reduxStore.getActions()).toEqual([updateUserPreferences({ otusTabWidth: 800 })]);
+  });
+
+  test('measures the left edge of the panel only once per drag', async () => {
+    renderOtusTab();
+    const getPanelBoundingClientRect = jest.spyOn(getPanel(), 'getBoundingClientRect');
+
+    await pressResizeHandle();
+    await movePointerTo(800);
+    await movePointerTo(820);
+
+    expect(getPanelBoundingClientRect).toHaveBeenCalledTimes(1);
   });
 
   test('shows the width being dragged before the pointer is released', async () => {
     renderOtusTab();
 
     await pressResizeHandle();
-    await movePointerTo(870);
+    await movePointerTo(800);
 
     expect(getPanel()).toHaveStyle({ width: '800px' });
     expect(getPanel()).toHaveClass('resizing');

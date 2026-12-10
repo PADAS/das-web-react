@@ -1,0 +1,28 @@
+@use '../../../common/styles/layout';
+
+.subjectListFilters {
+  display: flex;
+  flex-direction: column;
+
+  @media (min-width: layout.$md-layout-width-min) {
+    align-items: center;
+    flex-direction: row;
+    gap: 0.5rem;
+    justify-content: space-between;
+  }
+
+  .searchBar {
+    width: 60%;
+
+    @media (min-width: layout.$md-layout-width-min) {
+      @include layout.feed-search-bar-width(0.75rem);
+    }
+  }
+
+  .sortingControls {
+    @media (min-width: layout.$md-layout-width-min) {
+      flex: 0 1 auto;
+      width: auto;
+    }
+  }
+}
