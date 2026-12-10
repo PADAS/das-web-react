@@ -98,6 +98,7 @@ describe('SideBar - PatrolsManager - LegManager - LegOverview - Header', () => {
       },
       view: {
         patrolTrackState: { hiddenSubjects: {}, pinned: [], visible: [] },
+        sideBar: { isNavigationMenuExpanded: false },
         timeSliderState: { active: false },
         trackSettings: { length: 21, origin: TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH },
         userPreferences: {},

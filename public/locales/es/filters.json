@@ -111,8 +111,8 @@
       "ungrouped": "Desagrupadas"
     },
     "groupButtonLabel": {
-      "grouped": "Desagrupar capas",
-      "ungrouped": "Agrupar capas"
+      "grouped": "Desagrupar la lista",
+      "ungrouped": "Agrupar la lista"
     },
     "searchBarLabel": "Buscar capas",
     "searchBarPlaceholder": "Buscar capas...",
@@ -120,19 +120,19 @@
       "alphabetical": "Alfabético",
       "last_update": "Última actualización"
     },
-    "setSortByButtonLabel": "Abrir opciones de orden para las capas",
+    "setSortByButtonLabel": "Abrir opciones de orden",
     "sortDirectionButtonLabel": {
-      "down": "Ordenar capas de forma ascendente",
-      "up": "Ordenar capas de forma descendente"
+      "down": "Ordenar de forma ascendente",
+      "up": "Ordenar de forma descendente"
     },
-    "sortByMenuLabel": "Opciones de orden para las capas",
+    "sortByMenuLabel": "Opciones de orden",
     "sortByMenuOption": {
       "alphabetical": "Alfabético",
       "lastUpdate": "Última actualización"
     },
     "sortByMenuOptionLabel": {
-      "alphabetical": "Ordenar capas alfabéticamente",
-      "lastUpdate": "Ordenar capas por última actualización"
+      "alphabetical": "Ordenar alfabéticamente",
+      "lastUpdate": "Ordenar por última actualización"
     }
   },
   "patrolFilters": {

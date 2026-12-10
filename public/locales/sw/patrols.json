@@ -227,7 +227,8 @@
     "saveErrorMessage": "Doria haikuweza kuundwa. Tafadhali jaribu tena."
   },
   "patrolList": {
-    "emptyPatrolList": "Hakuna doria za kuonyesha."
+    "emptyPatrolList": "Hakuna doria za kuonyesha.",
+    "loadingLabel": "Inapakia doria"
   },
   "patrolListItem": {
     "restoreButton": "Rejesha",

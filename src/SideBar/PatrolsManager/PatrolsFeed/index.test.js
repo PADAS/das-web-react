@@ -95,6 +95,16 @@ describe('SideBar - PatrolsManager - PatrolsFeed', () => {
     expect(within(patrolList).getAllByRole('listitem')).toHaveLength(2);
   });
 
+  test('shows skeleton patrol rows while the feed loads', async () => {
+    store.data.patrolsFeed = { count: null, next: null, results: [] };
+
+    renderPatrolsFeed();
+
+    expect(screen.getByRole('status')).toHaveTextContent('Loading patrol data');
+    expect(within(screen.getByRole('status')).getByTestId('patrolListSkeleton')).toBeInTheDocument();
+    expect(await screen.findByText('No patrols to display.')).toBeInTheDocument();
+  });
+
   test('orders the patrols by their state', async () => {
     renderPatrolsFeed();
 

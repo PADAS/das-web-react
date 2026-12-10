@@ -227,7 +227,8 @@
     "saveErrorMessage": "La patrouille n'a pas pu être créée. Veuillez réessayer."
   },
   "patrolList": {
-    "emptyPatrolList": "Aucune patrouille à afficher."
+    "emptyPatrolList": "Aucune patrouille à afficher.",
+    "loadingLabel": "Chargement des patrouilles"
   },
   "patrolListItem": {
     "restoreButton": "Restaurer  ",

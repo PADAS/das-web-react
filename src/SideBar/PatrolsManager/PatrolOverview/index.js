@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { isCancel } from 'axios';
+import omit from 'lodash/omit';
 import Tab from 'react-bootstrap/Tab';
 import Tabs from 'react-bootstrap/Tabs';
 import { toast } from 'react-toastify';
@@ -12,6 +13,7 @@ import buildPatrolStatusUpdate from '../utils/buildPatrolStatusUpdate';
 import { calcTitleAndSubtitleForPatrol, getTrackedSubjectsForPatrolSegment } from '../../../utils/patrols';
 import { fetchPatrol, updatePatrol, uploadPatrolFile } from '../../../ducks/patrols';
 import { fetchTracksIfNecessary } from '../../../utils/tracks';
+import getPatrolStatusTransition from '../utils/getPatrolStatusTransition';
 import { PATROL_OVERVIEW_CATEGORY, TrackerContext, trackEventFactory } from '../../../utils/analytics';
 import { selectPatrolRosterFallbackSubjects } from '../../../selectors/patrols';
 import { TAB_KEYS as SIDEBAR_TAB_KEYS } from '../../../constants';
@@ -19,12 +21,13 @@ import useNavigate from '../../../hooks/useNavigate';
 import usePatrolActivityEditing from '../utils/usePatrolActivityEditing';
 import usePatrolState from '../../../hooks/usePatrolState';
 
-import DetailViewLoader from '../DetailViewLoader';
 import Footer from './Footer';
 import Header from './Header';
 import History from './History';
+import { NavigationContext } from '../../../NavigationContextProvider';
 import NavigationPromptModal from '../../../NavigationPromptModal';
 import Overview from './Overview';
+import PatrolOverviewSkeleton from './Skeleton';
 
 import * as styles from './styles.module.scss';
 
@@ -105,6 +108,7 @@ const PatrolOverviewContent = ({ patrol }) => {
     // The status update is built here, and not alongside the other updates,
     // because it stamps the transition with the moment the patrol is saved.
     const statusUpdate = isStateDirty ? buildPatrolStatusUpdate(patrol, state) : null;
+    const statusTransition = isStateDirty ? getPatrolStatusTransition(patrolState, state) : null;
     const patrolUpdatesWithStatusUpdate = { ...patrolUpdates, ...statusUpdate };
     const hasUpdates = Object.keys(patrolUpdatesWithStatusUpdate).length > 0;
 
@@ -117,6 +121,12 @@ const PatrolOverviewContent = ({ patrol }) => {
     const refetchPatrol = dispatch(fetchPatrol(patrol.id)).catch(() => {});
 
     if (patrolUpdateResult.status === 'fulfilled') {
+      // The move is reported once it is saved, since until then the user can
+      // still pick another status, pick this one back or discard it.
+      if (statusTransition) {
+        patrolOverviewTracker.track('Select a status from patrol overview', statusTransition);
+      }
+
       // The patrol update went through. Clear what it saved.
       setEditedState(null);
       setEditedTitle(null);
@@ -145,7 +155,7 @@ const PatrolOverviewContent = ({ patrol }) => {
     console.warn('Error saving patrol: ', failedRequest.reason);
 
     return false;
-  }, [activityEditing, dispatch, isStateDirty, patrol, patrolUpdates, state, t]);
+  }, [activityEditing, dispatch, isStateDirty, patrol, patrolState, patrolUpdates, state, t]);
 
   const onSave = useCallback(async () => {
     patrolOverviewTracker.track('Click the "Save" button in patrol overview');
@@ -281,33 +291,50 @@ const PatrolOverview = () => {
 
   const patrol = useSelector((state) => state.data.patrolStore[patrolId]);
 
-  const fetchedPatrolIdRef = useRef(null);
-  const isMountedRef = useRef(true);
+  const { navigationData, setNavigationData } = useContext(NavigationContext);
 
-  const [isLoadingPatrol, setIsLoadingPatrol] = useState(true);
+  const isMountedRef = useRef(true);
+  const requestedPatrolIdRef = useRef(null);
+
+  // Whoever navigated here may have just fetched the patrol, which holds for
+  // this navigation only, so Back or Forward to it later fetches it again.
+  const isPatrolFetched = !!patrol && navigationData?.fetchedPatrolId === patrolId;
+
+  const [loadedPatrolId, setLoadedPatrolId] = useState(isPatrolFetched ? patrolId : null);
+
+  if (isPatrolFetched && loadedPatrolId !== patrolId) setLoadedPatrolId(patrolId);
+
+  const isLoadingPatrol = loadedPatrolId !== patrolId;
 
   useEffect(() => () => {
     isMountedRef.current = false;
   }, []);
 
+  // A request for a patrol left before it loaded neither shows nor redirects.
   useEffect(() => {
-    if (patrolId && fetchedPatrolIdRef.current !== patrolId) {
-      fetchedPatrolIdRef.current = patrolId;
+    if (isPatrolFetched) setNavigationData(omit(navigationData, 'fetchedPatrolId'));
 
-      dispatch(fetchPatrol(patrolId))
-        .then(() => setIsLoadingPatrol(false))
-        .catch((error) => {
-          // A cancelled request means the session is being torn down. Redirect
-          // if the component has not been unmounted yet.
-          if (isMountedRef.current && !isCancel(error)) {
-            navigate(`/${SIDEBAR_TAB_KEYS.PATROLS}`, { replace: true });
-          }
-        });
+    if (patrolId && requestedPatrolIdRef.current !== patrolId) {
+      requestedPatrolIdRef.current = patrolId;
+
+      if (!isPatrolFetched) {
+        dispatch(fetchPatrol(patrolId))
+          .then(() => {
+            if (requestedPatrolIdRef.current === patrolId) setLoadedPatrolId(patrolId);
+          })
+          .catch((error) => {
+            // A cancelled request means the session is ending, so it only
+            // redirects an overview still mounted.
+            if (isMountedRef.current && requestedPatrolIdRef.current === patrolId && !isCancel(error)) {
+              navigate(`/${SIDEBAR_TAB_KEYS.PATROLS}`, { replace: true });
+            }
+          });
+      }
     }
-  }, [dispatch, navigate, patrolId]);
+  }, [dispatch, isPatrolFetched, navigate, navigationData, patrolId, setNavigationData]);
 
   return isLoadingPatrol || !patrol
-    ? <DetailViewLoader />
+    ? <PatrolOverviewSkeleton />
     : <PatrolOverviewContent patrol={patrol} />;
 };
 

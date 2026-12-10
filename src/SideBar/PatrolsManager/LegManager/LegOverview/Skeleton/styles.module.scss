@@ -1,0 +1,11 @@
+@use '../../../shared';
+
+.legOverviewSkeleton {
+  @include shared.header-skeleton;
+  @include shared.footer-skeleton;
+
+  .body {
+    overflow-y: auto;
+    width: auto;
+  }
+}

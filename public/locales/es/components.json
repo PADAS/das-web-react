@@ -99,6 +99,7 @@
     "headerCell": {
       "allRowsCheckboxLabel": "Seleccionar todas las filas"
     },
+    "loadingLabel": "Cargando filas",
     "moveColumnHintMessage": "Presione Alt y la flecha izquierda o derecha en el encabezado de una columna para moverla.",
     "objectViewModal": {
       "breadcrumbLabel": "Ruta",
@@ -304,22 +305,84 @@
       "searchPlaceholder": "Buscar por nombre",
       "unknownManufacturer": "Otro"
     },
+    "globalMenu": {
+      "adminLink": "Administración",
+      "alertsButton": "Alertas",
+      "alertsModal": {
+        "title": "Alertas"
+      },
+      "appsHeader": "Aplicaciones EarthRanger",
+      "communityButton": "Comunidad",
+      "contactSupportButton": "Contactar soporte",
+      "dailyReportModal": {
+        "title": "Reportes del día"
+      },
+      "ecoscopeLink": "Ecoscope",
+      "ecoscopeTag": "Análisis",
+      "exportsHeader": "Exportar",
+      "fieldReportsModal": {
+        "content": "Eventos exportados solo incluiran aquellos que coincidan con los criterios del filtro actualmente aplicado en la pestaña de Reportes.",
+        "title": "Eventos de campo"
+      },
+      "footer": {
+        "clientVersion": "Versión del cliente web: {{version}}",
+        "copyright": "©{{year}} EarthRanger",
+        "dataPrivacyPolicyLink": "Política de Privacidad de datos",
+        "eulaLink": "Acuerdo de Licencia de Usuario Final",
+        "serverVersion": "Versión del servidor: {{version}}",
+        "systemStatusLink": "Estado del sistema",
+        "websitePrivacyPolicyLink": "Política de Privacidad del sitio web"
+      },
+      "gundiLink": "Gundi",
+      "gundiTag": "Integraciones",
+      "helpCenterButton": "Centro de ayuda",
+      "learnHeader": "Aprender",
+      "masterKMLModal": {
+        "title": "KML Maestro"
+      },
+      "mobileAppStoreLink": "App Store (iPhone)",
+      "mobileGooglePlayLink": "Google Play (Android)",
+      "mobileHeader": "EarthRanger Mobile",
+      "subjectInformationModal": {
+        "title": "Información de Sujeto"
+      },
+      "subjectReportsModal": {
+        "title": "Eventos de Sujeto"
+      },
+      "tableauButton": "Tableau",
+      "title": "Menú principal",
+      "trainingLink": "Capacitación",
+      "usersGuideButton": "Guía de Usuario",
+      "whatsNewLink": "Novedades"
+    },
     "layersLink": "Capas de mapa",
     "mapLayersTab": {
+      "allSubjectsTab": {
+        "title": "Sujetos",
+        "visibilityButtonLabel": "Mostrar todos los sujetos en el mapa"
+      },
       "analyzersTabTitle": "Analizadores",
       "clearAllMapLayersButton": "Limpiar todo",
       "clearAllMapLayersButtonLabel": "Limpiar todas las capas del mapa",
       "eventsTabTitle": "Eventos",
-      "featuresTabTitle": "Funcionalidades",
+      "featuresTabTitle": "Elementos",
       "subjectsTabTitle": "Sujetos"
     },
+    "navigationLabel": "Pestañas de la barra lateral",
+    "navigationMenuButton": {
+      "label": "Menú principal"
+    },
+    "navigationMenuCloseButtonLabel": "Cerrar menú principal",
     "otusLink": "Atlas",
+    "otusLinkWithUnreadLabel_one": "Atlas, {{count}} conversación sin leer",
+    "otusLinkWithUnreadLabel_other": "Atlas, {{count}} conversaciones sin leer",
     "otusTab": {
       "header": {
         "betaBadgeLabel": "Beta",
         "closeButtonLabel": "Cerrar Atlas",
         "newConversationButtonLabel": "Nueva conversación",
         "recentButtonLabel": "Recientes",
+        "startingTooltip": "Atlas se está iniciando…",
         "title": "Atlas"
       },
       "iframeTitle": "Chat de Atlas",
@@ -330,6 +393,7 @@
       "retryButtonLabel": "Reintentar",
       "sessionExpiringMessage": "Su sesión terminará pronto. Vuelva a iniciar sesión para usar Atlas."
     },
+    "panelLabel": "Barra lateral",
     "patrolsLink": "Patrullas",
     "settingsLink": "Preferencias",
     "settingsPane": {
@@ -428,6 +492,7 @@
             "legend": "Marcadores del mapa",
             "markerNamesAllCheckboxLabel": "Todos",
             "markerNamesCheckboxLabel": {
+              "features": "Elementos",
               "patrols": "Patrullas",
               "reports": "Eventos",
               "stationary_subjects": "Sujetos estacionarios",
@@ -442,6 +507,7 @@
     },
     "showListButtonLabel": "Mostrar como lista",
     "showTableButtonLabel": "Mostrar como tabla",
+    "subjectsLink": "Sujetos",
     "titleInput": {
       "editButtonLabel": "Editar título"
     }

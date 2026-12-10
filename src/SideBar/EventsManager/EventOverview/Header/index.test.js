@@ -70,6 +70,26 @@ describe('SideBar - EventsManager - EventOverview - Header', () => {
 
   const getStatusSelect = () => screen.getByRole('button', { name: /Change event state/ });
 
+  test('marks the visible title bar, named by the panel heading, as the panel title focus can move to', () => {
+    renderHeader({ isPanelTitle: true });
+
+    const heading = screen.getByRole('heading', { level: 2 });
+    const titleBar = screen.getByRole('group', { name: heading.textContent });
+
+    expect(titleBar).toHaveAttribute('data-sidebar-panel-title', 'true');
+    expect(titleBar).toHaveAttribute('tabindex', '-1');
+    expect(titleBar).not.toHaveAttribute('id');
+    expect(titleBar).toBeVisible();
+  });
+
+  test('does not mark the title bar of an added or community event as the panel title', () => {
+    renderHeader();
+
+    const heading = screen.getByRole('heading', { level: 2 });
+
+    expect(screen.getByRole('group', { name: heading.textContent })).not.toHaveAttribute('data-sidebar-panel-title');
+  });
+
   test('shows the breadcrumb back to the events feed', () => {
     renderHeader();
 

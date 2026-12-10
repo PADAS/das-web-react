@@ -227,7 +227,8 @@
     "saveErrorMessage": "The patrol could not be created. Please try again."
   },
   "patrolList": {
-    "emptyPatrolList": "No patrols to display."
+    "emptyPatrolList": "No patrols to display.",
+    "loadingLabel": "Loading patrols"
   },
   "patrolListItem": {
     "restoreButton": "Restore",

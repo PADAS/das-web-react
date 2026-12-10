@@ -130,6 +130,12 @@ $footer-button-min-width: 4.375rem;
   gap: 0.5rem;
   min-width: 0;
 
+  &:focus-visible,
+  &[data-focused-by-atlas] {
+    outline: 2px solid var(--er-ui-cta-primary);
+    outline-offset: 2px;
+  }
+
   .icon {
     align-items: center;
     color: var(--er-ui-icons);
@@ -277,5 +283,56 @@ $footer-button-min-width: 4.375rem;
 
   @media (min-width: layout.$md-layout-width-min) {
     @include layout.sidebar-width-detail;
+  }
+}
+
+// Placeholders a screen's skeleton draws for the header data it waits for.
+@mixin header-skeleton {
+  .crumb {
+    width: 6rem;
+  }
+
+  .iconTile {
+    @include header-icon-tile(('base': var(--er-ui-divider-lines)));
+  }
+
+  .serialNumber {
+    height: 1.375rem;
+    width: 3.5rem;
+  }
+
+  .title {
+    height: 1.375rem;
+    margin: 0.3125rem 0;
+    width: 60%;
+  }
+
+  .subtitle {
+    height: 0.875rem;
+    margin: 0.125rem 0;
+    width: 35%;
+  }
+
+  .pill {
+    border-radius: 999px;
+    height: 1.5rem;
+    width: 5.5rem;
+  }
+}
+
+// Footer buttons drop their labels on small layouts, and so do these.
+@mixin footer-skeleton {
+  .actionButton {
+    height: buttons.$chip-height;
+    width: buttons.$chip-height;
+
+    @media (min-width: layout.$md-layout-width-min) {
+      width: 6rem;
+    }
+  }
+
+  .saveButton {
+    height: buttons.$chip-height;
+    width: $footer-button-min-width;
   }
 }

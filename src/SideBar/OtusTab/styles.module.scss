@@ -16,6 +16,14 @@
       width: 100%;
     }
 
+    .loader {
+      inset: 0;
+      max-width: 100%;
+      position: absolute;
+      width: 100%;
+      z-index: 1;
+    }
+
     .connectionError {
       align-items: center;
       color: var(--er-ui-text-primary-text);

@@ -104,6 +104,7 @@
     "headerCell": {
       "allRowsCheckboxLabel": "Select all rows"
     },
+    "loadingLabel": "Loading rows",
     "moveColumnHintMessage": "Press Alt and the left or right arrow on a column header to move the column.",
     "objectViewModal": {
       "breadcrumbLabel": "Path",
@@ -309,8 +310,62 @@
       "searchPlaceholder": "Search by name",
       "unknownManufacturer": "Other"
     },
+    "globalMenu": {
+      "adminLink": "Admin",
+      "alertsButton": "Alerts",
+      "alertsModal": {
+        "title": "Alerts"
+      },
+      "appsHeader": "EarthRanger apps",
+      "communityButton": "Community",
+      "contactSupportButton": "Contact Support",
+      "dailyReportModal": {
+        "title": "Daily Report"
+      },
+      "ecoscopeLink": "Ecoscope",
+      "ecoscopeTag": "Analysis",
+      "exportsHeader": "Exports",
+      "fieldReportsModal": {
+        "content": "Exported events will only include those matching the filter criteria currently set in the Events tab.",
+        "title": "Field Events"
+      },
+      "footer": {
+        "clientVersion": "Web client version: {{version}}",
+        "copyright": "©{{year}} EarthRanger",
+        "dataPrivacyPolicyLink": "Data Privacy Policy",
+        "eulaLink": "End User License Agreement",
+        "serverVersion": "Server version: {{version}}",
+        "systemStatusLink": "System Status",
+        "websitePrivacyPolicyLink": "Website Privacy Policy"
+      },
+      "gundiLink": "Gundi",
+      "gundiTag": "Integrations",
+      "helpCenterButton": "Help Center",
+      "learnHeader": "Learn",
+      "masterKMLModal": {
+        "title": "Subject KML"
+      },
+      "mobileAppStoreLink": "App Store (iPhone)",
+      "mobileGooglePlayLink": "Google Play (Android)",
+      "mobileHeader": "EarthRanger Mobile",
+      "subjectInformationModal": {
+        "title": "Subject Summary"
+      },
+      "subjectReportsModal": {
+        "title": "Observations"
+      },
+      "tableauButton": "Tableau",
+      "title": "Main menu",
+      "trainingLink": "Training",
+      "usersGuideButton": "User's Guide",
+      "whatsNewLink": "What's New"
+    },
     "layersLink": "Map Layers",
     "mapLayersTab": {
+      "allSubjectsTab": {
+        "title": "Subjects",
+        "visibilityButtonLabel": "Show every subject on the map"
+      },
       "analyzersTabTitle": "Analyzers",
       "clearAllMapLayersButton": "Clear All",
       "clearAllMapLayersButtonLabel": "Clear all map layers",
@@ -318,13 +373,21 @@
       "featuresTabTitle": "Features",
       "subjectsTabTitle": "Subjects"
     },
+    "navigationLabel": "Sidebar tabs",
+    "navigationMenuButton": {
+      "label": "Main menu"
+    },
+    "navigationMenuCloseButtonLabel": "Close main menu",
     "otusLink": "Atlas",
+    "otusLinkWithUnreadLabel_one": "Atlas, {{count}} unread conversation",
+    "otusLinkWithUnreadLabel_other": "Atlas, {{count}} unread conversations",
     "otusTab": {
       "header": {
         "betaBadgeLabel": "Beta",
         "closeButtonLabel": "Close Atlas",
         "newConversationButtonLabel": "New conversation",
         "recentButtonLabel": "Recent",
+        "startingTooltip": "Atlas is starting up…",
         "title": "Atlas"
       },
       "iframeTitle": "Atlas chat",
@@ -335,6 +398,7 @@
       "retryButtonLabel": "Try again",
       "sessionExpiringMessage": "Your session ends soon. Log in again to use Atlas."
     },
+    "panelLabel": "Sidebar",
     "patrolsLink": "Patrols",
     "settingsLink": "Settings",
     "settingsPane": {
@@ -433,6 +497,7 @@
             "legend": "Map markers",
             "markerNamesAllCheckboxLabel": "All",
             "markerNamesCheckboxLabel": {
+              "features": "Features",
               "patrols": "Patrols",
               "reports": "Events",
               "stationary_subjects": "Stationary Subjects",
@@ -447,6 +512,7 @@
     },
     "showListButtonLabel": "Show as list",
     "showTableButtonLabel": "Show as table",
+    "subjectsLink": "Subjects",
     "titleInput": {
       "editButtonLabel": "Edit title"
     }

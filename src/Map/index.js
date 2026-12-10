@@ -21,6 +21,7 @@ import { fetchTracksIfNecessary } from '../utils/tracks';
 import { canShowTrackForSubject, subjectIsStatic } from '../utils/subjects';
 import { withMultiLayerHandlerAwareness, queryMultiLayerClickFeatures } from '../utils/map-handlers';
 import { getMapSubjectFeatureCollectionWithVirtualPositioning } from '../selectors/subjects';
+import { selectTrackSettings } from '../selectors/tracks';
 import { EVENT_FILTER_CATEGORY, MAP_INTERACTION_CATEGORY, TrackerContext, trackEventFactory } from '../utils/analytics';
 import { findAnalyzerIdByChildFeatureId, getAnalyzerFeaturesAtPoint } from '../utils/analyzers';
 import { getCurrentTabFromURL } from '../utils/navigation';
@@ -66,10 +67,9 @@ import MapImagesLayer from '../MapImagesLayer';
 import SleepDetector from '../SleepDetector';
 import ClustersLayer from '../ClustersLayer';
 import SpatialFeaturesLayer, {
+  LINES_HIT_LAYER_ID,
+  POLYGONS_OUTLINE_HIT_LAYER_ID,
   SYMBOLS_LAYER_ID,
-  LINES_LAYER_ID,
-  POLYGONS_LAYER_ID,
-  POLYGONS_OUTLINE_LAYER_ID,
 } from '../SpatialFeaturesLayer';
 
 
@@ -78,6 +78,7 @@ import MapRulerControl from '../MapRulerControl';
 import MapPrintControl from '../MapPrintControl';
 import MapMarkerDropper from '../MapMarkerDropper';
 import MapBaseLayerControl from '../MapBaseLayerControl';
+import MapCompassControl from '../MapCompassControl';
 import PatrolTracks from '../PatrolTracks';
 import CursorGpsDisplay from '../CursorGpsDisplay';
 import RightClickMarkerDropper from '../RightClickMarkerDropper';
@@ -94,6 +95,9 @@ const mapInteractionTracker = trackEventFactory(MAP_INTERACTION_CATEGORY);
 
 const CLUSTER_APPROX_WIDTH = 40;
 const CLUSTER_APPROX_HEIGHT = 25;
+
+const LINE_AND_POLYGON_GEOMETRY_TYPES = ['LineString', 'MultiLineString', 'Polygon', 'MultiPolygon'];
+const POINT_GEOMETRY_TYPES = ['MultiPoint', 'Point'];
 
 export const MAP_DATA_FETCH_DEBOUNCE_MS = 100;
 /* Showing history makes the subjects query scan observations instead of reading cached
@@ -152,8 +156,8 @@ const Map = ({ children, inert = false, onMapLoad, socket }) => {
   const subjectTrackState = useSelector(state => state.view.subjectTrackState);
   const subjectsEnabled = useSelector((state) => state.view.systemConfig[SYSTEM_CONFIG_FLAGS.SUBJECTS]);
   const timeSliderState = useSelector(state => state.view.timeSliderState);
-  const trackLength = useSelector(state => state.view.trackSettings.length);
-  const trackLengthOrigin = useSelector(state => state.view.trackSettings.origin);
+  const trackLength = useSelector((state) => selectTrackSettings(state).length);
+  const trackLengthOrigin = useSelector((state) => selectTrackSettings(state).origin);
 
   const messageableMapSubjects = mapSubjectFeatureCollection.features.filter(({ properties }) => !!properties?.messaging?.length);
 
@@ -410,21 +414,31 @@ const Map = ({ children, inert = false, onMapLoad, socket }) => {
     );
   }, [dispatch]);
 
-  const onRotationControlClick = useCallback(() => {
-    map.easeTo({ bearing: 0, pitch: 0 });
-  }, [map]);
-
   const onTimepointClick = withLocationPickerState((layer) => {
     const { geometry, properties } = layer;
     showPopup('timepoint', { geometry, properties, coordinates: geometry.coordinates });
   });
 
-  const onFeatureSymbolClick = useMemo(() => withLocationPickerState((feature) => {
-    const { geometry, properties } = feature;
+  const onFeatureClick = useMemo(() => withLocationPickerState((feature, event) => {
+    const isPointFeature = POINT_GEOMETRY_TYPES.includes(feature.geometry.type);
 
-    if (geometry.type === 'Point') {
-      showPopup('feature-symbol', { geometry, properties, coordinates: geometry.coordinates });
-      mapInteractionTracker.track('Click Map Feature Symbol Icon', `Feature ID :${properties.id}`);
+    if (isPointFeature || LINE_AND_POLYGON_GEOMETRY_TYPES.includes(feature.geometry.type)) {
+      showPopup('feature-symbol', {
+        coordinates: feature.geometry.type === 'Point'
+          ? feature.geometry.coordinates
+          : [event.lngLat.lng, event.lngLat.lat],
+        geometryType: feature.geometry.type,
+        properties: feature.properties,
+      });
+
+      if (isPointFeature) {
+        mapInteractionTracker.track('Click Map Feature Symbol Icon', `Feature ID :${feature.properties.id}`);
+      } else {
+        mapInteractionTracker.track(
+          'Click Map Feature Line or Border',
+          `Feature ID :${feature.properties.id}, Geometry Type :${feature.geometry.type}`
+        );
+      }
     }
   }), [showPopup, withLocationPickerState]);
 
@@ -469,7 +483,7 @@ const Map = ({ children, inert = false, onMapLoad, socket }) => {
   // Helper function to check if a feature should keep the popup open
   const doesFeatureOpenPopup = useCallback(
     (feature) => feature.layer.id.includes(LAYER_IDS.TRACK_TIMEPOINTS)
-       || [SYMBOLS_LAYER_ID, LINES_LAYER_ID, POLYGONS_LAYER_ID, POLYGONS_OUTLINE_LAYER_ID].includes(feature.layer.id)
+       || [LINES_HIT_LAYER_ID, POLYGONS_OUTLINE_HIT_LAYER_ID, SYMBOLS_LAYER_ID].includes(feature.layer.id)
        || feature.layer.id === LAYER_IDS.GEAR_LINE_HIT
        || feature.layer.id === LAYER_IDS.GEAR_POINT,
     []
@@ -699,7 +713,7 @@ const Map = ({ children, inert = false, onMapLoad, socket }) => {
   if (!maps.length) return null;
 
   return <EarthRangerMap
-    className={`main-map mapboxgl-map ${mapIsLocked ? 'locked' : ''} ${timeSliderActive ? 'timeslider-active' : ''}`}
+    className={`main-map mapboxgl-map ${timeSliderActive ? 'timeslider-active' : ''}`}
     controls={<>
       <AddItemButton
         analyticsMetadata={{ category: MAP_INTERACTION_CATEGORY, location: 'map controls' }}
@@ -713,6 +727,7 @@ const Map = ({ children, inert = false, onMapLoad, socket }) => {
       <TimeSliderMapControl />
     </>}
     inert={inert}
+    isLocked={mapIsLocked}
     onMapLoaded={setMap}
     >
     {map && <TileEventFeaturesProvider>
@@ -752,9 +767,11 @@ const Map = ({ children, inert = false, onMapLoad, socket }) => {
       {isSelectingEventLocation && <MapLocationSelectionOverview />}
 
       <div className='map-legends'>
-        <span className='compass-wrapper' onClick={onRotationControlClick} >
+        <div className='compass-wrapper'>
           <CursorGpsDisplay />
-        </span>
+
+          <MapCompassControl className='map-compass-control' inert={mapIsLocked} />
+        </div>
 
         <>
           <SubjectTrackLegend />
@@ -775,7 +792,7 @@ const Map = ({ children, inert = false, onMapLoad, socket }) => {
       {patrolTracksVisible && <PatrolTracks onPointClick={onTimepointClick} />}
 
       {spatialFeaturesEnabled && <SpatialFeaturesLayer
-        onFeatureClick={onFeatureSymbolClick}
+        onFeatureClick={onFeatureClick}
       />}
 
       {analyzersEnabled && <AnalyzerLayer

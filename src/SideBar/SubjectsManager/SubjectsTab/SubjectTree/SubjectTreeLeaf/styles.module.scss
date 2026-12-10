@@ -1,0 +1,47 @@
+@use '../../../../../common/styles/layout';
+@use '../../../shared' as subjects-manager;
+@use '../shared';
+
+.subjectTreeLeaf {
+  @include shared.row;
+  @include shared.navigable-row;
+
+  background-color: var(--er-ui-background-tertiary-background);
+
+  .icon {
+    @include subjects-manager.subject-icon;
+  }
+
+  .nameStack {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+
+    .name {
+      @include shared.name;
+      @include shared.name-link;
+
+      align-self: flex-start;
+      max-width: 100%;
+    }
+
+    .defaultDeviceProperty {
+      color: var(--er-ui-text-secondary-text);
+      font-size: 0.75rem;
+    }
+  }
+
+  .lastUpdate {
+    align-items: flex-end;
+    flex-direction: column-reverse;
+    flex-shrink: 0;
+    gap: 0.125rem;
+
+    @media (max-width: layout.$sm-layout-width-max) {
+      time {
+        display: none;
+      }
+    }
+  }
+}

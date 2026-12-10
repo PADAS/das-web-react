@@ -2,7 +2,14 @@ import { Provider } from 'react-redux';
 import userEvent from '@testing-library/user-event';
 
 import { act, createEvent, fireEvent, render, screen, waitFor } from '../test-utils';
-import { BREAKPOINTS } from '../constants';
+import {
+  BREAKPOINTS,
+  EXPANDED_VERTICAL_NAV_WIDTH_PIXELS,
+  SIDEBAR_DETAIL_VIEW_WIDTH_PIXELS,
+  SIDEBAR_WIDTH_PIXELS,
+  TIME_SLIDER_ID,
+  VERTICAL_NAV_RAIL_WIDTH_PIXELS,
+} from '../constants';
 import {
   clearVirtualDate,
   setVirtualDate,
@@ -34,6 +41,7 @@ describe('TimeSlider', () => {
     setVirtualDate.mockImplementation(() => () => {});
     resetGlobalDateRange.mockImplementation(() => () => {});
 
+    BREAKPOINTS.screenIsExtraLargeWidth.matches = true;
     BREAKPOINTS.screenIsMediumLayoutOrLarger.matches = true;
 
     store = {
@@ -48,6 +56,7 @@ describe('TimeSlider', () => {
         },
       },
       view: {
+        sideBar: { isNavigationMenuExpanded: false },
         timeSliderState: {
           virtualDate: null,
         },
@@ -86,6 +95,12 @@ describe('TimeSlider', () => {
     expect(clearVirtualDate).toHaveBeenCalled();
   });
 
+  test('marks its wrapper with the id the map is framed around', () => {
+    renderTimeSlider();
+
+    expect(screen.getByTestId('timeSlider-wrapper')).toHaveAttribute('id', TIME_SLIDER_ID);
+  });
+
   test('has no sidebar offset when no sidebar tab is open', () => {
     renderTimeSlider(undefined, { initialEntries: ['/'] });
 
@@ -95,13 +110,37 @@ describe('TimeSlider', () => {
   test('offsets for the sidebar width when a tab is open', () => {
     renderTimeSlider(undefined, { initialEntries: ['/events'] });
 
-    expect(screen.getByTestId('timeSlider-wrapper')).toHaveStyle({ '--sidebar-offset': '646px' });
+    expect(screen.getByTestId('timeSlider-wrapper')).toHaveStyle({
+      '--sidebar-offset': `${SIDEBAR_WIDTH_PIXELS + VERTICAL_NAV_RAIL_WIDTH_PIXELS}px`,
+    });
   });
 
   test('offsets for the wider detail view width when an item is open', () => {
     renderTimeSlider(undefined, { initialEntries: ['/events/some-event-id'] });
 
-    expect(screen.getByTestId('timeSlider-wrapper')).toHaveStyle({ '--sidebar-offset': '806px' });
+    expect(screen.getByTestId('timeSlider-wrapper')).toHaveStyle({
+      '--sidebar-offset': `${SIDEBAR_DETAIL_VIEW_WIDTH_PIXELS + VERTICAL_NAV_RAIL_WIDTH_PIXELS}px`,
+    });
+  });
+
+  test('offsets for the expanded main menu instead of the rail when a tab is open', () => {
+    store.view.sideBar.isNavigationMenuExpanded = true;
+
+    renderTimeSlider(undefined, { initialEntries: ['/events'] });
+
+    expect(screen.getByTestId('timeSlider-wrapper')).toHaveStyle({
+      '--sidebar-offset': `${SIDEBAR_WIDTH_PIXELS + EXPANDED_VERTICAL_NAV_WIDTH_PIXELS}px`,
+    });
+  });
+
+  test('offsets for the expanded main menu when no tab is open', () => {
+    store.view.sideBar.isNavigationMenuExpanded = true;
+
+    renderTimeSlider(undefined, { initialEntries: ['/'] });
+
+    expect(screen.getByTestId('timeSlider-wrapper')).toHaveStyle({
+      '--sidebar-offset': `${EXPANDED_VERTICAL_NAV_WIDTH_PIXELS}px`,
+    });
   });
 
   test('has no sidebar offset below the medium layout breakpoint, regardless of the URL', () => {
@@ -135,6 +174,34 @@ describe('TimeSlider', () => {
     renderTimeSlider(undefined, { initialEntries: ['/'] });
 
     expect(screen.getByRole('button', { name: 'Play timeslider' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Close timeslider' })).toBeVisible();
+  });
+
+  test('keeps showing the other controls while only the main menu is expanded on extra large screens', () => {
+    store.view.sideBar.isNavigationMenuExpanded = true;
+
+    renderTimeSlider(undefined, { initialEntries: ['/'] });
+
+    expect(screen.getByRole('button', { name: 'Open playback speed options' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Close timeslider' })).toBeVisible();
+  });
+
+  test('hides the speed and close controls while only the main menu is expanded below extra large screens', () => {
+    BREAKPOINTS.screenIsExtraLargeWidth.matches = false;
+    store.view.sideBar.isNavigationMenuExpanded = true;
+
+    renderTimeSlider(undefined, { initialEntries: ['/'] });
+
+    expect(screen.getByRole('slider', { name: 'Timeslider' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Open playback speed options' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Close timeslider' })).toBeNull();
+  });
+
+  test('keeps showing the other controls below extra large screens while the main menu is collapsed', () => {
+    BREAKPOINTS.screenIsExtraLargeWidth.matches = false;
+
+    renderTimeSlider(undefined, { initialEntries: ['/'] });
+
     expect(screen.getByRole('button', { name: 'Close timeslider' })).toBeVisible();
   });
 

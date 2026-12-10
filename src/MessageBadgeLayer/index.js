@@ -6,6 +6,7 @@ import MessageBadgeIcon from '../common/images/icons/map-message-badge-icon.png'
 
 import { addMapImage } from '../utils/map';
 import { COLOR_TOKENS } from '../utils/colors';
+import { LAYER_IDS } from '../constants';
 import { extractSubjectFromMessage } from '../utils/messaging';
 import { getBboxParamsFromMap } from '../utils/query';
 import { getMapSubjectFeatureCollectionWithVirtualPositioning } from '../selectors/subjects';
@@ -22,7 +23,7 @@ import { SocketContext } from '../withSocketConnection';
 import { useMessagesPermissions } from '../hooks/usePermissions';
 
 const SOURCE_ID = 'MESSAGE_BADGES';
-const LAYER_ID = `${SOURCE_ID}_LAYER`;
+const LAYER_ID = LAYER_IDS.MESSAGE_BADGES;
 
 const MESSAGE_BADGE_LAYOUT = {
   'icon-anchor': 'bottom-left',

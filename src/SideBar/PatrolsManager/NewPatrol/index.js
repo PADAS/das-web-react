@@ -17,11 +17,11 @@ import { updateUserPreferences } from '../../../ducks/user-preferences';
 import useNavigate from '../../../hooks/useNavigate';
 import { usePatrolsPermissions } from '../../../hooks/usePermissions';
 
-import DetailViewLoader from '../DetailViewLoader';
 import Footer from './Footer';
 import Header from './Header';
 import LegForm from '../LegForm';
 import NavigationPromptModal from '../../../NavigationPromptModal';
+import NewPatrolSkeleton from './Skeleton';
 
 import * as styles from './styles.module.scss';
 
@@ -196,7 +196,7 @@ const NewPatrol = () => {
     // Reaching this route again, with another type or start data, must begin a
     // brand new patrol instead of reusing the draft already in the form.
     ? <NewPatrolContent initialPatrolType={patrolType} key={location.state?.temporalId} />
-    : <DetailViewLoader />;
+    : <NewPatrolSkeleton />;
 };
 
 export default NewPatrol;

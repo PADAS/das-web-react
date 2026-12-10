@@ -44,13 +44,18 @@ $map-canvas: '.mapboxgl-canvas';
 :root {
   --nav-height: 2.75rem;
 
-  // Keep in sync with VERTICAL_NAV_RAIL_WIDTH_PIXELS.
-  --vertical-nav-width: 4.375rem;
+  // Keep in sync with EXPANDED_VERTICAL_NAV_WIDTH_PIXELS.
+  --expanded-vertical-nav-width: 16rem;
+
+  // The rail shows from medium layouts up.
+  --vertical-nav-width: 0rem;
 
   // Keep in sync with SIDEBAR_WIDTH_PIXELS.
-  --sidebar-width: calc(100vw);
+  --sidebar-width: 100vw;
 
   @media (min-width: layout.$md-layout-width-min) {
+    // Keep in sync with VERTICAL_NAV_RAIL_WIDTH_PIXELS.
+    --vertical-nav-width: 2.75rem;
     --sidebar-width: min(#{layout.$sidebar-width-base}, calc(100vw - var(--vertical-nav-width)));
   }
 }
@@ -80,12 +85,6 @@ body {
   height: 100%;
 }
 
-.mapboxgl-ctrl-top-right {
-  .mapboxgl-ctrl {
-    margin: 1rem 1rem 0 0;
-  }
-}
-
 .App {
   display: flex;
   flex-flow: column;
@@ -97,7 +96,7 @@ body {
     .floating-report-filter,
     .mapboxgl-ctrl-bottom-right,
     .mapboxgl-ctrl-scale,
-    .mapbox-zoom-ctrl {
+    .map-zoom-control {
       display: none !important;
     }
 
@@ -217,7 +216,7 @@ body {
   position: absolute;
   left: 1rem;
   top: 1rem;
-  transition: all 0.3s linear;
+  transition: margin-left 0.3s ease-in-out, max-width 0.3s ease-in-out, opacity 0.3s linear;
   width: 100vw;
   z-index: 12;
   flex-wrap: wrap;
@@ -225,7 +224,9 @@ body {
   @media (min-width: layout.$md-layout-width-min) {
     display: block;
     margin-left: var(--vertical-nav-width);
-    max-width: 25rem;
+
+    // Clears the cursor coordinates at the top right while the map has room.
+    max-width: min(25rem, max(14rem, calc(100vw - var(--vertical-nav-width) - 18rem)));
   }
 
   .report-filter {
@@ -272,8 +273,25 @@ body {
   flex: 1;
   max-height: calc(100vh - 2.75rem);
   position: relative;
+
+  // On small layouts the menu covers the top bar until it finishes sliding out.
+  transition: z-index 0s linear 0.3s;
   width: 100vw;
   z-index: 1;
+
+  // What sits beside the rail makes room for the expanded menu, except on
+  // small layouts, where the menu covers the whole screen instead.
+  &.navigation-menu-expanded {
+    @media (max-width: layout.$sm-layout-width-max) {
+      transition-delay: 0s;
+      z-index: 3;
+    }
+
+    @media (min-width: layout.$md-layout-width-min) {
+      --sidebar-width: min(#{layout.$sidebar-width-base}, calc(100vw - var(--vertical-nav-width)));
+      --vertical-nav-width: var(--expanded-vertical-nav-width);
+    }
+  }
 
   .mapboxgl-map {
     height: 100%;
@@ -298,21 +316,12 @@ body {
 }
 
 .mapboxgl-ctrl-bottom-right,
-.mapboxgl-ctrl-scale,
-.mapbox-zoom-ctrl {
+.mapboxgl-ctrl-scale {
   transition: transform 0.3s ease-in-out;
 }
 
 .mapboxgl-ctrl-bottom-right {
   right: 0.5rem;
-
-  .mapboxgl-ctrl-group {
-    bottom: 1rem;
-    display: flex;
-    flex-direction: row-reverse;
-    position: absolute;
-    right: 0;
-  }
 }
 
 .mapboxgl-ctrl-attrib:not(.er-map) {
@@ -350,19 +359,6 @@ body {
 .mapboxgl-ctrl-scale {
   background-color: colors.with-opacity(var(--er-ui-background-primary-background), 75%);
   transform: translate(-5rem, -1.5rem);
-}
-
-.mapbox-zoom-ctrl {
-  flex-direction: row !important;
-  transform: scale(1.25) translate(-0.5rem, -1rem);
-
-  #zoomIn {
-    order: 2;
-  }
-
-  #zoomOut {
-    order: 1;
-  }
 }
 
 .mapboxgl-ctrl-scale {
@@ -446,7 +442,7 @@ div.mapboxgl-popup-tip {
   }
 
   .map-controls-container,
-  .mapbox-zoom-ctrl,
+  .map-zoom-control,
   .mapboxgl-ctrl-top-left {
     display: none !important;
   }
@@ -454,21 +450,6 @@ div.mapboxgl-popup-tip {
   [class*="sideBar"] {
     print-color-adjust: exact !important;
     -webkit-print-color-adjust: exact !important;
-  }
-}
-
-#nprogress {
-  .spinner {
-    left: 0.42rem;
-    pointer-events: none;
-    right: unset;
-    top: 0.785rem;
-  }
-
-  .spinner-icon {
-    animation: nprogress-spinner 800ms linear infinite;
-    height: 1rem;
-    width: 1rem;
   }
 }
 
@@ -618,10 +599,6 @@ div.mapboxgl-popup-tip {
 
       .mapboxgl-ctrl-scale {
         transform: translate(-2.5rem, -0.8rem);
-      }
-
-      .mapbox-zoom-ctrl {
-        transform: scale(1.25) translate(0, -1rem);
       }
 
       .mapboxgl-map {
@@ -780,23 +757,6 @@ div.mapboxgl-popup-tip {
 
     @media (min-width: layout.$md-layout-width-min) {
       transform: translate(-7.05rem, -0.8rem);
-    }
-  }
-
-  .mapbox-zoom-ctrl {
-    flex-direction: column !important;
-    transform: scale(1.25) translate(0, -1rem);
-
-    #zoomIn {
-      order: 0;
-    }
-
-    #zoomOut {
-      order: 0;
-    }
-
-    @media (min-width: layout.$md-layout-width-min) {
-      transform: scale(1.25) translate(-3.5rem, -1rem);
     }
   }
 

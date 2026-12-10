@@ -1,0 +1,23 @@
+.subjectsTabSkeleton {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+
+  .tabs {
+    display: flex;
+    gap: 0.75rem;
+
+    .tabTitle {
+      height: 1.125rem;
+      margin: 0.5rem 0.375rem;
+      width: 5rem;
+    }
+  }
+
+  .checkbox {
+    height: 1rem;
+    width: 1rem;
+  }
+}
