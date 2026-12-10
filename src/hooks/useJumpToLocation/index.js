@@ -4,7 +4,7 @@ import { useLocation as useRouterLocation } from 'react-router';
 import { useStore } from 'react-redux';
 
 import { BREAKPOINTS } from '../../constants';
-import { calcSidebarPaddingLeft } from '../../utils/map';
+import { calcSidebarPaddingLeft, clampMapPaddingLeft } from '../../utils/map';
 import { MapContext } from '../../MapContext';
 import { selectOtusTabWidth } from '../../selectors/otus';
 import { useMatchMedia } from '../';
@@ -17,23 +17,23 @@ const DEFAULT_LOCATION_JUMP_PADDING = {
 };
 export const FLIGHT_SPEED = 4;
 export const MAP_CONTROLS_PADDING_PIXELS = 90;
-const MIN_UNPADDED_MAP_WIDTH_PIXELS = 150;
 
 const flattenToCoordinatePairs = (coords) => (Array.isArray(coords[0]) ? coords.flatMap(flattenToCoordinatePairs) : [coords]);
 
-const calcLocationJumpPadding = (isMediumLayoutOrLarger, otusTabWidth, pathname, bottomInsetPixels = 0) => {
+const calcLocationJumpPadding = (isMediumLayoutOrLarger, state, pathname, bottomInsetPixels = 0) => {
   const right = isMediumLayoutOrLarger ? MAP_CONTROLS_PADDING_PIXELS : DEFAULT_LOCATION_JUMP_PADDING.right;
-  const sidebarPaddingLeft = calcSidebarPaddingLeft({ isMediumLayoutOrLarger, otusTabWidth, pathname });
+  const sidebarPaddingLeft = calcSidebarPaddingLeft({
+    isMediumLayoutOrLarger,
+    isNavigationMenuExpanded: state.view.sideBar.isNavigationMenuExpanded,
+    otusTabWidth: selectOtusTabWidth(state),
+    pathname,
+  });
 
   return {
     ...DEFAULT_LOCATION_JUMP_PADDING,
     bottom: DEFAULT_LOCATION_JUMP_PADDING.bottom + bottomInsetPixels,
     right,
-    // Mapbox fits nothing into a canvas its padding leaves no room in, so the
-    // sidebar's share of the map stops where the map's own begins.
-    ...(sidebarPaddingLeft !== undefined && {
-      left: Math.min(sidebarPaddingLeft, window.innerWidth - right - MIN_UNPADDED_MAP_WIDTH_PIXELS),
-    }),
+    ...(sidebarPaddingLeft !== undefined && { left: clampMapPaddingLeft(sidebarPaddingLeft, right) }),
   };
 };
 
@@ -50,7 +50,7 @@ const useJumpToLocation = () => {
     // Read when jumping, since a panel resize never needs to re-render the caller.
     const padding = calcLocationJumpPadding(
       isMediumLayoutOrLarger,
-      selectOtusTabWidth(store.getState()),
+      store.getState(),
       routerLocation.pathname,
       options.bottomInsetPixels
     );

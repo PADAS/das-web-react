@@ -59,4 +59,18 @@ describe('SideBar - DetailViewHeader - Breadcrumb', () => {
     expect(screen.queryByRole('link')).toBeNull();
     expect(screen.getByText('Patrols')).toHaveAttribute('aria-current', 'page');
   });
+
+  test('gives the current crumb its label as a title', () => {
+    renderBreadcrumb();
+
+    expect(screen.getByText('New Patrol Leg')).toHaveAttribute('title', 'New Patrol Leg');
+  });
+
+  test('gives no title to a current crumb whose label is not text', () => {
+    renderBreadcrumb({
+      crumbs: [{ label: 'Patrols', to: '/patrols' }, { label: <span data-testid="breadcrumb-placeholder" /> }],
+    });
+
+    expect(screen.getByTestId('breadcrumb-placeholder').parentElement).not.toHaveAttribute('title');
+  });
 });

@@ -1,7 +1,6 @@
 import { memo, useCallback, useContext, useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useLocation, useSearchParams } from 'react-router';
-import { useTranslation } from 'react-i18next';
 
 import {
   EVENT_REPORT_CATEGORY,
@@ -19,7 +18,7 @@ import useNavigate from '../../../hooks/useNavigate';
 import { uuid } from '../../../utils/string';
 
 import DelayedUnmount from '../../../DelayedUnmount';
-import DetailViewLoader from '../../DetailViewLoader';
+import EventOverviewSkeleton from './Skeleton';
 import ReportDetailView from './ReportDetailView';
 
 import * as styles from './styles.module.scss';
@@ -40,7 +39,6 @@ const EventOverview = ({
   const location = useLocation();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { t } = useTranslation('reports', { keyPrefix: 'eventsManager.eventOverview' });
 
   const { navigationData } = useContext(NavigationContext);
 
@@ -133,7 +131,10 @@ const EventOverview = ({
       reportData={reportData}
       reportId={reportId}
       communityInputValue={communityInputValue}
-    /> : <DetailViewLoader label={t('loadingLabel')} />}
+    /> : <EventOverviewSkeleton
+      isCommunity={isCommunity}
+      parentCrumbs={isNewReport ? navigationData?.formProps?.parentCrumbs : null}
+    />}
 
     <DelayedUnmount isMounted={showAddedReport}>
       <ReportDetailView

@@ -9,12 +9,15 @@ import { fetchAnalyzers } from '../../../ducks/analyzers';
 import { getAnalyzerListState } from './selectors';
 import { hideAnalyzers, showAnalyzers } from '../../../ducks/map-layer-filter';
 import { MapContext } from '../../../MapContext';
+import { selectIsAnalyzerListLoading } from '../../../selectors/analyzers';
 import { setAnalyzerFeatureActiveStateForIDs } from '../../../utils/analyzers';
 import { trackEventFactory, MAP_LAYERS_CATEGORY } from '../../../utils/analytics';
 
 import AnalyzerListItem from './AnalyzerListItem';
+import AnalyzersTabSkeleton from './Skeleton';
 import CheckableList from '../../../CheckableList';
 import Checkmark from '../../../Checkmark';
+import DetailViewLoader from '../../DetailViewLoader';
 
 import * as styles from '../styles.module.scss';
 
@@ -26,6 +29,7 @@ const AnalyzersTab = () => {
 
   const analyzerList = useSelector(getAnalyzerListState);
   const haveAnalyzersFailed = useSelector(analyzersHaveFailures);
+  const isAnalyzerListLoading = useSelector(selectIsAnalyzerListLoading);
   const mapLayerFilter = useSelector((state) => state.data.mapLayerFilter);
 
   const map = useContext(MapContext);
@@ -100,6 +104,11 @@ const AnalyzersTab = () => {
     }
   }, [areAnalyzersPartiallyChecked]);
 
+  if (isAnalyzerListLoading) {
+    return <DetailViewLoader className={styles.loader} label={t('analyzersLoadingLabel')}>
+      <AnalyzersTabSkeleton />
+    </DetailViewLoader>;
+  }
   return <>
     <div className={styles.allCheckboxWrapper}>
       <input

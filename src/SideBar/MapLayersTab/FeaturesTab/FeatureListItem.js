@@ -1,13 +1,16 @@
 import { memo, useContext } from 'react';
-import { useDispatch } from 'react-redux';
+import { useDispatch, useStore } from 'react-redux';
 import { center, bboxPolygon } from '@turf/turf';
 
-import { BREAKPOINTS, SIDEBAR_WIDTH_PIXELS } from '../../../constants';
-import { useMatchMedia } from '../../../hooks';
-import { showFeatures } from '../../../ducks/map-layer-filter';
+import { BREAKPOINTS } from '../../../constants';
+import { calcSidebarPaddingLeft, clampMapPaddingLeft } from '../../../utils/map';
+import getWindowLocation from '../../../utils/getWindowLocation';
+import { selectOtusTabWidth } from '../../../selectors/otus';
 import { setMapFeatureHighlightIDs } from '../../../ducks/mapFeatureHighlight';
+import { showFeatures } from '../../../ducks/map-layer-filter';
 import { showPopup } from '../../../ducks/popup';
 import { trackEventFactory, MAP_LAYERS_CATEGORY } from '../../../utils/analytics';
+import { useMatchMedia } from '../../../hooks';
 
 import { ReactComponent as GeofenceIcon } from '../../../common/images/icons/geofence-analyzer-icon.svg';
 import { ReactComponent as ProximityIcon } from '../../../common/images/icons/proximity-analyzer-icon.svg';
@@ -29,6 +32,7 @@ const FeatureListItem = memo((props) => {
   const isMediumLayoutOrLarger = useMatchMedia(BREAKPOINTS.screenIsMediumLayoutOrLarger);
 
   const dispatch = useDispatch();
+  const store = useStore();
 
   const setFeatureActiveStateByID = (map, id, enter = true) => {
     if (!enter) {
@@ -59,8 +63,19 @@ const FeatureListItem = memo((props) => {
     dispatch(
       showFeatures(props.id)
     );
-    const leftPadding = isMediumLayoutOrLarger ? SIDEBAR_WIDTH_PIXELS + 20 : 20;
-    map.fitBounds(props.bounds, { duration: 0, minZoom: 5, maxZoom: 16, padding: { top: 20, bottom: 20, right: 20, left: leftPadding } });
+    const state = store.getState();
+    const leftPadding = (calcSidebarPaddingLeft({
+      isMediumLayoutOrLarger,
+      isNavigationMenuExpanded: state.view.sideBar.isNavigationMenuExpanded,
+      otusTabWidth: selectOtusTabWidth(state),
+      pathname: getWindowLocation().pathname,
+    }) ?? 0) + 20;
+    map.fitBounds(props.bounds, {
+      duration: 0,
+      maxZoom: 16,
+      minZoom: 5,
+      padding: { bottom: 20, left: clampMapPaddingLeft(leftPadding, 20), right: 20, top: 20 },
+    });
     highlightClickedFeatureSymbol(map, SYMBOLS_LAYER_ID, props.id);
     setTimeout(() => {
       setFeatureActiveStateByID(map, props.id, true);

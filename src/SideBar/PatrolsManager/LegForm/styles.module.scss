@@ -16,11 +16,6 @@
     gap: 1rem;
     padding: 1rem;
 
-    .schemaLoader {
-      display: flex;
-      justify-content: center;
-    }
-
     .schemaErrorMessage {
       color: var(--er-ui-status-error-destructive);
       font-size: 0.875rem;

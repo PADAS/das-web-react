@@ -1,0 +1,30 @@
+import { render, screen } from '../../../../../test-utils';
+
+import LegOverviewSkeleton from './';
+
+describe('SideBar - PatrolsManager - LegManager - LegOverview - Skeleton', () => {
+  test('announces that the patrol data is loading', () => {
+    render(<LegOverviewSkeleton />);
+
+    expect(screen.getByRole('status')).toHaveTextContent('Loading patrol data');
+  });
+
+  test('links back to the patrols feed', () => {
+    render(<LegOverviewSkeleton />);
+
+    expect(screen.getByRole('link', { name: 'Patrols' })).toHaveAttribute('href', '/patrols');
+  });
+
+  test('keeps the close button of the header working', () => {
+    render(<LegOverviewSkeleton />);
+
+    expect(screen.getByRole('link', { name: 'Close sidebar' })).toHaveAttribute('href', '/');
+  });
+
+  test('draws the plan and the activity figures', () => {
+    render(<LegOverviewSkeleton />);
+
+    expect(screen.getAllByTestId('formFieldsSkeleton')).toHaveLength(3);
+    expect(screen.getAllByTestId('activitySkeleton-stat')).toHaveLength(5);
+  });
+});

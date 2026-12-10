@@ -8,15 +8,17 @@ import { fetchPatrolTypes } from '../../../ducks/patrol-types';
 import { TAB_KEYS } from '../../../constants';
 import useNavigate from '../../../hooks/useNavigate';
 
-import DetailViewLoader from '../DetailViewLoader';
 import EditLeg from './EditLeg';
+import EditLegSkeleton from './EditLeg/Skeleton';
 import LegOverview from './LegOverview';
+import LegOverviewSkeleton from './LegOverview/Skeleton';
 import NewLeg from './NewLeg';
+import NewLegSkeleton from './NewLeg/Skeleton';
 
 const LegManager = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const { patrolId } = useParams();
+  const { '*': legPath, patrolId } = useParams();
 
   const patrol = useSelector((state) => state.data.patrolStore[patrolId]);
   const patrolTeamAndTrackingOptions = useSelector((state) => state.data.patrolTeamAndTrackingOptions);
@@ -33,6 +35,16 @@ const LegManager = () => {
   // The roster is awaited below rather than required here: a site that answers
   // with none, or fails to, still has a leg plan and activity to show.
   const isPatrolDataReady = hasFetchedPatrolData && !!patrol && patrolTypes.length > 0;
+
+  const renderSkeleton = () => {
+    if (legPath === 'new') {
+      return <NewLegSkeleton patrolId={patrolId} />;
+    }
+    if (legPath?.endsWith('/edit')) {
+      return <EditLegSkeleton legId={legPath.split('/')[0]} patrolId={patrolId} />;
+    }
+    return <LegOverviewSkeleton />;
+  };
 
   useEffect(() => {
     if (patrolId && requestedPatrolIdRef.current !== patrolId) {
@@ -72,7 +84,7 @@ const LegManager = () => {
         <Route element={<EditLeg patrol={patrol} />} path="edit" />
       </Route>
     </Routes>
-    : <DetailViewLoader />;
+    : renderSkeleton();
 };
 
 export default LegManager;

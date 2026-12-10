@@ -99,6 +99,7 @@
     "headerCell": {
       "allRowsCheckboxLabel": "Selecionar todas as linhas"
     },
+    "loadingLabel": "Carregando linhas",
     "moveColumnHintMessage": "Pressione Alt e a seta para a esquerda ou para a direita no cabeçalho de uma coluna para movê-la.",
     "objectViewModal": {
       "breadcrumbLabel": "Caminho",
@@ -313,6 +314,56 @@
       "searchPlaceholder": "Pesquisar por nome",
       "unknownManufacturer": "Outro"
     },
+    "globalMenu": {
+      "adminLink": "Administração",
+      "alertsButton": "Alertas",
+      "alertsModal": {
+        "title": "Alertas"
+      },
+      "appsHeader": "Aplicativos EarthRanger",
+      "communityButton": "Comunidade",
+      "contactSupportButton": "Fale com o suporte",
+      "dailyReportModal": {
+        "title": "Relatório diário"
+      },
+      "ecoscopeLink": "Ecoscope",
+      "ecoscopeTag": "Análise",
+      "exportsHeader": "Exportar",
+      "fieldReportsModal": {
+        "content": "Os eventos exportados incluirão apenas aqueles que coincidam com os critérios de Filtros atualmente configurados na aba \"Eventos\".",
+        "title": "Relatórios de campo"
+      },
+      "footer": {
+        "clientVersion": "Versão do cliente web: {{version}}",
+        "copyright": "©{{year}} EarthRanger",
+        "dataPrivacyPolicyLink": "Política de privacidade de dados",
+        "eulaLink": "Contrato de licença do usuário final ",
+        "serverVersion": "Versão do servidor: {{version}}",
+        "systemStatusLink": "Status do sistema",
+        "websitePrivacyPolicyLink": "Política de privacidade da página web"
+      },
+      "gundiLink": "Gundi",
+      "gundiTag": "Integrações",
+      "helpCenterButton": "Central de Ajuda",
+      "learnHeader": "Aprender",
+      "masterKMLModal": {
+        "title": "KML de indivíduos rastreados"
+      },
+      "mobileAppStoreLink": "App Store (iPhone)",
+      "mobileGooglePlayLink": "Google Play (Android)",
+      "mobileHeader": "EarthRanger Mobile",
+      "subjectInformationModal": {
+        "title": "Resumo de indivíduos rastreados"
+      },
+      "subjectReportsModal": {
+        "title": "Observações"
+      },
+      "tableauButton": "Tableau",
+      "title": "Menu principal",
+      "trainingLink": "Treinamento",
+      "usersGuideButton": "Guia do usuário",
+      "whatsNewLink": "Novidades"
+    },
     "layersLink": "Camadas do mapa",
     "mapLayersTab": {
       "allSubjectsTab": {
@@ -326,6 +377,11 @@
       "featuresTabTitle": "Elementos",
       "subjectsTabTitle": "Indivíduos rastreados"
     },
+    "navigationLabel": "Guias da barra lateral",
+    "navigationMenuButton": {
+      "label": "Menu principal"
+    },
+    "navigationMenuCloseButtonLabel": "Fechar menu principal",
     "otusLink": "Atlas",
     "otusLinkWithUnreadLabel_one": "Atlas, {{count}} conversa não lida",
     "otusLinkWithUnreadLabel_other": "Atlas, {{count}} conversas não lidas",
