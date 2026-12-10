@@ -68,14 +68,14 @@ describe('SideBar - SettingsPane - GeneralTab - TimeZoneFieldSet', () => {
 
     const checkbox = screen.getByRole('checkbox', { name: 'Use site time (UTC)' });
     expect(checkbox).toBeDisabled();
-    expect(checkbox).toHaveAccessibleDescription('Your computer is already set to UTC time, like this site. Times already match.');
+    expect(checkbox).toHaveAccessibleDescription('Your computer is already set to UTC time, like this site.');
   });
 
   test('keeps the checkbox on when the computer uses another time zone', () => {
     renderTimeZoneFieldSet();
 
     expect(screen.getByRole('checkbox', { name: 'Use site time (Los Angeles)' })).toBeEnabled();
-    expect(screen.queryByText(/Times already match/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/like this site/)).not.toBeInTheDocument();
   });
 
   test('saves the site time zone and reloads the page when the user checks the checkbox', async () => {
