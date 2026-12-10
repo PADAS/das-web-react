@@ -226,6 +226,14 @@ describe('EulaPage', () => {
     expect(screen.getByText(/Privacy Notice took effect on January 1, 2027/)).toBeVisible();
   });
 
+  test('links to the EULA for the browser to open rather than download', () => {
+    renderEulaPage();
+
+    const eulaLink = screen.getByRole('link', { name: 'click here and read our EULA' });
+    expect(eulaLink).toHaveAttribute('href', 'https://example.com/eula.pdf');
+    expect(eulaLink).not.toHaveAttribute('download');
+  });
+
   test('does not show the privacy notice from March 2, 2027', () => {
     jest.useFakeTimers().setSystemTime(new Date(2027, 2, 2));
 

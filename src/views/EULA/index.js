@@ -157,7 +157,7 @@ const EulaPage = () => {
         <Modal.Body>
           <p>
             {t('modalBody.eulaLink.0')}
-            <a download={`${eula.version}.pdf`} href={eula.eula_url} rel="noopener noreferrer" target="_blank">
+            <a href={eula.eula_url} rel="noopener noreferrer" target="_blank">
               {t('modalBody.eulaLink.1')}
             </a>
             {t('modalBody.eulaLink.2')}
