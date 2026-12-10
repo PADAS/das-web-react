@@ -28,8 +28,6 @@
       "chooseFile": "Chagua faili",
       "closePlayerButtonLabel": "Funga kicheza cha {{fileName}}",
       "disallowedTypeAlert": "{{fileName}} haiwezi kuongezwa kwa sababu aina yake ya faili hairuhusiwi.",
-      "downloadButtonLabel": "Pakua {{fileName}}",
-      "downloadProgressLabel": "Inapakua {{fileName}}: {{percent}}",
       "dropzoneText": "Buruta na udondoshe faili hapa",
       "expandButtonLabel": "Panua {{fileName}}",
       "maxItemsAlert_one": "Unaweza kuongeza faili {{count}} pekee.",

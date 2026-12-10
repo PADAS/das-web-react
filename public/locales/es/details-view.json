@@ -22,8 +22,6 @@
     "collapseClosedButtonLabel": "Expandir {{fileName}}",
     "collapseOpenButtonLabel": "Colapsar {{fileName}}",
     "deleteButtonTooltip": "Borrar {{fileName}}",
-    "downloadButtonTooltip": "Descargar {{fileName}}",
-    "downloadProgressLabel": "Descargando {{fileName}}: {{percent}}",
     "fullViewButtonTooltip": "Mostrar {{fileName}} en pantalla completa",
     "imagePreviewAlt": "{{fileName}} vista previa",
     "mediaLoadErrorMessage": "No se pudo cargar este archivo.",
@@ -63,8 +61,7 @@
     "timeLabel": "Tiempo"
   },
   "mediaModal": {
-    "downloadButtonLabel": "Descargar {{fileName}}",
-    "downloadProgressLabel": "Descargando {{fileName}}: {{percent}}",
+    "closeButtonLabel": "Cerrar",
     "errorMessage": "Si subió este archivo recientemente, espere un minuto y vuelva a intentarlo, por favor.",
     "errorTitle": "Error al cargar el archivo."
   },

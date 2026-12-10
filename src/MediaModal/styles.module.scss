@@ -5,33 +5,49 @@
   border: none;
 
   .leftSpace {
-    width: 3.25rem;
+    width: 4rem;
+
+    @media (pointer: coarse) {
+      width: 6.5rem;
+    }
   }
-  
+
   .title {
     font-size: 1.125rem;
   }
 
-  .downloadButton {
-    background: none;
-    border: none;
-    color: inherit;
-    cursor: pointer;
-    margin-right: 1.5rem;
-    padding: 0;
+  .headerButtons {
+    display: flex;
+    gap: 1rem;
 
-    &:focus-visible {
-      outline: 2px solid var(--er-ui-cta-primary);
-      outline-offset: 2px;
+    .headerButton {
+      align-items: center;
+      background: none;
+      border: none;
+      border-radius: 50%;
+      color: inherit;
+      cursor: pointer;
+      display: flex;
+      height: 1.5rem;
+      justify-content: center;
+      padding: 0;
+      width: 1.5rem;
+
+      &:focus-visible {
+        outline: 2px solid var(--er-ui-cta-primary);
+        outline-offset: 2px;
+      }
+
+      svg {
+        height: 0.875rem;
+        width: 0.875rem;
+      }
+
+      @media (pointer: coarse) {
+        height: 2.75rem;
+        width: 2.75rem;
+      }
     }
-  }
-
-  label {
-    cursor: pointer;
-  }
-
-  svg {
-    cursor: pointer;
   }
 }
 

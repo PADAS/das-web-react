@@ -56,6 +56,15 @@
     "offlineToastMessage": "Kwa sasa hauko mtandaoni. EarthRanger inaweza isiweze kufanya kazi kama ilivyotarajiwa. Tafadhali angalia uunganisho wako wa mtandao.",
     "reconnectionToastMessage": "Rudi mtandaoni!"
   },
+  "downloadFileButton": {
+    "cancelButtonLabel": "Ghairi upakuaji wa {{fileName}}",
+    "canceledAnnouncement": "Upakuaji wa {{fileName}} umeghairiwa",
+    "downloadButtonLabel": "Pakua {{fileName}}",
+    "failedAnnouncement": "{{fileName}} haikuweza kupakuliwa",
+    "progressLabel": "Maendeleo ya upakuaji wa {{fileName}}",
+    "startedAnnouncement": "Inapakua {{fileName}}",
+    "succeededAnnouncement": "{{fileName}} imepakuliwa"
+  },
   "earthRangerLogo": {
     "title": "Alama ya EarthRanger"
   },

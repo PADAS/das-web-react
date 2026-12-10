@@ -22,8 +22,6 @@
     "collapseClosedButtonLabel": "Expand {{fileName}}",
     "collapseOpenButtonLabel": "Collapse {{fileName}}",
     "deleteButtonTooltip": "Delete {{fileName}}",
-    "downloadButtonTooltip": "Download {{fileName}}",
-    "downloadProgressLabel": "Downloading {{fileName}}: {{percent}}",
     "fullViewButtonTooltip": "Show {{fileName}} in full screen",
     "imagePreviewAlt": "{{fileName}} preview",
     "mediaLoadErrorMessage": "Unable to load this file.",
@@ -63,8 +61,7 @@
     "timeLabel": "Time"
   },
   "mediaModal": {
-    "downloadButtonLabel": "Download {{fileName}}",
-    "downloadProgressLabel": "Downloading {{fileName}}: {{percent}}",
+    "closeButtonLabel": "Close",
     "errorMessage": "If you uploaded this file recently, please wait a minute and try again.",
     "errorTitle": "Error loading file."
   },

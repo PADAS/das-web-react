@@ -14,8 +14,9 @@
     "unknown": "अज्ञात गस्ती"
   },
   "distanceInKilometers": "{{distance}}km",
-  "downloadFileInRanges": {
-    "errorMessage": "{{fileName}} डाउनलोड गर्न सकिएन। आफ्नो इन्टरनेट जडान जाँच गरी फेरि प्रयास गर्नुहोस्।"
+  "downloadFileWithResume": {
+    "connectionErrorMessage": "{{fileName}} डाउनलोड गर्न सकिएन। आफ्नो इन्टरनेट जडान जाँच गरी फेरि प्रयास गर्नुहोस्।",
+    "serverErrorMessage": "{{fileName}} डाउनलोड गर्न सकिएन। पछि फेरि प्रयास गर्नुहोस्।"
   },
   "filterDuplicateUploadFilenames": {
     "duplicationAlert": "थप गर्न सकिँदैन । {{fileName}}: नामको फाइल पहिले नै अवस्थित छ"

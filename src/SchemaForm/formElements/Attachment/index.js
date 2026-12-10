@@ -6,7 +6,6 @@ import { ReactComponent as ArrowDownSimpleIcon } from '../../../common/images/ic
 import { ReactComponent as ArrowUpSimpleIcon } from '../../../common/images/icons/arrow-up-simple.svg';
 import { ReactComponent as AttachmentIcon } from '../../../common/images/icons/attachment.svg';
 import { ReactComponent as CloudUploadIcon } from '../../../common/images/icons/cloud-upload.svg';
-import { ReactComponent as DownloadArrowIcon } from '../../../common/images/icons/download-arrow.svg';
 import { ReactComponent as ExpandArrowIcon } from '../../../common/images/icons/expand-arrow.svg';
 import { ReactComponent as TrashCanIcon } from '../../../common/images/icons/trash-can.svg';
 import { ReactComponent as VideoIcon } from '../../../common/images/icons/video.svg';
@@ -23,10 +22,10 @@ import { removeFile, uploadFile } from '../../../ducks/user-content';
 import { selectUploadStatesByIds } from '../../../selectors/user-content';
 import { showToast } from '../../../utils/toast';
 import { TrackerContext } from '../../../utils/analytics';
-import useFileDownload from '../../../hooks/useFileDownload';
 import useFormElementDomId from '../../utils/useFormElementDomId';
 import useMediaObjectUrl from '../../../hooks/useMediaObjectUrl';
 
+import DownloadFileButton from '../../../DownloadFileButton';
 import LoadingOverlay from '../../../LoadingOverlay';
 import MediaModal from '../../../MediaModal';
 
@@ -136,8 +135,6 @@ const AttachmentListItem = ({ actionButtonRefs, attachment, onRemove, readOnly }
   const dispatch = useDispatch();
   const { t } = useTranslation('schema-form', { keyPrefix: 'fields.attachment' });
 
-  const { downloadFile, downloadPercent, isDownloading } = useFileDownload();
-
   const tracker = useContext(TrackerContext);
 
   const isMedia = attachment.fileType === 'audio' || attachment.fileType === 'video';
@@ -220,26 +217,14 @@ const AttachmentListItem = ({ actionButtonRefs, attachment, onRemove, readOnly }
         {isPlayerOpen ? <ArrowUpSimpleIcon aria-hidden="true" /> : <ArrowDownSimpleIcon aria-hidden="true" />}
       </button>;
     } else {
-      actionButton = <button
-        aria-disabled={isDownloading}
-        aria-label={t(
-          isDownloading ? 'downloadProgressLabel' : 'downloadButtonLabel',
-          { fileName: attachment.name, percent: downloadPercent }
-        )}
-        className={`${styles.actionButton} ${isDownloading ? styles.downloadProgress : ''}`}
+      actionButton = <DownloadFileButton
+        buttonClassName={styles.downloadButton}
+        buttonRef={actionButtonRef}
+        className={styles.downloadButtonContainer}
         disabled={!attachment.originalUrl}
-        onClick={() => !isDownloading && downloadFile(attachment.originalUrl, { filename: attachment.name })}
-        ref={actionButtonRef}
-        title={t(
-          isDownloading ? 'downloadProgressLabel' : 'downloadButtonLabel',
-          { fileName: attachment.name, percent: downloadPercent }
-        )}
-        type="button"
-        >
-        {isDownloading
-          ? <span aria-live="polite">{downloadPercent}</span>
-          : <DownloadArrowIcon aria-hidden="true" />}
-      </button>;
+        fileName={attachment.name}
+        url={attachment.originalUrl}
+      />;
     }
   }
 

@@ -28,8 +28,6 @@
       "chooseFile": "Elegir archivo",
       "closePlayerButtonLabel": "Cerrar reproductor de {{fileName}}",
       "disallowedTypeAlert": "No se puede añadir {{fileName}} porque su tipo de archivo no está permitido.",
-      "downloadButtonLabel": "Descargar {{fileName}}",
-      "downloadProgressLabel": "Descargando {{fileName}}: {{percent}}",
       "dropzoneText": "Arrastra y suelta archivos aquí",
       "expandButtonLabel": "Expandir {{fileName}}",
       "maxItemsAlert_one": "Solo puedes añadir hasta {{count}} archivo.",

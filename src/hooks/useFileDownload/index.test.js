@@ -1,80 +1,124 @@
 import { act, renderHook } from '../../test-utils';
 
-import { downloadFileInRanges } from '../../utils/download';
+import { downloadFileWithResume } from '../../utils/download';
 
-import useFileDownload from './';
+import useFileDownload, { DOWNLOAD_RESULTS } from './';
 
 jest.mock('../../utils/download', () => ({
   ...jest.requireActual('../../utils/download'),
-  downloadFileInRanges: jest.fn(),
+  downloadFileWithResume: jest.fn(),
 }));
 
 describe('hooks - useFileDownload', () => {
   let finishDownload;
   let reportProgress;
+  let signal;
 
   beforeEach(() => {
-    downloadFileInRanges.mockImplementation((url, options) => {
+    downloadFileWithResume.mockImplementation((url, options) => {
       reportProgress = options.onProgress;
+      signal = options.signal;
+
       return new Promise((resolve, reject) => {
         finishDownload = { reject, resolve };
+        options.signal.addEventListener('abort', () => reject(new Error('canceled')));
       });
     });
   });
+
+  const startDownload = (result) => {
+    let download;
+    act(() => {
+      download = result.current.downloadFile('/files/clip.mp4', { filename: 'clip.mp4' });
+    });
+
+    return download;
+  };
 
   test('is not downloading before a download starts', () => {
     const { result } = renderHook(() => useFileDownload());
 
     expect(result.current.isDownloading).toBe(false);
-    expect(result.current.downloadPercent).toBeNull();
+    expect(result.current.downloadRatio).toBeNull();
   });
 
-  test('passes the url and options to the download with a progress callback', () => {
+  test('passes the url and options to the download with a progress callback and an abort signal', () => {
     const { result } = renderHook(() => useFileDownload());
 
-    act(() => {
-      result.current.downloadFile('/files/clip.mp4', { filename: 'clip.mp4' });
-    });
+    startDownload(result);
 
-    expect(downloadFileInRanges).toHaveBeenCalledWith(
-      '/files/clip.mp4',
-      { filename: 'clip.mp4', onProgress: expect.any(Function) }
-    );
+    expect(downloadFileWithResume).toHaveBeenCalledWith('/files/clip.mp4', {
+      filename: 'clip.mp4',
+      onProgress: expect.any(Function),
+      signal: expect.any(AbortSignal),
+    });
   });
 
-  test('formats the received share of the file as a whole percent', () => {
+  test('reports an unknown share until the size of the file is known', () => {
     const { result } = renderHook(() => useFileDownload());
 
-    act(() => {
-      result.current.downloadFile('/files/clip.mp4', {});
-    });
-    act(() => reportProgress(1, 3));
+    startDownload(result);
+    act(() => reportProgress(100, null));
 
     expect(result.current.isDownloading).toBe(true);
-    expect(result.current.downloadPercent).toBe('33%');
+    expect(result.current.downloadRatio).toBeNull();
   });
 
-  test('shows an exact share of the file as that whole percent', () => {
+  test('reports the received share of the file', () => {
     const { result } = renderHook(() => useFileDownload());
 
-    act(() => {
-      result.current.downloadFile('/files/clip.mp4', {});
-    });
-    act(() => reportProgress(29, 100));
+    startDownload(result);
+    act(() => reportProgress(1, 4));
 
-    expect(result.current.downloadPercent).toBe('29%');
+    expect(result.current.downloadRatio).toBe(0.25);
   });
 
-  test('ends the download state when the download fails', async () => {
+  test('does not start a second download while one runs', () => {
+    const { result } = renderHook(() => useFileDownload());
+
+    startDownload(result);
+    startDownload(result);
+
+    expect(downloadFileWithResume).toHaveBeenCalledTimes(1);
+  });
+
+  test('resolves as succeeded and stops downloading when the download finishes', async () => {
+    const { result } = renderHook(() => useFileDownload());
+
+    const download = startDownload(result);
+    await act(async () => finishDownload.resolve());
+
+    await expect(download).resolves.toBe(DOWNLOAD_RESULTS.SUCCEEDED);
+    expect(result.current.isDownloading).toBe(false);
+  });
+
+  test('resolves as failed and stops downloading when the download fails', async () => {
     jest.spyOn(console, 'warn').mockImplementation(() => {});
     const { result } = renderHook(() => useFileDownload());
 
-    act(() => {
-      result.current.downloadFile('/files/clip.mp4', {});
-    });
+    const download = startDownload(result);
     await act(async () => finishDownload.reject(new Error('Network Error')));
 
+    await expect(download).resolves.toBe(DOWNLOAD_RESULTS.FAILED);
     expect(result.current.isDownloading).toBe(false);
-    expect(console.warn).toHaveBeenCalled();
+  });
+
+  test('resolves as canceled when the download is canceled', async () => {
+    const { result } = renderHook(() => useFileDownload());
+
+    const download = startDownload(result);
+    await act(async () => result.current.cancelDownload());
+
+    await expect(download).resolves.toBe(DOWNLOAD_RESULTS.CANCELED);
+    expect(result.current.isDownloading).toBe(false);
+  });
+
+  test('cancels the running download when the component unmounts', () => {
+    const { result, unmount } = renderHook(() => useFileDownload());
+
+    startDownload(result);
+    unmount();
+
+    expect(signal.aborted).toBe(true);
   });
 });

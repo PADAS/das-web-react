@@ -22,8 +22,6 @@
     "collapseClosedButtonLabel": "Panua {{fileName}}",
     "collapseOpenButtonLabel": "Ficha {{fileName}}",
     "deleteButtonTooltip": "Futa {{fileName}}",
-    "downloadButtonTooltip": "Pakua {{fileName}}",
-    "downloadProgressLabel": "Inapakua {{fileName}}: {{percent}}",
     "fullViewButtonTooltip": "Onyesha {{fileName}} kwenye skrini nzima",
     "imagePreviewAlt": "{{fileName}} muhtasari",
     "mediaLoadErrorMessage": "Imeshindwa kupakia faili hii.",
@@ -60,8 +58,7 @@
     "timeLabel": "Wakati"
   },
   "mediaModal": {
-    "downloadButtonLabel": "Pakua {{fileName}}",
-    "downloadProgressLabel": "Inapakua {{fileName}}: {{percent}}",
+    "closeButtonLabel": "Funga",
     "errorMessage": "Ikiwa uliweka faili hii hivi karibuni, tafadhali subiri dakika na ujaribu tena.",
     "errorTitle": "Kosa kwenye kupakia faili."
   },

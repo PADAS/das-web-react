@@ -1,34 +1,50 @@
-import { useCallback, useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { downloadFileInRanges } from '../../utils/download';
+import { downloadFileWithResume } from '../../utils/download';
+
+export const DOWNLOAD_RESULTS = { CANCELED: 'canceled', FAILED: 'failed', SUCCEEDED: 'succeeded' };
 
 const useFileDownload = () => {
-  const { i18n } = useTranslation();
+  const abortControllerRef = useRef(null);
 
-  const [downloadRatio, setDownloadRatio] = useState(null);
+  const [download, setDownload] = useState(null);
 
-  const isDownloading = downloadRatio !== null;
-  const downloadPercent = isDownloading
-    ? new Intl.NumberFormat(i18n.language, { style: 'percent' }).format(downloadRatio)
-    : null;
+  const cancelDownload = useCallback(() => abortControllerRef.current?.abort(), []);
 
   const downloadFile = useCallback(async (url, options) => {
-    setDownloadRatio(0);
+    if (abortControllerRef.current) {
+      return null;
+    }
+
+    const abortController = new AbortController();
+    abortControllerRef.current = abortController;
+    setDownload({ ratio: null });
 
     try {
-      await downloadFileInRanges(url, {
+      await downloadFileWithResume(url, {
         ...options,
-        onProgress: (received, total) => setDownloadRatio(total ? Math.floor((received * 100) / total) / 100 : 0),
+        onProgress: (received, total) => setDownload({ ratio: total ? Math.min(received / total, 1) : null }),
+        signal: abortController.signal,
       });
+
+      return DOWNLOAD_RESULTS.SUCCEEDED;
     } catch (error) {
+      if (abortController.signal.aborted) {
+        return DOWNLOAD_RESULTS.CANCELED;
+      }
+
       console.warn('Error downloading the file: ', error);
+
+      return DOWNLOAD_RESULTS.FAILED;
     } finally {
-      setDownloadRatio(null);
+      abortControllerRef.current = null;
+      setDownload(null);
     }
   }, []);
 
-  return { downloadFile, downloadPercent, isDownloading };
+  useEffect(() => () => abortControllerRef.current?.abort(), []);
+
+  return { cancelDownload, downloadFile, downloadRatio: download?.ratio ?? null, isDownloading: !!download };
 };
 
 export default useFileDownload;

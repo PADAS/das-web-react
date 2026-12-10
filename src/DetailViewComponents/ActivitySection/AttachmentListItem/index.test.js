@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 
 import { TrackerContext } from '../../../utils/analytics';
 
-import { downloadFileInRanges } from '../../../utils/download';
+import { downloadFileWithResume } from '../../../utils/download';
 import { fetchFileAsObjectUrlFromUrl, fetchImageAsBase64FromUrl } from '../../../utils/file';
 import { mockStore } from '../../../__test-helpers/MockStore';
 import { act, fireEvent, render, screen, waitFor } from '../../../test-utils';
@@ -12,7 +12,7 @@ import AttachmentListItem from '.';
 
 jest.mock('../../../utils/download', () => ({
   ...jest.requireActual('../../../utils/download'),
-  downloadFileInRanges: jest.fn(),
+  downloadFileWithResume: jest.fn(),
 }));
 
 jest.mock('../../../utils/file', () => ({
@@ -31,11 +31,11 @@ describe('ActivitySection - AttachmentListItem', () => {
     updates: [{ time: '2021-11-10T07:26:19.869873-08:00' }],
   };
   const onCollapse = jest.fn(), onDelete = jest.fn(), onExpand = jest.fn();
-  let downloadFileInRangesMock, fetchFileAsObjectUrlFromUrlMock, fetchImageAsBase64FromUrlMock;
+  let downloadFileWithResumeMock, fetchFileAsObjectUrlFromUrlMock, fetchImageAsBase64FromUrlMock;
   let mockStoreInstance, store;
   beforeEach(() => {
-    downloadFileInRangesMock = jest.fn();
-    downloadFileInRanges.mockImplementation(downloadFileInRangesMock);
+    downloadFileWithResumeMock = jest.fn();
+    downloadFileWithResume.mockImplementation(downloadFileWithResumeMock);
     fetchImageAsBase64FromUrlMock = jest.fn();
     fetchImageAsBase64FromUrl.mockImplementation(fetchImageAsBase64FromUrlMock);
     fetchFileAsObjectUrlFromUrlMock = jest.fn().mockResolvedValue('blob:fake-object-url');
@@ -137,22 +137,22 @@ describe('ActivitySection - AttachmentListItem', () => {
         />
     );
 
-    expect(downloadFileInRanges).toHaveBeenCalledTimes(0);
+    expect(downloadFileWithResume).toHaveBeenCalledTimes(0);
 
-    const downloadButton = await screen.findByTestId('activitySection-downloadArrow-1234');
-    await userEvent.click(downloadButton);
+    await userEvent.click(await screen.findByRole('button', { name: 'Download file.txt' }));
 
-    expect(downloadFileInRanges).toHaveBeenCalledTimes(1);
-    expect(downloadFileInRanges).toHaveBeenCalledWith(
+    expect(downloadFileWithResume).toHaveBeenCalledTimes(1);
+    expect(downloadFileWithResume).toHaveBeenCalledWith(
       '/file.txt',
-      { filename: 'file.txt', onProgress: expect.any(Function) }
+      { filename: 'file.txt', onProgress: expect.any(Function), signal: expect.any(AbortSignal) }
     );
   });
 
-  test('shows the download progress on the download button until the download ends', async () => {
+  test('shows the download progress beside the download button until the download ends', async () => {
     let finishDownload;
-    downloadFileInRanges.mockImplementation((url, options) => {
+    downloadFileWithResume.mockImplementation((url, options) => {
       options.onProgress(50, 100);
+
       return new Promise((resolve) => {
         finishDownload = resolve;
       });
@@ -170,18 +170,14 @@ describe('ActivitySection - AttachmentListItem', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Download file.txt' }));
 
-    const progressButton = await screen.findByRole('button', { name: 'Downloading file.txt: 50%' });
-    expect(progressButton).toHaveTextContent('50%');
-    expect(progressButton).toHaveAttribute('aria-disabled', 'true');
-    expect(progressButton).toHaveFocus();
-
-    await userEvent.click(progressButton);
-
-    expect(downloadFileInRanges).toHaveBeenCalledTimes(1);
+    expect(await screen.findByRole('progressbar', { name: 'Download progress for file.txt' }))
+      .toHaveAttribute('aria-valuenow', '50');
+    expect(screen.getByRole('button', { name: 'Cancel download of file.txt' })).toHaveFocus();
 
     await act(async () => finishDownload());
 
-    expect(await screen.findByRole('button', { name: 'Download file.txt' })).toHaveAttribute('aria-disabled', 'false');
+    expect(await screen.findByRole('button', { name: 'Download file.txt' })).toBeInTheDocument();
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
   });
 
   test('user can not delete existing attachments', async () => {
@@ -204,7 +200,7 @@ describe('ActivitySection - AttachmentListItem', () => {
       <AttachmentListItem attachment={{ name: 'file.txt' }} onDelete={onDelete} />
     );
 
-    expect((await screen.queryByTestId('activitySection-downloadArrow-1234'))).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Download file.txt' })).not.toBeInTheDocument();
   });
 
   test('user can delete new attachments', async () => {
@@ -233,9 +229,8 @@ describe('ActivitySection - AttachmentListItem', () => {
         />
     );
 
-    const downloadButton = (await screen.findByTestId('activitySection-downloadArrow-1234')).closest('button');
-    expect(downloadButton).toHaveAccessibleName('Download file.txt');
-    expect(downloadButton).toHaveAttribute('title', 'Download file.txt');
+    expect(await screen.findByRole('button', { name: 'Download file.txt' }))
+      .toHaveAttribute('title', 'Download file.txt');
   });
 
   test('exposes an accessible name and title on the delete button', async () => {
