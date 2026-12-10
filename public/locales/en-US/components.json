@@ -430,7 +430,8 @@
         },
         "timeZoneFieldSet": {
           "legend": "Time zone",
-          "siteTimeZoneCheckboxLabel": "Use site time ({{city}})",
+          "computerTimeZoneLabel": "This computer: {{timeZone}}",
+          "siteTimeZoneLabel": "This site: {{timeZone}}",
           "sameTimeZoneDescription": "Your computer is already set to {{city}} time, like this site."
         }
       },

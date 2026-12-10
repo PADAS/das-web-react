@@ -430,7 +430,8 @@
         },
         "timeZoneFieldSet": {
           "legend": "Eneo la saa",
-          "siteTimeZoneCheckboxLabel": "Tumia saa ya tovuti ({{city}})",
+          "computerTimeZoneLabel": "Kompyuta hii: {{timeZone}}",
+          "siteTimeZoneLabel": "Tovuti hii: {{timeZone}}",
           "sameTimeZoneDescription": "Kompyuta yako tayari inatumia saa za {{city}}, kama tovuti hii."
         }
       },

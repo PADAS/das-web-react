@@ -425,7 +425,8 @@
         },
         "timeZoneFieldSet": {
           "legend": "Zona horaria",
-          "siteTimeZoneCheckboxLabel": "Usar la hora del sitio ({{city}})",
+          "computerTimeZoneLabel": "Esta computadora: {{timeZone}}",
+          "siteTimeZoneLabel": "Este sitio: {{timeZone}}",
           "sameTimeZoneDescription": "Su computadora ya usa la hora de {{city}}, igual que este sitio."
         }
       },

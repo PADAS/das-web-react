@@ -66,17 +66,22 @@ const getCanonicalTimeZone = (timeZone) => new Intl.DateTimeFormat('en-US', { ti
 
 export const isBrowserTimeZone = (timeZone) => getCanonicalTimeZone(timeZone) === getCanonicalTimeZone(getBrowserTimeZone());
 
+// A short zone name such as PST, or an offset such as GMT+3 where the language has no name.
+export const formatTimeZoneAbbreviation = (timeZone, date) => {
+  const parsedDate = date ? new Date(date) : new Date();
+
+  return new Intl.DateTimeFormat(i18next.language, { timeZone, timeZoneName: 'short' })
+    .formatToParts(dateIsValid(parsedDate) ? parsedDate : new Date())
+    .find(({ type }) => type === 'timeZoneName').value;
+};
+
 // A short zone name such as PST, only when the site and the browser zones differ. The date picks PST or PDT.
 export const getTimeZoneAbbreviation = (date) => {
   if (!siteTimeZone || isBrowserTimeZone(siteTimeZone)) {
     return null;
   }
 
-  const parsedDate = date ? new Date(date) : new Date();
-
-  return new Intl.DateTimeFormat(i18next.language, { timeZone: displayTimeZone ?? undefined, timeZoneName: 'short' })
-    .formatToParts(dateIsValid(parsedDate) ? parsedDate : new Date())
-    .find(({ type }) => type === 'timeZoneName').value;
+  return formatTimeZoneAbbreviation(displayTimeZone ?? getBrowserTimeZone(), date);
 };
 
 // Event Time reads as Event Time (PST).
