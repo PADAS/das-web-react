@@ -17,7 +17,7 @@ jest.mock('../../../../persistor', () => ({ flush: jest.fn() }));
 jest.mock('../../../../utils/getWindowLocation', () => jest.fn());
 
 // The date picks PST or PDT.
-const LOS_ANGELES_SITE = /^This site: Los Angeles \(P[SD]T\)$/;
+const LOS_ANGELES_SITE = /^Site Los Angeles \(P[SD]T\)$/;
 
 describe('SideBar - SettingsPane - GeneralTab - TimeZoneFieldSet', () => {
   let reload, store;
@@ -53,7 +53,7 @@ describe('SideBar - SettingsPane - GeneralTab - TimeZoneFieldSet', () => {
   test('shows both time zones, with the computer chosen while dates follow the browser', () => {
     renderTimeZoneFieldSet();
 
-    expect(screen.getByRole('radio', { name: 'This computer: UTC' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Computer UTC' })).toBeChecked();
     expect(screen.getByRole('radio', { name: LOS_ANGELES_SITE })).not.toBeChecked();
   });
 
@@ -62,25 +62,23 @@ describe('SideBar - SettingsPane - GeneralTab - TimeZoneFieldSet', () => {
       view: { systemConfig: { serverTimeZoneName: null }, userPreferences: { displayTimeZone: 'Africa/Nairobi' } },
     });
 
-    expect(screen.getByRole('radio', { name: 'This site: Nairobi (GMT+3)' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Site Nairobi (GMT+3)' })).toBeChecked();
   });
 
-  test('turns both choices off and says why when the computer already uses the site time zone', () => {
+  test('shows the one time zone without choices when the computer already uses the site time zone', () => {
     renderTimeZoneFieldSet({
       view: { systemConfig: { serverTimeZoneName: 'Etc/UTC' }, userPreferences: { displayTimeZone: null } },
     });
 
-    expect(screen.getByRole('radio', { name: 'This computer: UTC' })).toBeDisabled();
-    const siteRadio = screen.getByRole('radio', { name: 'This site: UTC' });
-    expect(siteRadio).toBeDisabled();
-    expect(siteRadio).toHaveAccessibleDescription('Your computer is already set to UTC time, like this site.');
+    expect(screen.getByRole('group', { name: 'Time zone' })).toHaveTextContent('UTC');
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
   });
 
   test('keeps the choices on when the computer uses another time zone', () => {
     renderTimeZoneFieldSet();
 
+    expect(screen.getByRole('radio', { name: 'Computer UTC' })).toBeEnabled();
     expect(screen.getByRole('radio', { name: LOS_ANGELES_SITE })).toBeEnabled();
-    expect(screen.queryByText(/like this site/)).not.toBeInTheDocument();
   });
 
   test('saves the site time zone and reloads the page when the user chooses the site', async () => {
@@ -101,7 +99,7 @@ describe('SideBar - SettingsPane - GeneralTab - TimeZoneFieldSet', () => {
       },
     });
 
-    await userEvent.click(screen.getByRole('radio', { name: 'This computer: UTC' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Computer UTC' }));
 
     expect(updateUserPreferences).toHaveBeenCalledWith({ displayTimeZone: null });
     await waitFor(() => expect(reload).toHaveBeenCalledTimes(1));

@@ -425,9 +425,8 @@
         },
         "timeZoneFieldSet": {
           "legend": "समय क्षेत्र",
-          "computerTimeZoneLabel": "यो कम्प्युटर: {{timeZone}}",
-          "siteTimeZoneLabel": "यो साइट: {{timeZone}}",
-          "sameTimeZoneDescription": "तपाईंको कम्प्युटरमा पहिले नै {{city}} को समय छ, यो साइट जस्तै।"
+          "computerLabel": "कम्प्युटर",
+          "siteLabel": "साइट"
         }
       },
       "generalTabTitle": "सामान्य",

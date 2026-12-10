@@ -14,6 +14,7 @@ import { SETTINGS_CATEGORY, trackEventFactory } from '../../../../utils/analytic
 import { updateUserPreferences } from '../../../../ducks/user-preferences';
 
 import * as styles from '../../styles.module.scss';
+import * as timeZoneStyles from './styles.module.scss';
 
 const settingsTracker = trackEventFactory(SETTINGS_CATEGORY);
 
@@ -26,7 +27,6 @@ const TimeZoneFieldSet = () => {
 
   const computerRadioId = useId();
   const siteRadioId = useId();
-  const descriptionId = useId();
 
   const onTimeZoneRadioChange = async (event) => {
     const isSiteChosen = event.target.value === 'site';
@@ -61,10 +61,8 @@ const TimeZoneFieldSet = () => {
 
   const renderRadio = (id, value, label, timeZone) => <div className={styles.checkboxWrapper}>
     <input
-      aria-describedby={isSameTimeZone ? descriptionId : undefined}
       checked={(value === 'site') === !!displayTimeZone}
       className={styles.checkbox}
-      disabled={isSameTimeZone}
       id={id}
       name="displayTimeZone"
       onChange={onTimeZoneRadioChange}
@@ -72,8 +70,10 @@ const TimeZoneFieldSet = () => {
       value={value}
     />
 
-    <label className={styles.label} htmlFor={id}>
-      {t(label, { timeZone: describeTimeZone(timeZone) })}
+    <label className={`${styles.label} ${timeZoneStyles.choice}`} htmlFor={id}>
+      {t(label)}{' '}
+
+      <span className={timeZoneStyles.timeZone}>{describeTimeZone(timeZone)}</span>
     </label>
   </div>;
 
@@ -81,13 +81,15 @@ const TimeZoneFieldSet = () => {
     <legend className={styles.title}>{t('legend')}</legend>
 
     <div className={styles.sectionWrapper}>
-      {renderRadio(computerRadioId, 'computer', 'computerTimeZoneLabel', getBrowserTimeZone())}
+      {isSameTimeZone
+        ? <p className={timeZoneStyles.onlyTimeZone}>{describeTimeZone(siteTimeZone)}</p>
+        : <>
+          {renderRadio(computerRadioId, 'computer', 'computerLabel', getBrowserTimeZone())}
 
-      {renderRadio(siteRadioId, 'site', 'siteTimeZoneLabel', siteTimeZone)}
+          <hr className={styles.separator} />
 
-      {isSameTimeZone && <p className={styles.sectionDescription} id={descriptionId}>
-        {t('sameTimeZoneDescription', { city: getTimeZoneCity(siteTimeZone) })}
-      </p>}
+          {renderRadio(siteRadioId, 'site', 'siteLabel', siteTimeZone)}
+        </>}
     </div>
   </fieldset>;
 };

@@ -1,0 +1,12 @@
+.choice {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.timeZone {
+  color: var(--er-ui-text-secondary-text);
+}
+
+.onlyTimeZone {
+  margin: 0.25rem 0;
+}

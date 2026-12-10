@@ -430,9 +430,8 @@
         },
         "timeZoneFieldSet": {
           "legend": "Time zone",
-          "computerTimeZoneLabel": "This computer: {{timeZone}}",
-          "siteTimeZoneLabel": "This site: {{timeZone}}",
-          "sameTimeZoneDescription": "Your computer is already set to {{city}} time, like this site."
+          "computerLabel": "Computer",
+          "siteLabel": "Site"
         }
       },
       "generalTabTitle": "General",

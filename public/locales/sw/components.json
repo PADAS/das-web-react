@@ -430,9 +430,8 @@
         },
         "timeZoneFieldSet": {
           "legend": "Eneo la saa",
-          "computerTimeZoneLabel": "Kompyuta hii: {{timeZone}}",
-          "siteTimeZoneLabel": "Tovuti hii: {{timeZone}}",
-          "sameTimeZoneDescription": "Kompyuta yako tayari inatumia saa za {{city}}, kama tovuti hii."
+          "computerLabel": "Kompyuta",
+          "siteLabel": "Tovuti"
         }
       },
       "generalTabTitle": "Jumla",

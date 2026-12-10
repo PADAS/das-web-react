@@ -425,9 +425,8 @@
         },
         "timeZoneFieldSet": {
           "legend": "Fuso horário",
-          "computerTimeZoneLabel": "Este computador: {{timeZone}}",
-          "siteTimeZoneLabel": "Este site: {{timeZone}}",
-          "sameTimeZoneDescription": "Seu computador já usa o horário de {{city}}, como este site."
+          "computerLabel": "Computador",
+          "siteLabel": "Site"
         }
       },
       "generalTabTitle": "Características Gerais",
