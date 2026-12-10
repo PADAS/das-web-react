@@ -489,9 +489,6 @@
     "playButtonLabel": "Lancer le curseur temporel",
     "stopButtonLabel": "Arrêter le curseur temporel"
   },
-  "timeZoneLabel": {
-    "label": "heure de {{city}}"
-  },
   "toastBody": {
     "defaultLinkTitle": "Cliquez ici  ",
     "defaultMessage": "Une erreur s'est produite",

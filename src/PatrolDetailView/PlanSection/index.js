@@ -13,6 +13,7 @@ import {
   displayStartTimeForPatrol
 } from '../../utils/patrols';
 import {
+  addTimeZoneToLabel,
   format,
   getDisplayTimeZoneContext,
   getHoursAndMinutesString,
@@ -26,7 +27,6 @@ import DatePicker, { EMPTY_DATE_VALUE } from '../../DatePicker';
 import LocationPicker from '../../LocationPicker';
 import ReportedBySelect from '../../ReportedBySelect';
 import TimePicker, { isValidTime } from '../../TimePicker';
-import TimeZoneLabel from '../../TimeZoneLabel';
 
 import * as styles from './styles.module.scss';
 import { selectPatrolLeadersWithLastPosition } from '../../selectors/patrols';
@@ -198,7 +198,7 @@ const PlanSection = ({
           </label>
 
           <label data-testid="patrolDetailView-startTimePicker" className={`${styles.fieldLabel} ${styles.timePickerLabel}`}>
-            {t('startTimeLabel')} <TimeZoneLabel />
+            {addTimeZoneToLabel(t('startTimeLabel'), displayStartDate)}
             <TimePicker
               data-testid="patrolDetailView-planSection-startTimePicker"
               minutesInterval={15}
@@ -251,7 +251,7 @@ const PlanSection = ({
           </label>
 
           <label data-testid="patrolDetailView-endTimePicker" className={`${styles.fieldLabel} ${styles.timePickerLabel}`}>
-            {t('endTimeLabel')} <TimeZoneLabel />
+            {addTimeZoneToLabel(t('endTimeLabel'), displayEndDate)}
             <TimePicker
               data-testid="patrolDetailView-planSection-endTimePicker"
               disabled={!isValid(parseISO(endDate))}

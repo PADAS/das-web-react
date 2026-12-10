@@ -494,8 +494,5 @@
     },
     "playButtonLabel": "Reproduzir deslizador de tempo",
     "stopButtonLabel": "Parar deslizador de tempo"
-  },
-  "timeZoneLabel": {
-    "label": "horário de {{city}}"
   }
 }

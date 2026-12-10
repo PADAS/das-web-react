@@ -1,7 +1,7 @@
 import { memo } from 'react';
 
 import { DATE_TIME_ELEMENT_INPUT_TYPES } from '../../../utils/form-schemas/constants';
-import { dateIsValid, format, parseDisplayDateTime } from '../../../utils/datetime';
+import { addTimeZoneToLabel, dateIsValid, format, parseDisplayDateTime } from '../../../utils/datetime';
 import useFormElementDomId from '../../utils/useFormElementDomId';
 
 import DatePicker, { EMPTY_DATE_VALUE } from '../../../DatePicker';
@@ -86,7 +86,9 @@ const DateTime = ({ details, error, formElementId, onFieldChange, readOnly, valu
     >
     <div className={`${styles.label} ${hasError ? styles.error : ''}`}>
       <span className={styles.labelText} id={`${domId}-label`}>
-        {details.label}
+        {details.inputType === DATE_TIME_ELEMENT_INPUT_TYPES.DATE
+          ? details.label
+          : addTimeZoneToLabel(details.label, details.inputType === DATE_TIME_ELEMENT_INPUT_TYPES.DATE_TIME ? value : undefined)}
 
         {details.isRequired && <span aria-hidden="true"> *</span>}
       </span>

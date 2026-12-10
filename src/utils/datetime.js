@@ -66,10 +66,25 @@ const getCanonicalTimeZone = (timeZone) => new Intl.DateTimeFormat('en-US', { ti
 
 export const isBrowserTimeZone = (timeZone) => getCanonicalTimeZone(timeZone) === getCanonicalTimeZone(getBrowserTimeZone());
 
-// Times need a zone name only when the site and the browser zones differ.
-export const getTimeZoneLabelCity = () => (siteTimeZone && !isBrowserTimeZone(siteTimeZone)
-  ? getTimeZoneCity(displayTimeZone ?? getBrowserTimeZone())
-  : null);
+// A short zone name such as PST, only when the site and the browser zones differ. The date picks PST or PDT.
+export const getTimeZoneAbbreviation = (date) => {
+  if (!siteTimeZone || isBrowserTimeZone(siteTimeZone)) {
+    return null;
+  }
+
+  const parsedDate = date ? new Date(date) : new Date();
+
+  return new Intl.DateTimeFormat(i18next.language, { timeZone: displayTimeZone ?? undefined, timeZoneName: 'short' })
+    .formatToParts(dateIsValid(parsedDate) ? parsedDate : new Date())
+    .find(({ type }) => type === 'timeZoneName').value;
+};
+
+// Event Time reads as Event Time (PST).
+export const addTimeZoneToLabel = (label, date) => {
+  const timeZoneAbbreviation = getTimeZoneAbbreviation(date);
+
+  return timeZoneAbbreviation ? `${label} (${timeZoneAbbreviation})` : label;
+};
 
 // A date-fns context for the display time zone; none means the browser's own.
 export const getDisplayTimeZoneContext = () => (displayTimeZone ? tz(displayTimeZone) : undefined);

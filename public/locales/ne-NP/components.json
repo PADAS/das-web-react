@@ -495,9 +495,6 @@
     "playButtonLabel": "समय स्लाइडर चलाउनुहोस्",
     "stopButtonLabel": "समय स्लाइडर रोक्नुहोस्"
   },
-  "timeZoneLabel": {
-    "label": "{{city}} समय"
-  },
   "checkMark": {
     "fullyCheckedTitle": "देखिने",
     "partiallyCheckedTitle": "आंशिक रुपमा देखिने",

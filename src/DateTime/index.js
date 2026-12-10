@@ -1,9 +1,13 @@
 import { memo } from 'react';
 
-import { format, generateCurrentTimeZoneTitle, STANDARD_DATE_FORMAT } from '../utils/datetime';
+import {
+  format,
+  generateCurrentTimeZoneTitle,
+  getTimeZoneAbbreviation,
+  STANDARD_DATE_FORMAT,
+} from '../utils/datetime';
 
 import TimeAgo from '../TimeAgo';
-import TimeZoneLabel from '../TimeZoneLabel';
 
 import * as styles from './styles.module.scss';
 
@@ -17,18 +21,14 @@ const DateTime = ({ className = '', date, showElapsed = true, showTimeZone = fal
   const label = `${dateText}, ${generateCurrentTimeZoneTitle()}`;
 
   return <div className={`${styles.dateTime} ${className}`} data-testid="date-time" {...otherProps}>
-    <span className={styles.dateLine}>
-      <time
-        aria-label={label}
-        className={styles.date}
-        dateTime={parsedDate.toISOString()}
-        title={label}
-      >
-        {dateText}
-      </time>
-
-      {showTimeZone && <TimeZoneLabel />}
-    </span>
+    <time
+      aria-label={label}
+      className={styles.date}
+      dateTime={parsedDate.toISOString()}
+      title={label}
+    >
+      {[dateText, showTimeZone && getTimeZoneAbbreviation(parsedDate)].filter(Boolean).join(' ')}
+    </time>
 
     {showElapsed && <TimeAgo className={styles.timeAgo} date={date} suffix={suffix} />}
   </div>;

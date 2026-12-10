@@ -489,9 +489,6 @@
     "playButtonLabel": "Reproducir control de tiempo",
     "stopButtonLabel": "Detener control de tiempo"
   },
-  "timeZoneLabel": {
-    "label": "hora de {{city}}"
-  },
   "toastBody": {
     "defaultLinkTitle": "Haga clic aquí",
     "defaultMessage": "Ha ocurrido un error",

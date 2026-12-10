@@ -500,9 +500,6 @@
     "playButtonLabel": "Cheza kishikilia muda",
     "stopButtonLabel": "Simama kishikilia muda"
   },
-  "timeZoneLabel": {
-    "label": "saa za {{city}}"
-  },
   "toastBody": {
     "defaultLinkTitle": "Bonyeza hapa",
     "defaultMessage": "Kumekuwa na kosa",

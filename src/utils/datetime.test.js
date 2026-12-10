@@ -2,6 +2,7 @@ import '../i18nForTests';
 import i18next from 'i18next';
 
 import {
+  addTimeZoneToLabel,
   calcFriendlyDurationString,
   endOfToday,
   format,
@@ -13,8 +14,8 @@ import {
   generateWeeksAgoDate,
   getHoursAndMinutesString,
   getTimeInTimezone,
+  getTimeZoneAbbreviation,
   getTimeZoneCity,
-  getTimeZoneLabelCity,
   getUserLocaleTime,
   isBrowserTimeZone,
   longTermDurationHumanizer,
@@ -253,26 +254,27 @@ describe('time zone names', () => {
     expect(isBrowserTimeZone('America/Los_Angeles')).toBe(false);
   });
 
-  test('names no zone while the site time zone is unknown', () => {
-    expect(getTimeZoneLabelCity()).toBeNull();
+  test('adds no zone while the site time zone is unknown', () => {
+    expect(addTimeZoneToLabel('Event Time')).toBe('Event Time');
   });
 
-  test('names no zone when the site and the browser share a time zone', () => {
+  test('adds no zone when the site and the browser share a time zone', () => {
     setSiteTimeZone('Etc/UTC');
 
-    expect(getTimeZoneLabelCity()).toBeNull();
+    expect(addTimeZoneToLabel('Event Time')).toBe('Event Time');
   });
 
-  test('names the browser zone when the site zone differs and dates follow the browser', () => {
+  test('adds the browser zone when the site zone differs and dates follow the browser', () => {
     setSiteTimeZone('America/Los_Angeles');
 
-    expect(getTimeZoneLabelCity()).toBe('UTC');
+    expect(addTimeZoneToLabel('Event Time')).toBe('Event Time (UTC)');
   });
 
-  test('names the site zone when dates follow the site', () => {
+  test('adds the site zone for the date given, so summer dates read PDT', () => {
     setSiteTimeZone('America/Los_Angeles');
     setDisplayTimeZone('America/Los_Angeles');
 
-    expect(getTimeZoneLabelCity()).toBe('Los Angeles');
+    expect(addTimeZoneToLabel('Event Time', '2026-12-05T02:00:00Z')).toBe('Event Time (PST)');
+    expect(getTimeZoneAbbreviation('2026-07-05T02:00:00Z')).toBe('PDT');
   });
 });

@@ -500,9 +500,6 @@
     "playButtonLabel": "Play timeslider",
     "stopButtonLabel": "Stop timeslider"
   },
-  "timeZoneLabel": {
-    "label": "{{city}} time"
-  },
   "toastBody": {
     "defaultLinkTitle": "Click here",
     "defaultMessage": "An error has occurred",

@@ -4,7 +4,7 @@ import { useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 
 import { calcUrlForImage } from '../../../../utils/img';
-import { format, getHoursAndMinutesString } from '../../../../utils/datetime';
+import { addTimeZoneToLabel, format, getHoursAndMinutesString } from '../../../../utils/datetime';
 import parseLegDraftDateTime from '../utils/parseLegDraftDateTime';
 import { TrackerContext, trackEventFactory } from '../../../../utils/analytics';
 
@@ -13,7 +13,6 @@ import LocationPicker from '../../../../LocationPicker';
 import Select from '../../../../Select';
 import SvgIcon from '../../../../SvgIcon';
 import TimePicker, { isValidTime } from '../../../../TimePicker';
-import TimeZoneLabel from '../../../../TimeZoneLabel';
 
 import * as styles from './styles.module.scss';
 
@@ -201,7 +200,7 @@ const StaticFields = ({
     <div className={styles.columns}>
       <div className={styles.column}>
         <div aria-labelledby={startTimeLabelId} className={styles.field} role="group">
-          <span className={styles.label} id={startTimeLabelId}>{t('startTimeLabel')} <TimeZoneLabel /></span>
+          <span className={styles.label} id={startTimeLabelId}>{addTimeZoneToLabel(t('startTimeLabel'))}</span>
 
           <div className={styles.dateTimeInputs}>
             <DatePicker
@@ -280,7 +279,7 @@ const StaticFields = ({
 
       <div className={styles.column}>
         <div aria-labelledby={endTimeLabelId} className={styles.field} role="group">
-          <span className={styles.label} id={endTimeLabelId}>{t('endTimeLabel')} <TimeZoneLabel /></span>
+          <span className={styles.label} id={endTimeLabelId}>{addTimeZoneToLabel(t('endTimeLabel'))}</span>
 
           <div className={styles.dateTimeInputs}>
             <DatePicker

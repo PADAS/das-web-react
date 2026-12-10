@@ -8,9 +8,10 @@ import FilterSettingsControl from '../FilterSettingsControl';
 import * as styles from './styles.module.scss';
 import { ReactComponent as GearIcon } from '../common/images/icons/gear.svg';
 import {
+  addTimeZoneToLabel,
   formatDateToLocalISO,
-  generateMonthsAgoDate,
   generateDaysAgoDate,
+  generateMonthsAgoDate,
   generateWeeksAgoDate,
   parseDisplayDateTime,
 } from '../utils/datetime';
@@ -120,7 +121,7 @@ const DateRangeSelector = ({
     </div>
     <div className={startDateLabel ? styles.dateSelectorWrapper : styles.dateSelectorWrapperInline}>
       <label data-testid='dateRangeSelector-startLabel' className={`${styles.label} ${startDateLabelClass}`}>
-        {startDateLabel && <span>{startDateLabel}</span>}
+        {startDateLabel && <span>{addTimeZoneToLabel(startDateLabel, startDate)}</span>}
         <span onClick={hideFilterSettings}>
           <DateTimePicker
             datePickerProps={{
@@ -140,7 +141,7 @@ const DateRangeSelector = ({
       </label>
 
       <label data-testid='dateRangeSelector-endLabel' className={`${styles.label} ${endDateLabelClass}`}>
-        {endDateLabel && <span>{endDateLabel}</span>}
+        {endDateLabel && <span>{addTimeZoneToLabel(endDateLabel, endDate)}</span>}
         <span onClick={hideFilterSettings}>
           <DateTimePicker
             datePickerProps={{

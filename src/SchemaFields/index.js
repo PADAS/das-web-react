@@ -13,7 +13,7 @@ import { ReactComponent as ExternalLinkIcon } from '../common/images/icons/exter
 import { ReactComponent as TrashCanIcon } from '../common/images/icons/trash-can.svg';
 
 import { EVENT_REPORT_CATEGORY, trackEventFactory } from '../utils/analytics';
-import { format, parseDisplayDateTime } from '../utils/datetime';
+import { addTimeZoneToLabel, format, parseDisplayDateTime } from '../utils/datetime';
 import { getElementPositionDataWithinScrollContainer } from '../utils/layout';
 import { uuid } from '../utils/string';
 
@@ -340,7 +340,7 @@ export const DateTimeWidget = ({
   };
 
   return <>
-    <label htmlFor={id}>{schema.title}{required ? '*' : ''}</label>
+    <label htmlFor={id}>{addTimeZoneToLabel(schema.title, formData)}{required ? '*' : ''}</label>
 
     <DateTimePicker
       autofocus={autofocus}

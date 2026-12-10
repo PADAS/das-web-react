@@ -13,14 +13,13 @@ import {
   scheduledEndTimeForPatrolSegment,
 } from '../../../../../../utils/patrols';
 import { EMPTY_VALUE } from '../../../../../../constants';
-import { format, STANDARD_DATE_FORMAT } from '../../../../../../utils/datetime';
+import { addTimeZoneToLabel, format, STANDARD_DATE_FORMAT } from '../../../../../../utils/datetime';
 import { selectPatrolRosterFallbackSubjects } from '../../../../../../selectors/patrols';
 import useJumpToLocation from '../../../../../../hooks/useJumpToLocation';
 import useStringifyCoordinates from '../../../../../../hooks/useStringifyCoordinates';
 
 import SvgIcon from '../../../../../../SvgIcon';
 import TextCopyBtn from '../../../../../../TextCopyBtn';
-import TimeZoneLabel from '../../../../../../TimeZoneLabel';
 
 import * as styles from './styles.module.scss';
 
@@ -92,14 +91,12 @@ const StaticFields = ({ isPause = false, patrol, patrolSegment }) => {
     .sort((member, otherMember) => Number(isTeamLead(otherMember)) - Number(isTeamLead(member)));
 
   const renderTimeField = (label, dateTime, isPlanned, location) => <div className={styles.field}>
-    <dt className={styles.fieldLabel}>{label}</dt>
+    <dt className={styles.fieldLabel}>{addTimeZoneToLabel(label, dateTime)}</dt>
 
     <dd className={styles.fieldValue}>
       {dateTime
         ? <>
           <time dateTime={dateTime.toISOString()}>{format(dateTime, STANDARD_DATE_FORMAT)}</time>
-
-          <TimeZoneLabel className={styles.timeZoneLabel} />
 
           {!!isPlanned && <span className={styles.scheduledIndicator}>{t('scheduledIndicator')}</span>}
         </>
