@@ -59,6 +59,11 @@ setClientReleaseIdentifier();
 
 registerStaleBuildRecovery();
 
+// The admin's EULA redirect used the hash route of the old router.
+if (window.location.hash === '#eula') {
+  window.history.replaceState(null, '', `${REACT_APP_ROUTE_PREFIX.replace(/\/$/, '')}${APP_ROUTES.EULA}`);
+}
+
 const PathNormalizationRouteComponent = () => {
   const location = useLocation();
   const externalRedirectRef = useRef(null);

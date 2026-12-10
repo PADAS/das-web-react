@@ -10,7 +10,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { acceptEula, fetchEula } from '../../ducks/eula';
 import { APP_ROUTES } from '../../constants/routes';
 import { clearAuth } from '../../ducks/auth';
-import { deleteCookie } from '../../utils/auth';
+import { deleteCookie, deleteTemporaryAccessTokenCookie, getTemporaryAccessTokenFromCookies } from '../../utils/auth';
 import { fetchCurrentUser } from '../../ducks/user';
 import { PRIVACY_NOTICE_URL } from '../../constants';
 import { selectSignedInUser } from '../../selectors/user';
@@ -24,7 +24,12 @@ const PRIVACY_NOTICE_PERIODS = [
   { endDate: new Date(2027, 2, 2), messageKey: 'effectiveMessage' },
 ];
 
-const EulaPage = ({ temporaryAccessToken }) => {
+const deleteEulaCookies = () => {
+  deleteCookie('routeAfterEulaAccepted');
+  deleteTemporaryAccessTokenCookie();
+};
+
+const EulaPage = () => {
   const dispatch = useDispatch();
   const location = useLocation();
   const navigate = useNavigate();
@@ -41,6 +46,8 @@ const EulaPage = ({ temporaryAccessToken }) => {
   const [pageLoaded, setPageLoaded] = useState(false);
   const [rerouteOnSuccess, setRerouteOnSuccess] = useState(location.state?.from || APP_ROUTES.ROOT);
   const [submitted, setSubmitted] = useState(false);
+  // The admin redirect leaves a short-lived token, read before its cookie goes.
+  const [temporaryAccessToken] = useState(getTemporaryAccessTokenFromCookies);
 
   const hasRouteAfterEulaAcceptedCookie = document.cookie
     .split(' ')
@@ -81,7 +88,7 @@ const EulaPage = ({ temporaryAccessToken }) => {
     if (!formAccepted) return;
 
     dispatch(acceptEula({ accept: true, eula: eula.id, user: signedInUser.id }, generateTempAuthHeaderIfNecessary()))
-      .then(() => dispatch(fetchCurrentUser())
+      .then(() => dispatch(fetchCurrentUser(generateTempAuthHeaderIfNecessary()))
         .catch((error) => {
           navigate({ pathname: APP_ROUTES.LOGIN, search: location.search });
 
@@ -96,7 +103,7 @@ const EulaPage = ({ temporaryAccessToken }) => {
   }, [dispatch, eula.id, formAccepted, generateTempAuthHeaderIfNecessary, location.search, navigate, signedInUser.id]);
 
   useEffect(() => {
-    dispatch(fetchCurrentUser())
+    dispatch(fetchCurrentUser(generateTempAuthHeaderIfNecessary()))
       .catch(() => navigate({ pathname: APP_ROUTES.LOGIN, search: location.search }));
     dispatch(fetchEula(generateTempAuthHeaderIfNecessary()));
   }, [dispatch, generateTempAuthHeaderIfNecessary, location.search, navigate]);
@@ -111,12 +118,14 @@ const EulaPage = ({ temporaryAccessToken }) => {
 
   useEffect(() => {
     if (submitted && rerouteCookieValue) {
+      deleteEulaCookies();
       window.location = rerouteCookieValue;
     }
   }, [rerouteCookieValue, submitted]);
 
   useEffect(() => {
     if (canceled && adminReferrer && rerouteCookieValue) {
+      deleteEulaCookies();
       window.location = rerouteCookieValue.concat('logout/');
     }
   }, [adminReferrer, canceled, rerouteCookieValue]);
@@ -136,10 +145,7 @@ const EulaPage = ({ temporaryAccessToken }) => {
     }
   }, [location.state, navigate, signedInUser]);
 
-  useEffect(() => () => {
-    deleteCookie('routeAfterEulaAccepted');
-    deleteCookie('temporaryAccessToken');
-  }, []);
+  useEffect(() => deleteEulaCookies, []);
 
   return !!pageLoaded && <div className={styles.wrapper}>
     <Modal.Dialog>

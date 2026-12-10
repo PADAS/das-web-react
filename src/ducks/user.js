@@ -18,9 +18,9 @@ const CLEAR_USER_PROFILE = 'CLEAR_USER_PROFILE';
 const SET_USER_LOCATION_ACESS_GRANTED = 'SET_USER_LOCATION_ACESS_GRANTED';
 
 // Action creators
-export const fetchCurrentUser = () => async (dispatch, getState) => {
+export const fetchCurrentUser = (config) => async (dispatch, getState) => {
   try {
-    dispatch(fetchUserSuccess((await axios.get(CURRENT_USER_API_URL)).data.data));
+    dispatch(fetchUserSuccess((await axios.get(CURRENT_USER_API_URL, config)).data.data));
   } catch (error) {
     console.warn('error fetching current user', error);
     throw error;

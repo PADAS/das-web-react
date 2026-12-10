@@ -50,6 +50,22 @@ describe('ducks - user', () => {
       expect(profileRequestHeaders).toEqual([PROFILE.id]);
     });
 
+    test('sends the request with the given config', async () => {
+      let authorizationHeader;
+      server.use(http.get(CURRENT_USER_API_URL, ({ request }) => {
+        authorizationHeader = request.headers.get('Authorization');
+
+        return HttpResponse.json({ data: SIGNED_IN_USER });
+      }));
+
+      await fetchCurrentUser({ headers: { Authorization: 'Bearer temporary-token' } })(
+        dispatch,
+        () => ({ data: { selectedUserProfile: {}, user: SIGNED_IN_USER } })
+      );
+
+      expect(authorizationHeader).toBe('Bearer temporary-token');
+    });
+
     test('does not fetch a profile when none is active', async () => {
       await runFetchCurrentUser({});
 

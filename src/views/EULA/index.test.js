@@ -58,6 +58,8 @@ describe('EulaPage', () => {
   });
 
   afterEach(() => {
+    document.cookie = 'routeAfterEulaAccepted=;path=/;expires=Thu, 01 Jan 1970 00:00:01 GMT;';
+    document.cookie = 'temporaryAccessToken=;path=/;expires=Thu, 01 Jan 1970 00:00:01 GMT;';
     jest.restoreAllMocks();
     jest.useRealTimers();
   });
@@ -104,6 +106,37 @@ describe('EulaPage', () => {
       expect(screen.getByTestId('location')).toHaveTextContent('/patrols');
     });
     expect(navigate).not.toHaveBeenCalled();
+  });
+
+  test('sends the temporary access token from the admin redirect with every EULA request', async () => {
+    document.cookie = 'temporaryAccessToken=temporary-token;path=/';
+    const temporaryAuthConfig = { headers: { Authorization: 'Bearer temporary-token' } };
+
+    renderEulaPage();
+
+    await acceptTheEula();
+
+    await waitFor(() => {
+      expect(fetchCurrentUser).toHaveBeenCalledTimes(2);
+    });
+    expect(fetchCurrentUser).toHaveBeenNthCalledWith(1, temporaryAuthConfig);
+    expect(fetchCurrentUser).toHaveBeenNthCalledWith(2, temporaryAuthConfig);
+    expect(fetchEula).toHaveBeenCalledWith(temporaryAuthConfig);
+    expect(acceptEula).toHaveBeenCalledWith({ accept: true, eula: 'eula1', user: 'user1' }, temporaryAuthConfig);
+  });
+
+  test('deletes the admin redirect cookies before returning to the admin', async () => {
+    document.cookie = 'routeAfterEulaAccepted=/admin/;path=/';
+    document.cookie = 'temporaryAccessToken=temporary-token;path=/';
+
+    renderEulaPage();
+
+    await acceptTheEula();
+
+    await waitFor(() => {
+      expect(document.cookie).not.toContain('temporaryAccessToken');
+    });
+    expect(document.cookie).not.toContain('routeAfterEulaAccepted');
   });
 
   test('shows the EULA dialog once a user who has not accepted it loads after the page opens', () => {
