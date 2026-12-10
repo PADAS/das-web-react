@@ -11,7 +11,15 @@ import {
   onClusterClick,
   removeOldClusterMarkers,
 } from './utils';
-import { BREAKPOINTS, CLUSTER_CLICK_ZOOM_THRESHOLD, SOURCE_IDS } from '../constants';
+import {
+  BREAKPOINTS,
+  CLUSTER_CLICK_ZOOM_THRESHOLD,
+  EXPANDED_VERTICAL_NAV_WIDTH_PIXELS,
+  SIDEBAR_DETAIL_VIEW_WIDTH_PIXELS,
+  SIDEBAR_WIDTH_PIXELS,
+  SOURCE_IDS,
+  VERTICAL_NAV_RAIL_WIDTH_PIXELS,
+} from '../constants';
 import { calcSpriteSvgUrl, calcUrlForImage } from '../utils/img';
 import { calcSvgImageIconId } from '../utils/mapImages';
 import * as eventMapIcons from '../utils/eventMapIcons';
@@ -27,10 +35,15 @@ import {
   mockSubjectFeatureCollection,
 } from '../__test-helpers/fixtures/clusters';
 import { selectRealtimeOverlayFeatureCollection } from '../selectors/events-realtime-overlay';
+import { setIsNavigationMenuExpanded } from '../ducks/side-bar';
+import store from '../store';
 import useClusterPolygon from '../hooks/useClusterPolygon';
 import useTileEventFeaturesMock from '../hooks/useTileEventFeatures';
 
 const { CLUSTERS_SOURCE_ID } = SOURCE_IDS;
+
+const SIDEBAR_DETAIL_VIEW_OFFSET_PIXELS = SIDEBAR_DETAIL_VIEW_WIDTH_PIXELS + VERTICAL_NAV_RAIL_WIDTH_PIXELS;
+const SIDEBAR_TAB_OFFSET_PIXELS = SIDEBAR_WIDTH_PIXELS + VERTICAL_NAV_RAIL_WIDTH_PIXELS;
 
 const mapMarkers = [];
 
@@ -543,7 +556,7 @@ describe('ClustersLayer', () => {
       expect(map.easeTo).toHaveBeenCalledWith({
         center: clusterCoordinates,
         zoom: CLUSTER_CLICK_ZOOM_THRESHOLD + 1.1,
-        padding: { left: 646, right: 90, top: 12, bottom: 12 },
+        padding: { left: SIDEBAR_TAB_OFFSET_PIXELS, right: 90, top: 12, bottom: 12 },
       });
     });
 
@@ -566,6 +579,14 @@ describe('ClustersLayer', () => {
   });
 
   describe('calcClusterZoomPadding', () => {
+    beforeEach(() => {
+      jest.replaceProperty(window, 'innerWidth', 1440);
+    });
+
+    afterEach(() => {
+      store.dispatch(setIsNavigationMenuExpanded(false));
+    });
+
     test('pads with a zero left offset when no sidebar tab is open, so a stale padding value never lingers on the map camera', () => {
       getWindowLocation.mockReturnValue({ pathname: '/' });
 
@@ -575,13 +596,38 @@ describe('ClustersLayer', () => {
     test('pads for the sidebar width when a tab is open', () => {
       getWindowLocation.mockReturnValue({ pathname: '/events' });
 
-      expect(calcClusterZoomPadding()).toEqual({ left: 646, right: 90, top: 12, bottom: 12 });
+      expect(calcClusterZoomPadding()).toEqual({ left: SIDEBAR_TAB_OFFSET_PIXELS, right: 90, top: 12, bottom: 12 });
     });
 
     test('pads for the wider detail view when an item is open', () => {
       getWindowLocation.mockReturnValue({ pathname: '/events/some-event-id' });
 
-      expect(calcClusterZoomPadding()).toEqual({ left: 806, right: 90, top: 12, bottom: 12 });
+      expect(calcClusterZoomPadding())
+        .toEqual({ left: SIDEBAR_DETAIL_VIEW_OFFSET_PIXELS, right: 90, top: 12, bottom: 12 });
+    });
+
+    test('pads for the expanded main menu instead of the rail when a tab is open', () => {
+      getWindowLocation.mockReturnValue({ pathname: '/events' });
+      store.dispatch(setIsNavigationMenuExpanded(true));
+
+      expect(calcClusterZoomPadding())
+        .toEqual({ left: SIDEBAR_WIDTH_PIXELS + EXPANDED_VERTICAL_NAV_WIDTH_PIXELS, right: 90, top: 12, bottom: 12 });
+    });
+
+    test('pads for the expanded main menu when no tab is open', () => {
+      getWindowLocation.mockReturnValue({ pathname: '/' });
+      store.dispatch(setIsNavigationMenuExpanded(true));
+
+      expect(calcClusterZoomPadding())
+        .toEqual({ left: EXPANDED_VERTICAL_NAV_WIDTH_PIXELS, right: 90, top: 12, bottom: 12 });
+    });
+
+    test('leaves the map room to fit into when the sidebar takes up most of the window', () => {
+      getWindowLocation.mockReturnValue({ pathname: '/events/some-event-id' });
+      store.dispatch(setIsNavigationMenuExpanded(true));
+      jest.replaceProperty(window, 'innerWidth', 850);
+
+      expect(calcClusterZoomPadding()).toEqual({ left: 610, right: 90, top: 12, bottom: 12 });
     });
 
     test('pads with a zero left offset and a narrower right offset below the medium layout breakpoint, since the sidebar covers the full viewport', () => {

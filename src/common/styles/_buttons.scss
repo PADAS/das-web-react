@@ -430,7 +430,7 @@ $chip-height-small: 1.75rem;
   background-color: transparent;
   border: none;
   border-radius: 0.25rem;
-  color: colors.with-opacity($text-color, 85%);
+  color: $text-color;
   display: flex;
   gap: 0.5rem;
   height: $chip-height;
@@ -440,11 +440,9 @@ $chip-height-small: 1.75rem;
 
   &:hover, &[aria-expanded='true'] {
     background-color: colors.with-opacity(var(--er-greyscale-white), 10%);
-    color: $text-color;
   }
 
   &:focus-visible {
-    color: $text-color;
     outline: 2px solid $text-color;
   }
 }

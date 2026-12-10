@@ -18,6 +18,7 @@ import useNavigate from '../../../hooks/useNavigate';
 import DetailViewLoader from '../../DetailViewLoader';
 import { ScrollRestoration } from '../../../SidebarScrollContext';
 import SubjectListFilters from '../SubjectListFilters';
+import SubjectsTabSkeleton from './Skeleton';
 import SubjectTree from './SubjectTree';
 
 import * as styles from './styles.module.scss';
@@ -132,7 +133,9 @@ const SubjectsTab = () => {
 
   const renderContent = () => {
     if (isRetryingLoad || !hasLoaded) {
-      return <DetailViewLoader className={styles.loader} label={t('loadingLabel')} />;
+      return <DetailViewLoader className={styles.loader} label={t('loadingLabel')}>
+        <SubjectsTabSkeleton />
+      </DetailViewLoader>;
     }
     if (hasLoadError) {
       return <div className={styles.loadError}>

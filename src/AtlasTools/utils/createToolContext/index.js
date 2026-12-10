@@ -151,6 +151,7 @@ const createToolContext = (options) => {
     const mapRect = environment.map.getContainer().getBoundingClientRect();
     const left = calcSidebarPaddingLeft({
       isMediumLayoutOrLarger: environment.isMediumLayoutOrLarger,
+      isNavigationMenuExpanded: getState().view.sideBar.isNavigationMenuExpanded,
       otusTabWidth: selectOtusTabWidth(getState()),
       pathname: environment.location.pathname,
     }) ?? (environment.isMediumLayoutOrLarger ? VERTICAL_NAV_RAIL_WIDTH_PIXELS : 0);

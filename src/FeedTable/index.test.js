@@ -328,6 +328,13 @@ describe('FeedTable', () => {
     expect(screen.queryByText(/every row/)).toBeNull();
   });
 
+  test('draws skeleton rows under its header while rows load', async () => {
+    await renderFeedTable(COLUMNS, undefined, ROWS, { loading: true });
+
+    expect(await screen.findByTestId('feedTableSkeleton')).toBeInTheDocument();
+    expect(screen.queryByTestId('feedTableSkeleton-header')).not.toBeInTheDocument();
+  });
+
   test('sorts by one column only, even when a header is shift-clicked', async () => {
     await renderFeedTable(COLUMNS.map((column) => ({ ...column, sortable: true })));
 

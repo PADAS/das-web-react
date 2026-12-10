@@ -112,6 +112,14 @@ describe('SideBar - SubjectsManager - SubjectsTab', () => {
     expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
   });
 
+  test('shows a skeleton of the tabs, filters and subject tree while it loads', () => {
+    state.data.subjectGroupsStatus.isLoaded = false;
+    renderSubjectsTab();
+
+    expect(within(screen.getByRole('status')).getByTestId('subjectsTabSkeleton')).toBeInTheDocument();
+    expect(screen.queryByRole('search')).not.toBeInTheDocument();
+  });
+
   test('shows a loader until every subject the user can see loads', () => {
     state.data.subjectsStatus.isLoaded = false;
     renderSubjectsTab();

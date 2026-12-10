@@ -104,6 +104,7 @@
     "headerCell": {
       "allRowsCheckboxLabel": "Chagua safu mlalo zote"
     },
+    "loadingLabel": "Inapakia safu",
     "moveColumnHintMessage": "Bonyeza Alt na mshale wa kushoto au kulia kwenye kichwa cha safu wima ili kuisogeza.",
     "objectViewModal": {
       "breadcrumbLabel": "Njia",
@@ -309,6 +310,56 @@
       "searchPlaceholder": "Tafuta kwa jina",
       "unknownManufacturer": "Nyingine"
     },
+    "globalMenu": {
+      "adminLink": "Usimamizi",
+      "alertsButton": "Arifa",
+      "alertsModal": {
+        "title": "Arifa"
+      },
+      "appsHeader": "Programu za EarthRanger",
+      "communityButton": "Jumuiya",
+      "contactSupportButton": "Wasiliana na Msaada",
+      "dailyReportModal": {
+        "title": "Ripoti ya Kila Siku"
+      },
+      "ecoscopeLink": "Ecoscope",
+      "ecoscopeTag": "Uchambuzi",
+      "exportsHeader": "Nakili",
+      "fieldReportsModal": {
+        "content": "Matukio yaliyonakiliwa yatajumuisha tu yale yanayolingana na vigezo vya uchujaji vilivyowekwa kwa sasa kwenye kichupo cha Matukio.",
+        "title": "Matukio ya Uwanja"
+      },
+      "footer": {
+        "clientVersion": "Toleo la Wavuti: {{version}}",
+        "copyright": "©{{year}} EarthRanger",
+        "dataPrivacyPolicyLink": "Sera ya Faragha ya Data",
+        "eulaLink": "Mkataba wa Leseni ya Mtumiaji wa Mwisho",
+        "serverVersion": "Toleo la Seva: {{version}}",
+        "systemStatusLink": "Hali ya Mfumo",
+        "websitePrivacyPolicyLink": "Sera ya Faragha ya Wavuti"
+      },
+      "gundiLink": "Gundi",
+      "gundiTag": "Miunganisho",
+      "helpCenterButton": "Kituo cha Msaada",
+      "learnHeader": "Jifunze",
+      "masterKMLModal": {
+        "title": "KML ya Somo"
+      },
+      "mobileAppStoreLink": "App Store (iPhone)",
+      "mobileGooglePlayLink": "Google Play (Android)",
+      "mobileHeader": "EarthRanger Mobile",
+      "subjectInformationModal": {
+        "title": "Muhtasari wa Somo"
+      },
+      "subjectReportsModal": {
+        "title": "Maelezo"
+      },
+      "tableauButton": "Meza",
+      "title": "Menyu Kuu",
+      "trainingLink": "Mafunzo",
+      "usersGuideButton": "Mwongozo wa Mtumiaji",
+      "whatsNewLink": "Mapya"
+    },
     "layersLink": "Safu za Ramani",
     "mapLayersTab": {
       "allSubjectsTab": {
@@ -322,6 +373,11 @@
       "featuresTabTitle": "Vipengele",
       "subjectsTabTitle": "Mada"
     },
+    "navigationLabel": "Vichupo vya upau wa pembeni",
+    "navigationMenuButton": {
+      "label": "Menyu Kuu"
+    },
+    "navigationMenuCloseButtonLabel": "Funga Menyu Kuu",
     "otusLink": "Atlas",
     "otusLinkWithUnreadLabel_one": "Atlas, mazungumzo {{count}} hayajasomwa",
     "otusLinkWithUnreadLabel_other": "Atlas, mazungumzo {{count}} hayajasomwa",

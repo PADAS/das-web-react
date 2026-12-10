@@ -1,15 +1,15 @@
-import MoonLoader from 'react-spinners/MoonLoader';
+import FormFieldsSkeleton from '../FormFieldsSkeleton';
 
 import * as styles from './styles.module.scss';
 
-const LOADER_SIZE = 50;
-
-const DetailViewLoader = ({ className = '', label, ...otherProps }) => <div
+// Each screen passes a skeleton of its own layout, so the swap to the loaded
+// screen does not move anything; form fields stand in for any other screen.
+const DetailViewLoader = ({ children, className = '', label, ...otherProps }) => <div
     className={`${styles.detailViewLoader} ${className}`}
     role="status"
     {...otherProps}
   >
-  <MoonLoader color="var(--er-ui-cta-primary)" size={LOADER_SIZE} />
+  {children ?? <FormFieldsSkeleton className={styles.defaultSkeleton} />}
 
   <span className="sr-only">{label}</span>
 </div>;

@@ -1,6 +1,5 @@
 import { memo, useCallback, useContext } from 'react';
 import { Flipper, Flipped } from 'react-flip-toolkit';
-import MoonLoader from 'react-spinners/MoonLoader';
 import { useTranslation } from 'react-i18next';
 
 import { TAB_KEYS } from '../constants';
@@ -8,8 +7,11 @@ import { MapContext } from '../MapContext';
 import { ScrollRestoration } from '../SidebarScrollContext';
 import { trackEventFactory, PATROL_LIST_ITEM_CATEGORY } from '../utils/analytics';
 
-import * as styles from './styles.module.scss';
+import DetailViewLoader from '../SideBar/DetailViewLoader';
 import PatrolListItem from '../PatrolListItem';
+import PatrolListSkeleton from './PatrolListSkeleton';
+
+import * as styles from './styles.module.scss';
 
 const patrolListItemTracker = trackEventFactory(PATROL_LIST_ITEM_CATEGORY);
 
@@ -34,9 +36,9 @@ const PatrolList = ({ patrols = [], loading, onItemClick }) => {
   const { t } = useTranslation('patrols', { keyPrefix: 'patrolList' });
 
   if (loading) {
-    return <div className={styles.loaderWrapper}>
-      <MoonLoader color="var(--er-ui-cta-primary)" />
-    </div>;
+    return <DetailViewLoader className={styles.loader} label={t('loadingLabel')}>
+      <PatrolListSkeleton />
+    </DetailViewLoader>;
   }
 
   return <>

@@ -175,6 +175,23 @@ describe('SideBar - MapLayersTab - AllSubjectsTab', () => {
     expect(getFetchSubjectsStartActions()).toHaveLength(1);
   });
 
+  test('shows a loading skeleton until the subjects have loaded', () => {
+    store.data.subjectsStatus = { error: null, isLoaded: false, isLoading: true };
+    renderAllSubjectsTab();
+
+    expect(screen.getByRole('status')).toHaveTextContent('Loading subjects');
+    expect(screen.getByTestId('allSubjectsTabSkeleton')).toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  test('shows its buttons once the subjects request fails', () => {
+    store.data.subjectsStatus = { error: new Error('Network Error'), isLoaded: true, isLoading: false };
+    renderAllSubjectsTab();
+
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Heatmap off' })).toBeInTheDocument();
+  });
+
   test('does not fetch the subjects again once they loaded', () => {
     renderAllSubjectsTab();
 

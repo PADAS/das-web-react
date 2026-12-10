@@ -3,8 +3,13 @@
 .detailViewLoader {
   @include shared.detail-view-width;
 
-  align-items: center;
   display: flex;
-  height: 100%;
-  justify-content: center;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+
+  .defaultSkeleton {
+    padding: 1rem;
+  }
 }

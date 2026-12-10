@@ -12,9 +12,11 @@ import {
   FEATURE_REQUEST_TIMEOUT_MS,
   FEATURESET_API_URL,
   featureSetsReducer,
+  featureSetsStatusReducer,
   featureStoreReducer,
   fetchFeature,
   fetchFeaturesets,
+  INITIAL_FEATURE_SETS_STATUS_STATE,
   INITIAL_FEATURE_STORE_STATE,
 } from './features';
 
@@ -62,7 +64,11 @@ describe('ducks - features', () => {
 
     store = createStore(
       combineReducers({
-        data: combineReducers({ featureSets: featureSetsReducer, featureStore: featureStoreReducer }),
+        data: combineReducers({
+          featureSets: featureSetsReducer,
+          featureSetsStatus: featureSetsStatusReducer,
+          featureStore: featureStoreReducer,
+        }),
       }),
       applyMiddleware(thunk)
     );
@@ -202,6 +208,36 @@ describe('ducks - features', () => {
       await store.dispatch(fetchFeaturesets());
 
       expect(store.getState().data.featureSets).toEqual({ data: [{ id: 'featureset-1', types: [{ id: 'type-1' }] }] });
+    });
+
+    test('marks the featuresets loaded once they load', async () => {
+      await store.dispatch(fetchFeaturesets());
+
+      expect(store.getState().data.featureSetsStatus).toEqual({ error: null, isLoaded: true });
+    });
+
+    test('marks the featuresets loaded with the error when their request fails', async () => {
+      jest.spyOn(console, 'warn').mockImplementation(() => {});
+      server.use(http.get(FEATURESET_API_URL, () => new HttpResponse(null, { status: 500 })));
+
+      await store.dispatch(fetchFeaturesets());
+
+      expect(store.getState().data.featureSetsStatus).toEqual({ error: expect.any(Error), isLoaded: true });
+      expect(store.getState().data.featureSets).toEqual({ data: [] });
+    });
+  });
+
+  describe('featureSetsStatusReducer', () => {
+    test('starts out not loaded', () => {
+      expect(store.getState().data.featureSetsStatus).toEqual(INITIAL_FEATURE_SETS_STATUS_STATE);
+    });
+
+    test('forgets the status on sign-out', async () => {
+      await store.dispatch(fetchFeaturesets());
+
+      store.dispatch(resetGlobalState());
+
+      expect(store.getState().data.featureSetsStatus).toEqual(INITIAL_FEATURE_SETS_STATUS_STATE);
     });
   });
 

@@ -348,7 +348,7 @@ Either way the client gets an access token, Auth0's used as is, kept in a cookie
 **Tools.** Atlas shows its answers in the client by calling the client's tools, such as setting the events filter, opening a patrol or moving the map. Each call says what it did, or why it did nothing, such as a feature the site has turned off. A filter Atlas sets is the user's filter, date range included, as if they had set it themselves. Its side effects last only for the session: the track length a track window sets, and the date range a tool moves the time slider over, give way to the user's own when the slider closes, on reload, or once they change the setting, while tracks reach back at most 365 days and a longer window opens the time slider. Only tools whose result depends on the present close the time slider, and say so: showing a subject, and track or heatmap windows that run to now. Others leave it open and say when it hides what they showed. The map moves of one Atlas reply make one browser history entry, so Back returns the map to where it was, unless the user navigated while it moved. Reloading or opening a shared link does not move it back. Browser agents get the same tools through WebMCP, for every signed-in user, with no flag.
 
 **UI**
-- **Otus tab** (`/atlas`): the client's own header, whose New conversation and Recent buttons it relays to the frame, and whose Recent button shows pressed while Otus reports its conversation list open, above the Otus frame. On medium layouts and up the panel resizes by drag or keyboard, its width survives a reload, and the map's padding follows it. Otus reports each reply with its thread; those that land while the tab is closed badge its rail link, and its entry in the small-layout menu, with the number of unread conversations, kept across reloads until the tab is opened. Screen readers hear the count as it rises.
+- **Otus tab** (`/atlas`): the client's own header, whose New conversation and Recent buttons it relays to the frame, and whose Recent button shows pressed while Otus reports its conversation list open, above the Otus frame. On medium layouts and up the panel resizes by drag or keyboard, its width survives a reload, and the map's padding follows it. Otus reports each reply with its thread; those that land while the tab is closed badge its tab link with the number of unread conversations, kept across reloads until the tab is opened. Screen readers hear the count as it rises.
 
 **Key files**
 - `SideBar/OtusTab/`: the frame, the handshake, the resizing, and the header.
@@ -359,13 +359,13 @@ Either way the client gets an access token, Auth0's used as is, kept in a cookie
 
 ### App Chrome
 
-The map fills the screen, framed by a top bar, a sidebar and a global menu. On small layouts the sidebar's icon rail moves into the global menu, and an open tab covers the map.
+The map fills the screen, framed by a top bar and a sidebar whose icon rail expands into the global menu. On small layouts the rail hides, and an open tab or the menu covers the map.
 
-**Top bar:** the global menu button, the logo, the map quick links, the system status, messages, notifications, and the user menu. On small layouts the system status moves beside the global menu button, balancing the two sides.
+**Top bar:** on small layouts the main menu button, then the logo, the map quick links, the system status, messages, notifications, and the user menu. The logo shows from large layouts up, and on small layouts the system status moves to the left, balancing the two sides.
 - **System status** rolls four health checks into one badge: the browser's network, the server, the realtime socket, and each data integration's last heartbeat. It is how the control room tells a quiet site from a broken feed.
 - **Notifications** hold EarthRanger announcements and, when a new client version is installed, the prompt to reload.
 
-**Sidebar:** an icon rail and one panel, opened by the URL. The panel shows when the path starts with an enabled tab, and closing it goes to `/`, where the map shows a floating event filter. A hidden tab's route redirects to `/`.
+**Sidebar:** an icon rail and one panel, opened by the URL. The panel shows when the path starts with an enabled tab, and closing it goes to `/`, where the map shows a floating event filter. A hidden tab's route redirects to `/`. The main menu button, atop the rail, expands it below the top bar into the labeled tabs and the global menu, and whatever sits beside the rail, such as the panel, the time slider and the map's offsets, makes room for it. On small layouts the button moves to the top bar and opens the menu over the whole screen, headed by the logo and a close button, and following a tab closes it.
 
 | Tab | Condition |
 |---|---|
@@ -384,7 +384,7 @@ The map fills the screen, framed by a top bar, a sidebar and a global menu. On s
 - **Map**: map behavior and display options, and coordinate systems.
 - **Alerts**: the alerts page, behind the `ALERTS` flag and the alert rule read permission.
 
-**Global menu:** a drawer from the menu button: Tableau, the alerts modal, Contact Support and Community; learning links; data exports; the other EarthRanger apps and the mobile app stores; then the system status, legal links and versions. Admin and Gundi show only when the active user or profile is staff, and each export needs its own flag or permission. On a phone, its own app store link moves to the top. The field reports export applies the current event filter.
+**Global menu:** the expanded rail, under the tabs: Tableau, the alerts modal, Contact Support and Community; learning links; data exports; the other EarthRanger apps and the mobile app stores; then the system status, legal links and versions. Admin and Gundi show only when the active user or profile is staff, and each export needs its own flag or permission. On a phone, its own app store link moves to the top. The field reports export applies the current event filter.
 
 **Key files**
 - `Nav/`: the top bar.
@@ -392,7 +392,7 @@ The map fills the screen, framed by a top bar, a sidebar and a global menu. On s
 - `NotificationMenu/`, `ServiceWorkerWatcher/`: notifications and the new version prompt.
 - `SideBar/`: the rail, the panel, and which tabs show; `SideBar/MapLayersTab/` and `SideBar/SettingsPane/` hold their sub-tabs.
 - `ducks/map-layer-filter/`: what Map Layers hides, its search, and its grouping and sort.
-- `GlobalMenuDrawer/`, `Drawer/`: the global menu.
+- `SideBar/GlobalMenu/`, `SideBar/NavigationMenuButton/`, `ducks/side-bar.js`: the global menu, the main menu button, and whether the menu is expanded.
 - `ducks/modals.js`, `ModalRenderer/`: the modal stack every modal opens through.
 
 ## Architecture
