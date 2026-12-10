@@ -71,7 +71,7 @@ const TimeZoneFieldSet = () => {
     />
 
     <label className={`${styles.label} ${timeZoneStyles.choice}`} htmlFor={id}>
-      {t(label)}{' '}
+      <span className={timeZoneStyles.choiceName}>{t(label)}</span>{' '}
 
       <span className={timeZoneStyles.timeZone}>{describeTimeZone(timeZone)}</span>
     </label>
