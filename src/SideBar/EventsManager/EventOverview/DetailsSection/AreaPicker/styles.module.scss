@@ -1,4 +1,5 @@
 @use '../../../../../common/styles/colors';
+@use '../../../../../common/styles/inputs';
 
 .areaPicker {
   align-items: center;
@@ -30,10 +31,6 @@
     .setAreaButton {
       cursor: default;
 
-      &:hover:not(:disabled) {
-        background-color: unset;
-      }
-
       .input {
         cursor: default;
       }
@@ -60,10 +57,6 @@
       outline: 2px solid var(--er-ui-cta-primary);
     }
 
-    &:hover:not(:disabled) {
-      background-color: var(--er-ui-background-elevated-component-0);
-    }
-
     .icon {
       color: var(--er-ui-icons);
       height: 1.125rem;
@@ -78,28 +71,16 @@
       padding: 0;
       width: 100%;
 
-      &::placeholder {
-        color: var(--er-ui-cta-primary);
-      }
-
       &:disabled {
         cursor: default;
-
-        &::placeholder {
-          color: unset;
-        }
       }
     }
   }
 
   .textCopyButton {
-    height: 100%;
-    margin: 0 1px;
-    width: 2rem;
+    @include inputs.boxed-field-trailing-control;
 
-    &:hover:not(:disabled) {
-      background-color: transparent;
-      color: var(--er-ui-cta-primary);
-    }
+    border-radius: 0.25rem;
+    margin: 0 1px;
   }
 }
