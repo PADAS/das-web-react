@@ -14,6 +14,10 @@
     "unknown": "Unknown patrol type"
   },
   "distanceInKilometers": "{{distance}}km",
+  "downloadFileWithResume": {
+    "connectionErrorMessage": "Could not download {{fileName}}. Check your connection and try again.",
+    "serverErrorMessage": "Could not download {{fileName}}. Try again later."
+  },
   "filterDuplicateUploadFilenames": {
     "duplicationAlert": "Can not add {{fileName}}: file already exists"
   },

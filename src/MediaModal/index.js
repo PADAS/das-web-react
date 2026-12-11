@@ -3,12 +3,12 @@ import Modal from 'react-bootstrap/Modal';
 import { useDispatch } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 
-import { ReactComponent as DownloadArrowIcon } from '../common/images/icons/download-arrow.svg';
+import { ReactComponent as CrossIcon } from '../common/images/icons/cross.svg';
 
-import { downloadFileFromUrl } from '../utils/download';
 import { removeModal } from '../ducks/modals';
 import useMediaObjectUrl from '../hooks/useMediaObjectUrl';
 
+import DownloadFileButton from '../DownloadFileButton';
 import LoadingOverlay from '../LoadingOverlay';
 
 import * as styles from './styles.module.scss';
@@ -19,7 +19,7 @@ const MediaModal = ({ id, mediaType = 'image', src = null, title, url, tracker }
   const dispatch = useDispatch();
 
   const mediaRef = useRef();
-  const downloadIconRef = useRef();
+  const downloadButtonRef = useRef();
   const titleRef = useRef();
   const { t } = useTranslation('details-view', { keyPrefix: 'mediaModal' });
 
@@ -42,16 +42,10 @@ const MediaModal = ({ id, mediaType = 'image', src = null, title, url, tracker }
 
   const showError = error || fetchError;
 
-  const onClickDownload = useCallback(() => {
-    tracker?.track('Click media download button');
-
-    downloadFileFromUrl(url, { filename: title });
-  }, [title, tracker, url]);
-
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (!mediaRef.current?.contains(event.target)
-        && !downloadIconRef.current?.contains(event.target)
+        && !downloadButtonRef.current?.contains(event.target)
         && !titleRef.current?.contains(event.target)) {
         tracker?.track('Click modal background to close media modal');
 
@@ -72,10 +66,25 @@ const MediaModal = ({ id, mediaType = 'image', src = null, title, url, tracker }
         {title}
       </Title>
 
-      <div>
-        <DownloadArrowIcon onClick={onClickDownload} ref={downloadIconRef} />
+      <div className={styles.headerButtons}>
+        <DownloadFileButton
+          buttonClassName={styles.headerButton}
+          buttonRef={downloadButtonRef}
+          fileName={title}
+          objectUrl={objectUrl}
+          onDownload={() => tracker?.track('Click media download button')}
+          url={url}
+        />
 
-        <label>X</label>
+        <button
+          aria-label={t('closeButtonLabel')}
+          className={styles.headerButton}
+          onClick={() => dispatch(removeModal(id))}
+          title={t('closeButtonLabel')}
+          type="button"
+        >
+          <CrossIcon aria-hidden="true" />
+        </button>
       </div>
     </Header>
 

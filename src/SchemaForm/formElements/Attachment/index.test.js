@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 
 import { fireEvent, render, screen, waitFor } from '../../../test-utils';
 import { TrackerContext } from '../../../utils/analytics';
-import { downloadFileFromUrl } from '../../../utils/download';
+import { downloadFileWithResume } from '../../../utils/download';
 import { fetchFileAsObjectUrlFromUrl, fetchImageAsBase64FromUrl } from '../../../utils/file';
 import { mockStore } from '../../../__test-helpers/MockStore';
 import { removeFile, UPLOAD_FAILURE_REASONS, uploadFile } from '../../../ducks/user-content';
@@ -19,7 +19,7 @@ jest.mock('../../../ducks/user-content', () => ({
 
 jest.mock('../../../utils/download', () => ({
   ...jest.requireActual('../../../utils/download'),
-  downloadFileFromUrl: jest.fn(),
+  downloadFileWithResume: jest.fn(),
 }));
 
 jest.mock('../../../utils/file', () => ({
@@ -52,7 +52,7 @@ describe('SchemaForm - formElements - Attachment', () => {
     removeFile.mockImplementation(() => () => {});
     fetchImageAsBase64FromUrl.mockResolvedValue('data:image/png;base64,test');
     fetchFileAsObjectUrlFromUrl.mockResolvedValue('blob:fake-object-url');
-    downloadFileFromUrl.mockImplementation(() => {});
+    downloadFileWithResume.mockImplementation(() => {});
   });
 
   const renderAttachmentField = (props, overrideStore) => render(
@@ -772,7 +772,7 @@ describe('SchemaForm - formElements - Attachment', () => {
     expect(screen.getByRole('button', { name: 'Download file1.pdf' })).toBeVisible();
   });
 
-  test('calls downloadFileFromUrl when the download button is clicked', async () => {
+  test('downloads the file when the download button is clicked', async () => {
     renderAttachmentField({
       attachmentsMetadata: {
         'saved-1': { filename: 'file1.pdf', file_type: 'document', files: { original: 'https://example.com/file1.pdf' } },
@@ -782,8 +782,11 @@ describe('SchemaForm - formElements - Attachment', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Download file1.pdf' }));
 
-    expect(downloadFileFromUrl).toHaveBeenCalledTimes(1);
-    expect(downloadFileFromUrl).toHaveBeenCalledWith('https://example.com/file1.pdf', { filename: 'file1.pdf' });
+    expect(downloadFileWithResume).toHaveBeenCalledTimes(1);
+    expect(downloadFileWithResume).toHaveBeenCalledWith(
+      'https://example.com/file1.pdf',
+      { filename: 'file1.pdf', onProgress: expect.any(Function), signal: expect.any(AbortSignal) }
+    );
   });
 
   test('dispatches removeFile when the remove button is clicked', async () => {

@@ -51,6 +51,15 @@
     "offlineToastMessage": "Você está desconectado. EarthRanger pode não funcionar conforme esperado. Por favor, verifique sua conexão.",
     "reconnectionToastMessage": "Conectado novamente!"
   },
+  "downloadFileButton": {
+    "cancelButtonLabel": "Cancelar o download de {{fileName}}",
+    "canceledAnnouncement": "Download de {{fileName}} cancelado",
+    "downloadButtonLabel": "Baixar {{fileName}}",
+    "failedAnnouncement": "Não foi possível baixar {{fileName}}",
+    "progressLabel": "Progresso do download de {{fileName}}",
+    "startedAnnouncement": "Baixando {{fileName}}",
+    "succeededAnnouncement": "{{fileName}} baixado"
+  },
   "earthRangerLogo": {
     "title": "Logo da EarthRanger"
   },

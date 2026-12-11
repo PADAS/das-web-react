@@ -22,7 +22,6 @@
     "collapseClosedButtonLabel": "Agrandir {{fileName}}",
     "collapseOpenButtonLabel": "Réduire {{fileName}}",
     "deleteButtonTooltip": "Supprimer {{fileName}}",
-    "downloadButtonTooltip": "Télécharger {{fileName}}",
     "fullViewButtonTooltip": "Afficher {{fileName}} en plein écran",
     "imagePreviewAlt": "{{fileName}} aperçu",
     "mediaLoadErrorMessage": "Impossible de charger ce fichier.",
@@ -62,6 +61,7 @@
     "timeLabel": "Heure"
   },
   "mediaModal": {
+    "closeButtonLabel": "Fermer",
     "errorMessage": "Si vous avez télécharger ce fichier récemment, veuillez patientez quelques minutes et réessayer.",
     "errorTitle": "Erreur de chargement du fichier"
   },

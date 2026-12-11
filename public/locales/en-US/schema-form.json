@@ -28,7 +28,6 @@
       "chooseFile": "Choose File",
       "closePlayerButtonLabel": "Close player for {{fileName}}",
       "disallowedTypeAlert": "{{fileName}} can't be added because its file type isn't allowed.",
-      "downloadButtonLabel": "Download {{fileName}}",
       "dropzoneText": "Drag and drop files here",
       "expandButtonLabel": "Expand {{fileName}}",
       "maxItemsAlert_one": "You can only add up to {{count}} file.",

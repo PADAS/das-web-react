@@ -33,6 +33,7 @@ export const REPORT_EXPORT_CATEGORY = 'Report Export';
 export const INCIDENT_REPORT_CATEGORY = 'Incident Report';
 export const EVENT_REPORT_CATEGORY = 'Event Report';
 export const EVENT_FILTER_CATEGORY = 'Event Filter';
+export const FILE_DOWNLOAD_CATEGORY = 'File Download';
 export const KML_EXPORT_CATEGORY = 'KML Export';
 export const MAIN_TOOLBAR_CATEGORY = 'Main Toolbar';
 export const TABLEAU_ANALYSIS_CATEGORY = 'Analysis (via Tableau)';

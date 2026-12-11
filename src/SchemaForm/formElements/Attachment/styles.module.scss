@@ -161,6 +161,14 @@
         flex-shrink: 0;
         margin-right: 0.5rem;
       }
+
+      .downloadButtonContainer {
+        margin-right: 0.5rem;
+
+        .downloadButton {
+          @include buttons.icon-button-small;
+        }
+      }
     }
   }
 

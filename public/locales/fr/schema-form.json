@@ -28,7 +28,6 @@
       "chooseFile": "Choisir un fichier",
       "closePlayerButtonLabel": "Fermer le lecteur de {{fileName}}",
       "disallowedTypeAlert": "Impossible d'ajouter {{fileName}} car son type de fichier n'est pas autorisé.",
-      "downloadButtonLabel": "Télécharger {{fileName}}",
       "dropzoneText": "Glissez-déposez des fichiers ici",
       "expandButtonLabel": "Agrandir {{fileName}}",
       "maxItemsAlert_one": "Vous ne pouvez ajouter que {{count}} fichier au maximum.",

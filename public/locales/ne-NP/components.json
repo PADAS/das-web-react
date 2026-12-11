@@ -51,6 +51,15 @@
     "offlineToastMessage": "हाल तपाईं अफलाईन हुनुहुन्छ । त्यसकारण अर्थरेन्जर अपेक्षा गरिए अनुसार नचल्न सक्छ । कृपया तपाईंको नेटवर्क जाँच गर्नुहोस् ।",
     "reconnectionToastMessage": "पुनः अनलाईन !"
   },
+  "downloadFileButton": {
+    "cancelButtonLabel": "{{fileName}} को डाउनलोड रद्द गर्नुहोस्",
+    "canceledAnnouncement": "{{fileName}} को डाउनलोड रद्द भयो",
+    "downloadButtonLabel": "{{fileName}} डाउनलोड गर्नुहोस्",
+    "failedAnnouncement": "{{fileName}} डाउनलोड गर्न सकिएन",
+    "progressLabel": "{{fileName}} को डाउनलोड प्रगति",
+    "startedAnnouncement": "{{fileName}} डाउनलोड हुँदैछ",
+    "succeededAnnouncement": "{{fileName}} डाउनलोड भयो"
+  },
   "earthRangerLogo": {
     "title": "अर्थरेन्जरको लोगो"
   },

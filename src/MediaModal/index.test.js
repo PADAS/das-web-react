@@ -2,16 +2,17 @@ import { Provider } from 'react-redux';
 import { fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import { downloadFileFromUrl } from '../utils/download';
+import { downloadFileWithResume } from '../utils/download';
 import { fetchFileAsObjectUrlFromUrl } from '../utils/file';
 import { mockStore } from '../__test-helpers/MockStore';
+import { removeModal } from '../ducks/modals';
 import { render, screen } from '../test-utils';
 
 import MediaModal from '.';
 
 jest.mock('../utils/download', () => ({
   ...jest.requireActual('../utils/download'),
-  downloadFileFromUrl: jest.fn(),
+  downloadFileWithResume: jest.fn(),
 }));
 
 jest.mock('../utils/file', () => ({
@@ -22,7 +23,7 @@ jest.mock('../utils/file', () => ({
 describe('MediaModal', () => {
   let store;
   beforeEach(() => {
-    downloadFileFromUrl.mockImplementation(() => {});
+    downloadFileWithResume.mockImplementation(() => {});
     fetchFileAsObjectUrlFromUrl.mockResolvedValue('blob:fake-object-url');
 
     store = mockStore({});
@@ -75,11 +76,61 @@ describe('MediaModal', () => {
     expect(document.querySelector('video')).not.toBeInTheDocument();
   });
 
-  test('downloads the file using the provided url and title when clicking download', async () => {
-    const { container } = renderModal({ mediaType: 'video', src: 'blob:already-fetched', url: 'https://example.com/original/clip.mp4' });
+  test('downloads the file from its url when the media was not fetched', async () => {
+    renderModal({ mediaType: 'video', src: 'blob:already-fetched', url: 'https://example.com/original/clip.mp4' });
 
-    await userEvent.click(container.querySelector('svg'));
+    await userEvent.click(screen.getByRole('button', { name: 'Download attachment.mp4' }));
 
-    expect(downloadFileFromUrl).toHaveBeenCalledWith('https://example.com/original/clip.mp4', { filename: 'attachment.mp4' });
+    expect(downloadFileWithResume).toHaveBeenCalledWith(
+      'https://example.com/original/clip.mp4',
+      { filename: 'attachment.mp4', onProgress: expect.any(Function), signal: expect.any(AbortSignal) }
+    );
+  });
+
+  test('saves the video it already fetched without downloading it again', async () => {
+    const clickSpy = jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    renderModal({ mediaType: 'video', src: null, url: 'https://example.com/clip.mp4' });
+
+    await screen.findByLabelText('attachment.mp4');
+    await userEvent.click(screen.getByRole('button', { name: 'Download attachment.mp4' }));
+
+    expect(downloadFileWithResume).not.toHaveBeenCalled();
+    expect(clickSpy.mock.instances[0]).toHaveAttribute('href', 'blob:fake-object-url');
+    expect(clickSpy.mock.instances[0]).toHaveAttribute('download', 'attachment.mp4');
+
+    clickSpy.mockRestore();
+  });
+
+  test('starts the download from the keyboard', async () => {
+    renderModal({ mediaType: 'video', src: 'blob:already-fetched', url: 'https://example.com/clip.mp4' });
+
+    screen.getByRole('button', { name: 'Download attachment.mp4' }).focus();
+    await userEvent.keyboard('{Enter}');
+
+    expect(downloadFileWithResume).toHaveBeenCalledTimes(1);
+  });
+
+  test('cancels a running download when the viewer closes', async () => {
+    let signal;
+    downloadFileWithResume.mockImplementation((url, options) => {
+      signal = options.signal;
+
+      return new Promise(() => {});
+    });
+    const { unmount } = renderModal({ mediaType: 'video', src: 'blob:already-fetched', url: 'https://example.com/clip.mp4' });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Download attachment.mp4' }));
+    unmount();
+
+    expect(signal.aborted).toBe(true);
+  });
+
+  test('closes from the keyboard with its close button', async () => {
+    renderModal({ src: 'data:image/png;base64,test' });
+
+    screen.getByRole('button', { name: 'Close' }).focus();
+    await userEvent.keyboard('{Enter}');
+
+    expect(store.getActions()).toContainEqual(removeModal('modal-1'));
   });
 });

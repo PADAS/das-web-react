@@ -6,7 +6,6 @@ import { useTranslation } from 'react-i18next';
 import { ReactComponent as ArrowDownSimpleIcon } from '../../../common/images/icons/arrow-down-simple.svg';
 import { ReactComponent as ArrowUpSimpleIcon } from '../../../common/images/icons/arrow-up-simple.svg';
 import { ReactComponent as AttachmentIcon } from '../../../common/images/icons/attachment.svg';
-import { ReactComponent as DownloadArrowIcon } from '../../../common/images/icons/download-arrow.svg';
 import { ReactComponent as ExpandArrowIcon } from '../../../common/images/icons/expand-arrow.svg';
 import { ReactComponent as ImageIcon } from '../../../common/images/icons/image.svg';
 import { ReactComponent as PlayCircleIcon } from '../../../common/images/icons/play-circle.svg';
@@ -15,12 +14,12 @@ import { ReactComponent as VideoIcon } from '../../../common/images/icons/video.
 import { ReactComponent as VolumeIcon } from '../../../common/images/icons/volume.svg';
 
 import { addModal } from '../../../ducks/modals';
-import { downloadFileFromUrl } from '../../../utils/download';
 import { fetchImageAsBase64FromUrl } from '../../../utils/file';
 import { format, STANDARD_DATE_FORMAT } from '../../../utils/datetime';
 import { TrackerContext } from '../../../utils/analytics';
 import useMediaObjectUrl from '../../../hooks/useMediaObjectUrl';
 
+import DownloadFileButton from '../../../DownloadFileButton';
 import LoadingOverlay from '../../../LoadingOverlay';
 import MediaModal from '../../../MediaModal';
 
@@ -162,12 +161,6 @@ const AttachmentListItem = ({
     tracker.track(`View fullscreen ${attachment.file_type} from activity section`);
   };
 
-  const onClickDownloadIcon = () => {
-    downloadFileFromUrl(attachment.url, { filename: fileName });
-
-    tracker.track('Download attachment');
-  };
-
   const onClickDeleteIcon = () => onDelete(attachment);
 
   const onToggleCollapseRow = () => (isOpen ? onCollapse : onExpand)(attachment, ATTACHMENT_ANALYTICS_LABEL);
@@ -290,17 +283,22 @@ const AttachmentListItem = ({
     </div>
 
     <div className={activitySectionStyles.itemActionButtonContainer}>
-      <button
-        aria-label={t(isNew ? 'deleteButtonTooltip' : 'downloadButtonTooltip', { fileName })}
-        className={`${activitySectionStyles.actionButton} ${styles.largeActionIcon}`}
-        onClick={isNew ? onClickDeleteIcon : onClickDownloadIcon}
-        title={t(isNew ? 'deleteButtonTooltip' : 'downloadButtonTooltip', { fileName })}
-        type="button"
-      >
-        {isNew
-          ? <TrashCanIcon aria-hidden="true" data-testid={`activitySection-trashCan-${fileName}`} />
-          : <DownloadArrowIcon aria-hidden="true" data-testid={`activitySection-downloadArrow-${attachment.id}`} />}
-      </button>
+      {isNew
+        ? <button
+          aria-label={t('deleteButtonTooltip', { fileName })}
+          className={`${activitySectionStyles.actionButton} ${styles.largeActionIcon}`}
+          onClick={onClickDeleteIcon}
+          title={t('deleteButtonTooltip', { fileName })}
+          type="button"
+        >
+          <TrashCanIcon aria-hidden="true" data-testid={`activitySection-trashCan-${fileName}`} />
+        </button>
+        : <DownloadFileButton
+          buttonClassName={`${activitySectionStyles.actionButton} ${styles.largeActionIcon}`}
+          fileName={fileName}
+          onDownload={() => tracker.track('Download attachment')}
+          url={attachment.url}
+        />}
     </div>
 
     <div className={activitySectionStyles.itemActionButtonContainer} />

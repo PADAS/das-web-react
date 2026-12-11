@@ -6,7 +6,6 @@ import { ReactComponent as ArrowDownSimpleIcon } from '../../../common/images/ic
 import { ReactComponent as ArrowUpSimpleIcon } from '../../../common/images/icons/arrow-up-simple.svg';
 import { ReactComponent as AttachmentIcon } from '../../../common/images/icons/attachment.svg';
 import { ReactComponent as CloudUploadIcon } from '../../../common/images/icons/cloud-upload.svg';
-import { ReactComponent as DownloadArrowIcon } from '../../../common/images/icons/download-arrow.svg';
 import { ReactComponent as ExpandArrowIcon } from '../../../common/images/icons/expand-arrow.svg';
 import { ReactComponent as TrashCanIcon } from '../../../common/images/icons/trash-can.svg';
 import { ReactComponent as VideoIcon } from '../../../common/images/icons/video.svg';
@@ -18,7 +17,6 @@ import {
   fetchImageAsBase64FromUrl,
   filterDuplicateUploadFilenames,
 } from '../../../utils/file';
-import { downloadFileFromUrl } from '../../../utils/download';
 import getSharedUploadFailureReasonLabel from '../../utils/getSharedUploadFailureReasonLabel';
 import { removeFile, uploadFile } from '../../../ducks/user-content';
 import { selectUploadStatesByIds } from '../../../selectors/user-content';
@@ -27,6 +25,7 @@ import { TrackerContext } from '../../../utils/analytics';
 import useFormElementDomId from '../../utils/useFormElementDomId';
 import useMediaObjectUrl from '../../../hooks/useMediaObjectUrl';
 
+import DownloadFileButton from '../../../DownloadFileButton';
 import LoadingOverlay from '../../../LoadingOverlay';
 import MediaModal from '../../../MediaModal';
 
@@ -218,17 +217,14 @@ const AttachmentListItem = ({ actionButtonRefs, attachment, onRemove, readOnly }
         {isPlayerOpen ? <ArrowUpSimpleIcon aria-hidden="true" /> : <ArrowDownSimpleIcon aria-hidden="true" />}
       </button>;
     } else {
-      actionButton = <button
-        aria-label={t('downloadButtonLabel', { fileName: attachment.name })}
-        className={styles.actionButton}
+      actionButton = <DownloadFileButton
+        buttonClassName={styles.downloadButton}
+        buttonRef={actionButtonRef}
+        className={styles.downloadButtonContainer}
         disabled={!attachment.originalUrl}
-        onClick={() => downloadFileFromUrl(attachment.originalUrl, { filename: attachment.name })}
-        ref={actionButtonRef}
-        title={t('downloadButtonLabel', { fileName: attachment.name })}
-        type="button"
-        >
-        <DownloadArrowIcon aria-hidden="true" />
-      </button>;
+        fileName={attachment.name}
+        url={attachment.originalUrl}
+      />;
     }
   }
 

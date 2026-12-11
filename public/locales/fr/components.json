@@ -51,6 +51,15 @@
     "offlineToastMessage": "Vous êtes actuellement hors ligne. EarthRanger risque de mal fonctionner. Veuillez vérifier votre connexion internet.",
     "reconnectionToastMessage": "De retour en ligne!"
   },
+  "downloadFileButton": {
+    "cancelButtonLabel": "Annuler le téléchargement de {{fileName}}",
+    "canceledAnnouncement": "Téléchargement de {{fileName}} annulé",
+    "downloadButtonLabel": "Télécharger {{fileName}}",
+    "failedAnnouncement": "Impossible de télécharger {{fileName}}",
+    "progressLabel": "Progression du téléchargement de {{fileName}}",
+    "startedAnnouncement": "Téléchargement de {{fileName}}",
+    "succeededAnnouncement": "{{fileName}} téléchargé"
+  },
   "earthRangerLogo": {
     "title": "Logo EarthRanger"
   },

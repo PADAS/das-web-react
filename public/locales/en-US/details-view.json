@@ -22,7 +22,6 @@
     "collapseClosedButtonLabel": "Expand {{fileName}}",
     "collapseOpenButtonLabel": "Collapse {{fileName}}",
     "deleteButtonTooltip": "Delete {{fileName}}",
-    "downloadButtonTooltip": "Download {{fileName}}",
     "fullViewButtonTooltip": "Show {{fileName}} in full screen",
     "imagePreviewAlt": "{{fileName}} preview",
     "mediaLoadErrorMessage": "Unable to load this file.",
@@ -62,6 +61,7 @@
     "timeLabel": "Time"
   },
   "mediaModal": {
+    "closeButtonLabel": "Close",
     "errorMessage": "If you uploaded this file recently, please wait a minute and try again.",
     "errorTitle": "Error loading file."
   },
