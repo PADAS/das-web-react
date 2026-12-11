@@ -333,9 +333,9 @@
         "copyright": "©{{year}} EarthRanger",
         "dataPrivacyPolicyLink": "Sera ya Faragha ya Data",
         "eulaLink": "Mkataba wa Leseni ya Mtumiaji wa Mwisho",
+        "privacyNoticeLink": "Ilani ya Faragha",
         "serverVersion": "Toleo la Seva: {{version}}",
-        "systemStatusLink": "Hali ya Mfumo",
-        "websitePrivacyPolicyLink": "Sera ya Faragha ya Wavuti"
+        "systemStatusLink": "Hali ya Mfumo"
       },
       "gundiLink": "Gundi",
       "gundiTag": "Miunganisho",
