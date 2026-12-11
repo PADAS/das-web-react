@@ -1,0 +1,46 @@
+.linksSkeleton {
+  flex-shrink: 0;
+  pointer-events: none;
+
+  .icon {
+    height: 2.5rem;
+    margin-left: 0.25rem;
+    width: 2.5rem;
+  }
+
+  .text {
+    height: 0.875rem;
+    margin-block: 0.2188rem;
+    max-width: 100%;
+
+    &.eventSerialNumber {
+      width: 2.4375rem;
+    }
+
+    &.patrolSerialNumber {
+      width: 2rem;
+    }
+
+    &.reportedByLabel {
+      width: 4.75rem;
+    }
+
+    &.teamLeadLabel {
+      width: 4.3125rem;
+    }
+
+    &.date {
+      width: 6.125rem;
+    }
+  }
+
+  .openIcon {
+    height: 0.875rem;
+    width: 0.875rem;
+  }
+
+  .collapseIcon {
+    height: 0.75rem;
+    width: 0.75rem;
+  }
+}

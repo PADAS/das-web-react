@@ -120,6 +120,15 @@ describe('SideBar - SubjectsManager - SubjectsTab', () => {
     expect(screen.queryByRole('search')).not.toBeInTheDocument();
   });
 
+  test('shows subject rows in the skeleton while it loads an ungrouped list', () => {
+    state.data.subjectGroupsStatus.isLoaded = false;
+    state.view.subjectListFilter.grouped = false;
+    renderSubjectsTab();
+
+    expect(screen.queryByTestId('subjectsTabSkeleton-groupRow')).not.toBeInTheDocument();
+    expect(screen.getAllByTestId('subjectsTabSkeleton-subjectRow').length).toBeGreaterThan(0);
+  });
+
   test('shows a loader until every subject the user can see loads', () => {
     state.data.subjectsStatus.isLoaded = false;
     renderSubjectsTab();

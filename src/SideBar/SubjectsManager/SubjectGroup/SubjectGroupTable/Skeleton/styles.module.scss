@@ -1,4 +1,42 @@
-.checkbox {
-  height: 1rem;
-  width: 1rem;
+@use '../../../../../common/styles/buttons';
+
+.table {
+  tr {
+    pointer-events: none;
+  }
+
+  .checkbox {
+    border-radius: 0.125rem;
+    height: 0.8125rem;
+    margin: 0.0938rem 0 0.3438rem;
+    width: 0.8125rem;
+  }
+
+  .icon {
+    height: buttons.$chip-height-small;
+    width: buttons.$chip-height-small;
+  }
+
+  .text {
+    height: 0.875rem;
+    margin-block: 0.1875rem;
+    max-width: 100%;
+
+    &.lastUpdate {
+      width: 6.25rem;
+    }
+  }
+
+  .viewButton {
+    align-items: center;
+    display: flex;
+    height: buttons.$chip-height;
+    justify-content: center;
+    width: buttons.$chip-height;
+
+    .viewIcon {
+      height: 0.75rem;
+      width: 0.75rem;
+    }
+  }
 }

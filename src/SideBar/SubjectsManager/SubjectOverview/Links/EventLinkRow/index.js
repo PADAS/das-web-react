@@ -1,5 +1,4 @@
 import { memo, useContext, useEffect, useState } from 'react';
-import MoonLoader from 'react-spinners/MoonLoader';
 import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 
@@ -17,6 +16,7 @@ import useReport from '../../../../../hooks/useReport';
 import EventIcon from '../../../../../EventIcon';
 import LinkRow from '../LinkRow';
 import ReportFormSummary from '../../../../../ReportFormSummary';
+import ReportFormSummarySkeleton from '../../../../../ReportFormSummary/Skeleton';
 
 import * as styles from './styles.module.scss';
 
@@ -27,8 +27,6 @@ const ICON_THEME_BY_PRIORITY = {
   [REPORT_PRIORITY_LOW.value]: 'lowPriority',
   [REPORT_PRIORITY_MEDIUM.value]: 'mediumPriority',
 };
-
-const LOADING_SPINNER_SIZE = 30;
 
 const EventLinkRow = ({ event }) => {
   const dispatch = useDispatch();
@@ -66,8 +64,8 @@ const EventLinkRow = ({ event }) => {
       </div>;
     }
 
-    return <div className={styles.loader} role="status">
-      <MoonLoader aria-hidden color="var(--er-ui-cta-primary)" size={LOADING_SPINNER_SIZE} />
+    return <div role="status">
+      <ReportFormSummarySkeleton aria-hidden="true" />
 
       <span className="sr-only">{t('loadingLabel', { title: displayTitle })}</span>
     </div>;

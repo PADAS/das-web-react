@@ -1,6 +1,5 @@
 import { useCallback, useContext, useEffect, useId, useRef, useState } from 'react';
 import { isCancel } from 'axios';
-import MoonLoader from 'react-spinners/MoonLoader';
 import Overlay from 'react-bootstrap/Overlay';
 import uniq from 'lodash/uniq';
 import { useDispatch, useSelector } from 'react-redux';
@@ -27,6 +26,7 @@ import { TrackerContext } from '../../../../utils/analytics';
 
 import DateRangePopover from '../../../../DateRangePopover';
 import DateTime from '../../../../DateTime';
+import HistoricalDataSkeleton from './Skeleton';
 import IconTooltip from '../../../../IconTooltip';
 
 import * as styles from './styles.module.scss';
@@ -35,8 +35,6 @@ const EMPTY_DATE_RANGE = { lower: null, upper: null };
 const EMPTY_OBSERVATIONS = [];
 const EMPTY_PROVIDER_NAMES_BY_KEY = new Map();
 const EMPTY_SOURCES_BY_ID = new Map();
-
-const LOADING_SPINNER_SIZE = 20;
 
 const stringifyObservationLocation = (location, coordinatesRepresentation) => {
   // DAS stores a reading without a position at 0, 0.
@@ -156,8 +154,8 @@ const HistoricalData = ({ subject }) => {
     }
 
     if (!observations) {
-      return <div className={styles.loader} role="status">
-        <MoonLoader aria-hidden color="var(--er-ui-cta-primary)" size={LOADING_SPINNER_SIZE} />
+      return <div role="status">
+        <HistoricalDataSkeleton aria-hidden="true" showsLocation={showsLocation} />
 
         <span className="sr-only">{t('loadingLabel')}</span>
       </div>;
