@@ -5,6 +5,27 @@
     "emptyStartDateMessage": "{{distanceInWordsDate}} अघि",
     "title": "मितिको दायरा"
   },
+  "dateRangePopover": {
+    "anyDateDescription": "कुनै पनि मिति",
+    "endDateLabel": "सम्म",
+    "openEndMessage": {
+      "endOfToday": "आजको अन्त्य",
+      "now": "अहिले"
+    },
+    "presetButtons": {
+      "lastSevenDays": "पछिल्लो ७ दिन",
+      "lastThirtyDays": "पछिल्लो ३० दिन",
+      "lastThreeMonths": "पछिल्लो तीन महिना",
+      "today": "आज",
+      "yesterday": "हिजो"
+    },
+    "presetsGroupLabel": "पूर्वनिर्धारित समय सिमाहरू",
+    "resetButton": "रिसेट गर्नुहोस्",
+    "resetButtonLabel": "मिति फिल्टरहरू रिसेट गर्नुहोस्",
+    "startDateLabel": "देखि",
+    "title": "समय सिमा",
+    "untilDateDescription": "{{date}} सम्म"
+  },
   "dateRangeSelector": {
     "endDateLabel": "सम्म:",
     "lastSevenDaysLabel": "पछिल्लो ७ दिन",
@@ -16,22 +37,6 @@
     "yesterdayLabel": "हिजो"
   },
   "eventFilters": {
-    "dateRangePopover": {
-      "emptyEndDateMessage": "अहिले",
-      "endDateLabel": "सम्म",
-      "presetButtons": {
-        "lastSevenDays": "पछिल्लो ७ दिन",
-        "lastThirtyDays": "पछिल्लो ३० दिन",
-        "lastThreeMonths": "पछिल्लो तीन महिना",
-        "today": "आज",
-        "yesterday": "हिजो"
-      },
-      "presetsGroupLabel": "पूर्वनिर्धारित समय सिमाहरू",
-      "resetButton": "रिसेट गर्नुहोस्",
-      "resetButtonLabel": "मिति फिल्टरहरू रिसेट गर्नुहोस्",
-      "startDateLabel": "देखि",
-      "title": "समय सिमा"
-    },
     "datesModifiedButtonLabel": "मिति, मिति फिल्टरहरू लागू गरिएका",
     "datesTitle": "मिति",
     "filteredResultsSummary_one": "<dateRange>{{dateRange}}</dateRange> देखि फिल्टर गरिएको {{count}} नतिजा",
@@ -136,22 +141,6 @@
     }
   },
   "patrolFilters": {
-    "dateRangePopover": {
-      "endDateLabel": "सम्म",
-      "endOfTodayMessage": "आजको अन्त्य",
-      "presetButtons": {
-        "lastSevenDays": "पछिल्लो ७ दिन",
-        "lastThirtyDays": "पछिल्लो ३० दिन",
-        "lastThreeMonths": "पछिल्लो तीन महिना",
-        "today": "आज",
-        "yesterday": "हिजो"
-      },
-      "presetsGroupLabel": "पूर्वनिर्धारित समय सिमाहरू",
-      "resetButton": "रिसेट गर्नुहोस्",
-      "resetButtonLabel": "मिति फिल्टरहरू रिसेट गर्नुहोस्",
-      "startDateLabel": "देखि",
-      "title": "समय सिमा"
-    },
     "datesModifiedButtonLabel": "मिति, मिति फिल्टरहरू लागू गरिएका",
     "datesTitle": "मिति",
     "filteredResultsSummary_one": "<dateRange>{{dateRange}}</dateRange> देखि फिल्टर गरिएको {{count}} नतिजा",

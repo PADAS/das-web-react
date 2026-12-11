@@ -5,6 +5,27 @@
     "emptyStartDateMessage": "{{distanceInWordsDate}} atrás",
     "title": "Rango de fechas"
   },
+  "dateRangePopover": {
+    "anyDateDescription": "Cualquier fecha",
+    "endDateLabel": "Hasta",
+    "openEndMessage": {
+      "endOfToday": "Fin de hoy",
+      "now": "Ahora"
+    },
+    "presetButtons": {
+      "lastSevenDays": "Últimos 7 días",
+      "lastThirtyDays": "Últimos 30 días",
+      "lastThreeMonths": "Últimos 3 meses",
+      "today": "Hoy",
+      "yesterday": "Ayer"
+    },
+    "presetsGroupLabel": "Rangos de fechas predefinidos",
+    "resetButton": "Restablecer",
+    "resetButtonLabel": "Restablecer filtros de fecha",
+    "startDateLabel": "Desde",
+    "title": "Rango de fechas",
+    "untilDateDescription": "Hasta {{date}}"
+  },
   "dateRangeSelector": {
     "endDateLabel": "Hasta:",
     "lastSevenDaysLabel": "Últimos 7 días",
@@ -16,22 +37,6 @@
     "yesterdayLabel": "Ayer"
   },
   "eventFilters": {
-    "dateRangePopover": {
-      "emptyEndDateMessage": "Ahora",
-      "endDateLabel": "Hasta",
-      "presetButtons": {
-        "lastSevenDays": "Últimos 7 días",
-        "lastThirtyDays": "Últimos 30 días",
-        "lastThreeMonths": "Últimos 3 meses",
-        "today": "Hoy",
-        "yesterday": "Ayer"
-      },
-      "presetsGroupLabel": "Rangos de fechas predefinidos",
-      "resetButton": "Restablecer",
-      "resetButtonLabel": "Restablecer filtros de fecha",
-      "startDateLabel": "Desde",
-      "title": "Rango de fechas"
-    },
     "datesModifiedButtonLabel": "Fechas, filtros de fecha aplicados",
     "datesTitle": "Fechas",
     "filteredResultsSummary_one": "{{count}} resultado filtrado de <dateRange>{{dateRange}}</dateRange>",
@@ -136,22 +141,6 @@
     }
   },
   "patrolFilters": {
-    "dateRangePopover": {
-      "endDateLabel": "Hasta",
-      "endOfTodayMessage": "Fin de hoy",
-      "presetButtons": {
-        "lastSevenDays": "Últimos 7 días",
-        "lastThirtyDays": "Últimos 30 días",
-        "lastThreeMonths": "Últimos 3 meses",
-        "today": "Hoy",
-        "yesterday": "Ayer"
-      },
-      "presetsGroupLabel": "Rangos de fechas predefinidos",
-      "resetButton": "Restablecer",
-      "resetButtonLabel": "Restablecer filtros de fecha",
-      "startDateLabel": "Desde",
-      "title": "Rango de fechas"
-    },
     "datesModifiedButtonLabel": "Fechas, filtros de fecha aplicados",
     "datesTitle": "Fechas",
     "filteredResultsSummary_one": "{{count}} resultado filtrado de <dateRange>{{dateRange}}</dateRange>",

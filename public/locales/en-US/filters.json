@@ -5,6 +5,27 @@
     "emptyStartDateMessage": "{{distanceInWordsDate}} ago",
     "title": "Date Range"
   },
+  "dateRangePopover": {
+    "anyDateDescription": "Any date",
+    "endDateLabel": "To",
+    "openEndMessage": {
+      "endOfToday": "End of today",
+      "now": "Now"
+    },
+    "presetButtons": {
+      "lastSevenDays": "Last 7 days",
+      "lastThirtyDays": "Last 30 days",
+      "lastThreeMonths": "Last 3 months",
+      "today": "Today",
+      "yesterday": "Yesterday"
+    },
+    "presetsGroupLabel": "Date range presets",
+    "resetButton": "Reset",
+    "resetButtonLabel": "Reset date filters",
+    "startDateLabel": "From",
+    "title": "Date Range",
+    "untilDateDescription": "Until {{date}}"
+  },
   "dateRangeSelector": {
     "endDateLabel": "To:",
     "lastSevenDaysLabel": "Last 7 days",
@@ -16,22 +37,6 @@
     "yesterdayLabel": "Yesterday"
   },
   "eventFilters": {
-    "dateRangePopover": {
-      "emptyEndDateMessage": "Now",
-      "endDateLabel": "To",
-      "presetButtons": {
-        "lastSevenDays": "Last 7 days",
-        "lastThirtyDays": "Last 30 days",
-        "lastThreeMonths": "Last 3 months",
-        "today": "Today",
-        "yesterday": "Yesterday"
-      },
-      "presetsGroupLabel": "Date range presets",
-      "resetButton": "Reset",
-      "resetButtonLabel": "Reset date filters",
-      "startDateLabel": "From",
-      "title": "Date Range"
-    },
     "datesModifiedButtonLabel": "Dates, date filters applied",
     "datesTitle": "Dates",
     "filteredResultsSummary_one": "{{count}} result filtered from <dateRange>{{dateRange}}</dateRange>",
@@ -136,22 +141,6 @@
     }
   },
   "patrolFilters": {
-    "dateRangePopover": {
-      "endDateLabel": "To",
-      "endOfTodayMessage": "End of today",
-      "presetButtons": {
-        "lastSevenDays": "Last 7 days",
-        "lastThirtyDays": "Last 30 days",
-        "lastThreeMonths": "Last 3 months",
-        "today": "Today",
-        "yesterday": "Yesterday"
-      },
-      "presetsGroupLabel": "Date range presets",
-      "resetButton": "Reset",
-      "resetButtonLabel": "Reset date filters",
-      "startDateLabel": "From",
-      "title": "Date Range"
-    },
     "datesModifiedButtonLabel": "Dates, date filters applied",
     "datesTitle": "Dates",
     "filteredResultsSummary_one": "{{count}} result filtered from <dateRange>{{dateRange}}</dateRange>",
