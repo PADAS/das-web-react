@@ -40,4 +40,41 @@ describe('SideBar - EventsManager - EventOverview - Skeleton', () => {
     expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
     expect(screen.queryByTestId('eventOverviewSkeleton-sectionLinks')).not.toBeInTheDocument();
   });
+
+  test('draws the details title', () => {
+    render(<EventOverviewSkeleton />);
+
+    expect(screen.getByTestId('eventOverviewSkeleton-detailsTitle')).toBeInTheDocument();
+  });
+
+  test('leaves out the details title, the add event button and the split save button of a community event', () => {
+    render(<EventOverviewSkeleton isCommunity />);
+
+    expect(screen.queryByTestId('eventOverviewSkeleton-detailsTitle')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('eventOverviewSkeleton-addEventButton')).not.toBeInTheDocument();
+    expect(screen.getByTestId('eventOverviewSkeleton-saveButton')).not.toHaveClass('splitSaveButton');
+  });
+
+  test('draws the add event button and the split save button', () => {
+    render(<EventOverviewSkeleton />);
+
+    expect(screen.getByTestId('eventOverviewSkeleton-addEventButton')).toBeInTheDocument();
+    expect(screen.getByTestId('eventOverviewSkeleton-saveButton')).toHaveClass('splitSaveButton');
+  });
+
+  test('draws every details field', () => {
+    render(<EventOverviewSkeleton />);
+
+    ['reportedBy', 'priority', 'location', 'date', 'time'].forEach((fieldName) => {
+      expect(screen.getByTestId(`eventOverviewSkeleton-${fieldName}Field`)).toBeInTheDocument();
+    });
+  });
+
+  test('leaves out the fields the event hides', () => {
+    render(<EventOverviewSkeleton hidePriority hideReportedBy />);
+
+    expect(screen.queryByTestId('eventOverviewSkeleton-priorityField')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('eventOverviewSkeleton-reportedByField')).not.toBeInTheDocument();
+    expect(screen.getByTestId('eventOverviewSkeleton-locationField')).toBeInTheDocument();
+  });
 });

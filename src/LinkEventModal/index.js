@@ -169,7 +169,7 @@ const LinkEventModal = ({
         className={styles.loader}
         label={t('loadingLabel')}
       >
-        <LinkTargetListSkeleton className={styles.results} />
+        <LinkTargetListSkeleton className={styles.results} type={type} />
       </DetailViewLoader>}
 
       {canShowLinkTargets && <div className={styles.results} ref={resultsRef}>
