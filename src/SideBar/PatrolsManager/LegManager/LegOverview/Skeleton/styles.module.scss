@@ -1,11 +1,94 @@
 @use '../../../shared';
 
 .legOverviewSkeleton {
-  @include shared.header-skeleton;
+  @include shared.patrol-header-skeleton;
   @include shared.footer-skeleton;
+
+  .legCrumb {
+    width: 2.4375rem;
+  }
+
+  .title {
+    margin: 0.3125rem 0;
+    width: 3.375rem;
+  }
+
+  .pill {
+    width: 3.6625rem;
+  }
 
   .body {
     overflow-y: auto;
     width: auto;
+  }
+
+  .field {
+    align-items: flex-start;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .fieldLabel {
+    height: 0.875rem;
+    margin-block: 0.2188rem;
+  }
+
+  .fieldValue {
+    margin-block: 0.25rem;
+  }
+
+  .startLabel {
+    width: 1.8875rem;
+  }
+
+  .endLabel {
+    width: 1.475rem;
+  }
+
+  .teamLabel {
+    width: 2.1875rem;
+  }
+
+  .teamMembersLabel {
+    width: 6.1rem;
+  }
+
+  .teamLeadLabel {
+    width: 4.3063rem;
+  }
+
+  .assetsLabel {
+    width: 2.675rem;
+  }
+
+  .time {
+    width: 7.2438rem;
+  }
+
+  .coordinates {
+    height: 0.875rem;
+    width: 10.1063rem;
+  }
+
+  .locationButton {
+    height: 1.75rem;
+    width: 1.75rem;
+  }
+
+  .team {
+    width: 2.55rem;
+  }
+
+  .subjectIcon {
+    height: 1.375rem;
+    width: 1.25rem;
+  }
+
+  .teamMember, .teamLead {
+    width: 6.825rem;
+  }
+
+  .asset {
+    width: 7.1688rem;
   }
 }

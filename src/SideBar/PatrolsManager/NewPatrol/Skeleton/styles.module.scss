@@ -1,7 +1,11 @@
 @use '../../shared';
 
 .newPatrolSkeleton {
-  @include shared.header-skeleton;
+  @include shared.patrol-header-skeleton;
+
+  .title {
+    width: 8.625rem;
+  }
 
   .body {
     overflow-y: auto;

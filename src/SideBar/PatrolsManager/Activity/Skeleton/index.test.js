@@ -9,6 +9,12 @@ describe('SideBar - PatrolsManager - Activity - Skeleton', () => {
     expect(screen.getAllByTestId('activitySkeleton-stat')).toHaveLength(5);
   });
 
+  test('draws a few activity items', () => {
+    render(<ActivitySkeleton />);
+
+    expect(screen.getAllByTestId('activitySkeleton-item')).toHaveLength(3);
+  });
+
   test('passes other props to its element', () => {
     render(<ActivitySkeleton data-testid="activitySkeleton-wrapper" />);
 

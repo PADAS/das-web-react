@@ -10,8 +10,8 @@ import {
 } from '../../../../../ducks/patrol-schemas';
 import { isPatrolSegmentAPause } from '../../../../../utils/patrols';
 
-import FormFieldsSkeleton from '../../../../FormFieldsSkeleton';
 import SchemaFormSummary from '../../../../../SchemaFormSummary';
+import SchemaSummarySkeleton from './SchemaSummarySkeleton';
 import StaticFields from './StaticFields';
 
 import * as styles from './styles.module.scss';
@@ -55,12 +55,10 @@ const Plan = ({ patrol, patrolSegment }) => {
     </div>;
   }
 
-  const renderSchemaLoader = (label, testId) => <div className={styles.section}>
-    <div data-testid={testId} role="status">
-      <FormFieldsSkeleton isReadOnly />
+  const renderSchemaLoader = (label, testId) => <div data-testid={testId} role="status">
+    <SchemaSummarySkeleton />
 
-      <span className="sr-only">{label}</span>
-    </div>
+    <span className="sr-only">{label}</span>
   </div>;
 
   const renderSchemaError = (message) => <div className={styles.section}>

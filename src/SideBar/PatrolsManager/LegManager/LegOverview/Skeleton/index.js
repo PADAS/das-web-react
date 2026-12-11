@@ -5,23 +5,48 @@ import { TAB_KEYS } from '../../../../../constants';
 import ActivitySkeleton from '../../../Activity/Skeleton';
 import DetailViewHeader from '../../../../DetailViewHeader';
 import DetailViewLoader from '../../../DetailViewLoader';
-import FormFieldsSkeleton from '../../../../FormFieldsSkeleton';
+import SchemaSummarySkeleton from '../Plan/SchemaSummarySkeleton';
 import Skeleton from '../../../../../Skeleton';
 
 import * as footerStyles from '../Footer/styles.module.scss';
 import * as headerStyles from '../Header/styles.module.scss';
 import * as legOverviewStyles from '../styles.module.scss';
 import * as planStyles from '../Plan/styles.module.scss';
+import * as staticFieldsStyles from '../Plan/StaticFields/styles.module.scss';
 import * as styles from './styles.module.scss';
 
 const DESKTOP_ACTION_COUNT = 3;
-const FOOTER_ACTION_COUNT = 3;
 const FOOTER_RIGHT_ACTION_COUNT = 2;
-const SCHEMA_FORM_COUNT = 2;
+const LOCATION_ACTION_COUNT = 2;
 
 const LegOverviewSkeleton = () => {
   const { t } = useTranslation('patrols', { keyPrefix: 'legOverview.header' });
   const { t: tHeader } = useTranslation('patrols', { keyPrefix: 'header' });
+
+  const renderField = (labelClassName, value) => <div className={`${staticFieldsStyles.field} ${styles.field}`}>
+    <Skeleton className={`${styles.fieldLabel} ${labelClassName}`} />
+
+    <div className={`${staticFieldsStyles.fieldValue} ${styles.field}`}>{value}</div>
+  </div>;
+
+  const renderSubject = (nameClassName) => <span className={staticFieldsStyles.subject}>
+    <Skeleton className={styles.subjectIcon} />
+
+    <Skeleton className={`${styles.fieldValue} ${nameClassName}`} />
+  </span>;
+
+  const renderTime = () => <>
+    <Skeleton className={`${styles.fieldValue} ${styles.time}`} />
+
+    <span className={staticFieldsStyles.location}>
+      <Skeleton className={styles.coordinates} />
+
+      {Array.from({ length: LOCATION_ACTION_COUNT }, (_, index) => <Skeleton
+        className={styles.locationButton}
+        key={index}
+      />)}
+    </span>
+  </>;
 
   return <div
     className={`${legOverviewStyles.legOverview} ${styles.legOverviewSkeleton}`}
@@ -32,7 +57,7 @@ const LegOverviewSkeleton = () => {
       crumbs={[
         { label: t('breadcrumbPatrolsLabel'), to: `/${TAB_KEYS.PATROLS}` },
         { label: <Skeleton className={styles.crumb} data-testid="legOverviewSkeleton-patrolCrumb" /> },
-        { label: <Skeleton className={styles.crumb} data-testid="legOverviewSkeleton-legCrumb" /> },
+        { label: <Skeleton className={styles.legCrumb} data-testid="legOverviewSkeleton-legCrumb" /> },
       ]}
       renderActions={() => <>
         <div className={headerStyles.desktopActions}>
@@ -62,13 +87,31 @@ const LegOverviewSkeleton = () => {
 
     <DetailViewLoader className={`${legOverviewStyles.body} ${styles.body}`}>
       <div className={planStyles.plan}>
-        <div className={planStyles.section}>
-          <FormFieldsSkeleton fieldCount={6} isReadOnly />
+        <div className={planStyles.section} data-testid="legOverviewSkeleton-staticFields">
+          <div className={staticFieldsStyles.staticFields}>
+            <div className={staticFieldsStyles.columns}>
+              <div className={staticFieldsStyles.column}>{renderField(styles.startLabel, renderTime())}</div>
+
+              <div className={staticFieldsStyles.column}>{renderField(styles.endLabel, renderTime())}</div>
+            </div>
+
+            <div className={staticFieldsStyles.columns}>
+              <div className={staticFieldsStyles.column}>
+                {renderField(styles.teamLabel, <Skeleton className={`${styles.fieldValue} ${styles.team}`} />)}
+
+                {renderField(styles.teamMembersLabel, renderSubject(styles.teamMember))}
+              </div>
+
+              <div className={staticFieldsStyles.column}>
+                {renderField(styles.teamLeadLabel, renderSubject(styles.teamLead))}
+
+                {renderField(styles.assetsLabel, renderSubject(styles.asset))}
+              </div>
+            </div>
+          </div>
         </div>
 
-        {Array.from({ length: SCHEMA_FORM_COUNT }, (_, index) => <div className={planStyles.section} key={index}>
-          <FormFieldsSkeleton isReadOnly />
-        </div>)}
+        <SchemaSummarySkeleton />
       </div>
 
       <ActivitySkeleton />
@@ -76,10 +119,11 @@ const LegOverviewSkeleton = () => {
 
     <div className={footerStyles.footer}>
       <div className={footerStyles.leftActions}>
-        {Array.from({ length: FOOTER_ACTION_COUNT }, (_, index) => <Skeleton
-          className={styles.actionButton}
-          key={index}
-        />)}
+        <Skeleton className={`${styles.actionButton} ${styles.noteButton}`} />
+
+        <Skeleton className={`${styles.actionButton} ${styles.attachmentButton}`} />
+
+        <Skeleton className={`${styles.actionButton} ${styles.eventButton}`} />
       </div>
 
       <div className={footerStyles.rightActions}>

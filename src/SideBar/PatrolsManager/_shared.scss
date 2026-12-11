@@ -41,3 +41,27 @@
   min-height: 2.5rem;
   padding: 0.5rem 0.75rem;
 }
+
+// The shared header skeleton, sized to a patrol's serial, title, type and state.
+@mixin patrol-header-skeleton {
+  @include shared.header-skeleton;
+
+  .crumb {
+    width: 10rem;
+  }
+
+  .serialNumber {
+    width: 3.0938rem;
+  }
+
+  .title {
+    margin: 0.2813rem 0 0.3438rem 0.125rem;
+    width: 14rem;
+  }
+
+  .subtitle {
+    margin-inline: 0.125rem;
+    width: 5.5rem;
+  }
+}
+

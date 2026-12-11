@@ -1,7 +1,7 @@
 @use '../../../shared';
 
 .newLegSkeleton {
-  @include shared.header-skeleton;
+  @include shared.patrol-header-skeleton;
 
   .body {
     overflow-y: auto;

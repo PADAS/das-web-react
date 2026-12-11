@@ -39,7 +39,7 @@ const NewPatrolSkeleton = () => {
     />
 
     <DetailViewLoader className={`${newPatrolStyles.body} ${styles.body}`}>
-      <LegFormSkeleton />
+      <LegFormSkeleton isFirstLeg />
     </DetailViewLoader>
 
     <Footer disableSaveButton />

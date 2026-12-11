@@ -17,8 +17,7 @@ import * as patrolOverviewStyles from '../styles.module.scss';
 import * as styles from './styles.module.scss';
 
 const DESKTOP_ACTION_COUNT = 3;
-const FOOTER_ACTION_COUNT = 3;
-const LEG_TABLE_COLUMN_COUNT = 5;
+const LEG_ACTION_COUNT = 2;
 const OVERVIEW_TAB_KEY = 'overview';
 
 const PatrolOverviewSkeleton = () => {
@@ -76,20 +75,63 @@ const PatrolOverviewSkeleton = () => {
         >
           <DetailViewLoader className={styles.loader}>
             <div className={legsStyles.legTableWrapper}>
-              <table aria-hidden="true" className={legsStyles.legTable}>
+              <table aria-hidden="true" className={`${legsStyles.legTable} ${styles.legTable}`}>
                 <thead>
                   <tr>
-                    {Array.from({ length: LEG_TABLE_COLUMN_COUNT }, (_, index) => <th key={index}>
-                      <Skeleton className={styles.legTableHeaderCell} />
-                    </th>)}
+                    <th>
+                      <Skeleton className={`${styles.tableText} ${styles.legNumberHeader}`} />
+                    </th>
+
+                    <th className={legsStyles.patrolTypeColumn}>
+                      <Skeleton className={`${styles.tableText} ${styles.patrolTypeHeader}`} />
+                    </th>
+
+                    <th colSpan={3}>
+                      <Skeleton className={`${styles.tableText} ${styles.startAndEndHeader}`} />
+                    </th>
+
+                    <th className={legsStyles.teamColumn}>
+                      <Skeleton className={`${styles.tableText} ${styles.teamHeader}`} />
+                    </th>
+
+                    <th />
                   </tr>
                 </thead>
 
                 <tbody>
                   <tr className={legsStyles.legRow}>
-                    {Array.from({ length: LEG_TABLE_COLUMN_COUNT }, (_, index) => <td key={index}>
-                      <Skeleton className={styles.legTableCell} />
-                    </td>)}
+                    <td className={legsStyles.legNumberColumn}>
+                      <Skeleton className={`${styles.tableText} ${styles.legNumber}`} />
+                    </td>
+
+                    <td className={legsStyles.patrolTypeColumn}>
+                      <Skeleton className={`${styles.tableText} ${styles.patrolType}`} />
+
+                      <span className={legsStyles.secondaryLine}>
+                        <Skeleton className={styles.statePill} />
+                      </span>
+                    </td>
+
+                    <td className={legsStyles.startColumn}>
+                      <Skeleton className={`${styles.tableText} ${styles.legDate}`} />
+                    </td>
+
+                    <td className={legsStyles.dateSeparatorColumn} />
+
+                    <td className={legsStyles.endColumn} />
+
+                    <td className={legsStyles.teamColumn}>
+                      <Skeleton className={`${styles.tableText} ${styles.team}`} />
+                    </td>
+
+                    <td className={legsStyles.legActionsColumn}>
+                      <div className={legsStyles.legActions}>
+                        {Array.from({ length: LEG_ACTION_COUNT }, (_, index) => <Skeleton
+                          className={styles.legAction}
+                          key={index}
+                        />)}
+                      </div>
+                    </td>
                   </tr>
                 </tbody>
               </table>
@@ -107,10 +149,11 @@ const PatrolOverviewSkeleton = () => {
 
     <div className={footerStyles.footer}>
       <div className={footerStyles.leftActions}>
-        {Array.from({ length: FOOTER_ACTION_COUNT }, (_, index) => <Skeleton
-          className={styles.actionButton}
-          key={index}
-        />)}
+        <Skeleton className={`${styles.actionButton} ${styles.noteButton}`} />
+
+        <Skeleton className={`${styles.actionButton} ${styles.attachmentButton}`} />
+
+        <Skeleton className={`${styles.actionButton} ${styles.eventButton}`} />
       </div>
 
       <div className={footerStyles.rightActions}>

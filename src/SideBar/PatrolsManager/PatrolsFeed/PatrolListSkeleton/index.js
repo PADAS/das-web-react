@@ -5,8 +5,10 @@ import * as patrolRowStyles from '../PatrolRow/styles.module.scss';
 import * as styles from './styles.module.scss';
 
 const DESKTOP_ACTION_COUNT = 2;
-const DETAILS_WIDTHS = ['30%', '45%', '25%', '40%', '35%', '50%', '30%', '40%'];
-const TITLE_WIDTHS = ['50%', '35%', '60%', '45%', '55%', '40%', '65%', '45%'];
+const DETAILS_WIDTHS = ['7.75rem', '3.5rem', '5.75rem', '7rem', '4.75rem', '3.5rem', '6.25rem', '7rem'];
+// Enough rows to fill the tallest screens; the loader clips the rest.
+export const ROW_COUNT = 40;
+const TITLE_WIDTHS = ['100%', '45%', '70%', '95%', '30%', '60%', '100%', '60%'];
 
 // Rows borrow the patrol row's grid, so they keep its layout at every width.
 const PatrolListSkeleton = ({ className = '', ...otherProps }) => <div
@@ -14,7 +16,7 @@ const PatrolListSkeleton = ({ className = '', ...otherProps }) => <div
   data-testid="patrolListSkeleton"
   {...otherProps}
 >
-  {TITLE_WIDTHS.map((titleWidth, index) => <div
+  {Array.from({ length: ROW_COUNT }, (_, index) => <div
     className={`${patrolRowStyles.patrolRow} ${styles.row}`}
     data-testid="patrolListSkeleton-row"
     key={index}
@@ -24,10 +26,12 @@ const PatrolListSkeleton = ({ className = '', ...otherProps }) => <div
     <Skeleton className={`${patrolRowStyles.serialNumber} ${styles.serialNumber}`} />
 
     <div className={patrolRowStyles.titleRow}>
-      <Skeleton style={{ width: titleWidth }} />
+      <Skeleton className={styles.title} style={{ width: TITLE_WIDTHS[index % TITLE_WIDTHS.length] }} />
     </div>
 
-    <Skeleton className={`${patrolRowStyles.details} ${styles.details}`} style={{ width: DETAILS_WIDTHS[index] }} />
+    <Skeleton className={`${patrolRowStyles.details} ${styles.details}`} style={{
+      width: DETAILS_WIDTHS[index % DETAILS_WIDTHS.length],
+    }} />
 
     <div className={patrolRowStyles.status}>
       <Skeleton className={styles.statusTitle} />

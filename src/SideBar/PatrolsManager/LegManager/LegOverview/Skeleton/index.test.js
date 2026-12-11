@@ -31,7 +31,8 @@ describe('SideBar - PatrolsManager - LegManager - LegOverview - Skeleton', () =>
   test('draws the plan and the activity figures', () => {
     render(<LegOverviewSkeleton />);
 
-    expect(screen.getAllByTestId('formFieldsSkeleton')).toHaveLength(3);
+    expect(screen.getByTestId('legOverviewSkeleton-staticFields')).toBeInTheDocument();
+    expect(screen.getByTestId('schemaSummarySkeleton')).toBeInTheDocument();
     expect(screen.getAllByTestId('activitySkeleton-stat')).toHaveLength(5);
   });
 });
