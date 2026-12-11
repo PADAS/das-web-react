@@ -151,4 +151,15 @@ describe('SelectListGroup', () => {
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(onChange).toHaveBeenCalledWith('buffalo_african');
   });
+
+  test('shows what its caller renders beside each option, outside its label', () => {
+    renderSelectListGroup({
+      renderOptionAction: (option, isChecked) => isChecked && <a href={`/${option.value}`}>Open {option.value}</a>,
+      value: ['lion'],
+    });
+
+    expect(screen.getByRole('link', { name: 'Open lion' })).toHaveAttribute('href', '/lion');
+    expect(screen.getAllByRole('link')).toHaveLength(1);
+    expect(screen.getByRole('checkbox', { name: 'Lion' })).toBeInTheDocument();
+  });
 });

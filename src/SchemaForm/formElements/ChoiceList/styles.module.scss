@@ -65,6 +65,41 @@
   }
 }
 
+.dropdown {
+  --view-subject-link-size: #{inputs.$boxed-field-trailing-control-size};
+
+  align-items: center;
+  display: flex;
+
+  > :first-child {
+    flex: 1;
+    min-width: 0;
+  }
+
+  &:has(> a) {
+    @include inputs.boxed-select-with-trailing-button('.control');
+
+    &:has(.dropdownError) {
+      border-color: var(--er-ui-status-error-destructive);
+    }
+
+    &:has(.control.readOnly) {
+      background: var(--er-ui-background-tertiary-background);
+    }
+  }
+}
+
+.chipSubjectLink {
+  margin-right: 0.25rem;
+}
+
+.listSubjectLink {
+  --view-subject-link-icon-size: 1rem;
+  --view-subject-link-size: 1.5rem;
+
+  margin-block: -0.0625rem;
+}
+
 /* react-select overrides */
 .noOptionsMessage {
   @include inputs.select-no-options-message;

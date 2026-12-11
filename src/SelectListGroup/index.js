@@ -32,22 +32,35 @@ const SelectListGroup = ({
   onChange,
   options,
   readOnly = false,
+  renderOptionAction = null,
   renderOptionIcon = null,
   value,
   ...otherProps
 }) => {
   const optionItems = useMemo(() => options.map((option) => {
     const optionValue = resolveOptionField(option, 'value', getOptionValue);
+    const isChecked = isOptionChecked(optionValue, value, isMulti, !value || value?.length === 0);
 
     return {
+      action: renderOptionAction?.(option, isChecked) ?? null,
       description: resolveOptionField(option, 'description', getOptionDescription),
       icon: renderOptionIcon?.(option) ?? null,
       id: `${id}-${optionValue}`,
-      isChecked: isOptionChecked(optionValue, value, isMulti, !value || value?.length === 0),
+      isChecked,
       label: resolveOptionField(option, 'label', getOptionLabel),
       value: optionValue
     };
-  }), [getOptionDescription, getOptionLabel, getOptionValue, id, isMulti, options, renderOptionIcon, value]);
+  }), [
+    getOptionDescription,
+    getOptionLabel,
+    getOptionValue,
+    id,
+    isMulti,
+    options,
+    renderOptionAction,
+    renderOptionIcon,
+    value,
+  ]);
 
   const handleOnSelectableItemClick = (selectedOptionValue, isChecked) => {
     if (isMulti){
@@ -76,6 +89,7 @@ const SelectListGroup = ({
 
     <div className={styles.container} style={{ '--select-list-group-column-count': columnCount }}>
       {optionItems.map((optionItem, index) => <SelectableItem
+        action={optionItem.action}
         aria-required={isMulti
           ? ariaRequired
           : index === 0 && ariaRequired ? ariaRequired : undefined

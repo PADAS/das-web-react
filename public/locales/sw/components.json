@@ -556,5 +556,9 @@
     "defaultMessage": "Kumekuwa na kosa",
     "hideDetailsButton": "Ficha Maelezo",
     "showDetailsButton": "Angalia Maelezo"
+  },
+  "viewSubjectLink": {
+    "linkLabel": "Angalia {{name}}",
+    "linkTooltip": "Angalia mada"
   }
 }

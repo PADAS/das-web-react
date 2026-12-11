@@ -1,4 +1,4 @@
-import { CHOICE_LIST_ELEMENT_INPUT_TYPES } from '../../../constants';
+import { CHOICE_LIST_ELEMENT_INPUT_TYPES, CHOICE_LIST_SUBJECTS_SCHEMA_TITLE } from '../../../constants';
 
 const transformChoiceListField = (
   choiceListFieldId,
@@ -33,6 +33,8 @@ const transformChoiceListField = (
   formElements[choiceListFieldId].details = {
     ...formElements[choiceListFieldId].details,
     description: choiceListFieldJSONSchema.description ?? '',
+    hasSubjectOptions: (choicesSubschemas ?? [])
+      .some((choicesSubschema) => choicesSubschema.title === CHOICE_LIST_SUBJECTS_SCHEMA_TITLE),
     hint: choiceListFieldUISchema.placeholder ?? '',
     inputType:
       choiceListFieldUISchema.inputType ??

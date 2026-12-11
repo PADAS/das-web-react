@@ -162,6 +162,7 @@ describe('SchemaFormSummary', () => {
   let store;
   beforeEach(() => {
     store = {
+      data: { subjectStore: {} },
       view: {
         coordinateReferenceSystems: { storedSystems: [] },
         userPreferences: { gpsFormat: GPS_FORMATS.DEG },

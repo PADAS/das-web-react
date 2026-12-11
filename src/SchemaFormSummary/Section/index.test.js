@@ -1,8 +1,15 @@
+import { Provider } from 'react-redux';
+
 import { FORM_ELEMENT_TYPES, HEADER_ELEMENT_SIZES, ROOT_CANVAS_ID } from '../../utils/form-schemas/constants';
 import { GPS_FORMATS } from '../../utils/location';
+import { mockStore } from '../../__test-helpers/MockStore';
+import { PREVIEW_FEATURES, SYSTEM_CONFIG_FLAGS } from '../../constants';
 import { render, screen } from '../../test-utils';
 
 import Section from './';
+
+const RANGER_ID = '0715e547-c58e-48ae-be10-b982b36b4ef6';
+const OTHER_RANGER_ID = '0d58daa2-e9c6-4ff3-b694-392ff0b3bb8f';
 
 const FORM_ELEMENTS = {
   'choice_field': {
@@ -35,6 +42,22 @@ const FORM_ELEMENTS = {
     parentId: 'section-1',
     type: FORM_ELEMENT_TYPES.NUMERIC,
   },
+  'subject_field': {
+    details: {
+      hasSubjectOptions: true,
+      isRequired: false,
+      label: 'Subject Field',
+      multiple: true,
+      options: [
+        { description: 'ranger', display: 'Seattle No. 5', value: RANGER_ID },
+        { description: 'ranger', display: 'Mariana Castro', value: OTHER_RANGER_ID },
+      ],
+      value: 'subject_field',
+    },
+    id: 'subject_field',
+    parentId: 'section-1',
+    type: FORM_ELEMENT_TYPES.CHOICE_LIST,
+  },
   'text_field': {
     details: { isRequired: false, label: 'Text Field', value: 'text_field' },
     id: 'text_field',
@@ -44,8 +67,9 @@ const FORM_ELEMENTS = {
 };
 
 describe('SchemaFormSummary - Section', () => {
-  let section;
+  let section, store;
   beforeEach(() => {
+    store = { data: { subjectStore: {} }, view: { systemConfig: {} } };
     section = {
       details: {
         columns: 2,
@@ -62,13 +86,15 @@ describe('SchemaFormSummary - Section', () => {
   });
 
   const renderSection = (props) => render(
-    <Section
-      coordinatesRepresentation={GPS_FORMATS.DEG}
-      formData={{ numeric_field: 10, text_field: 'Hello' }}
-      formElements={FORM_ELEMENTS}
-      section={section}
-      {...props}
-    />
+    <Provider store={mockStore(store)}>
+      <Section
+        coordinatesRepresentation={GPS_FORMATS.DEG}
+        formData={{ numeric_field: 10, text_field: 'Hello' }}
+        formElements={FORM_ELEMENTS}
+        section={section}
+        {...props}
+      />
+    </Provider>
   );
 
   test('shows the section label as a heading', () => {
@@ -160,5 +186,53 @@ describe('SchemaFormSummary - Section', () => {
     renderSection({ formData: { location_field: { latitude: 10.1234, longitude: 30.987 } } });
 
     expect(screen.getByText('10.123400°, 30.987000°')).toBeInTheDocument();
+  });
+
+  describe('a choice list of subjects', () => {
+    beforeEach(() => {
+      section.details.leftColumn = ['subject_field'];
+      store.view.systemConfig = {
+        [SYSTEM_CONFIG_FLAGS.SUBJECTS]: true,
+        previewFeatures: { [PREVIEW_FEATURES.SUBJECT_SCHEMAS]: true },
+      };
+    });
+
+    const renderSubjectSection = (formData) => renderSection({ formData });
+
+    test('links every chosen subject to its page', () => {
+      renderSubjectSection({ subject_field: [RANGER_ID, OTHER_RANGER_ID] });
+
+      expect(screen.getByText('Subject Field').nextElementSibling).toHaveTextContent('Seattle No. 5, Mariana Castro');
+      expect(screen.getByRole('link', { name: 'Seattle No. 5' })).toHaveAttribute('href', `/subjects/${RANGER_ID}`);
+      expect(screen.getByRole('link', { name: 'Mariana Castro' }))
+        .toHaveAttribute('href', `/subjects/${OTHER_RANGER_ID}`);
+    });
+
+    test('links the subject of a single choice list', () => {
+      renderSubjectSection({ subject_field: RANGER_ID });
+
+      expect(screen.getByRole('link', { name: 'Seattle No. 5' })).toHaveAttribute('href', `/subjects/${RANGER_ID}`);
+    });
+
+    test('shows a subject stored by another attribute than its id as text', () => {
+      renderSubjectSection({ subject_field: 'Seattle No. 5' });
+
+      expect(screen.getByText('Seattle No. 5')).toBeVisible();
+      expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    });
+
+    test('shows a chosen subject that is gear as text, since gear has no page', () => {
+      store.data.subjectStore[RANGER_ID] = { id: RANGER_ID, subject_subtype: 'ropeless_buoy_gearset' };
+      renderSubjectSection({ subject_field: RANGER_ID });
+
+      expect(screen.getByText('Seattle No. 5')).toBeVisible();
+      expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    });
+
+    test('shows a placeholder when no subject was chosen', () => {
+      renderSubjectSection({ subject_field: [] });
+
+      expect(screen.getByText('Subject Field').nextElementSibling).toHaveTextContent('-');
+    });
   });
 });

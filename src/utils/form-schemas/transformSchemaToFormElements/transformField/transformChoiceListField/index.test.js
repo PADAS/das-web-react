@@ -70,6 +70,7 @@ describe('Utils - form-schemas - transformSchemaToFormElements - transformField 
       [choiceListFieldId]: {
         details: {
           description: 'Select the damaged source',
+          hasSubjectOptions: false,
           hint: 'Source',
           inputType: CHOICE_LIST_ELEMENT_INPUT_TYPES.LIST,
           isRequired: true,
@@ -131,6 +132,7 @@ describe('Utils - form-schemas - transformSchemaToFormElements - transformField 
       [choiceListFieldId]: {
         details: {
           description: 'Select the damaged source',
+          hasSubjectOptions: false,
           hint: 'Source',
           inputType: CHOICE_LIST_ELEMENT_INPUT_TYPES.LIST,
           isRequired: true,
@@ -195,6 +197,7 @@ describe('Utils - form-schemas - transformSchemaToFormElements - transformField 
       [choiceListFieldId]: {
         details: {
           description: 'Select the damaged source',
+          hasSubjectOptions: false,
           hint: 'Source',
           inputType: CHOICE_LIST_ELEMENT_INPUT_TYPES.LIST,
           isRequired: true,
@@ -253,6 +256,7 @@ describe('Utils - form-schemas - transformSchemaToFormElements - transformField 
       [choiceListFieldId]: {
         details: {
           description: 'Select the damaged source',
+          hasSubjectOptions: false,
           hint: 'Source',
           inputType: CHOICE_LIST_ELEMENT_INPUT_TYPES.LIST,
           isRequired: true,
@@ -295,6 +299,7 @@ describe('Utils - form-schemas - transformSchemaToFormElements - transformField 
       [choiceListFieldId]: {
         details: {
           description: 'Select the damaged source',
+          hasSubjectOptions: false,
           hint: 'Source',
           inputType: CHOICE_LIST_ELEMENT_INPUT_TYPES.LIST,
           isRequired: true,
@@ -320,6 +325,20 @@ describe('Utils - form-schemas - transformSchemaToFormElements - transformField 
     });
   });
 
+  it('marks a choice list whose options are subjects', () => {
+    jsonSchema.properties[choiceListFieldName].items.anyOf[0].title = 'Subjects';
+
+    transformChoiceListField(
+      choiceListFieldId,
+      choiceListFieldName,
+      jsonSchema,
+      uiSchema,
+      formElements,
+    );
+
+    expect(formElements[choiceListFieldId].details.hasSubjectOptions).toBe(true);
+  });
+
   it('transforms a choice list field with missing properties', () => {
     delete jsonSchema.properties[choiceListFieldName].description;
     delete jsonSchema.properties[choiceListFieldName].items.anyOf;
@@ -338,6 +357,7 @@ describe('Utils - form-schemas - transformSchemaToFormElements - transformField 
       [choiceListFieldId]: {
         details: {
           description: '',
+          hasSubjectOptions: false,
           hint: '',
           inputType: CHOICE_LIST_ELEMENT_INPUT_TYPES.DROPDOWN,
           isRequired: true,

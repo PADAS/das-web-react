@@ -1,0 +1,18 @@
+@use '../common/styles/buttons';
+
+.viewSubjectLink {
+  @include buttons.chip-icon-button;
+
+  flex-shrink: 0;
+  height: var(--view-subject-link-size, #{buttons.$chip-height});
+  width: var(--view-subject-link-size, #{buttons.$chip-height});
+
+  &:focus-visible {
+    outline-offset: 0;
+  }
+
+  svg {
+    height: var(--view-subject-link-icon-size, 1.25rem);
+    width: var(--view-subject-link-icon-size, 1.25rem);
+  }
+}

@@ -1,6 +1,12 @@
+import { Fragment } from 'react';
+import { useSelector } from 'react-redux';
+
 import { EMPTY_VALUE } from '../../constants';
 import { FORM_ELEMENT_TYPES, HEADER_ELEMENT_SIZES } from '../../utils/form-schemas/constants';
+import { getChoiceListSubject } from '../../utils/subjects';
 import getHumanizedFieldValue from '../../utils/form-schemas/getHumanizedFieldValue';
+
+import SubjectLink from '../../SubjectLink';
 
 import * as styles from './styles.module.scss';
 
@@ -34,12 +40,25 @@ const Section = ({
   labelClassName = '',
   section,
 }) => {
-  const renderFieldValue = (field) => getHumanizedFieldValue(
-    field,
-    formData[field.details.value],
-    EMPTY_VALUE,
-    coordinatesRepresentation
-  );
+  const subjectStore = useSelector((state) => state.data.subjectStore);
+
+  const renderFieldValue = (field) => {
+    const value = formData[field.details.value];
+    const subjectIds = field.type === FORM_ELEMENT_TYPES.CHOICE_LIST && field.details.hasSubjectOptions
+      ? [value ?? []].flat()
+      : [];
+
+    if (subjectIds.length > 0) {
+      return subjectIds.map((subjectId, index) => <Fragment key={subjectId}>
+        {index > 0 && ', '}
+
+        <SubjectLink subject={getChoiceListSubject(subjectStore, subjectId)}>
+          {field.details.options.find((option) => option.value === subjectId)?.display ?? subjectId}
+        </SubjectLink>
+      </Fragment>);
+    }
+    return getHumanizedFieldValue(field, value, EMPTY_VALUE, coordinatesRepresentation);
+  };
 
   const renderColumn = (columnChildIds) => groupColumnChildren(columnChildIds, formElements).map((group) => {
     if (group.headerId) {

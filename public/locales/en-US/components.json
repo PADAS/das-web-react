@@ -556,5 +556,9 @@
     "defaultMessage": "An error has occurred",
     "hideDetailsButton": "Hide Details",
     "showDetailsButton": "See Details"
+  },
+  "viewSubjectLink": {
+    "linkLabel": "View {{name}}",
+    "linkTooltip": "View subject"
   }
 }

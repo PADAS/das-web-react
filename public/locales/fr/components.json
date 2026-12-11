@@ -545,5 +545,9 @@
     "defaultMessage": "Une erreur s'est produite",
     "hideDetailsButton": "Masquer les Détails",
     "showDetailsButton": "Afficher les Détails"
+  },
+  "viewSubjectLink": {
+    "linkLabel": "Voir {{name}}",
+    "linkTooltip": "Voir l'appareil suivi"
   }
 }

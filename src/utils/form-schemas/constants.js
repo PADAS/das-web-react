@@ -12,6 +12,10 @@ export const CHOICE_LIST_ELEMENT_CHOICE_TYPES = {
   MY_DATA: 'MY_DATA',
 };
 
+// DAS drops the $id that names the source of a choice list it renders, but
+// keeps the title its subjects source gives every list.
+export const CHOICE_LIST_SUBJECTS_SCHEMA_TITLE = 'Subjects';
+
 export const CHOICE_LIST_ELEMENT_INPUT_TYPES = {
   DROPDOWN: 'DROPDOWN',
   LIST: 'LIST',

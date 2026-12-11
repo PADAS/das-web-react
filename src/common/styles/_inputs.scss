@@ -4,12 +4,41 @@
 
 $boxed-field-height: 2.5rem;
 $boxed-field-border-width: 1px;
+$boxed-field-trailing-control-size: calc(#{$boxed-field-height} - #{$boxed-field-border-width} * 2);
 
 @mixin boxed-field-trailing-control {
   align-self: center;
   flex-shrink: 0;
-  height: calc(#{$boxed-field-height} - #{$boxed-field-border-width} * 2);
-  width: calc(#{$boxed-field-height} - #{$boxed-field-border-width} * 2);
+  height: $boxed-field-trailing-control-size;
+  width: $boxed-field-trailing-control-size;
+}
+
+// Boxes a select with the button after it, as the location picker boxes its
+// jump button, so the button reads as part of the field.
+@mixin boxed-select-with-trailing-button($control-selector) {
+  background: var(--er-ui-background-primary-background);
+  border: 1px solid var(--er-ui-divider-lines);
+  border-radius: 0.25rem;
+  gap: 0;
+
+  &:has(input:disabled) {
+    background: var(--er-ui-background-tertiary-background);
+  }
+
+  &:has(input:focus) {
+    border-color: var(--er-ui-cta-primary);
+    outline: 1px solid var(--er-ui-cta-primary);
+  }
+
+  #{$control-selector} {
+    border: none !important;
+    box-shadow: none !important;
+    min-height: $boxed-field-trailing-control-size !important;
+  }
+
+  > a {
+    margin-left: 1px;
+  }
 }
 
 @mixin select-no-options-message {

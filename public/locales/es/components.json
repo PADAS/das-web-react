@@ -545,5 +545,9 @@
     "defaultMessage": "Ha ocurrido un error",
     "hideDetailsButton": "Ocultar Detalles",
     "showDetailsButton": "Mostrar Detalles"
+  },
+  "viewSubjectLink": {
+    "linkLabel": "Ver {{name}}",
+    "linkTooltip": "Ver sujeto"
   }
 }

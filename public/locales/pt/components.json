@@ -545,5 +545,9 @@
     },
     "playButtonLabel": "Reproduzir deslizador de tempo",
     "stopButtonLabel": "Parar deslizador de tempo"
+  },
+  "viewSubjectLink": {
+    "linkLabel": "Ver {{name}}",
+    "linkTooltip": "Ver indivíduo rastreado"
   }
 }

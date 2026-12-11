@@ -1,12 +1,28 @@
+import { Provider } from 'react-redux';
 import userEvent from '@testing-library/user-event';
 
-import { BOOTSTRAP_DEFAULTS } from '../../../constants';
+import { BOOTSTRAP_DEFAULTS, PREVIEW_FEATURES, SYSTEM_CONFIG_FLAGS } from '../../../constants';
 import { CHOICE_LIST_ELEMENT_INPUT_TYPES } from '../../../utils/form-schemas/constants';
+import { mockStore } from '../../../__test-helpers/MockStore';
 import { render, screen } from '../../../test-utils';
 
 import ChoiceList from './';
 
+const RANGER_ID = '048fdcef-f599-4205-8b44-1536d46645aa';
+
 describe('SchemaForm - formElements - ChoiceList', () => {
+  let store;
+  beforeEach(() => {
+    store = {
+      data: { subjectStore: {} },
+      view: {
+        systemConfig: {
+          [SYSTEM_CONFIG_FLAGS.SUBJECTS]: true,
+          previewFeatures: { [PREVIEW_FEATURES.SUBJECT_SCHEMAS]: true },
+        },
+      },
+    };
+  });
 
   const defaultProps = {
     details: {
@@ -41,8 +57,17 @@ describe('SchemaForm - formElements - ChoiceList', () => {
   };
 
   const renderChoiceList = (props = defaultProps) => render(
-    <ChoiceList {...props} />
+    <Provider store={mockStore(store)}>
+      <ChoiceList {...props} />
+    </Provider>
   );
+
+  const renderSubjectChoiceList = (detailsOverrides, otherProps) => renderChoiceList({
+    ...defaultProps,
+    details: { ...defaultProps.details, hasSubjectOptions: true, multiple: false, ...detailsOverrides },
+    value: RANGER_ID,
+    ...otherProps,
+  });
 
   describe('Dropdown', () => {
     test('shows a non read only choice-list field as a Dropdown', () => {
@@ -232,6 +257,57 @@ describe('SchemaForm - formElements - ChoiceList', () => {
 
       expect(menuPortal.parentElement).toBe(document.body);
       expect(menuPortal).toHaveStyle({ zIndex: BOOTSTRAP_DEFAULTS.MODAL_ZINDEX + 1 });
+    });
+
+    test('links the chosen subject to its page', () => {
+      renderSubjectChoiceList();
+
+      expect(screen.getByRole('link', { name: 'View DumboAlfonso' })).toHaveAttribute('href', `/subjects/${RANGER_ID}`);
+    });
+
+    test('links the chosen subject of a read only field to its page', () => {
+      renderSubjectChoiceList({}, { readOnly: true });
+
+      expect(screen.getByRole('link', { name: 'View DumboAlfonso' })).toBeInTheDocument();
+    });
+
+    test('links the chip of each chosen subject of a field that takes several', () => {
+      renderSubjectChoiceList({ multiple: true }, { value: [RANGER_ID] });
+
+      expect(screen.getByRole('link', { name: 'DumboAlfonso' })).toHaveAttribute('href', `/subjects/${RANGER_ID}`);
+      expect(screen.queryByRole('link', { name: /^View/ })).not.toBeInTheDocument();
+    });
+
+    test('keeps a chosen subject when Backspace is pressed on the link of its chip', async () => {
+      const onFieldChange = jest.fn();
+      renderSubjectChoiceList({ multiple: true }, { onFieldChange, value: [RANGER_ID] });
+
+      screen.getByRole('link', { name: 'DumboAlfonso' }).focus();
+      await userEvent.keyboard('{Backspace}');
+
+      expect(onFieldChange).not.toHaveBeenCalled();
+    });
+
+    test('does not open the menu when the link of a chip is pressed', async () => {
+      renderSubjectChoiceList({ multiple: true }, { value: [RANGER_ID] });
+
+      await userEvent.pointer({ keys: '[MouseLeft>]', target: screen.getByRole('link', { name: 'DumboAlfonso' }) });
+
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    });
+
+    test('does not link a subject stored by another attribute than its id', () => {
+      renderSubjectChoiceList({
+        options: [{ description: 'ranger', display: 'DumboAlfonso', value: 'DumboAlfonso' }],
+      }, { value: 'DumboAlfonso' });
+
+      expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    });
+
+    test('does not link the choice of a list whose options are not subjects', () => {
+      renderSubjectChoiceList({ hasSubjectOptions: false });
+
+      expect(screen.queryByRole('link')).not.toBeInTheDocument();
     });
   });
 
@@ -457,6 +533,27 @@ describe('SchemaForm - formElements - ChoiceList', () => {
       expect(onFieldChange).toHaveBeenCalledTimes(2);
     });
 
-  });
 
+    test('links each chosen subject to its page, and no other', () => {
+      renderSubjectChoiceList(
+        { inputType: CHOICE_LIST_ELEMENT_INPUT_TYPES.LIST, multiple: true },
+        { value: [RANGER_ID] }
+      );
+
+      expect(screen.getByRole('link', { name: 'View DumboAlfonso' })).toHaveAttribute('href', `/subjects/${RANGER_ID}`);
+      expect(screen.getAllByRole('link')).toHaveLength(1);
+    });
+
+    test('links the chosen subject of a single choice list to its page', () => {
+      renderSubjectChoiceList({ inputType: CHOICE_LIST_ELEMENT_INPUT_TYPES.LIST });
+
+      expect(screen.getByRole('link', { name: 'View DumboAlfonso' })).toHaveAttribute('href', `/subjects/${RANGER_ID}`);
+    });
+
+    test('does not link the choices of a list whose options are not subjects', () => {
+      renderSubjectChoiceList({ hasSubjectOptions: false, inputType: CHOICE_LIST_ELEMENT_INPUT_TYPES.LIST });
+
+      expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    });
+  });
 });

@@ -1,5 +1,6 @@
 import {
   subjectIsStatic,
+  getChoiceListSubject,
   getSubjectDefaultDeviceProperty,
   addDefaultStatusValue,
   isBuoySubject,
@@ -63,6 +64,25 @@ describe('isGearSubjectSubtype', () => {
   test('returns false for other subjects', () => {
     expect(isGearSubjectSubtype({ subject_subtype: 'pants' })).toBe(false);
     expect(isGearSubjectSubtype({})).toBe(false);
+  });
+});
+
+describe('getChoiceListSubject', () => {
+  const subjectId = '048fdcef-f599-4205-8b44-1536d46645aa';
+
+  test('returns the stored subject a choice is the id of', () => {
+    const subject = { id: subjectId, name: 'Ranger 1' };
+
+    expect(getChoiceListSubject({ [subjectId]: subject }, subjectId)).toBe(subject);
+  });
+
+  test('returns a subject by its id alone when it is not stored', () => {
+    expect(getChoiceListSubject({}, subjectId)).toEqual({ id: subjectId });
+  });
+
+  test('returns null for a choice that is not an id', () => {
+    expect(getChoiceListSubject({}, 'Ranger 1')).toBeNull();
+    expect(getChoiceListSubject({}, undefined)).toBeNull();
   });
 });
 

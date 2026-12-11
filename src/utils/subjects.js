@@ -1,6 +1,7 @@
 import uniqBy from 'lodash/uniqBy';
 import { differenceInSeconds } from 'date-fns';
 import set from 'lodash/set';
+import { validate as validateUuid } from 'uuid';
 import isEmpty from 'lodash/isEmpty';
 import cloneDeep from 'lodash/cloneDeep';
 import keyBy from 'lodash/keyBy';
@@ -230,6 +231,11 @@ export const getDeviceStatusPropertiesForSubject = subject => {
 const GEAR_SUBJECT_SUBTYPES = new Set(['ropeless_buoy_gearset', 'ropeless_buoy_device']);
 
 export const isGearSubjectSubtype = (subject) => GEAR_SUBJECT_SUBTYPES.has(subject?.subject_subtype);
+
+// A choice list can be set to store another subject attribute than its id,
+// the default, which no subject page is found by.
+export const getChoiceListSubject = (subjectStore, value) => subjectStore[value]
+  ?? (validateUuid(value) ? { id: value } : null);
 
 export const isBuoySubject = (subject) => subject?.subject_subtype === 'ropeless_buoy_gearset';
 
