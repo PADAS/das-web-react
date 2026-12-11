@@ -1,0 +1,60 @@
+@use '../../../../common/styles/buttons';
+
+.overview {
+  padding: 1rem 0;
+
+  .section {
+    background: var(--er-ui-background-primary-background);
+    padding: 1rem;
+
+    .sectionLabel {
+      border-bottom: 1px solid var(--er-ui-divider-lines);
+      font-size: 1.125rem;
+      font-weight: 500;
+      margin: 0 0 1rem;
+      padding-bottom: 0.5rem;
+    }
+
+    .fields {
+      display: grid;
+      gap: 0.75rem 1rem;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      margin: 0;
+
+      .field {
+        min-width: 0;
+
+        &.lastUpdateField + .field {
+          grid-column: 1;
+        }
+
+        .fieldLabel {
+          color: var(--er-ui-text-secondary-text);
+          font-size: 0.875rem;
+          font-weight: normal;
+          margin: 0;
+        }
+
+        .fieldValue {
+          margin: 0;
+          overflow-wrap: anywhere;
+
+          .location {
+            align-items: center;
+            display: flex;
+            gap: 0.5rem;
+
+            .coordinates {
+              color: var(--er-ui-text-secondary-text);
+              font-size: 0.875rem;
+            }
+
+            .locationButton {
+              @include buttons.icon-button-small;
+            }
+          }
+        }
+      }
+    }
+  }
+}

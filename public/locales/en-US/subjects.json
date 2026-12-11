@@ -53,8 +53,85 @@
       "searchBarPlaceholder": "Search subjects...",
       "searchLandmarkLabel": "Subjects"
     },
+    "subjectOverview": {
+      "breadcrumbLabel": "Subject navigation",
+      "historicalData": {
+        "datesButtonLabel": "Dates",
+        "datesModifiedButtonLabel": "Dates, date filters applied",
+        "firstPageButtonLabel": "First page",
+        "lastPageButtonLabel": "Last page",
+        "loadErrorMessage": "The historical data couldn't be loaded.",
+        "loadingLabel": "Loading the historical data",
+        "locationColumnTitle": "Location",
+        "nextPageButtonLabel": "Next page",
+        "noObservationsInDateRangeMessage": "No observations in this date range.",
+        "noObservationsMessage": "This subject has no observations yet.",
+        "observedByColumnTitle": "Observed By",
+        "outsideBboxTooltipButtonLabel": "More information about location format",
+        "outsideBboxTooltipTitle": "Location is displayed in DEG format. EPSG:{{epsgCode}} {{crsName}} is not supported at this location.",
+        "pageLabel": "Page {{page}} of {{pageCount}}",
+        "paginationLabel": "Historical data pages",
+        "previousPageButtonLabel": "Previous page",
+        "retryButtonLabel": "Try again",
+        "sortDirectionButtonLabel": {
+          "down": "Sort historical data in ascending order",
+          "up": "Sort historical data in descending order"
+        },
+        "tableCaption": "Observations of {{name}}",
+        "timeColumnTitle": "Time",
+        "timeLabel": "Time"
+      },
+      "historicalDataTabTitle": "Historical Data",
+      "links": {
+        "eventLinkRow": {
+          "collapseClosedButtonLabel": "Expand {{title}}",
+          "collapseOpenButtonLabel": "Collapse {{title}}",
+          "loadErrorMessage": "The event couldn't be loaded.",
+          "loadingLabel": "Loading {{title}}",
+          "openButtonLabel": "View event {{title}}",
+          "reportedByLabel": "Reported By",
+          "retryButtonLabel": "Try again",
+          "serialNumberLabel": "Event number"
+        },
+        "listLabel": "Events and patrols linked to {{name}}",
+        "loadErrorMessage": "The links couldn't be loaded.",
+        "loadingLabel": "Loading the links",
+        "loadingMoreLabel": "Loading more links",
+        "noLinksMessage": "This subject hasn't reported events or led patrols.",
+        "noMatchingLinksMessage": "No events or patrols match your search.",
+        "patrolLinkRow": {
+          "openButtonLabel": "View patrol {{title}}",
+          "serialNumberLabel": "Patrol number",
+          "teamLeadLabel": "Team Lead"
+        },
+        "retryButtonLabel": "Try again",
+        "searchBarLabel": "Search links",
+        "searchBarPlaceholder": "Search links...",
+        "searchLandmarkLabel": "Links",
+        "sortDirectionButtonLabel": {
+          "down": "Sort links in ascending order",
+          "up": "Sort links in descending order"
+        },
+        "timeLabel": "Time"
+      },
+      "linksTabTitle": "Links",
+      "loadingLabel": "Loading the subject",
+      "overview": {
+        "copyCoordinatesButtonLabel": "Copy the location coordinates",
+        "copyCoordinatesMessage": "Coordinates copied",
+        "jumpToLocationButtonLabel": "Jump to the location",
+        "lastUpdateLabel": "Last update",
+        "outsideBboxTooltipButtonLabel": "More information about location format",
+        "outsideBboxTooltipTitle": "Location is displayed in DEG format. EPSG:{{epsgCode}} {{crsName}} is not supported at this location.",
+        "statusTitle": "Status"
+      },
+      "overviewTabTitle": "Overview",
+      "subjectsCrumbLabel": "Subjects",
+      "tabsLabel": "Subject details"
+    },
     "subjectsMapActions": {
       "fitToBoundsButtonLabel": "Zoom to {{name}} bounds",
+      "fitToTrackButtonLabel": "Zoom to the track of {{name}}",
       "heatmapButtonLabel": {
         "mixed": "Add all of {{name}} to the heatmap",
         "off": "Add {{name}} to the heatmap",

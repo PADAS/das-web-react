@@ -53,8 +53,85 @@
       "searchBarPlaceholder": "Buscar sujetos...",
       "searchLandmarkLabel": "Sujetos"
     },
+    "subjectOverview": {
+      "breadcrumbLabel": "Navegación de sujetos",
+      "historicalData": {
+        "datesButtonLabel": "Fechas",
+        "datesModifiedButtonLabel": "Fechas, filtros de fecha aplicados",
+        "firstPageButtonLabel": "Primera página",
+        "lastPageButtonLabel": "Última página",
+        "loadErrorMessage": "No se pudo cargar el histórico de datos.",
+        "loadingLabel": "Cargando el histórico de datos",
+        "locationColumnTitle": "Ubicación",
+        "nextPageButtonLabel": "Página siguiente",
+        "noObservationsInDateRangeMessage": "No hay observaciones en este rango de fechas.",
+        "noObservationsMessage": "Este sujeto aún no tiene observaciones.",
+        "observedByColumnTitle": "Observado por",
+        "outsideBboxTooltipButtonLabel": "Más información sobre el formato de ubicación",
+        "outsideBboxTooltipTitle": "La ubicación se muestra en formato DEG. EPSG:{{epsgCode}} {{crsName}} no es compatible en esta ubicación.",
+        "pageLabel": "Página {{page}} de {{pageCount}}",
+        "paginationLabel": "Páginas del histórico de datos",
+        "previousPageButtonLabel": "Página anterior",
+        "retryButtonLabel": "Intentar de nuevo",
+        "sortDirectionButtonLabel": {
+          "down": "Ordenar el histórico de datos de forma ascendente",
+          "up": "Ordenar el histórico de datos de forma descendente"
+        },
+        "tableCaption": "Observaciones de {{name}}",
+        "timeColumnTitle": "Hora",
+        "timeLabel": "Hora"
+      },
+      "historicalDataTabTitle": "Histórico de datos",
+      "links": {
+        "eventLinkRow": {
+          "collapseClosedButtonLabel": "Expandir {{title}}",
+          "collapseOpenButtonLabel": "Colapsar {{title}}",
+          "loadErrorMessage": "No se pudo cargar el evento.",
+          "loadingLabel": "Cargando {{title}}",
+          "openButtonLabel": "Ver evento {{title}}",
+          "reportedByLabel": "Reportado por",
+          "retryButtonLabel": "Intentar de nuevo",
+          "serialNumberLabel": "Número de evento"
+        },
+        "listLabel": "Eventos y patrullas enlazados a {{name}}",
+        "loadErrorMessage": "No se pudieron cargar los enlaces.",
+        "loadingLabel": "Cargando los enlaces",
+        "loadingMoreLabel": "Cargando más enlaces",
+        "noLinksMessage": "Este sujeto no ha reportado eventos ni liderado patrullas.",
+        "noMatchingLinksMessage": "Ningún evento o patrulla coincide con tu búsqueda.",
+        "patrolLinkRow": {
+          "openButtonLabel": "Ver patrulla {{title}}",
+          "serialNumberLabel": "Número de patrulla",
+          "teamLeadLabel": "Líder del equipo"
+        },
+        "retryButtonLabel": "Intentar de nuevo",
+        "searchBarLabel": "Buscar enlaces",
+        "searchBarPlaceholder": "Buscar enlaces...",
+        "searchLandmarkLabel": "Enlaces",
+        "sortDirectionButtonLabel": {
+          "down": "Ordenar enlaces de forma ascendente",
+          "up": "Ordenar enlaces de forma descendente"
+        },
+        "timeLabel": "Hora"
+      },
+      "linksTabTitle": "Enlaces",
+      "loadingLabel": "Cargando el sujeto",
+      "overview": {
+        "copyCoordinatesButtonLabel": "Copiar las coordenadas de la ubicación",
+        "copyCoordinatesMessage": "Coordenadas copiadas",
+        "jumpToLocationButtonLabel": "Ir a la ubicación",
+        "lastUpdateLabel": "Última actualización",
+        "outsideBboxTooltipButtonLabel": "Más información sobre el formato de ubicación",
+        "outsideBboxTooltipTitle": "La ubicación se muestra en formato DEG. EPSG:{{epsgCode}} {{crsName}} no es compatible en esta ubicación.",
+        "statusTitle": "Estado"
+      },
+      "overviewTabTitle": "Resumen",
+      "subjectsCrumbLabel": "Sujetos",
+      "tabsLabel": "Detalles del sujeto"
+    },
     "subjectsMapActions": {
       "fitToBoundsButtonLabel": "Ajustar a los límites de {{name}}",
+      "fitToTrackButtonLabel": "Ajustar a la ruta de {{name}}",
       "heatmapButtonLabel": {
         "mixed": "Agregar todo {{name}} al mapa de calor",
         "off": "Agregar {{name}} al mapa de calor",

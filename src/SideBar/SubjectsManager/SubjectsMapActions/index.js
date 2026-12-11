@@ -1,5 +1,6 @@
 import { useContext, useState } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
+import { bbox } from '@turf/turf';
+import { useDispatch, useSelector, useStore } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 
 import { ReactComponent as FitScreenIcon } from '../../../common/images/icons/fit-screen.svg';
@@ -15,12 +16,13 @@ import {
   showSubjectTracks,
 } from '../../../ducks/map-ui';
 import { canShowTrackForSubject, getSubjectLastPositionCoordinates } from '../../../utils/subjects';
-import { fetchTracksIfNecessary } from '../../../utils/tracks';
+import { fetchTracksIfNecessary, trimTrackDataToTimeRange } from '../../../utils/tracks';
 import {
   selectHeatmapSubjectIDSet,
   selectPinnedTrackSubjectIDSet,
   selectVisibleTrackSubjectIDSet,
 } from '../../../selectors/subjects';
+import { selectTrackTimeEnvelope } from '../../../selectors/tracks';
 import { TrackerContext } from '../../../utils/analytics';
 import useJumpToLocation from '../../../hooks/useJumpToLocation';
 
@@ -55,6 +57,8 @@ const ARIA_PRESSED_BY_HEATMAP_STATE = {
   [HEATMAP_STATES.ON]: 'true',
 };
 
+const FIT_TO_TRACK_MAX_ZOOM = 17;
+
 const countSubjectIdsInSet = (subjectIds, subjectIdSet) => subjectIds
   .filter((subjectId) => subjectIdSet.has(subjectId))
   .length;
@@ -66,6 +70,25 @@ const getHeatmapState = (subjectIds, heatmapSubjectIDSet) => {
     return HEATMAP_STATES.OFF;
   }
   return heatmapSubjectCount === subjectIds.length ? HEATMAP_STATES.ON : HEATMAP_STATES.MIXED;
+};
+
+// Only the stretch of each track the map draws, within the track length, counts.
+const getTrackBoundsCorners = (subjectIds, tracks, trackTimeEnvelope) => {
+  const trackFeatures = subjectIds
+    .filter((subjectId) => !!tracks[subjectId])
+    .flatMap((subjectId) => trimTrackDataToTimeRange(
+      tracks[subjectId],
+      trackTimeEnvelope.from,
+      trackTimeEnvelope.until
+    ).track.features)
+    .filter((trackFeature) => trackFeature.geometry?.coordinates?.length > 0);
+  if (!trackFeatures.length) {
+    return null;
+  }
+
+  const trackBounds = bbox({ features: trackFeatures, type: 'FeatureCollection' });
+
+  return [[trackBounds[0], trackBounds[1]], [trackBounds[2], trackBounds[3]]];
 };
 
 const getTrackState = (subjectIds, pinnedTrackSubjectIDSet, visibleTrackSubjectIDSet) => {
@@ -84,8 +107,15 @@ const getTrackState = (subjectIds, pinnedTrackSubjectIDSet, visibleTrackSubjectI
   return pinnedTrackCount ? PARTIALLY_PINNED : MIXED;
 };
 
-const SubjectsMapActions = ({ className = '', name, showsJumpButton = true, subjects }) => {
+const SubjectsMapActions = ({
+  className = '',
+  name,
+  showsFitToTrackButton = false,
+  showsJumpButton = true,
+  subjects,
+}) => {
   const dispatch = useDispatch();
+  const store = useStore();
   const { t } = useTranslation('subjects', { keyPrefix: 'subjectsManager.subjectsMapActions' });
 
   const jumpToLocation = useJumpToLocation();
@@ -108,10 +138,12 @@ const SubjectsMapActions = ({ className = '', name, showsJumpButton = true, subj
   const [isFetchingTracks, setIsFetchingTracks] = useState(false);
 
   const canTrack = trackableSubjectIds.length > 0;
-  const hasLocation = subjects.some((subject) => !!getSubjectLastPositionCoordinates(subject));
+  const lastPositionsCoordinates = subjects.map(getSubjectLastPositionCoordinates).filter(Boolean);
+  const hasLocation = lastPositionsCoordinates.length > 0;
   const hasEnabledOption = canTrack || (showsJumpButton && hasLocation);
   const isSingleSubject = subjects.length === 1;
 
+  const fitToTrackButtonLabel = t('fitToTrackButtonLabel', { name });
   const heatmapButtonLabel = t(`heatmapButtonLabel.${heatmapState}`, { name });
   const jumpButtonLabel = t(isSingleSubject ? 'jumpToLocationButtonLabel' : 'fitToBoundsButtonLabel', { name });
   const trackButtonLabel = t(`trackButtonLabel.${trackState}`, { count: subjects.length, name });
@@ -127,6 +159,34 @@ const SubjectsMapActions = ({ className = '', name, showsJumpButton = true, subj
       console.warn('error fetching the tracks of subjects', error);
     } finally {
       setIsFetchingTracks(false);
+    }
+  };
+
+  const jumpToLastPositions = () => {
+    if (lastPositionsCoordinates.length) {
+      jumpToLocation(lastPositionsCoordinates.length === 1 ? lastPositionsCoordinates[0] : lastPositionsCoordinates);
+    }
+  };
+
+  const onFitToTrackButtonClick = async () => {
+    if (!isFetchingTracks) {
+      await fetchTracks();
+
+      const state = store.getState();
+      const trackBoundsCorners = getTrackBoundsCorners(
+        trackableSubjectIds,
+        state.data.tracks,
+        selectTrackTimeEnvelope(state)
+      );
+
+      // With no track in the track length, the map goes where it was last seen.
+      if (trackBoundsCorners) {
+        jumpToLocation(trackBoundsCorners, undefined, { maxZoom: FIT_TO_TRACK_MAX_ZOOM });
+      } else {
+        jumpToLastPositions();
+      }
+
+      tracker.track('Zoom to subject track bounds', `${trackableSubjectIds.length}`);
     }
   };
 
@@ -147,11 +207,9 @@ const SubjectsMapActions = ({ className = '', name, showsJumpButton = true, subj
   };
 
   const onJumpButtonClick = () => {
-    const coordinates = subjects.map(getSubjectLastPositionCoordinates).filter(Boolean);
+    jumpToLastPositions();
 
-    jumpToLocation(coordinates.length === 1 ? coordinates[0] : coordinates);
-
-    tracker.track('Jump to subjects', `${coordinates.length}`);
+    tracker.track('Jump to subjects', `${lastPositionsCoordinates.length}`);
   };
 
   const onTrackButtonClick = async () => {
@@ -221,6 +279,18 @@ const SubjectsMapActions = ({ className = '', name, showsJumpButton = true, subj
       >
         <JumpIcon aria-hidden="true" />
       </button>}
+
+      {showsFitToTrackButton && <button
+        aria-busy={isFetchingTracks}
+        aria-label={fitToTrackButtonLabel}
+        className={styles.iconButton}
+        disabled={!canTrack}
+        onClick={onFitToTrackButtonClick}
+        title={fitToTrackButtonLabel}
+        type="button"
+      >
+        <FitScreenIcon aria-hidden="true" />
+      </button>}
     </div>
 
     <KebabMenu
@@ -247,6 +317,12 @@ const SubjectsMapActions = ({ className = '', name, showsJumpButton = true, subj
         <JumpIcon aria-hidden="true" />
 
         {jumpButtonLabel}
+      </KebabMenu.Option>}
+
+      {showsFitToTrackButton && <KebabMenu.Option disabled={!canTrack} onClick={onFitToTrackButtonClick}>
+        <FitScreenIcon aria-hidden="true" />
+
+        {fitToTrackButtonLabel}
       </KebabMenu.Option>}
     </KebabMenu>
   </div>;

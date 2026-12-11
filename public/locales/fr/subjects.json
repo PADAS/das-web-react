@@ -22,7 +22,7 @@
       "fewer": "< Moins de détails",
       "more": "Plus de détails >"
     },
-    "dateTimeSuffix": "Il y a date",
+    "dateTimeSuffix": "auparavant",
     "micActivityHeader": "Activité du microphone",
     "noHistoricalDataSpan": "Aucune donnée historique",
     "subjectIconAlt": "Icône de l'appareil {{name}}"
@@ -53,8 +53,85 @@
       "searchBarPlaceholder": "Rechercher des appareils suivis...",
       "searchLandmarkLabel": "Appareils suivis"
     },
+    "subjectOverview": {
+      "breadcrumbLabel": "Navigation des appareils suivis",
+      "historicalData": {
+        "datesButtonLabel": "Dates",
+        "datesModifiedButtonLabel": "Dates, filtres de date appliqués",
+        "firstPageButtonLabel": "Première page",
+        "lastPageButtonLabel": "Dernière page",
+        "loadErrorMessage": "Les données historiques n'ont pas pu être chargées.",
+        "loadingLabel": "Chargement des données historiques",
+        "locationColumnTitle": "Position",
+        "nextPageButtonLabel": "Page suivante",
+        "noObservationsInDateRangeMessage": "Aucune observation dans cet intervalle de dates.",
+        "noObservationsMessage": "Cet appareil suivi n'a encore aucune observation.",
+        "observedByColumnTitle": "Observé par",
+        "outsideBboxTooltipButtonLabel": "Plus d’informations sur le format de l’emplacement",
+        "outsideBboxTooltipTitle": "L’emplacement est affiché au format DEG. EPSG:{{epsgCode}} {{crsName}} n’est pas pris en charge à cet emplacement.",
+        "pageLabel": "Page {{page}} sur {{pageCount}}",
+        "paginationLabel": "Pages des données historiques",
+        "previousPageButtonLabel": "Page précédente",
+        "retryButtonLabel": "Réessayez",
+        "sortDirectionButtonLabel": {
+          "down": "Trier les données historiques par ordre croissant",
+          "up": "Trier les données historiques par ordre décroissant"
+        },
+        "tableCaption": "Observations de {{name}}",
+        "timeColumnTitle": "Heure",
+        "timeLabel": "Heure"
+      },
+      "historicalDataTabTitle": "Données Historiques",
+      "links": {
+        "eventLinkRow": {
+          "collapseClosedButtonLabel": "Agrandir {{title}}",
+          "collapseOpenButtonLabel": "Réduire {{title}}",
+          "loadErrorMessage": "L'événement n'a pas pu être chargé.",
+          "loadingLabel": "Chargement de {{title}}",
+          "openButtonLabel": "Voir l'événement {{title}}",
+          "reportedByLabel": "Complété Par",
+          "retryButtonLabel": "Réessayez",
+          "serialNumberLabel": "Numéro d'événement"
+        },
+        "listLabel": "Événements et patrouilles liés à {{name}}",
+        "loadErrorMessage": "Les liens n'ont pas pu être chargés.",
+        "loadingLabel": "Chargement des liens",
+        "loadingMoreLabel": "Chargement d'autres liens",
+        "noLinksMessage": "Cet appareil suivi n'a complété aucun événement ni dirigé aucune patrouille.",
+        "noMatchingLinksMessage": "Aucun événement ni aucune patrouille ne correspond à votre recherche.",
+        "patrolLinkRow": {
+          "openButtonLabel": "Voir la patrouille {{title}}",
+          "serialNumberLabel": "Numéro de patrouille",
+          "teamLeadLabel": "Chef d'équipe"
+        },
+        "retryButtonLabel": "Réessayez",
+        "searchBarLabel": "Rechercher des liens",
+        "searchBarPlaceholder": "Rechercher des liens...",
+        "searchLandmarkLabel": "Liens",
+        "sortDirectionButtonLabel": {
+          "down": "Trier les liens par ordre croissant",
+          "up": "Trier les liens par ordre décroissant"
+        },
+        "timeLabel": "Heure"
+      },
+      "linksTabTitle": "Liens",
+      "loadingLabel": "Chargement de l'appareil suivi",
+      "overview": {
+        "copyCoordinatesButtonLabel": "Copier les coordonnées de l'emplacement",
+        "copyCoordinatesMessage": "Coordonnées copiées",
+        "jumpToLocationButtonLabel": "Aller à l'emplacement",
+        "lastUpdateLabel": "Dernière mise à jour",
+        "outsideBboxTooltipButtonLabel": "Plus d’informations sur le format de l’emplacement",
+        "outsideBboxTooltipTitle": "L’emplacement est affiché au format DEG. EPSG:{{epsgCode}} {{crsName}} n’est pas pris en charge à cet emplacement.",
+        "statusTitle": "Statut"
+      },
+      "overviewTabTitle": "Aperçu",
+      "subjectsCrumbLabel": "Appareils Suivis",
+      "tabsLabel": "Détails de l'appareil suivi"
+    },
     "subjectsMapActions": {
       "fitToBoundsButtonLabel": "Ajuster aux limites de {{name}}",
+      "fitToTrackButtonLabel": "Ajuster à la piste de {{name}}",
       "heatmapButtonLabel": {
         "mixed": "Ajouter tout {{name}} à la carte thermique",
         "off": "Ajouter {{name}} à la carte thermique",

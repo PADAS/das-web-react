@@ -1,11 +1,14 @@
+import axios, { isCancel } from 'axios';
 
-
-import axios from 'axios';
-import { API_URL } from '../constants';
+import { API_URL, SORT_DIRECTION } from '../constants';
 
 const { get } = axios;
 
 export const OBSERVATIONS_API_URL = `${API_URL}observations`;
+export const SOURCE_PROVIDERS_API_URL = `${API_URL}sourceproviders/`;
+export const SOURCE_PROVIDERS_PAGE_SIZE = 4000;
+export const SUBJECT_OBSERVATIONS_PAGE_SIZE = 25;
+
 const FETCH_OBSERVATIONS_FOR_SUBJECT_SUCCESS = 'FETCH_OBSERVATIONS_FOR_SUBJECT_SUCCESS';
 
 export const fetchObservationsForSubject = (params = {}) =>
@@ -20,6 +23,52 @@ export const fetchObservationsForSubject = (params = {}) =>
       }
       );
 
+// Only users who may view source providers get them back.
+export const fetchSourceProviders = ({ signal } = {}) => async () => {
+  try {
+    const response = await axios.get(SOURCE_PROVIDERS_API_URL, {
+      params: { page_size: SOURCE_PROVIDERS_PAGE_SIZE },
+      signal,
+    });
+
+    return response.data.data.results;
+  } catch (error) {
+    if (!isCancel(error)) {
+      console.warn('error fetching the source providers', error);
+    }
+
+    throw error;
+  }
+};
+
+export const fetchSubjectObservationsPage = (
+  subjectId,
+  { page, signal, since, sortDirection, until }
+) => async () => {
+  try {
+    const response = await axios.get(OBSERVATIONS_API_URL, {
+      params: {
+        // A reading without a position still describes the subject.
+        include_empty_location: true,
+        page,
+        page_size: SUBJECT_OBSERVATIONS_PAGE_SIZE,
+        since: since ?? undefined,
+        sort_by: sortDirection === SORT_DIRECTION.up ? 'recorded_at' : '-recorded_at',
+        subject_id: subjectId,
+        until: until ?? undefined,
+      },
+      signal,
+    });
+
+    return response.data.data;
+  } catch (error) {
+    if (!isCancel(error)) {
+      console.warn('error fetching the observations of a subject', error);
+    }
+
+    throw error;
+  }
+};
 
 const INITIAL_OBSERVATIONS_STATE = [];
 

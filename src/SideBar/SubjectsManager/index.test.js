@@ -1,6 +1,7 @@
 import { Provider } from 'react-redux';
 import { Route, Routes } from 'react-router';
 
+import { fetchSubject } from '../../ducks/subjects';
 import { fetchSubjectSubtypeSchema } from '../../ducks/subject-subtype-schemas';
 import { MAP_LAYER_SORT_VALUES, SORT_DIRECTION } from '../../constants';
 import { mockStore } from '../../__test-helpers/MockStore';
@@ -10,6 +11,10 @@ import { SidebarScrollProvider } from '../../SidebarScrollContext';
 
 import SubjectsManager from './';
 
+jest.mock('../../ducks/subjects', () => ({
+  ...jest.requireActual('../../ducks/subjects'),
+  fetchSubject: jest.fn(),
+}));
 jest.mock('../../ducks/subject-subtype-schemas', () => ({
   ...jest.requireActual('../../ducks/subject-subtype-schemas'),
   fetchSubjectSubtypeSchema: jest.fn(),
@@ -17,6 +22,7 @@ jest.mock('../../ducks/subject-subtype-schemas', () => ({
 
 describe('SideBar - SubjectsManager', () => {
   beforeEach(() => {
+    fetchSubject.mockImplementation(() => () => new Promise(() => {}));
     fetchSubjectSubtypeSchema.mockImplementation(() => () => {});
   });
 
@@ -81,8 +87,14 @@ describe('SideBar - SubjectsManager', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'North' })).toBeVisible();
   });
 
+  test('shows the page of the subject in the URL', () => {
+    renderSubjectsManager('/subjects/ranger-1');
+
+    expect(screen.getByRole('heading', { level: 2, name: 'Ranger 1' })).toBeVisible();
+  });
+
   test('sends any other path under the tab back to the tab', () => {
-    renderSubjectsManager('/subjects/ranger');
+    renderSubjectsManager('/subjects/ranger-1/history');
 
     expect(screen.getByRole('tablist', { name: 'Subject types' })).toBeInTheDocument();
   });

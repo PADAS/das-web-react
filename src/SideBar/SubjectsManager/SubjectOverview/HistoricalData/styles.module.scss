@@ -1,0 +1,132 @@
+@use '../shared';
+@use '../../../../common/styles/buttons';
+
+.historicalData {
+  @include shared.tab-panel;
+
+  .section {
+    @include shared.section;
+  }
+
+  .header {
+    align-items: center;
+    border-bottom: 1px solid var(--er-ui-divider-lines);
+    display: flex;
+    flex-shrink: 0;
+    gap: 0.5rem;
+    justify-content: flex-end;
+    padding-bottom: 0.5rem;
+
+    .datesButton {
+      @include buttons.chip-text-button;
+      @include buttons.chip-active-state;
+
+      margin-right: auto;
+    }
+
+    .timeLabel {
+      @include shared.time-label;
+    }
+
+    .sortDirectionButton {
+      @include buttons.sort-direction-button;
+    }
+  }
+
+  .loader {
+    @include shared.loader;
+  }
+
+  .emptyState {
+    @include shared.empty-state;
+  }
+
+  .tableWrapper {
+    flex-shrink: 0;
+    overflow-x: auto;
+
+    .table {
+      background: var(--er-ui-background-primary-background);
+      border: 1px solid var(--er-ui-divider-lines);
+      border-collapse: separate;
+      border-radius: 0.25rem;
+      border-spacing: 0;
+      font-size: 0.875rem;
+      min-width: 100%;
+      overflow: hidden;
+      transition: opacity 150ms ease;
+
+      &.loading {
+        opacity: 0.5;
+      }
+
+      th, td {
+        border-bottom: 1px solid var(--er-ui-divider-lines);
+        line-height: 1.25rem;
+        padding: 0.5rem;
+        text-align: left;
+        vertical-align: top;
+      }
+
+      thead th {
+        color: var(--er-ui-text-secondary-text);
+        font-weight: 400;
+        padding: 0.375rem 0.5rem;
+      }
+
+      tbody tr:last-child td {
+        border-bottom: none;
+      }
+
+      .locationColumn, .readingColumn, .timeColumn {
+        white-space: nowrap;
+
+        time {
+          color: var(--er-ui-text-primary-text);
+          font-size: 0.875rem;
+        }
+
+        .location {
+          align-items: center;
+          display: inline-flex;
+          gap: 0.25rem;
+        }
+      }
+    }
+  }
+
+  .pagination {
+    align-items: center;
+    display: flex;
+    flex-shrink: 0;
+    gap: 0.5rem;
+    justify-content: flex-end;
+
+    .pageLabel {
+      color: var(--er-ui-text-secondary-text);
+      font-size: 0.875rem;
+      margin-right: 0.5rem;
+    }
+
+    .pageButton {
+      @include buttons.chip-icon-button;
+
+      &[aria-disabled='true'] {
+        @include buttons.disabled-button;
+
+        cursor: default;
+      }
+
+      svg {
+        height: 0.75rem;
+        width: 0.75rem;
+      }
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tableWrapper .table {
+      transition: none;
+    }
+  }
+}

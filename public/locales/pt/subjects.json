@@ -53,8 +53,85 @@
             "searchBarPlaceholder": "Pesquisar indivíduos rastreados...",
             "searchLandmarkLabel": "Indivíduos rastreados"
         },
+        "subjectOverview": {
+            "breadcrumbLabel": "Navegação de indivíduos rastreados",
+            "historicalData": {
+                "datesButtonLabel": "Datas",
+                "datesModifiedButtonLabel": "Datas, filtros de data aplicados",
+                "firstPageButtonLabel": "Primeira página",
+                "lastPageButtonLabel": "Última página",
+                "loadErrorMessage": "Não foi possível carregar o histórico de dados.",
+                "loadingLabel": "Carregando o histórico de dados",
+                "locationColumnTitle": "Localização",
+                "nextPageButtonLabel": "Próxima página",
+                "noObservationsInDateRangeMessage": "Nenhuma observação neste intervalo de datas.",
+                "noObservationsMessage": "Este indivíduo rastreado ainda não tem observações.",
+                "observedByColumnTitle": "Observado por",
+                "outsideBboxTooltipButtonLabel": "Mais informações sobre o formato da localização",
+                "outsideBboxTooltipTitle": "A localização é exibida no formato DEG. EPSG:{{epsgCode}} {{crsName}} não é compatível nesta localização.",
+                "pageLabel": "Página {{page}} de {{pageCount}}",
+                "paginationLabel": "Páginas do histórico de dados",
+                "previousPageButtonLabel": "Página anterior",
+                "retryButtonLabel": "Tentar novamente",
+                "sortDirectionButtonLabel": {
+                    "down": "Ordenar o histórico de dados em ordem crescente",
+                    "up": "Ordenar o histórico de dados em ordem decrescente"
+                },
+                "tableCaption": "Observações de {{name}}",
+                "timeColumnTitle": "Hora",
+                "timeLabel": "Hora"
+            },
+            "historicalDataTabTitle": "Histórico de dados",
+            "links": {
+                "eventLinkRow": {
+                  "collapseClosedButtonLabel": "Expandir {{title}}",
+                  "collapseOpenButtonLabel": "Minimizar {{title}}",
+                  "loadErrorMessage": "Não foi possível carregar o evento.",
+                  "loadingLabel": "Carregando {{title}}",
+                  "openButtonLabel": "Ver evento {{title}}",
+                  "reportedByLabel": "Reportado por",
+                  "retryButtonLabel": "Tentar novamente",
+                  "serialNumberLabel": "Número do evento"
+                },
+                "listLabel": "Eventos e patrulhas vinculados a {{name}}",
+                "loadErrorMessage": "Não foi possível carregar os links.",
+                "loadingLabel": "Carregando os links",
+                "loadingMoreLabel": "Carregando mais links",
+                "noLinksMessage": "Este indivíduo rastreado não reportou eventos nem liderou patrulhas.",
+                "noMatchingLinksMessage": "Nenhum evento ou patrulha corresponde à sua pesquisa.",
+                "patrolLinkRow": {
+                    "openButtonLabel": "Ver patrulha {{title}}",
+                    "serialNumberLabel": "Número da patrulha",
+                    "teamLeadLabel": "Líder da equipe"
+                },
+                "retryButtonLabel": "Tentar novamente",
+                "searchBarLabel": "Pesquisar links",
+                "searchBarPlaceholder": "Pesquisar links...",
+                "searchLandmarkLabel": "Links",
+                "sortDirectionButtonLabel": {
+                    "down": "Ordenar links em ordem crescente",
+                    "up": "Ordenar links em ordem decrescente"
+                },
+                "timeLabel": "Hora"
+            },
+            "linksTabTitle": "Links",
+            "loadingLabel": "Carregando o indivíduo rastreado",
+            "overview": {
+                "copyCoordinatesButtonLabel": "Copiar as coordenadas da localização",
+                "copyCoordinatesMessage": "Coordenadas copiadas",
+                "jumpToLocationButtonLabel": "Ir para a localização",
+                "lastUpdateLabel": "Última atualização",
+                "outsideBboxTooltipButtonLabel": "Mais informações sobre o formato da localização",
+                "outsideBboxTooltipTitle": "A localização é exibida no formato DEG. EPSG:{{epsgCode}} {{crsName}} não é compatível nesta localização.",
+                "statusTitle": "Status"
+            },
+            "overviewTabTitle": "Visão geral",
+            "subjectsCrumbLabel": "Indivíduos rastreados",
+            "tabsLabel": "Detalhes do indivíduo rastreado"
+        },
         "subjectsMapActions": {
             "fitToBoundsButtonLabel": "Ajustar aos limites de {{name}}",
+            "fitToTrackButtonLabel": "Ajustar ao rastro de {{name}}",
             "heatmapButtonLabel": {
                 "mixed": "Adicionar todo {{name}} ao mapa de calor",
                 "off": "Adicionar {{name}} ao mapa de calor",

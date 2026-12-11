@@ -53,8 +53,85 @@
             "searchBarPlaceholder": "विषयहरु खोज्नुहोस्...",
             "searchLandmarkLabel": "विषयहरु"
         },
+        "subjectOverview": {
+            "breadcrumbLabel": "विषय नेभिगेशन",
+            "historicalData": {
+                "datesButtonLabel": "मिति",
+                "datesModifiedButtonLabel": "मिति, मिति फिल्टरहरू लागू गरिएका",
+                "firstPageButtonLabel": "पहिलो पृष्ठ",
+                "lastPageButtonLabel": "अन्तिम पृष्ठ",
+                "loadErrorMessage": "ऐतिहासिक डाटा लोड गर्न सकिएन।",
+                "loadingLabel": "ऐतिहासिक डाटा लोड हुँदै",
+                "locationColumnTitle": "स्थान",
+                "nextPageButtonLabel": "अर्को पृष्ठ",
+                "noObservationsInDateRangeMessage": "यो समय सिमामा कुनै अवलोकन छैन।",
+                "noObservationsMessage": "यो विषयको अहिलेसम्म कुनै अवलोकन छैन।",
+                "observedByColumnTitle": "अवलोकन गर्ने",
+                "outsideBboxTooltipButtonLabel": "स्थान ढाँचाबारे थप जानकारी",
+                "outsideBboxTooltipTitle": "स्थान DEG ढाँचामा देखाइएको छ। EPSG:{{epsgCode}} {{crsName}} यो स्थानमा समर्थित छैन।",
+                "pageLabel": "पृष्ठ {{page}} / {{pageCount}}",
+                "paginationLabel": "ऐतिहासिक डाटाका पृष्ठहरू",
+                "previousPageButtonLabel": "अघिल्लो पृष्ठ",
+                "retryButtonLabel": "फेरी प्रयास गर्नुहोस्",
+                "sortDirectionButtonLabel": {
+                    "down": "ऐतिहासिक डाटा आरोही क्रममा क्रमबद्ध गर्नुहोस्",
+                    "up": "ऐतिहासिक डाटा अवरोही क्रममा क्रमबद्ध गर्नुहोस्"
+                },
+                "tableCaption": "{{name}} का अवलोकनहरू",
+                "timeColumnTitle": "समय",
+                "timeLabel": "समय"
+            },
+            "historicalDataTabTitle": "ऐतिहासिक डाटा",
+            "links": {
+                "eventLinkRow": {
+                  "collapseClosedButtonLabel": "{{title}} विस्तार गर्नुहोस्",
+                  "collapseOpenButtonLabel": "{{title}} बन्द गर्नुहोस्",
+                  "loadErrorMessage": "घटना लोड गर्न सकिएन।",
+                  "loadingLabel": "{{title}} लोड हुँदैछ",
+                  "openButtonLabel": "घटना {{title}} हेर्नुहोस्",
+                  "reportedByLabel": "द्वारा रिपार्ट गरिएको",
+                  "retryButtonLabel": "फेरी प्रयास गर्नुहोस्",
+                  "serialNumberLabel": "घटना नम्बर"
+                },
+                "listLabel": "{{name}} सँग जोडिएका घटना र गस्तीहरू",
+                "loadErrorMessage": "लिकंहरु लोड गर्न सकिएन।",
+                "loadingLabel": "लिकंहरु लोड हुँदै",
+                "loadingMoreLabel": "थप लिकंहरु लोड हुँदैछन्",
+                "noLinksMessage": "यो विषयले कुनै घटना रिपोर्ट गरेको वा गस्तीको नेतृत्व गरेको छैन।",
+                "noMatchingLinksMessage": "तपाईंको खोजसँग कुनै घटना वा गस्ती मेल खाँदैन।",
+                "patrolLinkRow": {
+                    "openButtonLabel": "गस्ती {{title}} हेर्नुहोस्",
+                    "serialNumberLabel": "गस्ती नम्बर",
+                    "teamLeadLabel": "टोली नेता"
+                },
+                "retryButtonLabel": "फेरी प्रयास गर्नुहोस्",
+                "searchBarLabel": "लिकंहरु खोज्नुहोस्",
+                "searchBarPlaceholder": "लिकंहरु खोज्नुहोस्...",
+                "searchLandmarkLabel": "लिकंहरु",
+                "sortDirectionButtonLabel": {
+                    "down": "लिकंहरु आरोही क्रममा क्रमबद्ध गर्नुहोस्",
+                    "up": "लिकंहरु अवरोही क्रममा क्रमबद्ध गर्नुहोस्"
+                },
+                "timeLabel": "समय"
+            },
+            "linksTabTitle": "लिकंहरु",
+            "loadingLabel": "विषय लोड हुँदै",
+            "overview": {
+                "copyCoordinatesButtonLabel": "स्थानको निर्देशांक प्रतिलिपि गर्नुहोस्",
+                "copyCoordinatesMessage": "निर्देशांक प्रतिलिपि भयो",
+                "jumpToLocationButtonLabel": "स्थानमा जानुहोस्",
+                "lastUpdateLabel": "अन्तिम अद्यावधिक",
+                "outsideBboxTooltipButtonLabel": "स्थान ढाँचाबारे थप जानकारी",
+                "outsideBboxTooltipTitle": "स्थान DEG ढाँचामा देखाइएको छ। EPSG:{{epsgCode}} {{crsName}} यो स्थानमा समर्थित छैन।",
+                "statusTitle": "स्थिति"
+            },
+            "overviewTabTitle": "सारांश",
+            "subjectsCrumbLabel": "विषयहरु",
+            "tabsLabel": "विषयको विवरण"
+        },
         "subjectsMapActions": {
             "fitToBoundsButtonLabel": "{{name}} को सीमामा मिलाउनुहोस्",
+            "fitToTrackButtonLabel": "{{name}} को ट्रयाकमा मिलाउनुहोस्",
             "heatmapButtonLabel": {
                 "mixed": "सबै {{name}} तापनक्सामा थप्नुहोस्",
                 "off": "{{name}} तापनक्सामा थप्नुहोस्",

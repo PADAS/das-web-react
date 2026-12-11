@@ -53,8 +53,85 @@
       "searchBarPlaceholder": "Tafuta mada...",
       "searchLandmarkLabel": "Mada"
     },
+    "subjectOverview": {
+      "breadcrumbLabel": "Urambazaji wa mada",
+      "historicalData": {
+        "datesButtonLabel": "Tarehe",
+        "datesModifiedButtonLabel": "Tarehe, vichujio vya tarehe vimetumika",
+        "firstPageButtonLabel": "Ukurasa wa kwanza",
+        "lastPageButtonLabel": "Ukurasa wa mwisho",
+        "loadErrorMessage": "Data za zamani hazikuweza kupakiwa.",
+        "loadingLabel": "Inapakia data za zamani",
+        "locationColumnTitle": "Mahali",
+        "nextPageButtonLabel": "Ukurasa unaofuata",
+        "noObservationsInDateRangeMessage": "Hakuna uchunguzi katika upeo huu wa tarehe.",
+        "noObservationsMessage": "Mada hii bado haina uchunguzi wowote.",
+        "observedByColumnTitle": "Imechunguzwa na",
+        "outsideBboxTooltipButtonLabel": "Maelezo zaidi kuhusu umbizo la eneo",
+        "outsideBboxTooltipTitle": "Eneo linaonyeshwa kwa umbizo la DEG. EPSG:{{epsgCode}} {{crsName}} haipatikani katika eneo hili.",
+        "pageLabel": "Ukurasa {{page}} kati ya {{pageCount}}",
+        "paginationLabel": "Kurasa za data za zamani",
+        "previousPageButtonLabel": "Ukurasa uliotangulia",
+        "retryButtonLabel": "Jaribu tena",
+        "sortDirectionButtonLabel": {
+          "down": "Panga data za zamani kwa mpangilio wa kupanda",
+          "up": "Panga data za zamani kwa mpangilio wa kushuka"
+        },
+        "tableCaption": "Uchunguzi wa {{name}}",
+        "timeColumnTitle": "Wakati",
+        "timeLabel": "Wakati"
+      },
+      "historicalDataTabTitle": "Data za Zamani",
+      "links": {
+        "eventLinkRow": {
+          "collapseClosedButtonLabel": "Panua {{title}}",
+          "collapseOpenButtonLabel": "Ficha {{title}}",
+          "loadErrorMessage": "Tukio halikuweza kupakiwa.",
+          "loadingLabel": "Inapakia {{title}}",
+          "openButtonLabel": "Angalia tukio {{title}}",
+          "reportedByLabel": "Iliripotiwa Na",
+          "retryButtonLabel": "Jaribu tena",
+          "serialNumberLabel": "Nambari ya tukio"
+        },
+        "listLabel": "Matukio na doria zilizounganishwa na {{name}}",
+        "loadErrorMessage": "Viungo havikuweza kupakiwa.",
+        "loadingLabel": "Inapakia viungo",
+        "loadingMoreLabel": "Inapakia viungo zaidi",
+        "noLinksMessage": "Mada hii haijaripoti matukio wala kuongoza doria.",
+        "noMatchingLinksMessage": "Hakuna tukio wala doria inayolingana na utafutaji wako.",
+        "patrolLinkRow": {
+          "openButtonLabel": "Angalia doria {{title}}",
+          "serialNumberLabel": "Nambari ya doria",
+          "teamLeadLabel": "Kiongozi wa timu"
+        },
+        "retryButtonLabel": "Jaribu tena",
+        "searchBarLabel": "Tafuta viungo",
+        "searchBarPlaceholder": "Tafuta viungo...",
+        "searchLandmarkLabel": "Viungo",
+        "sortDirectionButtonLabel": {
+          "down": "Panga viungo kwa mpangilio wa kupanda",
+          "up": "Panga viungo kwa mpangilio wa kushuka"
+        },
+        "timeLabel": "Wakati"
+      },
+      "linksTabTitle": "Viungo",
+      "loadingLabel": "Inapakia mada",
+      "overview": {
+        "copyCoordinatesButtonLabel": "Nakili viwianishi vya eneo",
+        "copyCoordinatesMessage": "Viwianishi vimenakiliwa",
+        "jumpToLocationButtonLabel": "Ruka kwenye eneo",
+        "lastUpdateLabel": "Sasisho la mwisho",
+        "outsideBboxTooltipButtonLabel": "Maelezo zaidi kuhusu umbizo la eneo",
+        "outsideBboxTooltipTitle": "Eneo linaonyeshwa kwa umbizo la DEG. EPSG:{{epsgCode}} {{crsName}} haipatikani katika eneo hili.",
+        "statusTitle": "Hali"
+      },
+      "overviewTabTitle": "Muhtasari",
+      "subjectsCrumbLabel": "Mada",
+      "tabsLabel": "Maelezo ya mada"
+    },
     "subjectsMapActions": {
       "fitToBoundsButtonLabel": "Rekebisha kwenye mipaka ya {{name}}",
+      "fitToTrackButtonLabel": "Rekebisha kwenye kidokezo cha {{name}}",
       "heatmapButtonLabel": {
         "mixed": "Ongeza {{name}} zote kwenye mchoro",
         "off": "Ongeza {{name}} kwenye mchoro",

@@ -1,4 +1,4 @@
-import axios, { CancelToken } from 'axios';
+import axios, { CancelToken, isCancel } from 'axios';
 import isEqual from 'react-fast-compare';
 import keyBy from 'lodash/keyBy';
 import merge from 'lodash/merge';
@@ -12,6 +12,7 @@ import globallyResettableReducer from '../reducers/global-resettable';
 export const SUBJECT_API_URL = (id) => `${API_URL}subject/${id}`;
 export const SUBJECTS_API_URL = `${API_URL}subjects`;
 export const SUBJECT_GROUPS_API_URL = `${API_URL}subjectgroups`;
+export const SUBJECT_SOURCES_API_URL = (id) => `${API_URL}subject/${id}/sources/`;
 
 export const COVERED_SCAN_MAX_AGE_MS = 5 * 60 * 1000;
 
@@ -113,6 +114,21 @@ export const fetchSubject = (id) => async (dispatch) => {
     return response.data.data;
   } catch (error) {
     console.warn('error fetching subject', error);
+
+    throw error;
+  }
+};
+
+// Every device ever assigned to the subject, which its observations name by id.
+export const fetchSubjectSources = (subjectId, { signal } = {}) => async () => {
+  try {
+    const response = await axios.get(SUBJECT_SOURCES_API_URL(subjectId), { signal });
+
+    return response.data.data;
+  } catch (error) {
+    if (!isCancel(error)) {
+      console.warn('error fetching the sources of a subject', error);
+    }
 
     throw error;
   }

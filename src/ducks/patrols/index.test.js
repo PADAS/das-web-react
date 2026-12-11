@@ -18,6 +18,7 @@ import {
   fetchNextPatrolsFeedPage,
   fetchPatrolLinkTargets,
   fetchPatrolsFeed,
+  fetchSubjectLedPatrols,
   fetchPatrolTeamAndTrackingOptions,
   PATROL_CONFIG_API_URL,
   PATROL_LEADERS_API_URL,
@@ -178,6 +179,48 @@ describe('Ducks - Patrols', () => {
 
       await expect(mockStore({ data: {}, view: {} }).dispatch(fetchPatrolLinkTargets(''))).rejects.toThrow();
       expect(console.warn).toHaveBeenCalled();
+    });
+  });
+
+  describe('fetchSubjectLedPatrols', () => {
+    test('requests every patrol the subject led in a single page, without their details', async () => {
+      let searchParams;
+      server.use(http.get(PATROLS_API_URL, ({ request }) => {
+        searchParams = new URL(request.url).searchParams;
+
+        return HttpResponse.json({ data: { count: 2, next: null, results: [patrolA, patrolB] } });
+      }));
+
+      const patrols = await mockStore({ data: {}, view: {} }).dispatch(fetchSubjectLedPatrols('subject-id'));
+
+      expect(patrols).toEqual([patrolA, patrolB]);
+      expect(searchParams.get('filter')).toBe(JSON.stringify({ tracked_by: ['subject-id'] }));
+      expect(searchParams.get('include_pauses')).toBe('true');
+      expect(searchParams.get('page_size')).toBe('4000');
+      Object.entries(FEED_EXCLUDED_DETAILS_SEARCH_PARAMS).forEach(([key, value]) => {
+        expect(searchParams.get(key)).toBe(value);
+      });
+    });
+
+    test('requests the patrols matching the search text', async () => {
+      let searchParams;
+      server.use(http.get(PATROLS_API_URL, ({ request }) => {
+        searchParams = new URL(request.url).searchParams;
+
+        return HttpResponse.json({ data: { count: 0, next: null, results: [] } });
+      }));
+
+      await mockStore({ data: {}, view: {} }).dispatch(fetchSubjectLedPatrols('subject-id', { searchText: 'boat' }));
+
+      expect(searchParams.get('filter')).toBe(JSON.stringify({ tracked_by: ['subject-id'], text: 'boat' }));
+    });
+
+    test('rejects and warns when the request fails', async () => {
+      jest.spyOn(console, 'warn').mockImplementation(() => {});
+      server.use(http.get(PATROLS_API_URL, () => new HttpResponse(null, { status: 500 })));
+
+      await expect(mockStore({ data: {}, view: {} }).dispatch(fetchSubjectLedPatrols('subject-id'))).rejects.toThrow();
+      expect(console.warn).toHaveBeenCalledWith('Error fetching the patrols a subject led', expect.anything());
     });
   });
 

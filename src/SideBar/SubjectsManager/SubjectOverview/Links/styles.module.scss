@@ -1,0 +1,64 @@
+@use '../shared';
+@use '../../../../common/styles/buttons';
+@use '../../../../common/styles/layout';
+
+.links {
+  @include shared.tab-panel;
+
+  .section {
+    @include shared.section;
+
+    .header {
+      align-items: center;
+      border-bottom: 1px solid var(--er-ui-divider-lines);
+      display: flex;
+      gap: 0.5rem;
+      justify-content: space-between;
+      padding-bottom: 0.5rem;
+      user-select: none;
+
+      .searchBar {
+        width: 60%;
+
+        @media (min-width: layout.$md-layout-width-min) {
+          @include layout.feed-search-bar-width(1rem);
+        }
+      }
+
+      .headerActions {
+        align-items: center;
+        display: flex;
+        gap: 0.5rem;
+        margin-left: auto;
+
+        .timeLabel {
+          @include shared.time-label;
+        }
+
+        .sortDirectionButton {
+          @include buttons.sort-direction-button;
+        }
+      }
+    }
+
+    .list {
+      background: var(--er-ui-background-primary-background);
+      border: 1px solid var(--er-ui-divider-lines);
+      border-radius: 0.25rem;
+      display: flex;
+      flex-flow: column;
+      list-style: none;
+      margin-bottom: 0;
+      overflow: hidden;
+      padding-left: 0;
+    }
+
+    .loader {
+      @include shared.loader;
+    }
+
+    .emptyState {
+      @include shared.empty-state;
+    }
+  }
+}

@@ -5,6 +5,7 @@ import { SUBJECTS_CATEGORY, TrackerContext, trackEventFactory } from '../../util
 import { TAB_KEYS } from '../../constants';
 
 import SubjectGroup from './SubjectGroup';
+import SubjectOverview from './SubjectOverview';
 import SubjectsTab from './SubjectsTab';
 
 const subjectsTracker = trackEventFactory(SUBJECTS_CATEGORY);
@@ -15,6 +16,8 @@ const SubjectsManager = () => {
       <Route element={<SubjectsTab />} index />
 
       <Route element={<SubjectGroup />} path={`${SUBJECT_GROUPS_PATH_SEGMENT}/:subjectGroupId`} />
+
+      <Route element={<SubjectOverview />} path=":subjectId" />
 
       <Route element={<Navigate replace to={`/${TAB_KEYS.SUBJECTS}`} />} path="*" />
     </Routes>

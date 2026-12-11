@@ -11,6 +11,7 @@ import {
 import { fetchTracksIfNecessary } from '../../../utils/tracks';
 import { mockStore } from '../../../__test-helpers/MockStore';
 import { render, screen } from '../../../test-utils';
+import { TRACK_LENGTH_ORIGINS } from '../../../ducks/tracks';
 import { TrackerContext } from '../../../utils/analytics';
 import useJumpToLocation from '../../../hooks/useJumpToLocation';
 
@@ -30,6 +31,8 @@ jest.mock('../../../utils/tracks', () => ({
   fetchTracksIfNecessary: jest.fn(),
 }));
 
+const DAY_IN_MILLISECONDS = 24 * 60 * 60 * 1000;
+
 const makeSubject = (id, coordinates = [10, 20], overrides = {}) => ({
   id,
   last_position: { geometry: { coordinates, type: 'Point' } },
@@ -38,6 +41,24 @@ const makeSubject = (id, coordinates = [10, 20], overrides = {}) => ({
   subject_type: 'person',
   tracks_available: true,
   ...overrides,
+});
+
+const makeTrackData = (positions) => ({
+  points: { features: [], type: 'FeatureCollection' },
+  track: {
+    features: [{
+      geometry: { coordinates: positions.map((position) => position.coordinates), type: 'LineString' },
+      properties: {
+        coordinateProperties: {
+          times: positions.map(
+            (position) => new Date(Date.now() - position.daysAgo * DAY_IN_MILLISECONDS).toISOString()
+          ),
+        },
+      },
+      type: 'Feature',
+    }],
+    type: 'FeatureCollection',
+  },
 });
 
 describe('SideBar - SubjectsManager - SubjectsMapActions', () => {
@@ -56,7 +77,21 @@ describe('SideBar - SubjectsManager - SubjectsMapActions', () => {
     track = jest.fn();
     useJumpToLocation.mockReturnValue(jumpToLocation);
 
-    store = { data: {}, view: { heatmapSubjectIDs: [], subjectTrackState: { pinned: [], visible: [] } } };
+    store = {
+      data: {
+        eventFilter: { filter: { date_range: { lower: null } } },
+        tracks: {
+          'ranger-1': makeTrackData([{ coordinates: [11, 21], daysAgo: 1 }, { coordinates: [12, 22], daysAgo: 2 }]),
+          'ranger-2': makeTrackData([{ coordinates: [31, 41], daysAgo: 2 }, { coordinates: [35, 45], daysAgo: 3 }]),
+        },
+      },
+      view: {
+        heatmapSubjectIDs: [],
+        subjectTrackState: { pinned: [], visible: [] },
+        timeSliderState: { active: false },
+        trackSettings: { length: 21, origin: TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH },
+      },
+    };
   });
 
   const renderSubjectsMapActions = (props = {}) => render(
@@ -282,6 +317,67 @@ describe('SideBar - SubjectsManager - SubjectsMapActions', () => {
       renderSubjectsMapActions({ showsJumpButton: false });
 
       expect(screen.queryByRole('button', { name: 'Zoom to Rangers bounds' })).not.toBeInTheDocument();
+    });
+  });
+
+  describe('the fit to track button', () => {
+    test('is left out unless it is wanted', () => {
+      renderSubjectsMapActions();
+
+      expect(screen.queryByRole('button', { name: 'Zoom to the track of Rangers' })).not.toBeInTheDocument();
+    });
+
+    test('fetches the tracks and zooms to their bounds', async () => {
+      renderSubjectsMapActions({ showsFitToTrackButton: true });
+
+      await userEvent.click(screen.getByRole('button', { name: 'Zoom to the track of Rangers' }));
+
+      expect(fetchTracksIfNecessary).toHaveBeenCalledWith(['ranger-1', 'ranger-2']);
+      expect(jumpToLocation).toHaveBeenCalledWith([[11, 21], [35, 45]], undefined, { maxZoom: 17 });
+      expect(track).toHaveBeenCalledWith('Zoom to subject track bounds', '2');
+    });
+
+    test('leaves out the positions older than the track length', async () => {
+      store.data.tracks['ranger-2'] = makeTrackData([
+        { coordinates: [31, 41], daysAgo: 2 },
+        { coordinates: [35, 45], daysAgo: 30 },
+      ]);
+      renderSubjectsMapActions({ showsFitToTrackButton: true });
+
+      await userEvent.click(screen.getByRole('button', { name: 'Zoom to the track of Rangers' }));
+
+      expect(jumpToLocation).toHaveBeenCalledWith([[11, 21], [31, 41]], undefined, { maxZoom: 17 });
+    });
+
+    test('jumps to the last position of the subject when its track has no positions', async () => {
+      store.data.tracks = { 'ranger-1': makeTrackData([]) };
+      renderSubjectsMapActions({
+        name: 'Ranger 1',
+        showsFitToTrackButton: true,
+        subjects: [makeSubject('ranger-1')],
+      });
+
+      await userEvent.click(screen.getByRole('button', { name: 'Zoom to the track of Ranger 1' }));
+
+      expect(jumpToLocation).toHaveBeenCalledWith([10, 20]);
+    });
+
+    test('is disabled when no subject has a track', () => {
+      renderSubjectsMapActions({
+        showsFitToTrackButton: true,
+        subjects: [makeSubject('ranger-1', [10, 20], { tracks_available: false })],
+      });
+
+      expect(screen.getByRole('button', { name: 'Zoom to the track of Rangers' })).toBeDisabled();
+    });
+
+    test('is repeated in the menu of more options', async () => {
+      renderSubjectsMapActions({ showsFitToTrackButton: true });
+
+      await userEvent.click(screen.getByRole('button', { name: 'More options for Rangers' }));
+      await userEvent.click(screen.getByRole('menuitem', { name: 'Zoom to the track of Rangers' }));
+
+      expect(jumpToLocation).toHaveBeenCalledWith([[11, 21], [35, 45]], undefined, { maxZoom: 17 });
     });
   });
 
