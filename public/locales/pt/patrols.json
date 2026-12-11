@@ -198,7 +198,8 @@
     "startedTitle": {
       "leg": "Etapa {{number}} iniciada",
       "pause": "Pausa {{number}} iniciada"
-    }
+    },
+    "uploadsInProgressMessage": "Aguarde até que os anexos terminem de carregar e depois salve."
   },
   "newLeg": {
     "footer": {
@@ -322,7 +323,8 @@
     },
     "overviewTabTitle": "Visão geral",
     "saveErrorMessage": "Não foi possível salvar a patrulha. Tente novamente.",
-    "tabsLabel": "Guias de visão geral da patrulha"
+    "tabsLabel": "Guias de visão geral da patrulha",
+    "uploadsInProgressMessage": "Aguarde até que os anexos terminem de carregar e depois salve."
   },
   "patrolsFeed": {
     "emptyStateMessage": "Não há patrulhas para mostrar",

@@ -18,6 +18,7 @@ const Footer = ({
   isAddedReport = false,
   isCommunity = false,
   isSaveDisabled = false,
+  isSaveMenuDisabled = false,
   isSaving = false,
   onAddAttachments,
   onAddNote,
@@ -67,6 +68,7 @@ const Footer = ({
       </button>}
 
       <SaveSplitButton
+        isMenuDisabled={isSaveMenuDisabled}
         isSaveDisabled={isSaveDisabled}
         isSaving={isSaving}
         label={t('saveButton')}

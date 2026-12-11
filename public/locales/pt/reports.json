@@ -258,6 +258,7 @@
       "linksHeader": "Links"
     },
     "reportDetailView": {
+      "attachmentsSaveErrorMessage": "Alguns arquivos não foram adicionados ao evento. Abra o evento e adicione-os novamente.",
       "cantAddNoteAlert": "Não é possivel adicionar uma nova anotação: existe uma anotação vazia que ainda não foi salva",
       "quickLinks": {
         "activityAnchor": "Atividade",
@@ -266,7 +267,8 @@
         "linksAnchor": "Links"
       },
       "saveErrorMessage": "Erro ao salvar o evento",
-      "unknownErrorLabel": "Erro desconhecido"
+      "unknownErrorLabel": "Erro desconhecido",
+      "uploadsInProgressMessage": "Aguarde até que os anexos terminem de carregar e depois salve."
     }
   },
   "unknownEventTitle": "Título do evento desconhecido",

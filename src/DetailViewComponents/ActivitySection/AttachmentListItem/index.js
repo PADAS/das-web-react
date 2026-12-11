@@ -18,6 +18,7 @@ import { addModal } from '../../../ducks/modals';
 import { downloadFileFromUrl } from '../../../utils/download';
 import { fetchImageAsBase64FromUrl } from '../../../utils/file';
 import { format, STANDARD_DATE_FORMAT } from '../../../utils/datetime';
+import getSharedUploadFailureReasonLabel from '../../../SchemaForm/utils/getSharedUploadFailureReasonLabel';
 import { TrackerContext } from '../../../utils/analytics';
 import useMediaObjectUrl from '../../../hooks/useMediaObjectUrl';
 
@@ -27,6 +28,11 @@ import MediaModal from '../../../MediaModal';
 import * as activitySectionStyles from '../styles.module.scss';
 import * as styles from './styles.module.scss';
 
+const ANNOUNCEMENT_KEY_BY_UPLOAD_STATUS = {
+  complete: 'uploadSucceededAnnouncement',
+  failed: 'uploadFailedAnnouncement',
+  in_progress: 'uploadStartedAnnouncement',
+};
 const ATTACHMENT_ANALYTICS_LABEL = 'attachment';
 
 const useBase64ImageSource = (url) => {
@@ -124,11 +130,15 @@ const AttachmentListItem = ({
   onDelete = null,
   onExpand = null,
   ref,
+  upload = null,
 }) => {
   const dispatch = useDispatch();
   const { t } = useTranslation('details-view', { keyPrefix: 'attachmentListItem' });
+  const { t: tAttachmentField } = useTranslation('schema-form', { keyPrefix: 'fields.attachment' });
 
   const tracker = useContext(TrackerContext);
+
+  const [uploadAnnouncement, setUploadAnnouncement] = useState('');
 
   const isImageAttachment = attachment.file_type === 'image';
   const isVideoAttachment = attachment.file_type === 'video';
@@ -178,6 +188,14 @@ const AttachmentListItem = ({
 
     onToggleCollapseRow();
   };
+
+  useEffect(() => {
+    if (upload?.status) {
+      // A live region announces a text change, not the text it mounts with.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setUploadAnnouncement(tAttachmentField(ANNOUNCEMENT_KEY_BY_UPLOAD_STATUS[upload.status], { count: 1, fileName }));
+    }
+  }, [fileName, tAttachmentField, upload?.status]);
 
   if (isImageAttachment || isPlayableAttachment) {
     return <li className={activitySectionStyles.listItem} ref={ref}>
@@ -274,11 +292,24 @@ const AttachmentListItem = ({
       ref={ref}
     >
     <div className={activitySectionStyles.itemIcon}>
-      <AttachmentIcon aria-hidden="true" data-testid="attachment-icon" />
+      {upload?.status === 'in_progress'
+        ? <span
+          aria-hidden="true"
+          className={`${styles.uploadProgress} ${upload.progress === null ? styles.indeterminate : ''}`}
+          data-testid={`activitySection-uploadProgress-${upload.uploadId}`}
+          style={{ '--upload-progress': `${Math.round((upload.progress ?? 0) * 100)}%` }}
+        />
+        : <AttachmentIcon aria-hidden="true" data-testid="attachment-icon" />}
     </div>
 
     <div className={activitySectionStyles.itemDetails}>
       <p className={`${activitySectionStyles.itemTitle} ${isNew ? activitySectionStyles.unsaved : ''}`}>{fileName}</p>
+
+      {upload?.status === 'failed' && <p className={styles.uploadError}>
+        {getSharedUploadFailureReasonLabel([upload.reason]) || tAttachmentField('uploadErrorLabel')}
+      </p>}
+
+      <span className="sr-only" role="status">{uploadAnnouncement}</span>
 
       {updateDate && <time
         className={activitySectionStyles.itemDate}

@@ -4,6 +4,7 @@ import { setupServer } from 'msw/node';
 
 import userContentReducer, {
   ABORT_CONTROLLERS,
+  abortAllUploads,
   CHUNKED_UPLOAD_STATUS_API_URL,
   CLEAR,
   clearUserContent,
@@ -62,35 +63,92 @@ describe('Ducks - User content', () => {
 
   afterAll(() => server.close());
 
-  test('clearUserContent aborts all in-progress uploads, clears the abort controllers map, revokes all the object URLs from the uploads that have one, and dispatches CLEAR_USER_CONTENT', () => {
+  test('abortAllUploads aborts every upload in progress and clears the abort controllers map', () => {
     const controller1 = new AbortController();
     const controller2 = new AbortController();
-    const abort1 = jest.spyOn(controller1, 'abort');
-    const abort2 = jest.spyOn(controller2, 'abort');
     ABORT_CONTROLLERS.set('upload-1', controller1);
     ABORT_CONTROLLERS.set('upload-2', controller2);
 
-    const mockObjectUrl = 'blob:http://localhost/mock-url';
-    const revokeObjectURLSpy = jest.spyOn(URL, 'revokeObjectURL');
+    abortAllUploads()(jest.fn(), () => ({ data: { userContent: {} } }));
 
-    const dispatch = jest.fn();
+    expect(controller1.signal.aborted).toBe(true);
+    expect(controller2.signal.aborted).toBe(true);
+    expect(ABORT_CONTROLLERS.size).toBe(0);
+  });
+
+  test('abortAllUploads revokes the object URL of every upload, whatever its owner', () => {
+    const revokeObjectURLSpy = jest.spyOn(URL, 'revokeObjectURL');
     const getState = () => ({
       data: {
         userContent: {
-          'upload-1': { uploadId: 'upload-1', objectUrl: mockObjectUrl },
-          'upload-2': { uploadId: 'upload-2' },
+          'form-upload': { objectUrl: 'blob:http://localhost/form-url', ownerId: null, uploadId: 'form-upload' },
+          'owned-upload': { objectUrl: 'blob:http://localhost/owned-url', ownerId: 'owner-1', uploadId: 'owned-upload' },
+          'text-upload': { ownerId: 'owner-1', uploadId: 'text-upload' },
         },
       },
     });
 
-    clearUserContent()(dispatch, getState);
+    abortAllUploads()(jest.fn(), getState);
 
-    expect(abort1).toHaveBeenCalledTimes(1);
-    expect(abort2).toHaveBeenCalledTimes(1);
-    expect(ABORT_CONTROLLERS.size).toBe(0);
-    expect(revokeObjectURLSpy).toHaveBeenCalledTimes(1);
-    expect(revokeObjectURLSpy).toHaveBeenCalledWith(mockObjectUrl);
-    expect(dispatch).toHaveBeenCalledWith({ type: CLEAR });
+    expect(revokeObjectURLSpy).toHaveBeenCalledTimes(2);
+    expect(revokeObjectURLSpy).toHaveBeenCalledWith('blob:http://localhost/form-url');
+    expect(revokeObjectURLSpy).toHaveBeenCalledWith('blob:http://localhost/owned-url');
+  });
+
+  describe('clearUserContent', () => {
+    const mockObjectUrl = 'blob:http://localhost/mock-url';
+
+    let formController, ownedController, getState;
+    beforeEach(() => {
+      formController = new AbortController();
+      ownedController = new AbortController();
+      ABORT_CONTROLLERS.set('form-upload', formController);
+      ABORT_CONTROLLERS.set('owned-upload', ownedController);
+
+      getState = () => ({
+        data: {
+          userContent: {
+            'form-upload': { objectUrl: mockObjectUrl, ownerId: null, uploadId: 'form-upload' },
+            'owned-upload': { objectUrl: 'blob:http://localhost/owned-url', ownerId: 'owner-1', uploadId: 'owned-upload' },
+          },
+        },
+      });
+    });
+
+    test('aborts the form uploads, revokes their object URLs and dispatches CLEAR when no owner is given', () => {
+      const revokeObjectURLSpy = jest.spyOn(URL, 'revokeObjectURL');
+      const dispatch = jest.fn();
+
+      clearUserContent()(dispatch, getState);
+
+      expect(formController.signal.aborted).toBe(true);
+      expect(ABORT_CONTROLLERS.has('form-upload')).toBe(false);
+      expect(revokeObjectURLSpy).toHaveBeenCalledTimes(1);
+      expect(revokeObjectURLSpy).toHaveBeenCalledWith(mockObjectUrl);
+      expect(dispatch).toHaveBeenCalledWith({ payload: { ownerId: null }, type: CLEAR });
+    });
+
+    test('leaves the uploads of an owner running when no owner is given', () => {
+      clearUserContent()(jest.fn(), getState);
+
+      expect(ownedController.signal.aborted).toBe(false);
+      expect(ABORT_CONTROLLERS.get('owned-upload')).toBe(ownedController);
+    });
+
+    test('aborts and revokes only the uploads of the owner it is given', () => {
+      const revokeObjectURLSpy = jest.spyOn(URL, 'revokeObjectURL');
+      const dispatch = jest.fn();
+
+      clearUserContent('owner-1')(dispatch, getState);
+
+      expect(ownedController.signal.aborted).toBe(true);
+      expect(formController.signal.aborted).toBe(false);
+      expect(ABORT_CONTROLLERS.has('owned-upload')).toBe(false);
+      expect(ABORT_CONTROLLERS.get('form-upload')).toBe(formController);
+      expect(revokeObjectURLSpy).toHaveBeenCalledTimes(1);
+      expect(revokeObjectURLSpy).toHaveBeenCalledWith('blob:http://localhost/owned-url');
+      expect(dispatch).toHaveBeenCalledWith({ payload: { ownerId: 'owner-1' }, type: CLEAR });
+    });
   });
 
   test('removeFile dispatches the REMOVE_UPLOAD action and aborts any in-progress upload', async () => {
@@ -137,10 +195,23 @@ describe('Ducks - User content', () => {
         filename: 'test.pdf',
         fileType: 'application/pdf',
         objectUrl: undefined,
+        ownerId: null,
         progress: null,
         status: 'in_progress',
         uploadId: MOCK_UPLOAD_ID,
       },
+      type: SET_CHUNKED_UPLOAD_STATUS,
+    });
+  });
+
+  test('uploadFile stores the owner it is given on the upload', async () => {
+    const dispatch = jest.fn();
+    const file = new File(['content'], 'test.pdf', { type: 'application/pdf' });
+
+    uploadFile(file, null, 'owner-1')(dispatch);
+
+    expect(dispatch).toHaveBeenCalledWith({
+      payload: expect.objectContaining({ ownerId: 'owner-1', uploadId: MOCK_UPLOAD_ID }),
       type: SET_CHUNKED_UPLOAD_STATUS,
     });
   });
@@ -159,6 +230,7 @@ describe('Ducks - User content', () => {
         filename: 'test.jpg',
         fileType: 'image/jpeg',
         objectUrl: mockObjectUrl,
+        ownerId: null,
         progress: null,
         status: 'in_progress',
         uploadId: MOCK_UPLOAD_ID,
@@ -928,18 +1000,18 @@ describe('Ducks - User content', () => {
       expect(userContentReducer(undefined, {})).toEqual(INITIAL_STATE);
     });
 
-    test('handles a CLEAR_USER_CONTENT action', () => {
+    test('handles a CLEAR action by removing only the uploads of the owner it carries', () => {
       const state = {
-        [MOCK_UPLOAD_ID]: {
-          filename: 'test.pdf',
-          fileType: 'application/pdf',
-          progress: 0.5,
-          status: 'in_progress',
-          uploadId: MOCK_UPLOAD_ID,
-        },
+        'form-upload': { ownerId: null, status: 'in_progress', uploadId: 'form-upload' },
+        'owned-upload': { ownerId: 'owner-1', status: 'in_progress', uploadId: 'owned-upload' },
       };
 
-      expect(userContentReducer(state, { type: CLEAR })).toEqual(INITIAL_STATE);
+      expect(userContentReducer(state, { payload: { ownerId: null }, type: CLEAR })).toEqual({
+        'owned-upload': state['owned-upload'],
+      });
+      expect(userContentReducer(state, { payload: { ownerId: 'owner-1' }, type: CLEAR })).toEqual({
+        'form-upload': state['form-upload'],
+      });
     });
 
     test('handles a REMOVE_UPLOAD action', async () => {

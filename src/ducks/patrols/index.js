@@ -302,6 +302,11 @@ export const addNoteToPatrol = (patrolId, note) => (dispatch) =>
       return response;
     });
 
+export const attachPatrolFile = (patrolId, usercontentId) => axios.post(
+  `${PATROLS_API_URL}${patrolId}/files/`,
+  { usercontent_id: usercontentId }
+);
+
 export const uploadPatrolFile = (patrolId, file) => {
   const form = new FormData();
   form.append('filecontent.file', file);

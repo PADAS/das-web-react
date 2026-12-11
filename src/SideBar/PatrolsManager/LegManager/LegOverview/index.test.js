@@ -9,15 +9,16 @@ import {
   fetchDefaultPatrolSegmentTypeSchema,
   fetchPatrolTypeSchema,
 } from '../../../../ducks/patrol-schemas';
-import { fetchPatrol, updatePatrol, uploadPatrolFile } from '../../../../ducks/patrols';
+import { attachPatrolFile, fetchPatrol, updatePatrol } from '../../../../ducks/patrols';
 import { GPS_FORMATS } from '../../../../utils/location';
 import { MapContext } from '../../../../MapContext';
 import { mockStore } from '../../../../__test-helpers/MockStore';
 import { multiLegPatrol } from '../../../../__test-helpers/fixtures/patrols';
 import patrolTypes from '../../../../__test-helpers/fixtures/patrol-types';
 import { PERMISSION_KEYS, PERMISSIONS, SYSTEM_CONFIG_FLAGS } from '../../../../constants';
-import { render, screen, waitFor } from '../../../../test-utils';
+import { act, render, screen, waitFor } from '../../../../test-utils';
 import { TRACK_LENGTH_ORIGINS } from '../../../../ducks/tracks';
+import { uploadFile } from '../../../../ducks/user-content';
 import useNavigate from '../../../../hooks/useNavigate';
 
 import LegOverview from './';
@@ -36,9 +37,14 @@ jest.mock('../../../../ducks/patrol-schemas', () => ({
 
 jest.mock('../../../../ducks/patrols', () => ({
   ...jest.requireActual('../../../../ducks/patrols'),
+  attachPatrolFile: jest.fn(),
   fetchPatrol: jest.fn(),
   updatePatrol: jest.fn(),
-  uploadPatrolFile: jest.fn(),
+}));
+
+jest.mock('../../../../ducks/user-content', () => ({
+  ...jest.requireActual('../../../../ducks/user-content'),
+  uploadFile: jest.fn(),
 }));
 
 const mockAddItemButtonFormProps = jest.fn();
@@ -73,9 +79,10 @@ describe('SideBar - PatrolsManager - LegManager - LegOverview', () => {
   const endedPatrolSegment = patrol.patrol_segments[0];
   const activePatrolSegment = patrol.patrol_segments[1];
 
-  let store;
+  let reduxStore, store;
   beforeEach(() => {
     jest.spyOn(toast, 'error').mockImplementation(() => {});
+    jest.spyOn(toast, 'warn').mockImplementation(() => {});
 
     addEventToPatrol.mockImplementation(() => () => Promise.resolve());
     fetchDefaultPatrolSegmentTypeSchema.mockImplementation(() => () => {});
@@ -83,7 +90,8 @@ describe('SideBar - PatrolsManager - LegManager - LegOverview', () => {
     fetchPatrolTypeSchema.mockImplementation(() => () => {});
     fetchPatrol.mockImplementation(() => () => Promise.resolve());
     updatePatrol.mockImplementation(() => () => Promise.resolve());
-    uploadPatrolFile.mockImplementation(() => Promise.resolve());
+    attachPatrolFile.mockImplementation(() => Promise.resolve());
+    uploadFile.mockImplementation((file) => () => `upload-${file.name}`);
 
     store = {
       data: {
@@ -96,6 +104,7 @@ describe('SideBar - PatrolsManager - LegManager - LegOverview', () => {
         subjectStore: {},
         tracks: {},
         user: { permissions: { [PERMISSION_KEYS.PATROLS]: [PERMISSIONS.UPDATE] } },
+        userContent: {},
       },
       view: {
         coordinateReferenceSystems: { storedSystems: [] },
@@ -108,18 +117,35 @@ describe('SideBar - PatrolsManager - LegManager - LegOverview', () => {
     };
   });
 
-  const renderLegOverview = ({ legId = endedPatrolSegment.id, ...props } = {}) => render(
-    <Provider store={mockStore(store)}>
-      <MapContext.Provider value={map}>
-        <Routes>
-          <Route element={<LegOverview patrol={patrol} {...props} />} path="/patrols/:patrolId/legs/:legId" />
+  const renderLegOverview = ({ legId = endedPatrolSegment.id, ...props } = {}) => {
+    reduxStore = mockStore(() => store);
 
-          <Route element={<LocationDisplay />} path="/patrols/:patrolId" />
-        </Routes>
-      </MapContext.Provider>
-    </Provider>,
-    { initialEntries: [`/patrols/${patrol.id}/legs/${legId}`] }
+    return render(
+      <Provider store={reduxStore}>
+        <MapContext.Provider value={map}>
+          <Routes>
+            <Route element={<LegOverview patrol={patrol} {...props} />} path="/patrols/:patrolId/legs/:legId" />
+
+            <Route element={<LocationDisplay />} path="/patrols/:patrolId" />
+          </Routes>
+        </MapContext.Provider>
+      </Provider>,
+      { initialEntries: [`/patrols/${patrol.id}/legs/${legId}`] }
+    );
+  };
+
+  const pickAttachment = (fileName) => userEvent.upload(
+    screen.getByTestId('addAttachmentButton'),
+    new File(['file contents'], fileName, { type: 'application/pdf' })
   );
+
+  const setUploadStatus = (uploadId, status) => act(() => {
+    store = {
+      ...store,
+      data: { ...store.data, userContent: { ...store.data.userContent, [uploadId]: { status, uploadId } } },
+    };
+    reduxStore.dispatch({ type: 'TEST_UPLOAD_STATUS_CHANGED' });
+  });
 
   test('shows the header, the plan, the activity and the footer of the leg', () => {
     renderLegOverview();
@@ -231,6 +257,91 @@ describe('SideBar - PatrolsManager - LegManager - LegOverview', () => {
     }));
   });
 
+  test('starts uploading an attachment as soon as the user picks it', async () => {
+    renderLegOverview({ legId: activePatrolSegment.id });
+
+    await pickAttachment('file.pdf');
+
+    expect(uploadFile).toHaveBeenCalledWith(expect.objectContaining({ name: 'file.pdf' }), null, expect.any(String));
+  });
+
+  test('disables saving while an attachment is uploading', async () => {
+    renderLegOverview({ legId: activePatrolSegment.id });
+
+    await pickAttachment('file.pdf');
+    setUploadStatus('upload-file.pdf', 'in_progress');
+
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+
+    setUploadStatus('upload-file.pdf', 'complete');
+
+    expect(screen.getByRole('button', { name: 'Save' })).not.toBeDisabled();
+  });
+
+  test('attaches the uploaded attachments to the patrol by their upload id, leaving out the failed ones', async () => {
+    renderLegOverview({ legId: activePatrolSegment.id });
+
+    await pickAttachment('uploaded.pdf');
+    await pickAttachment('failed.pdf');
+    setUploadStatus('upload-uploaded.pdf', 'complete');
+    setUploadStatus('upload-failed.pdf', 'failed');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(attachPatrolFile).toHaveBeenCalledWith(patrol.id, 'upload-uploaded.pdf'));
+    expect(attachPatrolFile).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(screen.queryByText('failed.pdf')).toBeNull());
+  });
+
+  test('keeps the user on the leg until the uploads finish when they save on the way out', async () => {
+    render(
+      <Provider store={mockStore(() => store)}>
+        <MapContext.Provider value={map}>
+          <NavigateAwayButton to={`/patrols/${patrol.id}`} />
+
+          <Routes>
+            <Route element={<LegOverview patrol={patrol} />} path="/patrols/:patrolId/legs/:legId" />
+
+            <Route element={<LocationDisplay />} path="/patrols/:patrolId" />
+          </Routes>
+        </MapContext.Provider>
+      </Provider>,
+      { initialEntries: [`/patrols/${patrol.id}/legs/${activePatrolSegment.id}`] }
+    );
+
+    store.data.userContent = { 'upload-file.pdf': { status: 'in_progress', uploadId: 'upload-file.pdf' } };
+    await pickAttachment('file.pdf');
+    await userEvent.click(screen.getByRole('button', { name: 'Leave the leg' }));
+    await userEvent.click(await screen.findByTestId('navigation-prompt-positive-continue-btn'));
+
+    expect(toast.warn).toHaveBeenCalledWith('Wait for the attachments to finish uploading, then save.');
+    expect(attachPatrolFile).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('test-location')).not.toBeInTheDocument();
+  });
+
+  test('lets the user discard their changes on the way out while an attachment is uploading', async () => {
+    render(
+      <Provider store={mockStore(() => store)}>
+        <MapContext.Provider value={map}>
+          <NavigateAwayButton to={`/patrols/${patrol.id}`} />
+
+          <Routes>
+            <Route element={<LegOverview patrol={patrol} />} path="/patrols/:patrolId/legs/:legId" />
+
+            <Route element={<LocationDisplay />} path="/patrols/:patrolId" />
+          </Routes>
+        </MapContext.Provider>
+      </Provider>,
+      { initialEntries: [`/patrols/${patrol.id}/legs/${activePatrolSegment.id}`] }
+    );
+
+    store.data.userContent = { 'upload-file.pdf': { status: 'in_progress', uploadId: 'upload-file.pdf' } };
+    await pickAttachment('file.pdf');
+    await userEvent.click(screen.getByRole('button', { name: 'Leave the leg' }));
+    await userEvent.click(await screen.findByText('Discard'));
+
+    expect(await screen.findByTestId('test-location')).toBeInTheDocument();
+  });
+
   test('does not carry what the user staged on one leg over to the next', async () => {
     render(
       <Provider store={mockStore(store)}>
@@ -302,6 +413,56 @@ describe('SideBar - PatrolsManager - LegManager - LegOverview', () => {
     await waitFor(() => expect(updatePatrol).toHaveBeenCalled());
 
     expect(screen.queryByTestId('test-location')).not.toBeInTheDocument();
+    expect(screen.getByTestId('activitySection-noteTextArea-A new note')).toBeInTheDocument();
+  });
+
+  test('stays on the leg with the file staged, warning about it, when it could not be attached on the way out', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    attachPatrolFile.mockImplementation(() => Promise.reject(new Error('Attach error')));
+
+    render(
+      <Provider store={mockStore(() => store)}>
+        <MapContext.Provider value={map}>
+          <NavigateAwayButton to={`/patrols/${patrol.id}`} />
+
+          <Routes>
+            <Route element={<LegOverview patrol={patrol} />} path="/patrols/:patrolId/legs/:legId" />
+
+            <Route element={<LocationDisplay />} path="/patrols/:patrolId" />
+          </Routes>
+        </MapContext.Provider>
+      </Provider>,
+      { initialEntries: [`/patrols/${patrol.id}/legs/${activePatrolSegment.id}`] }
+    );
+
+    store.data.userContent = { 'upload-file.pdf': { status: 'complete', uploadId: 'upload-file.pdf' } };
+    await pickAttachment('file.pdf');
+    await userEvent.click(screen.getByRole('button', { name: 'Leave the leg' }));
+    await userEvent.click(await screen.findByTestId('navigation-prompt-positive-continue-btn'));
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledTimes(1));
+    expect(toast.error).toHaveBeenCalledWith('Some attachments could not be uploaded. Please try again.');
+    expect(attachPatrolFile).toHaveBeenCalledWith(patrol.id, 'upload-file.pdf');
+    expect(screen.queryByTestId('test-location')).not.toBeInTheDocument();
+    expect(screen.getByText('file.pdf')).toBeInTheDocument();
+  });
+
+  test('reports the save error and stays on the leg when the notes and an attachment both fail', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    attachPatrolFile.mockImplementation(() => Promise.reject(new Error('Attach error')));
+    updatePatrol.mockImplementation(() => () => Promise.reject(new Error('Save error')));
+
+    renderLegOverview({ legId: activePatrolSegment.id });
+
+    await userEvent.click(screen.getByTestId('addNoteButton'));
+    await userEvent.type(screen.getByRole('textbox'), 'A new note');
+    await userEvent.click(screen.getByRole('button', { name: 'Done' }));
+    store.data.userContent = { 'upload-file.pdf': { status: 'complete', uploadId: 'upload-file.pdf' } };
+    await pickAttachment('file.pdf');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('The patrol leg could not be saved. Please try again.'));
+    expect(toast.error).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId('activitySection-noteTextArea-A new note')).toBeInTheDocument();
   });
 

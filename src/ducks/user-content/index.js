@@ -25,7 +25,7 @@ export const ABORT_CONTROLLERS = new Map();
 export const INACTIVITY_TIMEOUT_MS = 120 * 1000;
 // Waits between sends of a failed request: at most 6 sends.
 export const RETRY_DELAYS_MS = [1000, 2000, 4000, 8000, 16000];
-export const SUGGESTED_CHUNK_SIZE = 1024 * 1024; // 1 MiB
+export const SUGGESTED_CHUNK_SIZE = 2 * 1024 * 1024; // 2 MiB
 export const UPLOAD_FAILURE_REASONS = {
   TOO_LARGE: 'tooLarge',
   TOO_MANY_REQUESTS: 'tooManyRequests',
@@ -45,18 +45,33 @@ export const REMOVE_UPLOAD = 'USER_CONTENT.REMOVE_UPLOAD';
 export const SET_CHUNKED_UPLOAD_STATUS = 'USER_CONTENT.SET_CHUNKED_UPLOAD_STATUS';
 
 // Action creators
-export const clearUserContent = () => (dispatch, getState) => {
+export const abortAllUploads = () => (dispatch, getState) => {
   ABORT_CONTROLLERS.forEach((controller) => controller.abort());
   ABORT_CONTROLLERS.clear();
 
-  const userContent = getState().data.userContent ?? {};
-  Object.values(userContent).forEach((upload) => {
+  Object.values(getState().data.userContent ?? {}).forEach((upload) => {
     if (upload.objectUrl) {
       URL.revokeObjectURL(upload.objectUrl);
     }
   });
+};
 
-  dispatch({ type: CLEAR });
+// Each view or form uploads under its own owner id, so clearing one never
+// stops another's uploads.
+export const clearUserContent = (ownerId = null) => (dispatch, getState) => {
+  const userContent = getState().data.userContent ?? {};
+  Object.values(userContent).forEach((upload) => {
+    if (upload.ownerId === ownerId) {
+      ABORT_CONTROLLERS.get(upload.uploadId)?.abort();
+      ABORT_CONTROLLERS.delete(upload.uploadId);
+
+      if (upload.objectUrl) {
+        URL.revokeObjectURL(upload.objectUrl);
+      }
+    }
+  });
+
+  dispatch({ payload: { ownerId }, type: CLEAR });
 };
 
 export const removeFile = (uploadId) => (dispatch, getState) => {
@@ -293,7 +308,7 @@ export const startChunkedUpload = async (file, uploadId, dispatch, communityInpu
   }
 };
 
-export const uploadFile = (file, communityInputValue = null) => (dispatch) => {
+export const uploadFile = (file, communityInputValue = null, ownerId = null) => (dispatch) => {
   const uploadId = uuidv4();
 
   dispatch({
@@ -301,6 +316,7 @@ export const uploadFile = (file, communityInputValue = null) => (dispatch) => {
       filename: file.name,
       fileType: file.type,
       objectUrl: file.type.startsWith('image/') ? URL.createObjectURL(file) : undefined,
+      ownerId,
       progress: null,
       status: 'in_progress',
       uploadId,
@@ -322,7 +338,9 @@ export const INITIAL_STATE = {};
 const userContentReducer = (state, action) => {
   switch (action.type) {
   case CLEAR:
-    return INITIAL_STATE;
+    return Object.fromEntries(
+      Object.entries(state).filter(([, upload]) => upload.ownerId !== action.payload.ownerId)
+    );
 
   case REMOVE_UPLOAD: {
     const { [action.payload.uploadId]: _, ...rest } = state;

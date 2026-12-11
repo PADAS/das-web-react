@@ -24,6 +24,7 @@ import { removeFile, uploadFile } from '../../../ducks/user-content';
 import { selectUploadStatesByIds } from '../../../selectors/user-content';
 import { showToast } from '../../../utils/toast';
 import { TrackerContext } from '../../../utils/analytics';
+import UploadOwnerContext from '../../utils/UploadOwnerContext';
 import useFormElementDomId from '../../utils/useFormElementDomId';
 import useMediaObjectUrl from '../../../hooks/useMediaObjectUrl';
 
@@ -267,6 +268,7 @@ const Attachment = ({
   const { t } = useTranslation('schema-form', { keyPrefix: 'fields.attachment' });
 
   const tracker = useContext(TrackerContext);
+  const uploadOwnerId = useContext(UploadOwnerContext);
 
   const domId = useFormElementDomId(formElementId);
 
@@ -354,7 +356,7 @@ const Attachment = ({
     );
     replacedAttachments.forEach((attachment) => dispatch(removeFile(attachment.uploadId)));
 
-    const newUploadIds = newAttachments.map((file) => dispatch(uploadFile(file, communityInputValue)));
+    const newUploadIds = newAttachments.map((file) => dispatch(uploadFile(file, communityInputValue, uploadOwnerId)));
 
     if (newUploadIds.length > 0) {
       setAnnouncement(t('uploadStartedAnnouncement', {

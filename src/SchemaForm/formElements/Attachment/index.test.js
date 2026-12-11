@@ -250,7 +250,7 @@ describe('SchemaForm - formElements - Attachment', () => {
     await userEvent.upload(getFileInput(), file);
 
     expect(uploadFile).toHaveBeenCalledTimes(1);
-    expect(uploadFile).toHaveBeenCalledWith(file, null);
+    expect(uploadFile).toHaveBeenCalledWith(file, null, null);
     expect(onFieldChange).toHaveBeenCalledWith('attachment-1', [{ uploadId: 'test-upload-id' }]);
   });
 
@@ -262,8 +262,8 @@ describe('SchemaForm - formElements - Attachment', () => {
     await userEvent.upload(getFileInput(), [file1, file2]);
 
     expect(uploadFile).toHaveBeenCalledTimes(2);
-    expect(uploadFile).toHaveBeenCalledWith(file1, null);
-    expect(uploadFile).toHaveBeenCalledWith(file2, null);
+    expect(uploadFile).toHaveBeenCalledWith(file1, null, null);
+    expect(uploadFile).toHaveBeenCalledWith(file2, null, null);
     expect(onFieldChange).toHaveBeenCalledWith('attachment-1', [
       { uploadId: 'test-upload-id' },
       { uploadId: 'test-upload-id' },
@@ -276,7 +276,7 @@ describe('SchemaForm - formElements - Attachment', () => {
 
     await userEvent.upload(getFileInput(), file);
 
-    expect(uploadFile).toHaveBeenCalledWith(file, 'test-community-input');
+    expect(uploadFile).toHaveBeenCalledWith(file, 'test-community-input', null);
   });
 
   test('announces the upload start to screen readers', async () => {
@@ -1373,7 +1373,7 @@ describe('SchemaForm - formElements - Attachment', () => {
     await userEvent.upload(getFileInput(), file);
 
     expect(showToast).not.toHaveBeenCalled();
-    expect(uploadFile).toHaveBeenCalledWith(file, null);
+    expect(uploadFile).toHaveBeenCalledWith(file, null, null);
     expect(removeFile).toHaveBeenCalledWith('failed-upload-id');
     expect(onFieldChange).toHaveBeenCalledTimes(1);
     expect(onFieldChange).toHaveBeenCalledWith('attachment-1', [{ uploadId: 'test-upload-id' }]);

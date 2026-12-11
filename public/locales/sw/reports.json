@@ -258,6 +258,7 @@
       "linksHeader": "Viungo"
     },
     "reportDetailView": {
+      "attachmentsSaveErrorMessage": "Baadhi ya faili hazikuongezwa kwenye tukio. Fungua tukio na uziongeze tena.",
       "cantAddNoteAlert": "Haiwezi kuongeza hati mpya: kuna hati tupu ambayo haijasimbwa bado",
       "quickLinks": {
         "activityAnchor": "Shughuli",
@@ -266,7 +267,8 @@
         "linksAnchor": "Viungo"
       },
       "saveErrorMessage": "Hitilafu wakati wa kuhifadhi tukio.",
-      "unknownErrorLabel": "Hitilafu isiyojulikana"
+      "unknownErrorLabel": "Hitilafu isiyojulikana",
+      "uploadsInProgressMessage": "Subiri viambatisho vimalize kupakiwa, kisha hifadhi."
     }
   },
   "unknownEventTitle": "Kichwa cha Tukio Kisichojulikana",

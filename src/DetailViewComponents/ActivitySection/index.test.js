@@ -54,6 +54,7 @@ describe('DetailViewComponents - ActivitySection', () => {
             [PERMISSION_KEYS.EVENTS]: [PERMISSIONS.READ],
           }
         },
+        userContent: {},
       },
       view: {
         systemConfig: {

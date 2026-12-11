@@ -258,6 +258,7 @@
       "linksHeader": "लिकंहरु"
     },
     "reportDetailView": {
+      "attachmentsSaveErrorMessage": "केही फाइलहरू घटनामा थपिएनन् । घटना खोलेर तिनीहरूलाई फेरि थप्नुहोस् ।",
       "cantAddNoteAlert": "नयाँ नोट थप गर्न सकिएनः त्यहाँ एउटा खालि नोट सुरक्षित गर्न बाँकी छ",
       "quickLinks": {
         "activityAnchor": "गतिविधि",
@@ -266,7 +267,8 @@
         "linksAnchor": "लिकं"
       },
       "saveErrorMessage": "घटनाहरु सुरक्षित गर्दा त्रुटि भयो ।",
-      "unknownErrorLabel": "अज्ञात त्रुटि"
+      "unknownErrorLabel": "अज्ञात त्रुटि",
+      "uploadsInProgressMessage": "संलग्न फाइलहरू अपलोड भइसकेपछि सुरक्षित गर्नुहोस्।"
     }
   },
   "unknownEventTitle": "अज्ञात घटनाको शिर्षक",

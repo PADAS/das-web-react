@@ -1,9 +1,10 @@
 import axios, { CancelToken } from 'axios';
 
-import { DAS_HOST, REACT_APP_DAS_AUTH_TOKEN_URL } from '../constants';
+import { abortAllUploads } from './user-content';
 import { clearUserProfile } from './user';
-import { resetGlobalState } from '../reducers/global-resettable';
+import { DAS_HOST, REACT_APP_DAS_AUTH_TOKEN_URL } from '../constants';
 import { deleteAuthTokenCookie, deleteTemporaryAccessTokenCookie, getAuthTokenFromCookies } from '../utils/auth';
+import { resetGlobalState } from '../reducers/global-resettable';
 
 const AUTH_URL = `${DAS_HOST}${REACT_APP_DAS_AUTH_TOKEN_URL}`;
 
@@ -40,6 +41,7 @@ export const applyAccessToken = accessToken => (dispatch) => {
 const postAuthSuccess = response => applyAccessToken(response.data.access_token);
 
 export const clearAuth = () => (dispatch) => {
+  dispatch(abortAllUploads());
 
   return new Promise((resolve) => {
     deleteAuthTokenCookie();

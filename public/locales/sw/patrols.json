@@ -198,7 +198,8 @@
     "startedTitle": {
       "leg": "Kipande {{number}} kimeanza",
       "pause": "Msitisho {{number}} umeanza"
-    }
+    },
+    "uploadsInProgressMessage": "Subiri viambatisho vimalize kupakiwa, kisha hifadhi."
   },
   "newLeg": {
     "footer": {
@@ -322,7 +323,8 @@
     },
     "overviewTabTitle": "Muhtasari",
     "saveErrorMessage": "Doria haikuweza kuhifadhiwa. Tafadhali jaribu tena.",
-    "tabsLabel": "Vichupo vya muhtasari wa doria"
+    "tabsLabel": "Vichupo vya muhtasari wa doria",
+    "uploadsInProgressMessage": "Subiri viambatisho vimalize kupakiwa, kisha hifadhi."
   },
   "patrolsFeed": {
     "emptyStateMessage": "Hakuna doria za kuonyesha.",

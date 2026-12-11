@@ -198,7 +198,8 @@
     "startedTitle": {
       "leg": "Leg {{number}} started",
       "pause": "Pause {{number}} started"
-    }
+    },
+    "uploadsInProgressMessage": "Wait for the attachments to finish uploading, then save."
   },
   "newLeg": {
     "footer": {
@@ -322,7 +323,8 @@
     },
     "overviewTabTitle": "Overview",
     "saveErrorMessage": "The patrol could not be saved. Please try again.",
-    "tabsLabel": "Patrol overview tabs"
+    "tabsLabel": "Patrol overview tabs",
+    "uploadsInProgressMessage": "Wait for the attachments to finish uploading, then save."
   },
   "patrolsFeed": {
     "emptyStateMessage": "No patrols to display.",

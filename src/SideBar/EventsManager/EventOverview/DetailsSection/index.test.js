@@ -567,7 +567,7 @@ describe('SideBar - EventsManager - EventOverview - DetailsSection', () => {
       file
     );
 
-    expect(uploadFile).toHaveBeenCalledWith(file, 'test-community-input');
+    expect(uploadFile).toHaveBeenCalledWith(file, 'test-community-input', expect.any(String));
   });
 
   test('does not show the loader if the schema is loaded', async () => {

@@ -165,6 +165,15 @@ describe('SideBar - PatrolsManager - LegForm', () => {
     expect(reduxStore.getActions()).toContainEqual(expect.objectContaining({ type: CLEAR }));
   });
 
+  test('clears only its own uploads when it goes away, not those of other forms', () => {
+    const { unmount } = renderLegForm();
+
+    unmount();
+
+    expect(reduxStore.getActions()).toContainEqual({ payload: { ownerId: expect.any(String) }, type: CLEAR });
+    expect(reduxStore.getActions()).not.toContainEqual({ payload: { ownerId: null }, type: CLEAR });
+  });
+
   test('does not show the patrol type fields when the schema of the picked type is empty', () => {
     store.data.patrolSchemas[dogPatrol.value] = { isLoading: false, schema: EMPTY_PATROL_TYPE_SCHEMA };
 

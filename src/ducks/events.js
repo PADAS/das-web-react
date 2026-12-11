@@ -514,6 +514,30 @@ export const setEventState = (id, state) => (dispatch, getState) => {
     });
 };
 
+export const attachEventFile = (eventId, usercontentId) => async (dispatch, getState) => {
+  const params = {};
+  const state = getState();
+
+  if (shouldAppendLocationToRequest(state)) {
+    params.location = calcLocationParamStringForUserLocationCoords(state.view.userLocation.coords);
+  }
+
+  dispatch({ payload: { event_id: eventId, usercontent_id: usercontentId }, type: UPLOAD_EVENT_FILES_START });
+
+  try {
+    const response = await axios.post(`${EVENT_API_URL}${eventId}/files/`, { usercontent_id: usercontentId }, { params });
+
+    dispatch({ payload: response.data.data, type: UPLOAD_EVENT_FILES_SUCCESS });
+
+    return response;
+  } catch (error) {
+    dispatch({ payload: error, type: UPLOAD_EVENT_FILES_ERROR });
+    console.warn('Error attaching an uploaded file to an event', error);
+
+    throw error;
+  }
+};
+
 export const uploadEventFile = (event_id, file, communityInputValue = null) => (dispatch, getState) => {
   const uploadUrl = communityInputValue
     ? COMMUNITY_EVENT_FILES_URL(communityInputValue, event_id)

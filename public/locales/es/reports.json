@@ -258,6 +258,7 @@
       "linksHeader": "Enlaces"
     },
     "reportDetailView": {
+      "attachmentsSaveErrorMessage": "Algunos archivos no se agregaron al evento. Abra el evento y vuelva a agregarlos.",
       "cantAddNoteAlert": "No se puede agregar una nueva nota: hay una nota vacía sin guardar",
       "quickLinks": {
         "activityAnchor": "Actividad",
@@ -266,7 +267,8 @@
         "linksAnchor": "Enlaces"
       },
       "saveErrorMessage": "Hubo un error guardando el evento.",
-      "unknownErrorLabel": "Error desconocido"
+      "unknownErrorLabel": "Error desconocido",
+      "uploadsInProgressMessage": "Espere a que terminen de subirse los archivos adjuntos y después guarde."
     }
   },
   "unknownEventTitle": "Título del evento desconocido",

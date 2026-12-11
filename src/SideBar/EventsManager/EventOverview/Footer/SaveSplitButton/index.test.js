@@ -67,6 +67,12 @@ describe('SideBar - EventsManager - EventOverview - Footer - SaveSplitButton', (
     expect(getToggle()).toBeEnabled();
   });
 
+  test('disables the options toggle when the menu is disabled', () => {
+    renderSaveSplitButton({ isMenuDisabled: true });
+
+    expect(getToggle()).toBeDisabled();
+  });
+
   test('opens the options menu from the toggle', async () => {
     renderSaveSplitButton();
 
