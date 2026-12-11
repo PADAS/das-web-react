@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { acceptEula, fetchEula } from '../../ducks/eula';
 import { APP_ROUTES } from '../../constants/routes';
 import { clearAuth } from '../../ducks/auth';
-import { fetchCurrentUser } from '../../ducks/user';
+import { fetchSignedInUser } from '../../ducks/user';
 import { mockStore } from '../../__test-helpers/MockStore';
 import { PRIVACY_NOTICE_URL } from '../../constants';
 import { act, render, screen, waitFor } from '../../test-utils';
@@ -26,7 +26,7 @@ jest.mock('../../ducks/auth', () => ({
 
 jest.mock('../../ducks/user', () => ({
   ...jest.requireActual('../../ducks/user'),
-  fetchCurrentUser: jest.fn(),
+  fetchSignedInUser: jest.fn(),
 }));
 
 jest.mock('../../hooks/useNavigate', () => jest.fn());
@@ -45,7 +45,7 @@ describe('EulaPage', () => {
     clearAuth.mockImplementation(() => () => Promise.resolve());
     fetchEula.mockImplementation(() => () => Promise.resolve());
     acceptEula.mockImplementation(() => () => Promise.resolve());
-    fetchCurrentUser.mockImplementation(() => () => Promise.resolve());
+    fetchSignedInUser.mockImplementation(() => () => Promise.resolve());
     useNavigate.mockImplementation(() => navigate);
 
     storeState = {
@@ -83,7 +83,7 @@ describe('EulaPage', () => {
   };
 
   test('navigates to login when the post-accept session check fails, without redirecting into the app', async () => {
-    fetchCurrentUser
+    fetchSignedInUser
       .mockImplementationOnce(() => () => Promise.resolve())
       .mockImplementationOnce(() => () => Promise.reject(new Error('session expired')));
 
@@ -117,10 +117,10 @@ describe('EulaPage', () => {
     await acceptTheEula();
 
     await waitFor(() => {
-      expect(fetchCurrentUser).toHaveBeenCalledTimes(2);
+      expect(fetchSignedInUser).toHaveBeenCalledTimes(2);
     });
-    expect(fetchCurrentUser).toHaveBeenNthCalledWith(1, temporaryAuthConfig);
-    expect(fetchCurrentUser).toHaveBeenNthCalledWith(2, temporaryAuthConfig);
+    expect(fetchSignedInUser).toHaveBeenNthCalledWith(1, temporaryAuthConfig);
+    expect(fetchSignedInUser).toHaveBeenNthCalledWith(2, temporaryAuthConfig);
     expect(fetchEula).toHaveBeenCalledWith(temporaryAuthConfig);
     expect(acceptEula).toHaveBeenCalledWith({ accept: true, eula: 'eula1', user: 'user1' }, temporaryAuthConfig);
   });
@@ -169,6 +169,18 @@ describe('EulaPage', () => {
 
     expect(navigate).toHaveBeenCalledWith('/patrols', { replace: true });
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+  });
+
+  test('returns a user who already accepted the EULA to the admin, without its redirect cookies', () => {
+    document.cookie = 'routeAfterEulaAccepted=/admin/;path=/';
+    document.cookie = 'temporaryAccessToken=temporary-token;path=/';
+    storeState.data.user = { id: 'user1', accepted_eula: true };
+
+    renderEulaPage();
+
+    expect(navigate).not.toHaveBeenCalled();
+    expect(document.cookie).not.toContain('temporaryAccessToken');
+    expect(document.cookie).not.toContain('routeAfterEulaAccepted');
   });
 
   test('does not navigate back when the user reloads as accepted after accepting the EULA', async () => {

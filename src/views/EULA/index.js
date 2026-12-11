@@ -11,7 +11,7 @@ import { acceptEula, fetchEula } from '../../ducks/eula';
 import { APP_ROUTES } from '../../constants/routes';
 import { clearAuth } from '../../ducks/auth';
 import { deleteCookie, deleteTemporaryAccessTokenCookie, getTemporaryAccessTokenFromCookies } from '../../utils/auth';
-import { fetchCurrentUser } from '../../ducks/user';
+import { fetchSignedInUser } from '../../ducks/user';
 import { PRIVACY_NOTICE_URL } from '../../constants';
 import { selectSignedInUser } from '../../selectors/user';
 import useNavigate from '../../hooks/useNavigate';
@@ -88,7 +88,7 @@ const EulaPage = () => {
     if (!formAccepted) return;
 
     dispatch(acceptEula({ accept: true, eula: eula.id, user: signedInUser.id }, generateTempAuthHeaderIfNecessary()))
-      .then(() => dispatch(fetchCurrentUser(generateTempAuthHeaderIfNecessary()))
+      .then(() => dispatch(fetchSignedInUser(generateTempAuthHeaderIfNecessary()))
         .catch((error) => {
           navigate({ pathname: APP_ROUTES.LOGIN, search: location.search });
 
@@ -103,7 +103,7 @@ const EulaPage = () => {
   }, [dispatch, eula.id, formAccepted, generateTempAuthHeaderIfNecessary, location.search, navigate, signedInUser.id]);
 
   useEffect(() => {
-    dispatch(fetchCurrentUser(generateTempAuthHeaderIfNecessary()))
+    dispatch(fetchSignedInUser(generateTempAuthHeaderIfNecessary()))
       .catch(() => navigate({ pathname: APP_ROUTES.LOGIN, search: location.search }));
     dispatch(fetchEula(generateTempAuthHeaderIfNecessary()));
   }, [dispatch, generateTempAuthHeaderIfNecessary, location.search, navigate]);
@@ -139,11 +139,14 @@ const EulaPage = () => {
         // Updating state from this effect is intended.
         // eslint-disable-next-line react-hooks/set-state-in-effect
         setPageLoaded(true);
+      } else if (rerouteCookieValue) {
+        deleteEulaCookies();
+        window.location = rerouteCookieValue;
       } else {
         navigate(location.state?.from || APP_ROUTES.ROOT, { replace: true });
       }
     }
-  }, [location.state, navigate, signedInUser]);
+  }, [location.state, navigate, rerouteCookieValue, signedInUser]);
 
   useEffect(() => deleteEulaCookies, []);
 
