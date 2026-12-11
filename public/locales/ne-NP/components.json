@@ -327,11 +327,11 @@
       "footer": {
         "clientVersion": "वेब ग्राहक संस्करण: {{version}}",
         "copyright": "©{{year}} अर्थरेन्जर",
-        "dataPrivacyPolicyLink": "डाटा गोपनियता नीति",
+        "dataPrivacyPolicyLink": "डाटा गोपनीयता नीति",
         "eulaLink": "प्रयोगकर्ता लाईसेन्स सम्झौता",
+        "privacyNoticeLink": "गोपनीयता सूचना",
         "serverVersion": "सर्भर संस्करण: {{version}}",
-        "systemStatusLink": "प्रणालीको स्थिति",
-        "websitePrivacyPolicyLink": "वेबसाइट गोपनीयता नीति"
+        "systemStatusLink": "प्रणालीको स्थिति"
       },
       "gundiLink": "Gundi",
       "gundiTag": "एकीकरणहरु",

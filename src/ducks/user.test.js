@@ -5,6 +5,7 @@ import {
   CURRENT_USER_API_URL,
   FETCH_CURRENT_USER_SUCCESS,
   fetchCurrentUser,
+  fetchSignedInUser,
   fetchUserProfile,
   SET_USER_PROFILE,
   USER_API_URL,
@@ -73,6 +74,41 @@ describe('ducks - user', () => {
       await expect(runFetchCurrentUser({ id: PROFILE.id })).rejects.toBeDefined();
 
       expect(console.warn).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('fetchSignedInUser', () => {
+    let dispatch, profileRequestCount;
+    beforeEach(() => {
+      dispatch = jest.fn();
+      profileRequestCount = 0;
+
+      server.use(http.get(`${USER_API_URL}/${PROFILE.id}`, () => {
+        profileRequestCount += 1;
+
+        return HttpResponse.json({ data: PROFILE });
+      }));
+    });
+
+    test('sends the request with the given config', async () => {
+      let authorizationHeader;
+      server.use(http.get(CURRENT_USER_API_URL, ({ request }) => {
+        authorizationHeader = request.headers.get('Authorization');
+
+        return HttpResponse.json({ data: SIGNED_IN_USER });
+      }));
+
+      await fetchSignedInUser({ headers: { Authorization: 'Bearer temporary-token' } })(dispatch);
+
+      expect(authorizationHeader).toBe('Bearer temporary-token');
+    });
+
+    test('stores the signed-in account without refreshing the active profile', async () => {
+      await fetchSignedInUser()(dispatch, () => ({ data: { selectedUserProfile: { id: PROFILE.id } } }));
+
+      expect(dispatch).toHaveBeenCalledWith({ payload: SIGNED_IN_USER, type: FETCH_CURRENT_USER_SUCCESS });
+      expect(dispatch).toHaveBeenCalledTimes(1);
+      expect(profileRequestCount).toBe(0);
     });
   });
 
