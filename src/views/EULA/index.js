@@ -186,7 +186,7 @@ const EulaPage = () => {
         <Modal.Footer>
           <Button onClick={onCancel} variant="secondary">{t('modalFooter.cancelButton')}</Button>
 
-          <Button disabled={!formAccepted} type="submit" variant="primary">{t('modalFooter.acceptButton')}</Button>
+          <Button disabled={!eula.id || !formAccepted} type="submit" variant="primary">{t('modalFooter.acceptButton')}</Button>
 
           {formError && <Alert className={styles.error} variant="danger">{t('modalFooter.errorAlertMessage')}</Alert>}
         </Modal.Footer>

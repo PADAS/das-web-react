@@ -139,6 +139,16 @@ describe('EulaPage', () => {
     expect(document.cookie).not.toContain('routeAfterEulaAccepted');
   });
 
+  test('does not let the user accept until the EULA loads', async () => {
+    storeState.data.eula = {};
+
+    renderEulaPage();
+
+    await userEvent.click(screen.getByRole('checkbox'));
+
+    expect(screen.getByRole('button', { name: 'Accept' })).toBeDisabled();
+  });
+
   test('shows the EULA dialog once a user who has not accepted it loads after the page opens', () => {
     storeState.data.user = {};
 
