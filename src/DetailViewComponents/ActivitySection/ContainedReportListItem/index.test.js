@@ -92,7 +92,7 @@ describe('ActivitySection - ContainedReportListItem', () => {
     process.off('unhandledRejection', onUnhandledRejection);
 
     expect(onUnhandledRejection).toHaveBeenCalledTimes(0);
-    expect((await screen.findByRole('status', { name: 'Loading Light' }))).toBeDefined();
+    expect(await screen.findByRole('status')).toHaveTextContent('Loading Light');
   });
 
   test('fetches the schema if it is not in the store', async () => {

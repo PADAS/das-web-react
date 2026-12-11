@@ -80,7 +80,8 @@
     "noteTitle": "Maelezo mapya: {{noteText}}"
   },
   "reportFormSummary": {
-    "reportTypeLabel": "Aina ya Tukio",
-    "reportedByLabel": "Imeorodheshwa na"
+    "loadingLabel": "Inapakia {{title}}",
+    "reportedByLabel": "Imeorodheshwa na",
+    "reportTypeLabel": "Aina ya Tukio"
   }
 }

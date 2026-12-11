@@ -83,7 +83,8 @@
     "noteTitle": "Nouveau commentaire : {{noteText}}"
   },
   "reportFormSummary": {
-    "reportTypeLabel": "Type d'Évenement",
-    "reportedByLabel": "Complété Par"
+    "loadingLabel": "Chargement de {{title}}",
+    "reportedByLabel": "Complété Par",
+    "reportTypeLabel": "Type d'Évenement"
   }
 }
