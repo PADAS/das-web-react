@@ -404,7 +404,7 @@
     },
     "otusTip": {
       "animationAgentMessage": "म सहयोग गर्न यहाँ छु। आज तपाईं के हेर्दै हुनुहुन्छ?",
-      "animationButtonLabel": "Atlas खोल्नुहोस्",
+      "animationLabel": "Atlas सँगको कुराकानीको उदाहरण",
       "animationUserMessage": "नमस्ते Atlas!",
       "badgeLabel": "बिटामा नयाँ",
       "bodyMessage": "आफ्नो EarthRanger डाटाबारे सरल भाषामा प्रश्न सोध्नुहोस् र उत्तर तथा चार्टहरू पाउनुहोस्।",

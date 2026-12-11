@@ -41,7 +41,7 @@ import { addUpdatedEvent, clearUpdatedEvents } from '../ducks/updated-events';
 import { SET_IS_NAVIGATION_MENU_EXPANDED, setIsNavigationMenuExpanded } from '../ducks/side-bar';
 import useNavigate from '../hooks/useNavigate';
 
-import SideBar, { OTUS_TIP_KEY } from './';
+import SideBar, { FOCUS_OTUS_INPUT_STATE_KEY, OTUS_TIP_KEY } from './';
 
 jest.mock('react-router', () => ({
   ...jest.requireActual('react-router'),
@@ -195,6 +195,7 @@ describe('SideBar', () => {
         },
       },
       view: {
+        modals: { canShowModals: true, modals: [] },
         otusUnreadThreads: { threadIds: [] },
         updatedEvents: { eventIds: [] },
         userPreferences: {},
@@ -558,12 +559,37 @@ describe('SideBar', () => {
   });
 
   describe('Otus tip', () => {
+    let navigationMenuButton;
     beforeEach(() => {
       store.view.systemConfig.otusUrl = 'https://otus.example.com';
+
+      navigationMenuButton = document.createElement('button');
+      navigationMenuButton.id = NAVIGATION_MENU_BUTTON_ID;
+      document.body.appendChild(navigationMenuButton);
     });
 
     afterEach(() => {
       BREAKPOINTS.screenIsMediumLayoutOrLarger.matches = true;
+      navigationMenuButton.remove();
+    });
+
+    test('moves focus into Atlas when it opens from Try it', () => {
+      useLocation.mockImplementation(jest.fn(() => ({
+        pathname: '/atlas',
+        state: { [FOCUS_OTUS_INPUT_STATE_KEY]: true },
+      })));
+
+      renderSideBar();
+
+      expect(screen.getByTestId('otusTab-frameWrapper')).toHaveFocus();
+    });
+
+    test('does not move focus into Atlas when it opens another way', () => {
+      useLocation.mockImplementation(jest.fn(() => ({ pathname: '/atlas' })));
+
+      renderSideBar();
+
+      expect(screen.getByTestId('otusTab-frameWrapper')).not.toHaveFocus();
     });
 
     test('introduces Atlas beside its link the first time', async () => {
@@ -594,16 +620,40 @@ describe('SideBar', () => {
 
       await userEvent.click(await screen.findByRole('button', { name: 'Try it' }));
 
-      expect(navigate).toHaveBeenCalledWith('/atlas');
+      expect(navigate).toHaveBeenCalledWith('/atlas', { state: { [FOCUS_OTUS_INPUT_STATE_KEY]: true } });
       expect(mockedStore.getActions()).toContainEqual(markFeatureTipSeen(OTUS_TIP_KEY));
     });
 
     test('opens Atlas when the user clicks its animation', async () => {
       renderSideBar();
 
-      await userEvent.click(await screen.findByRole('button', { name: 'Open Atlas' }));
+      await userEvent.click(await screen.findByText('Hey Atlas!'));
 
-      expect(navigate).toHaveBeenCalledWith('/atlas');
+      expect(navigate).toHaveBeenCalledWith('/atlas', { state: { [FOCUS_OTUS_INPUT_STATE_KEY]: true } });
+    });
+
+    test('names its animation as an example, without making it a button', async () => {
+      renderSideBar();
+
+      expect(await screen.findByRole('group', { name: 'Example conversation with Atlas' })).toBeVisible();
+      expect(screen.queryByRole('button', { name: 'Open Atlas' })).not.toBeInTheDocument();
+    });
+
+    test('is not shown while a modal is open', () => {
+      store.view.modals.modals = [{ id: 'alerts' }];
+
+      renderSideBar();
+
+      expect(screen.queryByRole('dialog', { name: 'Meet Atlas' })).not.toBeInTheDocument();
+    });
+
+    test('returns focus to the top bar menu button when dismissed on small layouts', async () => {
+      BREAKPOINTS.screenIsMediumLayoutOrLarger.matches = false;
+      renderSideBar();
+
+      await userEvent.click(screen.getByRole('button', { name: 'Dismiss tip' }));
+
+      expect(navigationMenuButton).toHaveFocus();
     });
 
     test('counts as seen and returns focus to the Atlas link when dismissed', async () => {

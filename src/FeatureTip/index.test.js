@@ -167,6 +167,17 @@ describe('FeatureTip', () => {
     expect(target).toHaveFocus();
   });
 
+  test('returns focus to the element focused before it appeared when its target cannot take focus', async () => {
+    const unfocusableTarget = document.createElement('div');
+    container.appendChild(unfocusableTarget);
+    target.focus();
+    renderFeatureTip({ hasPointer: false, target: unfocusableTarget });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Dismiss tip' }));
+
+    expect(target).toHaveFocus();
+  });
+
   test('does not take focus when it appears', async () => {
     renderFeatureTip();
 

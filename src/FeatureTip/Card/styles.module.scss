@@ -44,7 +44,7 @@
 
       .badge {
         background-color: var(--er-ui-background-selected-background);
-        border-radius: 999px;
+        border-radius: 1rem;
         color: var(--er-ui-cta-primary);
         font-size: 0.75rem;
         font-weight: 500;
@@ -80,35 +80,19 @@
       width: 100%;
     }
 
-    .media,
-    .mediaButton {
+    .media {
       background-color: var(--er-ui-background-elevated-component-0);
       border-radius: 0.25rem;
       display: flex;
       min-height: 9rem;
       overflow: hidden;
 
+      &.clickableMedia {
+        cursor: pointer;
+      }
+
       .image {
         border-radius: 0;
-      }
-    }
-
-    .mediaButton {
-      @include buttons.unstyled-button;
-
-      color: inherit;
-      padding: 0;
-      text-align: inherit;
-      transition: box-shadow 0.15s;
-      width: 100%;
-
-      &:hover {
-        box-shadow: 0 0 0 2px var(--er-ui-cta-primary);
-      }
-
-      &:focus-visible {
-        outline: 2px solid var(--er-ui-cta-primary);
-        outline-offset: 2px;
       }
     }
 

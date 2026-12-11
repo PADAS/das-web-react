@@ -9,7 +9,7 @@ import * as styles from './styles.module.scss';
 
 const POPPER_CONFIG = { modifiers: [{ name: 'offset', options: { offset: [0, 12] } }] };
 
-// It never takes focus, so a container right after its target makes it next.
+// It never takes focus, so its container decides where it falls in Tab order.
 const FeatureTip = ({
   container,
   doneButtonLabel,
@@ -40,7 +40,13 @@ const FeatureTip = ({
   const closeTip = (event) => {
     if (event?.currentTarget.closest('[role="dialog"]')?.contains(document.activeElement)) {
       const targetElement = typeof target === 'function' ? target() : target?.current ?? target;
-      (targetElement ?? previouslyFocusedElementRef.current)?.focus();
+
+      // A hidden target ignores focus(), so the next candidate takes it.
+      [targetElement, previouslyFocusedElementRef.current].find((element) => {
+        element?.focus();
+
+        return !!element && document.activeElement === element;
+      });
     }
     onClose();
   };

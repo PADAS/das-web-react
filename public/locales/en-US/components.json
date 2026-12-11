@@ -409,7 +409,7 @@
     },
     "otusTip": {
       "animationAgentMessage": "I'm here to help. What are you looking at today?",
-      "animationButtonLabel": "Open Atlas",
+      "animationLabel": "Example conversation with Atlas",
       "animationUserMessage": "Hey Atlas!",
       "badgeLabel": "New in beta",
       "bodyMessage": "Ask a question about your EarthRanger data in plain language and get answers and charts back.",

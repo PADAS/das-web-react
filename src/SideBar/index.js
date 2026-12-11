@@ -71,6 +71,7 @@ const CLOSING_UNMOUNT_DELAY = 450;
 
 const LEGACY_EVENTS_TAB_KEY = 'reports';
 
+export const FOCUS_OTUS_INPUT_STATE_KEY = 'focusOtusInput';
 export const OTUS_TIP_KEY = 'atlasIntroduction';
 
 const SideBar = () => {
@@ -91,6 +92,7 @@ const SideBar = () => {
   const isGearEndpointUnavailable = useSelector((state) => state.data.gear.gearEndpointUnavailable);
   const isGearInitialLoadInProgress = useSelector((state) => state.data.gear.initialLoadInProgress);
   const isGearLoading = useSelector((state) => state.data.gear.loading);
+  const isModalShown = useSelector((state) => state.view.modals.canShowModals && !!state.view.modals.modals.length);
   const isNavigationMenuExpanded = useSelector((state) => state.view.sideBar.isNavigationMenuExpanded);
   const isOtusTipSeen = useSelector((state) => selectIsFeatureTipSeen(state, OTUS_TIP_KEY));
   const isSideBarShown = useSelector((state) => state.view.sideBar.showSideBar);
@@ -109,8 +111,8 @@ const SideBar = () => {
 
   const otusLinkId = useId();
 
+  const [handledOtusInputFocusLocationKey, setHandledOtusInputFocusLocationKey] = useState(null);
   const [otusTipContainer, setOtusTipContainer] = useState(null);
-  const [shouldFocusOtusInput, setShouldFocusOtusInput] = useState(false);
   const [tabLocation, setTabLocation] = useState(null);
 
   const canReadPatrols = patrolManagementEnabled && hasPatrolsReadPermission;
@@ -128,9 +130,14 @@ const SideBar = () => {
 
   const isOtusTabActive = shouldShowOtusTab && currentTab === TAB_KEYS.OTUS;
 
+  // Kept in the history entry, so a navigation the user cancels asks nothing.
+  const shouldFocusOtusInput = isOtusTabActive
+    && !!location.state?.[FOCUS_OTUS_INPUT_STATE_KEY]
+    && location.key !== handledOtusInputFocusLocationKey;
   const shouldShowOtusTip = shouldShowOtusTab
     && !isOtusTipSeen
     && isSideBarShown
+    && !isModalShown
     && !isNavigationMenuExpanded
     && !isOtusTabActive;
 
@@ -165,26 +172,17 @@ const SideBar = () => {
   // Link keeps its ref to itself, so the tip finds the link by its id.
   const getOtusLink = useCallback(() => document.getElementById(otusLinkId), [otusLinkId]);
 
-  const openOtusFromTip = useCallback(() => {
+  const getNavigationMenuButton = useCallback(() => document.getElementById(NAVIGATION_MENU_BUTTON_ID), []);
+
+  const openOtusFromTip = () => {
     markOtusTipSeen();
-    setShouldFocusOtusInput(true);
-    navigate(tabPath(TAB_KEYS.OTUS));
-  }, [markOtusTipSeen, navigate]);
+    navigate(tabPath(TAB_KEYS.OTUS), { state: { [FOCUS_OTUS_INPUT_STATE_KEY]: true } });
+  };
 
-  const onFocusOtusInputRequestEnd = useCallback(() => setShouldFocusOtusInput(false), []);
-
-  const otusTipSteps = useMemo(() => [{
-    badge: t('otusTip.badgeLabel'),
-    badgePlacement: 'inline',
-    body: t('otusTip.bodyMessage'),
-    media: <OtusTipAnimation
-      agentMessage={t('otusTip.animationAgentMessage')}
-      userMessage={t('otusTip.animationUserMessage')}
-    />,
-    mediaLabel: t('otusTip.animationButtonLabel'),
-    onMediaClick: openOtusFromTip,
-    title: t('otusTip.title'),
-  }], [openOtusFromTip, t]);
+  const onFocusOtusInputRequestEnd = useCallback(
+    () => setHandledOtusInputFocusLocationKey(location.key),
+    [location.key]
+  );
 
   // Decided by the URL, since the panel still shows Atlas while it slides out.
   const onOtusReply = useCallback((threadId) => {
@@ -461,8 +459,19 @@ const SideBar = () => {
         onDone={openOtusFromTip}
         placement="right-start"
         show={shouldShowOtusTip}
-        steps={otusTipSteps}
-        target={getOtusLink}
+        steps={[{
+          badge: t('otusTip.badgeLabel'),
+          badgePlacement: 'inline',
+          body: t('otusTip.bodyMessage'),
+          media: <OtusTipAnimation
+            agentMessage={t('otusTip.animationAgentMessage')}
+            label={t('otusTip.animationLabel')}
+            userMessage={t('otusTip.animationUserMessage')}
+          />,
+          onMediaClick: openOtusFromTip,
+          title: t('otusTip.title'),
+        }]}
+        target={isMediumLayoutOrLarger ? getOtusLink : getNavigationMenuButton}
       />}
 
       <div

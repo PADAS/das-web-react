@@ -14,13 +14,12 @@ const renderMedia = (step) => {
     return null;
   }
 
-  if (step.onMediaClick) {
-    return <button aria-label={step.mediaLabel} className={styles.mediaButton} onClick={step.onMediaClick} type="button">
+  // A mouse shortcut only: the primary button is the keyboard and reader path.
+  return step.media || step.onMediaClick
+    ? <div className={`${styles.media} ${step.onMediaClick ? styles.clickableMedia : ''}`} onClick={step.onMediaClick}>
       {media}
-    </button>;
-  }
-
-  return step.media ? <div className={styles.media}>{media}</div> : media;
+    </div>
+    : media;
 };
 
 const Card = ({ doneButtonLabel, onBack, onClose, onDone, onNext, step, stepCount, stepIndex, titleId }) => {

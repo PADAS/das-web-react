@@ -43,7 +43,7 @@ describe('FeatureTip - Card', () => {
   test('does not show an image for a step without one', () => {
     renderCard();
 
-    expect(screen.queryByRole('img')).toBeNull();
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
   });
 
   test('shows the badge of a step that has one', () => {
@@ -58,29 +58,38 @@ describe('FeatureTip - Card', () => {
     renderCard();
 
     expect(screen.getByText('Hey Atlas!')).toBeVisible();
-    expect(screen.queryByRole('button', { name: 'Open Atlas' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Open Atlas' })).not.toBeInTheDocument();
   });
 
-  test('makes its media a button when the step has onMediaClick', async () => {
+  test('opens the feature when the user clicks media with onMediaClick', async () => {
     step.media = <p>Hey Atlas!</p>;
-    step.mediaLabel = 'Open Atlas';
     step.onMediaClick = jest.fn();
     renderCard();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Open Atlas' }));
+    await userEvent.click(screen.getByText('Hey Atlas!'));
 
     expect(step.onMediaClick).toHaveBeenCalledTimes(1);
   });
 
-  test('makes its image a button when the step has onMediaClick', async () => {
+  test('opens the feature when the user clicks an image with onMediaClick', async () => {
     step.image = { alt: 'The Sync button', src: 'sync.png' };
-    step.mediaLabel = 'Open Sync';
     step.onMediaClick = jest.fn();
     renderCard();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Open Sync' }));
+    await userEvent.click(screen.getByRole('img', { name: 'The Sync button' }));
 
     expect(step.onMediaClick).toHaveBeenCalledTimes(1);
+  });
+
+  test('keeps clickable media out of the Tab order, leaving the primary button as its only action', async () => {
+    step.media = <p>Hey Atlas!</p>;
+    step.onMediaClick = jest.fn();
+    renderCard();
+
+    await userEvent.tab();
+
+    expect(screen.getByRole('button', { name: 'Dismiss tip' })).toHaveFocus();
+    expect(screen.getAllByRole('button')).toHaveLength(2);
   });
 
   test('shows the badge above the title by default', () => {
@@ -103,9 +112,9 @@ describe('FeatureTip - Card', () => {
   test('shows only a Close button, with no count, as a single tip', async () => {
     renderCard();
 
-    expect(screen.queryByText('1 of 1')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Next' })).toBeNull();
+    expect(screen.queryByText('1 of 1')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Back' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Next' })).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Close' }));
 
@@ -116,7 +125,7 @@ describe('FeatureTip - Card', () => {
     renderCard({ stepCount: 3 });
 
     expect(screen.getByText('1 of 3')).toBeVisible();
-    expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Back' })).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Next' }));
 
