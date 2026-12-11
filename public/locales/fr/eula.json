@@ -14,7 +14,9 @@
   "modalFooter": {
     "acceptButton": "Accepter",
     "cancelButton": "Annuler",
-    "errorAlertMessage": "Il y a eu un problème en acceptant notre Contrat de License d'Utilisateur Final. Veuillez réessayer."
+    "errorAlertMessage": "Il y a eu un problème en acceptant notre Contrat de License d'Utilisateur Final. Veuillez réessayer.",
+    "loadErrorAlertMessage": "Notre Contrat de License d'Utilisateur Final n'a pas pu être chargé.",
+    "loadRetryButtonLabel": "Réessayer"
   },
   "modalTitle": "Vous devez accepter notre Contrat de License d'Utilisateur Final pour continuer"
 }

@@ -3,12 +3,13 @@ import { useLocation } from 'react-router';
 import userEvent from '@testing-library/user-event';
 
 import { acceptEula, fetchEula } from '../../ducks/eula';
+import { act, render, screen, waitFor } from '../../test-utils';
 import { APP_ROUTES } from '../../constants/routes';
 import { clearAuth } from '../../ducks/auth';
 import { fetchSignedInUser } from '../../ducks/user';
 import { mockStore } from '../../__test-helpers/MockStore';
 import { PRIVACY_NOTICE_URL } from '../../constants';
-import { act, render, screen, waitFor } from '../../test-utils';
+import { redirectToExternalUrl } from '../../utils/navigation';
 import useNavigate from '../../hooks/useNavigate';
 
 import EulaPage from './';
@@ -31,6 +32,11 @@ jest.mock('../../ducks/user', () => ({
 
 jest.mock('../../hooks/useNavigate', () => jest.fn());
 
+jest.mock('../../utils/navigation', () => ({
+  ...jest.requireActual('../../utils/navigation'),
+  redirectToExternalUrl: jest.fn(),
+}));
+
 const LocationDisplay = () => {
   const location = useLocation();
 
@@ -46,6 +52,7 @@ describe('EulaPage', () => {
     fetchEula.mockImplementation(() => () => Promise.resolve());
     acceptEula.mockImplementation(() => () => Promise.resolve());
     fetchSignedInUser.mockImplementation(() => () => Promise.resolve());
+    redirectToExternalUrl.mockImplementation(() => {});
     useNavigate.mockImplementation(() => navigate);
 
     storeState = {
@@ -134,9 +141,116 @@ describe('EulaPage', () => {
     await acceptTheEula();
 
     await waitFor(() => {
-      expect(document.cookie).not.toContain('temporaryAccessToken');
+      expect(redirectToExternalUrl).toHaveBeenCalledWith('/admin/');
     });
+    expect(document.cookie).not.toContain('temporaryAccessToken');
     expect(document.cookie).not.toContain('routeAfterEulaAccepted');
+  });
+
+  test('logs the user out of the admin when they cancel from the admin redirect', async () => {
+    document.cookie = 'routeAfterEulaAccepted=/admin/;path=/';
+
+    renderEulaPage();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    expect(redirectToExternalUrl).toHaveBeenCalledWith('/admin/logout/');
+    expect(document.cookie).not.toContain('routeAfterEulaAccepted');
+  });
+
+  test('does not send the user to login while the admin logout loads after they cancel', async () => {
+    document.cookie = 'routeAfterEulaAccepted=/admin/;path=/';
+
+    renderEulaPage();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    loadSignedInUser({});
+
+    expect(screen.getByTestId('location')).not.toHaveTextContent(APP_ROUTES.LOGIN);
+  });
+
+  test('tells the user when the EULA fails to load', async () => {
+    fetchEula.mockImplementation(() => () => Promise.reject(new Error('EULA unavailable')));
+    storeState.data.eula = {};
+
+    renderEulaPage();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('The EULA couldn\'t be loaded.');
+  });
+
+  test('loads the EULA again and moves focus to its checkbox when the user retries a failed load', async () => {
+    fetchEula.mockImplementationOnce(() => () => Promise.reject(new Error('EULA unavailable')));
+    storeState.data.eula = {};
+
+    renderEulaPage();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+
+    expect(fetchEula).toHaveBeenCalledTimes(2);
+    await waitFor(() => {
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+    expect(screen.getByRole('checkbox')).toHaveFocus();
+  });
+
+  test('keeps telling the user the EULA failed to load when a retry fails too', async () => {
+    fetchEula.mockImplementation(() => () => Promise.reject(new Error('EULA unavailable')));
+    storeState.data.eula = {};
+
+    renderEulaPage();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+
+    expect(fetchEula).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole('alert')).toHaveTextContent('The EULA couldn\'t be loaded.');
+    expect(screen.getByRole('button', { name: 'Try again' })).toHaveFocus();
+  });
+
+  test('announces the load error again when a retry fails too', async () => {
+    fetchEula.mockImplementation(() => () => Promise.reject(new Error('EULA unavailable')));
+    storeState.data.eula = {};
+
+    renderEulaPage();
+
+    const loadErrorMessage = await screen.findByText('The EULA couldn\'t be loaded.');
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+
+    await waitFor(() => {
+      expect(screen.getByText('The EULA couldn\'t be loaded.')).not.toBe(loadErrorMessage);
+    });
+  });
+
+  test('does not load the EULA again while a retry is still loading', async () => {
+    let rejectRetry;
+    fetchEula
+      .mockImplementationOnce(() => () => Promise.reject(new Error('EULA unavailable')))
+      .mockImplementationOnce(() => () => new Promise((_, reject) => {
+        rejectRetry = reject;
+      }));
+    storeState.data.eula = {};
+
+    renderEulaPage();
+
+    const retryButton = await screen.findByRole('button', { name: 'Try again' });
+    await userEvent.click(retryButton);
+    await userEvent.click(retryButton);
+
+    expect(fetchEula).toHaveBeenCalledTimes(2);
+    expect(retryButton).toHaveAttribute('aria-disabled', 'true');
+
+    await act(() => rejectRetry(new Error('EULA unavailable')));
+  });
+
+  test('does not show the load error when the EULA is already loaded', async () => {
+    fetchEula.mockImplementation(() => () => Promise.reject(new Error('EULA unavailable')));
+
+    renderEulaPage();
+
+    await waitFor(() => {
+      expect(fetchEula).toHaveBeenCalled();
+    });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Accept' })).toBeInTheDocument();
   });
 
   test('does not let the user accept until the EULA loads', async () => {
@@ -181,6 +295,15 @@ describe('EulaPage', () => {
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
   });
 
+  test('replaces the EULA page with the app root on a site that requires no EULA', () => {
+    storeState.data.user = { id: 'user1' };
+
+    renderEulaPage();
+
+    expect(navigate).toHaveBeenCalledWith(APP_ROUTES.ROOT, { replace: true });
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+  });
+
   test('returns a user who already accepted the EULA to the admin, without its redirect cookies', () => {
     document.cookie = 'routeAfterEulaAccepted=/admin/;path=/';
     document.cookie = 'temporaryAccessToken=temporary-token;path=/';
@@ -188,6 +311,7 @@ describe('EulaPage', () => {
 
     renderEulaPage();
 
+    expect(redirectToExternalUrl).toHaveBeenCalledWith('/admin/');
     expect(navigate).not.toHaveBeenCalled();
     expect(document.cookie).not.toContain('temporaryAccessToken');
     expect(document.cookie).not.toContain('routeAfterEulaAccepted');

@@ -4,15 +4,18 @@ import { connect } from 'react-redux';
 import { useLocation } from 'react-router';
 import { toast } from 'react-toastify';
 
-import { clearAuth, resetMasterCancelToken } from '../ducks/auth';
-
 import { APP_ROUTES } from '../constants/routes';
+import { clearAuth, resetMasterCancelToken } from '../ducks/auth';
+import { CURRENT_USER_API_URL } from '../ducks/user';
+import { EULA_API_URL } from '../ducks/eula';
 import { isStepUpChallenge, parseAuthChallenge, recoverAuth } from '../utils/auth-recovery';
 import { selectActiveProfileId, selectSignedInUser } from '../selectors/user';
 import { showToast } from '../utils/toast';
 import useAuthRecovery from '../hooks/useAuthRecovery';
 import useNavigate from '../hooks/useNavigate';
 
+// Account requests, such as accepting its EULA, never act as a profile.
+const ACCOUNT_API_URLS = [CURRENT_USER_API_URL, EULA_API_URL];
 const STARTUP_TIME = new Date();
 
 let warningToastRef;
@@ -105,8 +108,9 @@ const RequestConfigManager = ({
     // A read of the profile being switched to names it, not the active one.
     const hasOwnProfileHeader = config.headers.has('USER-PROFILE');
 
-    // /user/me stays the signed-in account, which the profile switcher lists.
-    if (config.url && !config.url.includes('/user/me') && isActingAsProfile && !hasOwnProfileHeader) {
+    const isAccountRequest = ACCOUNT_API_URLS.some((accountApiUrl) => config.url?.startsWith(accountApiUrl));
+
+    if (config.url && !isAccountRequest && isActingAsProfile && !hasOwnProfileHeader) {
       config.headers.set('USER-PROFILE', activeProfileId);
     }
   }, [activeProfileId, signedInUserId]);

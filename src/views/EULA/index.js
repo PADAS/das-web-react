@@ -13,6 +13,7 @@ import { clearAuth } from '../../ducks/auth';
 import { deleteCookie, deleteTemporaryAccessTokenCookie, getTemporaryAccessTokenFromCookies } from '../../utils/auth';
 import { fetchSignedInUser } from '../../ducks/user';
 import { PRIVACY_NOTICE_URL } from '../../constants';
+import { redirectToExternalUrl } from '../../utils/navigation';
 import { selectSignedInUser } from '../../selectors/user';
 import useNavigate from '../../hooks/useNavigate';
 
@@ -29,6 +30,14 @@ const deleteEulaCookies = () => {
   deleteTemporaryAccessTokenCookie();
 };
 
+const getRouteAfterEulaAcceptedFromCookies = () => document.cookie
+  .split(' ')
+  .find((item) => item.startsWith('routeAfterEulaAccepted='))
+  ?.replace('routeAfterEulaAccepted=', '')
+  .replace('"', '')
+  .replace(';', '')
+  .replace('/"', '/') ?? null;
+
 const EulaPage = () => {
   const dispatch = useDispatch();
   const location = useLocation();
@@ -38,36 +47,40 @@ const EulaPage = () => {
   const eula = useSelector((state) => state.data.eula);
   const signedInUser = useSelector(selectSignedInUser);
 
+  const acceptanceCheckboxRef = useRef(null);
   const hasCheckedEulaAcceptanceRef = useRef(false);
 
   const [canceled, setCanceled] = useState(false);
+  const [eulaLoadFailureCount, setEulaLoadFailureCount] = useState(0);
   const [formAccepted, setFormAccepted] = useState(false);
   const [formError, setFormError] = useState(false);
+  const [isRetryingEulaLoad, setIsRetryingEulaLoad] = useState(false);
   const [pageLoaded, setPageLoaded] = useState(false);
-  const [rerouteOnSuccess, setRerouteOnSuccess] = useState(location.state?.from || APP_ROUTES.ROOT);
+  // Read once, since the page deletes this cookie before it redirects.
+  const [rerouteCookieValue] = useState(getRouteAfterEulaAcceptedFromCookies);
+  const [rerouteOnSuccess] = useState(location.state?.from || APP_ROUTES.ROOT);
   const [submitted, setSubmitted] = useState(false);
   // The admin redirect leaves a short-lived token, read before its cookie goes.
   const [temporaryAccessToken] = useState(getTemporaryAccessTokenFromCookies);
 
-  const hasRouteAfterEulaAcceptedCookie = document.cookie
-    .split(' ')
-    .find((item) => item.startsWith('routeAfterEulaAccepted='));
-  const rerouteCookieValue = hasRouteAfterEulaAcceptedCookie
-    ? document.cookie
-      .split(' ')
-      .find((item) => item.startsWith('routeAfterEulaAccepted='))
-      .replace('routeAfterEulaAccepted=', '')
-      .replace('"', '')
-      .replace(';', '')
-      .replace('/"', '/')
-    : null;
-  const privacyNoticePeriod = PRIVACY_NOTICE_PERIODS.find((period) => new Date() < period.endDate);
-
   const adminReferrer = /admin/.test(rerouteCookieValue);
+  const hasEulaLoadFailed = eulaLoadFailureCount > 0 && !eula.id;
+  const privacyNoticePeriod = PRIVACY_NOTICE_PERIODS.find((period) => new Date() < period.endDate);
 
   const generateTempAuthHeaderIfNecessary = useCallback(() => temporaryAccessToken ? {
     headers: { 'Authorization': `Bearer ${temporaryAccessToken}` },
   } : null, [temporaryAccessToken]);
+
+  const loadEula = useCallback(() => dispatch(fetchEula(generateTempAuthHeaderIfNecessary())).then(() => {
+    setEulaLoadFailureCount(0);
+
+    return true;
+  }, () => {
+    // The duck already logs the failure.
+    setEulaLoadFailureCount((previousEulaLoadFailureCount) => previousEulaLoadFailureCount + 1);
+
+    return false;
+  }), [dispatch, generateTempAuthHeaderIfNecessary]);
 
   const onAcceptToggle = useCallback(() => {
     setFormError(false);
@@ -79,6 +92,18 @@ const EulaPage = () => {
 
     setCanceled(true);
   }, [dispatch]);
+
+  const onEulaLoadRetry = async () => {
+    if (!isRetryingEulaLoad) {
+      setIsRetryingEulaLoad(true);
+
+      if (await loadEula()) {
+        acceptanceCheckboxRef.current?.focus();
+      }
+
+      setIsRetryingEulaLoad(false);
+    }
+  };
 
   const onSubmit = useCallback((event) => {
     event.preventDefault();
@@ -95,53 +120,42 @@ const EulaPage = () => {
           throw error;
         }))
       .then(() => setSubmitted(true))
-      .catch((error) => {
-        console.warn('error fetching EULA', JSON.parse(JSON.stringify(error)));
-
-        setFormError(true);
-      });
+      .catch(() => setFormError(true));
   }, [dispatch, eula.id, formAccepted, generateTempAuthHeaderIfNecessary, location.search, navigate, signedInUser.id]);
 
   useEffect(() => {
     dispatch(fetchSignedInUser(generateTempAuthHeaderIfNecessary()))
       .catch(() => navigate({ pathname: APP_ROUTES.LOGIN, search: location.search }));
-    dispatch(fetchEula(generateTempAuthHeaderIfNecessary()));
-  }, [dispatch, generateTempAuthHeaderIfNecessary, location.search, navigate]);
-
-  useEffect(() => {
-    if (rerouteCookieValue) {
-      // Updating state from this effect is intended.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setRerouteOnSuccess(rerouteCookieValue);
-    }
-  }, [rerouteCookieValue]);
+    loadEula();
+  }, [dispatch, generateTempAuthHeaderIfNecessary, loadEula, location.search, navigate]);
 
   useEffect(() => {
     if (submitted && rerouteCookieValue) {
       deleteEulaCookies();
-      window.location = rerouteCookieValue;
+      redirectToExternalUrl(rerouteCookieValue);
     }
   }, [rerouteCookieValue, submitted]);
 
   useEffect(() => {
     if (canceled && adminReferrer && rerouteCookieValue) {
       deleteEulaCookies();
-      window.location = rerouteCookieValue.concat('logout/');
+      redirectToExternalUrl(rerouteCookieValue.concat('logout/'));
     }
   }, [adminReferrer, canceled, rerouteCookieValue]);
 
   useEffect(() => {
     // Checked once: accepting reloads the user, and the submit flow reroutes.
-    if (!hasCheckedEulaAcceptanceRef.current && Object.hasOwn(signedInUser, 'accepted_eula')) {
+    if (!hasCheckedEulaAcceptanceRef.current && signedInUser.id) {
       hasCheckedEulaAcceptanceRef.current = true;
 
-      if (!signedInUser.accepted_eula) {
+      // A site that requires no EULA leaves accepted_eula out of the user.
+      if (signedInUser.accepted_eula === false) {
         // Updating state from this effect is intended.
         // eslint-disable-next-line react-hooks/set-state-in-effect
         setPageLoaded(true);
       } else if (rerouteCookieValue) {
         deleteEulaCookies();
-        window.location = rerouteCookieValue;
+        redirectToExternalUrl(rerouteCookieValue);
       } else {
         navigate(location.state?.from || APP_ROUTES.ROOT, { replace: true });
       }
@@ -167,7 +181,13 @@ const EulaPage = () => {
           </p>
 
           <label htmlFor="eula-acceptance-check">
-            <input checked={formAccepted} id="eula-acceptance-check" onChange={onAcceptToggle} type="checkbox" />
+            <input
+              checked={formAccepted}
+              id="eula-acceptance-check"
+              onChange={onAcceptToggle}
+              ref={acceptanceCheckboxRef}
+              type="checkbox"
+            />
 
             <strong className={styles.agreementText}>{t('modalBody.acceptanceCheckboxLabel')}</strong>
           </label>
@@ -186,7 +206,23 @@ const EulaPage = () => {
         <Modal.Footer>
           <Button onClick={onCancel} variant="secondary">{t('modalFooter.cancelButton')}</Button>
 
-          <Button disabled={!eula.id || !formAccepted} type="submit" variant="primary">{t('modalFooter.acceptButton')}</Button>
+          <Button disabled={!eula.id || !formAccepted} type="submit" variant="primary">
+            {t('modalFooter.acceptButton')}
+          </Button>
+
+          {hasEulaLoadFailed && <Alert className={styles.error} variant="danger">
+            {/* Remounting announces each failure to screen readers. */}
+            <span key={eulaLoadFailureCount}>{t('modalFooter.loadErrorAlertMessage')}</span>
+
+            <button
+              aria-disabled={isRetryingEulaLoad}
+              className={styles.retryButton}
+              onClick={onEulaLoadRetry}
+              type="button"
+            >
+              {t('modalFooter.loadRetryButtonLabel')}
+            </button>
+          </Alert>}
 
           {formError && <Alert className={styles.error} variant="danger">{t('modalFooter.errorAlertMessage')}</Alert>}
         </Modal.Footer>
