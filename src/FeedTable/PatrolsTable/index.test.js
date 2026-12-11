@@ -15,6 +15,8 @@ import { render, screen } from '../../test-utils';
 import useJumpToLocation from '../../hooks/useJumpToLocation';
 import useNavigate from '../../hooks/useNavigate';
 
+import SubjectCell from '../SubjectCell';
+
 import PatrolsTable from './';
 
 const mockGridProps = [];
@@ -204,6 +206,23 @@ describe('FeedTable - PatrolsTable', () => {
     renderPatrolsTable([twoLegPatrol]);
 
     expect(columnById('leader').valueGetter({ data: twoLegPatrol })).toBe('Current leader');
+  });
+
+  test('links the leader of the leg the patrol is on to its subject page', () => {
+    const now = Date.now();
+    const leader = { content_type: 'observations.subject', id: 'leader-id', name: 'Current leader' };
+    const patrol = {
+      ...activePatrol,
+      patrol_segments: [{
+        ...activePatrol.patrol_segments[0],
+        leader,
+        time_range: { end_time: null, start_time: new Date(now - 3600000).toISOString() },
+      }],
+    };
+    renderPatrolsTable([patrol]);
+
+    expect(columnById('leader').cellRenderer).toBe(SubjectCell);
+    expect(columnById('leader').cellRendererParams.getSubject(patrol)).toBe(leader);
   });
 
   test('reads the state again when a patrol\'s state changes with the clock', () => {

@@ -116,7 +116,7 @@
 .row {
   cursor: pointer;
 
-  &:has(input:hover) {
+  &:has(a[href]:hover, input:hover) {
     --ag-row-hover-color: transparent;
   }
 }

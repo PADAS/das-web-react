@@ -1,5 +1,6 @@
 import { memo, useCallback, useContext, useEffect, useState } from 'react';
 import Dropdown from 'react-bootstrap/Dropdown';
+import { useLocation } from 'react-router';
 import { useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 
@@ -29,6 +30,7 @@ const RADIO_MESSAGE_REALTIME = 'radio_message';
 const SLEEP_DETECTION_INTERVAL = 60000;
 
 const MessageMenu = () => {
+  const location = useLocation();
   const { t } = useTranslation('top-bar', { keyPrefix: 'nav.messageMenu' });
 
   const subjects = useSelector(allSubjects);
@@ -36,10 +38,19 @@ const MessageMenu = () => {
   const messageContext = useContext(MessageContext);
 
   const [hasCheckedUnreadMessages, setHasCheckedUnreadMessages] = useState(false);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [menuLocationKey, setMenuLocationKey] = useState(location.key);
   const [selectedSubject, setSelectedSubject] = useState(null);
 
   const messageDispatch = messageContext.dispatch;
   const unreadMessagesCount = messageContext.state.unreadMessagesCount;
+
+  // Following a link in the menu, such as a subject's, leaves it behind.
+  if (location.key !== menuLocationKey) {
+    setMenuLocationKey(location.key);
+    setIsMenuOpen(false);
+    setSelectedSubject(null);
+  }
 
   const canShowMessageMenu = !!messageContext.state.results.length
     || subjects.some((subject) => !!subject?.messaging?.length);
@@ -66,6 +77,11 @@ const MessageMenu = () => {
     }
   }, [messageDispatch]);
 
+  const onToggleMenu = (shouldOpenMenu) => {
+    setIsMenuOpen(shouldOpenMenu);
+    setSelectedSubject(null);
+  };
+
   useEffect(() => {
     // State is only set once the request settles.
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -76,7 +92,7 @@ const MessageMenu = () => {
     return null;
   }
 
-  return <Dropdown align="end" className={styles.messageMenu} onToggle={() => setSelectedSubject(null)}>
+  return <Dropdown align="end" className={styles.messageMenu} onToggle={onToggleMenu} show={isMenuOpen}>
     <Dropdown.Toggle
       aria-label={unreadMessagesCount ? t('unreadToggleLabel', { count: unreadMessagesCount }) : t('toggleLabel')}
       as="button"

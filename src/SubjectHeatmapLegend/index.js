@@ -12,12 +12,13 @@ import { selectHeatmapSubjectTracksTrimmedToTrackTimeEnvelope, selectTrackSettin
 import { updateHeatmapSubjects } from '../ducks/map-ui';
 
 import HeatmapLegend from '../HeatmapLegend';
+import SubjectLink from '../SubjectLink';
 
 import * as styles from './styles.module.scss';
 
 const mapInteractionTracker = trackEventFactory(MAP_INTERACTION_CATEGORY);
 
-const TitleElement = ({ displayTitle, iconSrc, onRemoveTrackClick, subjectCount, trackData }) => {
+const TitleElement = ({ displayTitle, displayTitleSubject, iconSrc, onRemoveTrackClick, subjectCount, trackData }) => {
   const { t } = useTranslation('heatmap', { keyPrefix: 'subjectHeatmapLegend.titleElement' });
 
   const convertTrackToSubjectDetailListItem = ({ track }) => {
@@ -28,7 +29,7 @@ const TitleElement = ({ displayTitle, iconSrc, onRemoveTrackClick, subjectCount,
       <img alt={`Icon for ${title}`} className={styles.icon} src={image} />
 
       <div>
-        <span>{title}</span>
+        <span><SubjectLink subject={{ id }}>{title}</SubjectLink></span>
 
         <small>{t('pointCount', { count: pointCount })}</small>
       </div>
@@ -37,8 +38,8 @@ const TitleElement = ({ displayTitle, iconSrc, onRemoveTrackClick, subjectCount,
     </li>;
   };
 
-  return <h6>
-    {displayTitle}
+  return <h6 className={styles.title}>
+    <SubjectLink subject={displayTitleSubject}>{displayTitle}</SubjectLink>
 
     {iconSrc && <img alt={`Icon for ${displayTitle}`} className={styles.icon} src={iconSrc} />}
 
@@ -70,10 +71,11 @@ const SubjectHeatmapLegend = ({ onClose }) => {
   const subjectCount = trackData.length;
   const trackPointCount = trackData.reduce((accumulator, item) => accumulator + item.points.features.length, 0);
 
-  let displayTitle, iconSrc;
+  let displayTitle, displayTitleSubject, iconSrc;
   if (subjectCount === 1) {
     const { title, image } = trackData[0].track.features[0].properties;
     displayTitle = `${title}`;
+    displayTitleSubject = { id: trackData[0].track.features[0].properties.id };
     iconSrc = image;
   } else {
     displayTitle = t('subjectCount', { count: subjectCount });
@@ -91,6 +93,7 @@ const SubjectHeatmapLegend = ({ onClose }) => {
     pointCount={trackPointCount}
     title={<TitleElement
       displayTitle={displayTitle}
+      displayTitleSubject={displayTitleSubject}
       iconSrc={iconSrc}
       onRemoveTrackClick={onRemoveTrackClick}
       subjectCount={subjectCount}

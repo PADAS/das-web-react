@@ -18,6 +18,7 @@ import { selectPatrolRosterFallbackSubjects } from '../../../../../../selectors/
 import useJumpToLocation from '../../../../../../hooks/useJumpToLocation';
 import useStringifyCoordinates from '../../../../../../hooks/useStringifyCoordinates';
 
+import SubjectLink from '../../../../../../SubjectLink';
 import SvgIcon from '../../../../../../SvgIcon';
 import TextCopyBtn from '../../../../../../TextCopyBtn';
 
@@ -118,7 +119,7 @@ const StaticFields = ({ isPause = false, patrol, patrolSegment }) => {
     </span>
 
     <span className={styles.subjectText}>
-      {subject.name}
+      <SubjectLink subject={subject}>{subject.name}</SubjectLink>
 
       {!!isLead && <span className={styles.subjectLeadIndicator}>{t('teamLeadIndicator')}</span>}
     </span>

@@ -524,7 +524,7 @@
     "titleDescending": "Descending Order"
   },
   "soundNotificationsPlayer": {
-    "alarmRadioStateToastMessage": "{{subjectName}} needs immediate attention"
+    "alarmRadioStateToastMessage": "<subjectLink>{{subjectName}}</subjectLink> needs immediate attention"
   },
   "textCopyBtn": {
     "buttonLabel": "Copy to clipboard",

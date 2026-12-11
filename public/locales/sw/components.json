@@ -524,7 +524,7 @@
     "titleDescending": "Mpangilio wa Kuongezeka"
   },
   "soundNotificationsPlayer": {
-    "alarmRadioStateToastMessage": "{{subjectName}} anahitaji uangalizi wa haraka"
+    "alarmRadioStateToastMessage": "<subjectLink>{{subjectName}}</subjectLink> anahitaji uangalizi wa haraka"
   },
   "textCopyBtn": {
     "buttonLabel": "Nakili kwenye ubao wa kunakili",

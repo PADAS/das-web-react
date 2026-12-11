@@ -513,7 +513,7 @@
     }
   },
   "soundNotificationsPlayer": {
-    "alarmRadioStateToastMessage": "{{subjectName}} लाई तत्काल ध्यान दिन आवश्यक छ"
+    "alarmRadioStateToastMessage": "<subjectLink>{{subjectName}}</subjectLink> लाई तत्काल ध्यान दिन आवश्यक छ"
   },
   "textCopyBtn": {
     "buttonLabel": "क्लिपबोर्डमा प्रतिलिपि गर्नुहोस्",

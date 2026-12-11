@@ -3,6 +3,7 @@ import { setupServer } from 'msw/node';
 
 import { EVENT_TYPE_SCHEMA_V1_URL } from '../ducks/event-schemas';
 import { GPS_FORMATS } from '../utils/location';
+import { PREVIEW_FEATURES, SYSTEM_CONFIG_FLAGS } from '../constants';
 import ReportFormSummary from './index';
 import { report as mockedReport } from '../__test-helpers/fixtures/reports';
 import { eventSchemas, snareSchemaV2 } from '../__test-helpers/fixtures/event-schemas';
@@ -86,6 +87,22 @@ describe('ReportFormSummary', () => {
     const animals = screen.getByRole('combobox', { name: 'Are Animals Collared' } );
     expect(animals).toHaveValue('0');
     expect(animals).toHaveAttribute('disabled');
+  });
+
+  test('links a reporter that is a subject to its page', () => {
+    store.view.systemConfig = {
+      [SYSTEM_CONFIG_FLAGS.SUBJECTS]: true,
+      previewFeatures: { [PREVIEW_FEATURES.SUBJECT_SCHEMAS]: true },
+    };
+    renderReportFormSummary({
+      report: {
+        ...mockedReport,
+        event_details: {},
+        reported_by: { content_type: 'observations.subject', id: 'ranger-id', name: 'Ranger' },
+      },
+    });
+
+    expect(screen.getByRole('link', { name: 'Ranger' })).toHaveAttribute('href', '/subjects/ranger-id');
   });
 
   test('hides the blank fields of a form summary for a v1 schema', async () => {

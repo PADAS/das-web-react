@@ -1,6 +1,6 @@
 {
   "gearPopup": {
-    "dateTimeSuffix": "Il y a date",
+    "dateTimeSuffix": "auparavant",
     "deviceLabel": "Appareil {{label}}",
     "lastUpdatedLabel": "Dernière mise à jour",
     "typeLabel": "Type"
@@ -30,5 +30,8 @@
   "mouseMarkerPopup": {
     "coordinatesStringOutsideBbox": "N/D",
     "title": "Cliquez sur la carte pour placer le marqueur"
+  },
+  "timepointPopup": {
+    "dateTimeSuffix": "auparavant"
   }
 }

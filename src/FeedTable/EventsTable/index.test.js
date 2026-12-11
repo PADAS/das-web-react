@@ -35,6 +35,8 @@ import useJumpToLocation from '../../hooks/useJumpToLocation';
 import useNavigate from '../../hooks/useNavigate';
 import { showToast } from '../../utils/toast';
 
+import SubjectCell from '../SubjectCell';
+
 import EventsTable, { FULL_LOAD_PAGE_SIZE } from './';
 
 const mockGridProps = [];
@@ -358,6 +360,13 @@ describe('FeedTable - EventsTable', () => {
 
     expect(columnById('icon')).toBeUndefined();
     expect(columnById('title').cellRendererParams.renderIcon(report).props.report).toBe(report);
+  });
+
+  test('links the reporter of an event to its subject page', () => {
+    renderEventsTable();
+
+    expect(columnById('reported_by').cellRenderer).toBe(SubjectCell);
+    expect(columnById('reported_by').cellRendererParams.getSubject(report)).toBe(report.reported_by);
   });
 
   test('orders the columns title, ID, type, reporter, updated and event time first', () => {

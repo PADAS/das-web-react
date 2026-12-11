@@ -513,7 +513,7 @@
     }
   },
   "soundNotificationsPlayer": {
-    "alarmRadioStateToastMessage": "{{subjectName}} necesita atención inmediata"
+    "alarmRadioStateToastMessage": "<subjectLink>{{subjectName}}</subjectLink> necesita atención inmediata"
   },
   "textCopyBtn": {
     "buttonLabel": "Copiar al portapapeles",

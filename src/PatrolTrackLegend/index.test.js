@@ -2,6 +2,7 @@ import { Provider } from 'react-redux';
 import userEvent from '@testing-library/user-event';
 
 import { mockStore } from '../__test-helpers/MockStore';
+import { PERMISSION_KEYS, PERMISSIONS, PREVIEW_FEATURES, SYSTEM_CONFIG_FLAGS } from '../constants';
 import { render, screen } from '../test-utils';
 import { TRACK_LENGTH_ORIGINS } from '../ducks/tracks';
 import { UPDATE_PATROL_TRACK_STATE } from '../ducks/patrols';
@@ -61,9 +62,11 @@ describe('PatrolTrackLegend', () => {
             },
           },
         },
+        user: { permissions: { [PERMISSION_KEYS.PATROLS]: [PERMISSIONS.READ] } },
       },
       view: {
         patrolTrackState: { hiddenSubjects: { [patrol.id]: [LEAD.id] }, pinned: [], visible: [patrol.id] },
+        systemConfig: { [SYSTEM_CONFIG_FLAGS.PATROL_MANAGEMENT]: true },
         timeSliderState: { active: false, virtualDate: null },
         trackSettings: {
           isTimeOfDayColoringActive: false,
@@ -91,12 +94,48 @@ describe('PatrolTrackLegend', () => {
     expect(screen.getByText('Patrol: Northern sweep')).toBeVisible();
   });
 
+  test('links the title of a patrol with a track to its page', () => {
+    renderPatrolTrackLegend();
+
+    expect(screen.getByRole('link', { name: 'Patrol: Northern sweep' }))
+      .toHaveAttribute('href', `/patrols/${patrol.id}`);
+  });
+
+  test('does not link the title of a patrol when patrol management is off', () => {
+    store.view.systemConfig[SYSTEM_CONFIG_FLAGS.PATROL_MANAGEMENT] = false;
+    renderPatrolTrackLegend();
+
+    expect(screen.getByText('Patrol: Northern sweep')).toBeVisible();
+    expect(screen.queryByRole('link', { name: 'Patrol: Northern sweep' })).not.toBeInTheDocument();
+  });
+
+  test('does not link the title of a patrol for a user who cannot read patrols', () => {
+    store.data.user.permissions[PERMISSION_KEYS.PATROLS] = [];
+    renderPatrolTrackLegend();
+
+    expect(screen.getByText('Patrol: Northern sweep')).toBeVisible();
+    expect(screen.queryByRole('link', { name: 'Patrol: Northern sweep' })).not.toBeInTheDocument();
+  });
+
   test('lists the subjects a patrol track is made up of', async () => {
     renderPatrolTrackLegend();
 
     await userEvent.click(screen.getByRole('button', { name: 'List of patrols' }));
 
     expect(screen.getByText(LEAD.name)).toBeVisible();
+  });
+
+  test('links the subjects a patrol track is made up of to their pages', async () => {
+    store.view.systemConfig = {
+      ...store.view.systemConfig,
+      [SYSTEM_CONFIG_FLAGS.SUBJECTS]: true,
+      previewFeatures: { [PREVIEW_FEATURES.SUBJECT_SCHEMAS]: true },
+    };
+    renderPatrolTrackLegend();
+
+    await userEvent.click(screen.getByRole('button', { name: 'List of patrols' }));
+
+    expect(screen.getByRole('link', { name: LEAD.name })).toHaveAttribute('href', `/subjects/${LEAD.id}`);
   });
 
   test('shows the distance the patrol covered over the track length', () => {

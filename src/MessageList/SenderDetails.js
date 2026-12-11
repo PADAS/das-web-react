@@ -7,6 +7,8 @@ import { calcSenderNameForMessage } from '../utils/messaging';
 import { calcUrlForImage } from '../utils/img';
 import { isRadioWithImage, subjectIsStatic } from '../utils/subjects';
 
+import SubjectLink from '../SubjectLink';
+
 import * as styles from './styles.module.scss';
 
 export const SENDER_DETAIL_STYLES = {
@@ -16,7 +18,7 @@ export const SENDER_DETAIL_STYLES = {
   NONE: 'none',
 };
 
-const SenderDetails = ({ message, onMessageSubjectClick, senderDetailStyle, subject }) => {
+const SenderDetails = ({ message, senderDetailStyle, subject }) => {
   const { t } = useTranslation('components', { keyPrefix: 'messageList.senderDetails' });
 
   const iconStyles = subjectIsStatic(subject) ? { filter: 'brightness(0.3)' } : {};
@@ -31,10 +33,7 @@ const SenderDetails = ({ message, onMessageSubjectClick, senderDetailStyle, subj
         {`${calcSenderNameForMessage(message)} > `}
       </span>}
 
-      <span
-        className={`${styles.messageSubjectName} ${onMessageSubjectClick ? styles.clickable : ''}`}
-        onClick={() => onMessageSubjectClick?.(subject)}
-      >
+      <span className={styles.messageSubjectName}>
         {radioImage && <img
           alt={t('radioIconTitle', { subjectName: subject.name })}
           src={radioImage}
@@ -54,10 +53,7 @@ const SenderDetails = ({ message, onMessageSubjectClick, senderDetailStyle, subj
 
           {calcSenderNameForMessage(message)}
         </>
-        : <span
-            className={`${styles.messageSubjectName} ${onMessageSubjectClick ? styles.clickable : ''}`}
-            onClick={() => onMessageSubjectClick?.(subject)}
-          >
+        : <span className={styles.messageSubjectName}>
           {radioImage && <img
             alt={t('radioIconTitle', { subjectName: subject.name })}
             src={radioImage}
@@ -71,17 +67,14 @@ const SenderDetails = ({ message, onMessageSubjectClick, senderDetailStyle, subj
 
   if (senderDetailStyle === SENDER_DETAIL_STYLES.SUBJECT) {
     return <em className={styles.senderDetails}>
-      <span
-        className={`${styles.messageSubjectName} ${onMessageSubjectClick ? styles.clickable : ''}`}
-        onClick={() => onMessageSubjectClick?.(subject)}
-      >
+      <span className={styles.messageSubjectName}>
         {radioImage && <img
           alt={t('radioIconTitle', { subjectName: subject.name })}
           src={radioImage}
           style={iconStyles}
         />}
 
-        {subject.name}
+        <SubjectLink subject={subject}>{subject.name}</SubjectLink>
       </span>
     </em>;
   }

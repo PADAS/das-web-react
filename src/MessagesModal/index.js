@@ -15,6 +15,7 @@ import MessageInput from '../MessageInput';
 import MessageSummaryList from '../MessageList/MessageSummaryList';
 import MessagingSelect from '../MessagingSelect';
 import ParamFedMessageList from '../MessageList/ParamFedMessageList';
+import SubjectLink from '../SubjectLink';
 
 const BODY_STYLES ={
   height: '26rem',
@@ -53,7 +54,7 @@ const MessagesModal = ({ onSelectSubject, selectedSubject = null }) => {
     <Modal.Header style={{ alignItems: 'center', h5: { margin: 0 }, height: '4rem' }}>
       {selectedSubject
         ? <h5 style={{ alignItems: 'center', display: 'flex' }}>
-          {calcDisplayNameForSubject(selectedSubject)}
+          <SubjectLink subject={selectedSubject}>{calcDisplayNameForSubject(selectedSubject)}</SubjectLink>
 
           <Button
             onClick={() => onSelectSubject(null)}

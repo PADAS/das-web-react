@@ -3,8 +3,16 @@ import { Provider } from 'react-redux';
 import { render } from '@testing-library/react';
 
 import { mockStore } from '../../__test-helpers/MockStore';
+import { PREVIEW_FEATURES, SYSTEM_CONFIG_FLAGS } from '../../constants';
+import { render as renderWithProviders, screen } from '../../test-utils';
+import { showToast } from '../../utils/toast';
 
 import RadioStateChangeToAlarmNotificationPlayer from '.';
+
+jest.mock('../../utils/toast', () => ({
+  ...jest.requireActual('../../utils/toast'),
+  showToast: jest.fn(),
+}));
 
 describe('SoundNotificationsPlayer - RadioStateChangeToAlarmNotificationPlayer', () => {
   const onPlayNotificationSound = jest.fn();
@@ -103,5 +111,37 @@ describe('SoundNotificationsPlayer - RadioStateChangeToAlarmNotificationPlayer',
     );
 
     expect(onPlayNotificationSound).not.toHaveBeenCalled();
+  });
+
+  it('links the subject in alarm to its page from the toast', () => {
+    store.view = {
+      systemConfig: {
+        [SYSTEM_CONFIG_FLAGS.SUBJECTS]: true,
+        previewFeatures: { [PREVIEW_FEATURES.SUBJECT_SCHEMAS]: true },
+      },
+    };
+    const { rerender } = render(
+      <Provider store={mockStore(store)}>
+        <MemoryRouter>
+          <RadioStateChangeToAlarmNotificationPlayer onPlayNotificationSound={onPlayNotificationSound} />
+        </MemoryRouter>
+      </Provider>
+    );
+
+    store.data.subjectStore = {
+      subject1: { ...store.data.subjectStore.subject1, last_position_status: { radio_state: 'alarm' } },
+    };
+    rerender(
+      <Provider store={mockStore(store)}>
+        <MemoryRouter>
+          <RadioStateChangeToAlarmNotificationPlayer onPlayNotificationSound={onPlayNotificationSound} />
+        </MemoryRouter>
+      </Provider>
+    );
+
+    renderWithProviders(<Provider store={mockStore(store)}>{showToast.mock.calls[0][0].message}</Provider>);
+
+    expect(screen.getByRole('link', { name: 'Ludwig' })).toHaveAttribute('href', '/subjects/subject1');
+    expect(screen.getByText(/needs immediate attention/)).toBeInTheDocument();
   });
 });

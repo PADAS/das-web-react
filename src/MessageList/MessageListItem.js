@@ -34,7 +34,7 @@ const MESSAGE_ICON_MAP = {
 };
 
 const MessageListItem = (props) => {
-  const { messageGroup, senderDetailStyle, onMessageSubjectClick, onClick = () => null,
+  const { messageGroup, senderDetailStyle, onClick = () => null,
     showPopup, subject, subjectTrackState, toggleTrackState, unreadMessageClassName, readMessageClassName, dispatch: _dispatch, ...rest } = props;
 
   const jumpToLocation = useJumpToLocation();
@@ -44,7 +44,7 @@ const MessageListItem = (props) => {
   const isOutgoing = messageGroup[0].message_type === 'outbox';
 
   return <li className={isOutgoing ? styles.outgoingMessage : ''}>
-    <SenderDetails subject={subject} message={messageGroup[0]} senderDetailStyle={senderDetailStyle} onMessageSubjectClick={onMessageSubjectClick} />
+    <SenderDetails subject={subject} message={messageGroup[0]} senderDetailStyle={senderDetailStyle} />
     <ul>
       {messageGroup.map((message) => {
         const handleClick = () => onClick(message);

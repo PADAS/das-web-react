@@ -22,6 +22,7 @@ import useJumpToLocation from '../../hooks/useJumpToLocation';
 import useNavigate from '../../hooks/useNavigate';
 
 import FeedTable, { formatDateValue, TITLE_COLUMN } from '..';
+import SubjectCell from '../SubjectCell';
 import SvgIcon from '../../SvgIcon';
 
 import * as styles from './styles.module.scss';
@@ -107,6 +108,8 @@ const PatrolsTable = ({ loading, patrols, toolbarContainer }) => {
       valueGetter: (params) => tPatrolState(calcPatrolState(params.data).key),
     },
     {
+      cellRenderer: SubjectCell,
+      cellRendererParams: { getSubject: (patrol) => governingPatrolSegment(patrol)?.leader },
       colId: 'leader',
       headerName: t('leaderColumnTitle'),
       minWidth: 140,

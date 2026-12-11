@@ -8,6 +8,7 @@ import { calcDisplayNameForSubject } from '../utils/subjects';
 
 import MessageInput from '../MessageInput';
 import ParamFedMessageList from '../MessageList/ParamFedMessageList';
+import SubjectLink from '../SubjectLink';
 
 import * as styles from './styles.module.scss';
 
@@ -19,7 +20,9 @@ const SubjectMessagesPopup = ({ data }) => {
   return <>
     <div className={styles.header}>
       <h6>
-        <ChatIcon /> {calcDisplayNameForSubject(properties)}
+        <ChatIcon aria-hidden="true" />
+
+        <SubjectLink subject={properties}>{calcDisplayNameForSubject(properties)}</SubjectLink>
       </h6>
     </div>
 

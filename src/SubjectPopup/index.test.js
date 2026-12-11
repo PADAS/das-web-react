@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { Provider, useSelector }  from 'react-redux';
 
 import { GPS_FORMATS } from '../utils/location';
+import { PREVIEW_FEATURES, SYSTEM_CONFIG_FLAGS } from '../constants';
 
 import { subjectFeatureWithMultipleDeviceProps, subjectFeatureWithOneDeviceProp, staticSubjectFeature } from '../__test-helpers/fixtures/subjects';
 
@@ -142,5 +143,35 @@ describe('SubjectPopup', () => {
       expect(defaultStatusElement).toHaveTextContent(defaultSubjectValue);
     });
 
+  });
+
+  describe('subject page link', () => {
+    beforeEach(() => {
+      jest.spyOn(document, 'querySelector').mockImplementation(() => ({ clientHeight: 1000, clientWidth: 1000 }));
+    });
+
+    const renderSubjectPopup = () => render(
+      <Provider store={mockStore(state)}><SubjectPopup data={subjectFeatureWithMultipleDeviceProps} /></Provider>
+    );
+
+    test('links the subject name to its page while the subject page is available', () => {
+      state.view.systemConfig = {
+        [SYSTEM_CONFIG_FLAGS.SUBJECTS]: true,
+        previewFeatures: { [PREVIEW_FEATURES.SUBJECT_SCHEMAS]: true },
+      };
+      renderSubjectPopup();
+
+      expect(screen.getByRole('heading', { name: 'RD-001' }))
+        .toContainElement(screen.getByRole('link', { name: 'RD-001' }));
+      expect(screen.getByRole('link', { name: 'RD-001' }))
+        .toHaveAttribute('href', `/subjects/${subjectFeatureWithMultipleDeviceProps.properties.id}`);
+    });
+
+    test('shows the subject name as text while the subject page is unavailable', () => {
+      renderSubjectPopup();
+
+      expect(screen.getByRole('heading', { name: 'RD-001' })).toBeVisible();
+      expect(screen.queryByRole('link', { name: 'RD-001' })).not.toBeInTheDocument();
+    });
   });
 });

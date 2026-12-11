@@ -80,6 +80,16 @@ h6 {
   justify-content: space-between;
   padding: 1rem;
 
+  a {
+    &, &:hover {
+      color: inherit;
+    }
+
+    &:focus-visible {
+      outline-color: currentcolor;
+    }
+  }
+
   .btn-close {
     filter: brightness(0) invert(1);
     opacity: 1;

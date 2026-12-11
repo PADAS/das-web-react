@@ -1,68 +1,57 @@
 .header {
+  color: var(--er-ui-text-primary-text);
   text-align: left;
-  margin: -.7rem -.7rem 0;
-  padding: .5rem;
-  border-radius: 0.5rem 0.5rem 0 0;
-  background-color: var(--er-greyscale-3);
-  color: var(--er-ui-text-primary-text-reversed);
 
-  > div {
-    &:first-child {
-      align-items: center;
-      display: flex;
-      justify-content: space-between;
-    }
+  .titleRow {
+    align-items: center;
+    display: flex;
+    gap: 0.5rem;
+    justify-content: space-between;
 
-    .defaultStatusProperty {
+    .title {
+      min-width: 0;
+
       span {
-        font-size: .87rem;
+        font-size: 0.875rem;
       }
 
       img {
-        margin-bottom: .5rem;
-        margin-right: .5rem;
-        height: 1.15rem;
-        filter: brightness(0) invert(1);
+        height: 1.125rem;
+        margin: 0 0.5rem 0.5rem 0;
+      }
+
+      h6 {
+        margin: 0;
+        overflow-wrap: anywhere;
+      }
+    }
+
+    .addReport {
+      flex-shrink: 0;
+      height: 1.75rem;
+      width: 1.75rem;
+
+      svg {
+        height: 1.75rem;
+        width: 1.75rem;
       }
     }
   }
 
-  h6 {
-    word-break: break-all;
-  }
-
-  .dateTimeWrapper{
-    display: flex;
-    flex-wrap: wrap;
+  .dateTimeRow {
+    color: var(--er-ui-text-secondary-text);
+    font-size: 0.75rem;
     line-height: normal;
-    white-space: nowrap;
-  
-    .dateTimeDetails {
+    margin-top: 0.25rem;
+
+    .dateTime {
       display: inline;
-      color: var(--er-ui-text-primary-text-reversed);
     }
 
-    .dateTimeComma {
-      margin-right: 0.25rem;
-    }
-    
     .timeAgo {
       font-style: italic;
-      font-size: .7rem;
+      white-space: nowrap;
     }
-  }
-}
-
-.addReport {
-  display: inline;
-  align-items: end;
-  padding: 0.3rem 0 0;
-  height: 1.75rem;
-  width: 1.75rem;
-
-  svg {
-    height: 1.75rem;
-    width: 1.75rem;
   }
 }
 
@@ -98,15 +87,6 @@
     flex-flow: column;
     line-height: normal;
     margin-left: 0.5rem;
-  }
-}
-
-.historicalDataButton {
-  margin-top: 0.5rem;
-  margin-bottom: 0.5rem;
-  
-  &:focus {
-    box-shadow: none;
   }
 }
 

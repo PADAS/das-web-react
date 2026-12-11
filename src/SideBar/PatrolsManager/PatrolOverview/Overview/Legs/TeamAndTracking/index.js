@@ -12,11 +12,14 @@ import { EMPTY_VALUE } from '../../../../../../constants';
 import { TrackerContext } from '../../../../../../utils/analytics';
 import useJumpToLocation from '../../../../../../hooks/useJumpToLocation';
 
+import SubjectLink from '../../../../../../SubjectLink';
 import SvgIcon from '../../../../../../SvgIcon';
 
 import * as styles from './styles.module.scss';
 
 const JUMP_TO_LOCATION_ZOOM = 17;
+
+const LIST_CONTROLS = 'a[href], button';
 
 const TeamAndTracking = ({ legNumber, trackedSubjects }) => {
   const { t } = useTranslation('patrols', { keyPrefix: 'patrolOverview.overview.legs.teamAndTracking' });
@@ -25,7 +28,6 @@ const TeamAndTracking = ({ legNumber, trackedSubjects }) => {
 
   const jumpToLocation = useJumpToLocation();
 
-  const jumpToLocationButtonRefs = useRef([]);
   const listRef = useRef(null);
   const wasListOpen = useRef(false);
 
@@ -34,14 +36,12 @@ const TeamAndTracking = ({ legNumber, trackedSubjects }) => {
   const [isListOpen, setIsListOpen] = useState(false);
   const [toggleButtonEl, setToggleButtonEl] = useState();
 
-  // React leaves the slots of unmounted buttons behind, so only the mounted
-  // ones can take focus.
-  const getJumpToLocationButtons = () => jumpToLocationButtonRefs.current.filter(Boolean);
+  const getListControls = () => [...(listRef.current?.querySelectorAll(LIST_CONTROLS) ?? [])];
 
-  const focusJumpToLocationButtonAt = (index) => {
-    const jumpToLocationButtons = getJumpToLocationButtons();
+  const focusListControlAt = (index) => {
+    const listControls = getListControls();
 
-    jumpToLocationButtons[(index + jumpToLocationButtons.length) % jumpToLocationButtons.length]?.focus();
+    listControls[(index + listControls.length) % listControls.length]?.focus();
   };
 
   const onListClose = () => {
@@ -59,35 +59,35 @@ const TeamAndTracking = ({ legNumber, trackedSubjects }) => {
   };
 
   const onKeyDown = (event) => {
-    const jumpToLocationButtons = getJumpToLocationButtons();
-    const focusedButtonIndex = jumpToLocationButtons.findIndex((button) => button === document.activeElement);
+    const listControls = getListControls();
+    const focusedControlIndex = listControls.findIndex((listControl) => listControl === document.activeElement);
 
     switch (event.key) {
     case 'ArrowDown':
       event.preventDefault();
 
-      focusJumpToLocationButtonAt(focusedButtonIndex + 1);
+      focusListControlAt(focusedControlIndex + 1);
 
       break;
 
     case 'ArrowUp':
       event.preventDefault();
 
-      focusJumpToLocationButtonAt(focusedButtonIndex - 1);
+      focusListControlAt(focusedControlIndex - 1);
 
       break;
 
     case 'End':
       event.preventDefault();
 
-      focusJumpToLocationButtonAt(jumpToLocationButtons.length - 1);
+      focusListControlAt(listControls.length - 1);
 
       break;
 
     case 'Home':
       event.preventDefault();
 
-      focusJumpToLocationButtonAt(0);
+      focusListControlAt(0);
 
       break;
 
@@ -133,10 +133,10 @@ const TeamAndTracking = ({ legNumber, trackedSubjects }) => {
     const isListOpening = isListOpen && !wasListOpen.current;
     wasListOpen.current = isListOpen;
 
+    // A list with no subject page to open and nowhere to jump to has nothing
+    // to focus, so focus stays on the toggle.
     if (isListOpening) {
-      // Nothing but the jump to location buttons takes focus, so the list is
-      // only worth entering when a subject has somewhere to jump to.
-      getJumpToLocationButtons()[0]?.focus();
+      getListControls()[0]?.focus();
     }
   }, [isListOpen]);
 
@@ -203,7 +203,7 @@ const TeamAndTracking = ({ legNumber, trackedSubjects }) => {
           onKeyDown={onKeyDown}
           ref={listRef}
         >
-          {trackedSubjects.map((trackedSubject, index) => <li
+          {trackedSubjects.map((trackedSubject) => <li
             className={styles.subject}
             key={trackedSubject.subject.id}
           >
@@ -211,7 +211,7 @@ const TeamAndTracking = ({ legNumber, trackedSubjects }) => {
               <SvgIcon imageUrl={calcUrlForImage(trackedSubject.subject.image_url)} type="subjects" />
             </span>}
 
-            <span>{trackedSubject.subject.name}</span>
+            <SubjectLink subject={trackedSubject.subject}>{trackedSubject.subject.name}</SubjectLink>
 
             {!!trackedSubject.isTeamLead && <>
               <StarIcon aria-hidden="true" className={styles.teamLeadIcon} />
@@ -223,9 +223,6 @@ const TeamAndTracking = ({ legNumber, trackedSubjects }) => {
               aria-label={t('jumpToLocationButtonLabel', { subject: trackedSubject.subject.name })}
               className={styles.jumpToLocationButton}
               onClick={onJumpToSubjectLocation(trackedSubject.coordinates)}
-              ref={(element) => {
-                jumpToLocationButtonRefs.current[index] = element;
-              }}
               title={t('jumpToLocationButtonLabel', { subject: trackedSubject.subject.name })}
               type="button"
             >

@@ -513,7 +513,7 @@
     }
   },
   "soundNotificationsPlayer": {
-    "alarmRadioStateToastMessage": "{{subjectName}} precisa de atenção imediata"
+    "alarmRadioStateToastMessage": "<subjectLink>{{subjectName}}</subjectLink> precisa de atenção imediata"
   },
   "textCopyBtn": {
     "buttonLabel": "Copiar para a área de transferência",

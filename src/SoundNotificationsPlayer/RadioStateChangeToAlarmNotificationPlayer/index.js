@@ -1,22 +1,28 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useSelector } from 'react-redux';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 
+import { calcDisplayNameForSubject } from '../../utils/subjects';
 import { showToast } from '../../utils/toast';
 import useJumpToLocation from '../../hooks/useJumpToLocation';
 
 import DateTime from '../../DateTime';
 import LocationJumpButton from '../../LocationJumpButton';
+import SubjectLink from '../../SubjectLink';
 
 import * as styles from './styles.module.scss';
-import { calcDisplayNameForSubject } from '../../utils/subjects';
 
 const AlarmRadioStateToastMessage = ({ onClickJumpToLocation, subject }) => {
   const { t } = useTranslation('components', { keyPrefix: 'soundNotificationsPlayer' });
 
   return <div className={styles.alarmRadioStateToast}>
     <div>
-      {t('alarmRadioStateToastMessage', { subjectName: calcDisplayNameForSubject(subject) })}
+      <Trans
+        components={{ subjectLink: <SubjectLink subject={subject} /> }}
+        i18nKey="alarmRadioStateToastMessage"
+        t={t}
+        values={{ subjectName: calcDisplayNameForSubject(subject) }}
+      />
 
       {subject.last_position_date && <DateTime
         className={styles.subjectLastPositionDate}

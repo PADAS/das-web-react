@@ -37,7 +37,6 @@ const MessageList = ({
   isReverse = false,
   messages,
   onMessageClick = null,
-  onMessageSubjectClick = null,
   onScroll = null,
   readMessageClassName = '',
   senderDetailStyle = SENDER_DETAIL_STYLES.FULL,
@@ -95,7 +94,6 @@ const MessageList = ({
           key={`${instanceId}-message-${Array.isArray(message) ? message?.[0]?.id : message.id}`}
           messageGroup={message}
           onClick={onMessageClick}
-          onMessageSubjectClick={onMessageSubjectClick}
           readMessageClassName={readMessageClassName}
           senderDetailStyle={senderDetailStyle}
           unreadMessageClassName={unreadMessageClassName}

@@ -6,7 +6,7 @@ import userEvent from '@testing-library/user-event';
 
 import { fetchObservationsForSubject } from '../ducks/observations';
 import { GPS_FORMATS } from '../utils/location';
-import { SYSTEM_CONFIG_FLAGS } from '../constants';
+import { PREVIEW_FEATURES, SYSTEM_CONFIG_FLAGS } from '../constants';
 
 import eventCategories from '../__test-helpers/fixtures/event-categories';
 import { eventTypes } from '../__test-helpers/fixtures/event-types';
@@ -117,6 +117,39 @@ describe('TimepointPopup', () => {
     renderPopup();
 
     expect(screen.getByText('RD-001')).toBeInTheDocument();
+  });
+
+  test('shows the time of the point beside how long ago it was', () => {
+    renderPopup();
+
+    expect(screen.getByText('27 Jan 21 09:04')).toBeInTheDocument();
+    expect(screen.getByText(/ago$/)).toBeInTheDocument();
+  });
+
+  test('does not show a time when the point has none', () => {
+    renderPopup({ data: { ...timepointData, properties: { ...timepointData.properties, time: undefined } } });
+
+    expect(screen.queryByTestId('date-time')).not.toBeInTheDocument();
+    expect(screen.queryByText(/ago$/)).not.toBeInTheDocument();
+  });
+
+  test('links the timepoint title to the subject page while it is available', () => {
+    const subjectPageState = {
+      ...state,
+      view: {
+        ...state.view,
+        systemConfig: {
+          ...state.view.systemConfig,
+          [SYSTEM_CONFIG_FLAGS.SUBJECTS]: true,
+          previewFeatures: { [PREVIEW_FEATURES.SUBJECT_SCHEMAS]: true },
+        },
+      },
+    };
+    render(<Provider store={mockStore(subjectPageState)}><TimepointPopup data={timepointData} /></Provider>);
+
+    expect(screen.getByRole('heading', { name: 'RD-001' }))
+      .toContainElement(screen.getByRole('link', { name: 'RD-001' }));
+    expect(screen.getByRole('link', { name: 'RD-001' })).toHaveAttribute('href', `/subjects/${SUBJECT_ID}`);
   });
 
   test('matches the observation by instant despite a different UTC offset, revealing device props on toggle', async () => {

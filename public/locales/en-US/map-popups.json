@@ -30,5 +30,8 @@
   "mouseMarkerPopup": {
     "coordinatesStringOutsideBbox": "N/A",
     "title": "Click map to place marker."
+  },
+  "timepointPopup": {
+    "dateTimeSuffix": "ago"
   }
 }

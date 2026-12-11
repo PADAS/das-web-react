@@ -1,4 +1,5 @@
 import { Provider } from 'react-redux';
+import userEvent from '@testing-library/user-event';
 
 import { allSubjects } from '../selectors/subjects';
 import { fetchAllMessages, fetchUnreadMessagesCount } from '../ducks/messaging';
@@ -18,7 +19,9 @@ jest.mock('../selectors/subjects', () => ({
   allSubjects: jest.fn(),
 }));
 jest.mock('../MessagesModal', () => {
-  const MockMessagesModal = () => null;
+  const { Link } = jest.requireActual('react-router');
+
+  const MockMessagesModal = () => <Link to="/subjects/subject-id">Ranger 1</Link>;
 
   return MockMessagesModal;
 });
@@ -54,5 +57,17 @@ describe('MessageMenu', () => {
     act(() => mockedSocket.socketClient.emit('radio_message', { mid: 5 }));
 
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Messages, 3 unread'));
+  });
+
+  test('closes once a link in it, such as a subject link, is followed', async () => {
+    renderMessageMenu();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Messages, 2 unread' }));
+
+    expect(screen.getByRole('button', { name: 'Messages, 2 unread' })).toHaveAttribute('aria-expanded', 'true');
+
+    await userEvent.click(screen.getByRole('link', { name: 'Ranger 1' }));
+
+    expect(screen.getByRole('button', { name: 'Messages, 2 unread' })).toHaveAttribute('aria-expanded', 'false');
   });
 });

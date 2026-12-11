@@ -54,6 +54,7 @@ import EventIcon from '../../EventIcon';
 import FeedTable, { formatDateValue, TITLE_COLUMN } from '..';
 import LinkEventModal from '../../LinkEventModal';
 import ObjectViewModal, { ObjectValueLink } from '../ObjectViewModal';
+import SubjectCell from '../SubjectCell';
 
 import * as styles from './styles.module.scss';
 
@@ -248,6 +249,8 @@ const EventsTable = ({ events, eventsFeed, toolbarContainer }) => {
       width: 180,
     },
     {
+      cellRenderer: SubjectCell,
+      cellRendererParams: { getSubject: (event) => event?.reported_by },
       colId: 'reported_by',
       ...clientSortable('reported_by'),
       headerName: t('reportedByColumnTitle'),

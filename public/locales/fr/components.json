@@ -513,7 +513,7 @@
     }
   },
   "soundNotificationsPlayer": {
-    "alarmRadioStateToastMessage": "TODO"
+    "alarmRadioStateToastMessage": "<subjectLink>{{subjectName}}</subjectLink> nécessite une attention immédiate"
   },
   "textCopyBtn": {
     "buttonLabel": "Copier dans le presse-papiers",

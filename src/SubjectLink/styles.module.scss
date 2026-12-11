@@ -1,0 +1,5 @@
+@use '../common/styles/links';
+
+.subjectLink {
+  @include links.link;
+}

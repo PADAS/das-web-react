@@ -16,7 +16,7 @@ const TracksChildItem = ({ child, onToggleTracks, showTrackColor }) => {
     <div className={styles.leftColumn}>
       <span className={styles.icon}>{child.icon}</span>
 
-      <p className={styles.title} title={child.title}>{child.title}</p>
+      <p className={styles.title} title={child.title}>{child.titleElement ?? child.title}</p>
     </div>
 
     <div className={styles.rightColumn}>
@@ -57,7 +57,7 @@ const TracksItem = ({ item, onClear, onToggleChildTracks, showTrackColors }) => 
       <div className={styles.leftColumn}>
         <span className={styles.icon}>{item.icon}</span>
 
-        <p className={styles.title} title={item.title}>{item.title}</p>
+        <p className={styles.title} title={item.title}>{item.titleElement ?? item.title}</p>
       </div>
 
       <div className={styles.rightColumn}>

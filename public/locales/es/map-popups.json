@@ -30,5 +30,8 @@
   "mouseMarkerPopup": {
     "coordinatesStringOutsideBbox": "N/D",
     "title": "Hacer click en el mapa para colocar el marcador."
+  },
+  "timepointPopup": {
+    "dateTimeSuffix": "atrás"
   }
 }

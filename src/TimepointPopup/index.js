@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { isCancel } from 'axios';
 import { useDispatch } from 'react-redux';
+import { useTranslation } from 'react-i18next';
 
 import { fetchObservationsForSubject } from '../ducks/observations';
 import { MAP_INTERACTION_CATEGORY } from '../utils/analytics';
@@ -9,6 +10,8 @@ import AddItemButton from '../AddItemButton';
 import AdditionalDeviceProperties from '../AdditionalDeviceProperties';
 import DateTime from '../DateTime';
 import GpsFormatToggle from '../GpsFormatToggle';
+import SubjectLink from '../SubjectLink';
+import TimeAgo from '../TimeAgo';
 
 import * as styles from './styles.module.scss';
 
@@ -21,6 +24,7 @@ const MATCH_TOLERANCE_MS = 1000;
 
 const TimepointPopup = ({ data }) => {
   const dispatch = useDispatch();
+  const { t } = useTranslation('map-popups', { keyPrefix: 'timepointPopup' });
 
   const subjectId = data.properties.id;
   const time = data.properties.time;
@@ -84,11 +88,39 @@ const TimepointPopup = ({ data }) => {
   }, [dispatch, subjectId, time]);
 
   return <>
-    <h4>{data.properties.title || data.properties.name}</h4>
+    <div className={styles.header}>
+      <div className={styles.titleRow}>
+        <h6 className={styles.title}>
+          <SubjectLink subject={data.properties}>{data.properties.title || data.properties.name}</SubjectLink>
+        </h6>
 
-    {time && <DateTime date={time} />}
+        <AddItemButton
+          analyticsMetadata={{ category: MAP_INTERACTION_CATEGORY, location: 'track timepoint' }}
+          className={styles.addReport}
+          reportData={{
+            location: {
+              latitude: data.geometry.coordinates[1],
+              longitude: data.geometry.coordinates[0],
+            },
+            reportedById: subjectId,
+            time,
+          }}
+          showLabel={false}
+          variant="secondary"
+        />
+      </div>
+
+      {time && <div className={styles.dateTimeRow}>
+        <DateTime className={styles.dateTime} date={time} showElapsed={false} />
+
+        <span>, </span>
+
+        <TimeAgo className={styles.timeAgo} date={time} suffix={t('dateTimeSuffix')} />
+      </div>}
+    </div>
 
     <GpsFormatToggle
+      className={styles.gpsFormatToggle}
       lngLat={{ latitude: data.geometry.coordinates[1], longitude: data.geometry.coordinates[0] }}
       name="timepointPopup-gpsFormatToggle"
     />
@@ -96,22 +128,6 @@ const TimepointPopup = ({ data }) => {
     <AdditionalDeviceProperties
       className={styles.additionalProperties}
       deviceStatusProperties={deviceStatusProperties}
-    />
-
-    <hr />
-
-    <AddItemButton
-      analyticsMetadata={{ category: MAP_INTERACTION_CATEGORY, location: 'track timepoint' }}
-      reportData={{
-        location: {
-          latitude: data.geometry.coordinates[1],
-          longitude: data.geometry.coordinates[0],
-        },
-        reportedById: subjectId,
-        time,
-      }}
-      showLabel={false}
-      variant="secondary"
     />
   </>;
 };
