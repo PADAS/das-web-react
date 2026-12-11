@@ -266,6 +266,8 @@ const Attachment = ({
   const dispatch = useDispatch();
   const { t } = useTranslation('schema-form', { keyPrefix: 'fields.attachment' });
 
+  const tracker = useContext(TrackerContext);
+
   const domId = useFormElementDomId(formElementId);
 
   const uploadIds = useMemo(
@@ -442,6 +444,10 @@ const Attachment = ({
         announcementParts.push(t('uploadSucceededAnnouncement', { count: newlyCompletedUploads.length, fileName: newlyCompletedUploads[0].filename }));
       }
 
+      newlyFailedUploads.forEach((upload) => {
+        tracker?.track('Upload attachment failed', `${upload.reason}, tries: ${upload.tries}`);
+      });
+
       if (newlyFailedUploads.length > 0) {
         const failureReasonLabel = getSharedUploadFailureReasonLabel(newlyFailedUploads.map((upload) => upload.reason));
 
@@ -455,7 +461,7 @@ const Attachment = ({
         setAnnouncement(announcementParts.join(' '));
       }
     }
-  }, [t, uploads]);
+  }, [t, tracker, uploads]);
 
   useEffect(() => {
     let cancelled = false;

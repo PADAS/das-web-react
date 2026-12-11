@@ -5,6 +5,10 @@
       "0": "Por favor ",
       "1": "haga clic aquí y lea nuestro EULA",
       "2": " antes de usar EarthRanger."
+    },
+    "privacyNotice": {
+      "effectiveMessage": "<strong>Estamos actualizando nuestro Aviso de Privacidad.</strong> Nuestro Aviso de Privacidad actualizado entró en vigor el 1 de enero de 2027. Reemplaza la política de privacidad independiente de EarthRanger. Explica cómo utilizamos proveedores externos de modelos de IA para impulsar las funciones de IA, dónde se puede procesar su información y cómo ejercer sus derechos de privacidad. A partir de esa fecha, se aplica a su uso de nuestros Sitios y Servicios. Por favor revíselo aquí: <privacyNoticeLink>Aviso de Privacidad</privacyNoticeLink>",
+      "upcomingMessage": "<strong>Estamos actualizando nuestro Aviso de Privacidad.</strong> Nuestro Aviso de Privacidad de Ai2 actualizado entra en vigor el 1 de enero de 2027. Reemplaza la política de privacidad independiente de EarthRanger. Explica cómo utilizamos proveedores externos de modelos de IA para impulsar las funciones de IA, dónde se puede procesar su información y cómo ejercer sus derechos de privacidad. A partir de esa fecha, se aplica a su uso de nuestros Sitios y Servicios. Por favor revíselo aquí: <privacyNoticeLink>Aviso de Privacidad</privacyNoticeLink>"
     }
   },
   "modalFooter": {

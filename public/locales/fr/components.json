@@ -338,9 +338,9 @@
         "copyright": "©{{year}} EarthRanger",
         "dataPrivacyPolicyLink": "Charte de Confidentialité",
         "eulaLink": "Contrat de License d'Utilisateur Final EarthRanger",
+        "privacyNoticeLink": "Avis de Confidentialité",
         "serverVersion": "Version du Serveur: {{version}}",
-        "systemStatusLink": "État du Système",
-        "websitePrivacyPolicyLink": "Politique de Confidentialité du Site Web"
+        "systemStatusLink": "État du Système"
       },
       "gundiLink": "Gundi",
       "gundiTag": "Intégrations",
