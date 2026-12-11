@@ -2,6 +2,11 @@
 
 .analyzerName {
   flex: 1;
+  min-width: 0;
+
+  .analyzerNameBar {
+    max-width: 100%;
+  }
 }
 
 .analyzerIcon {

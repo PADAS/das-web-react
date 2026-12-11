@@ -20,7 +20,7 @@ const AllSubjectsTabSkeleton = (props) => {
       <h5>{t('title')}</h5>
     </div>
 
-    <Skeleton className={mapLayersStyles.toggleButton} shape="chip" />
+    <Skeleton shape="chip" />
   </div>;
 };
 

@@ -1,6 +1,6 @@
 import { render, screen } from '../../../../test-utils';
 
-import SubjectsTabSkeleton from './';
+import SubjectsTabSkeleton, { ROW_COUNT } from './';
 
 describe('SideBar - MapLayersTab - SubjectsTab - Skeleton', () => {
   test('hides its placeholders from assistive technology', () => {
@@ -9,18 +9,18 @@ describe('SideBar - MapLayersTab - SubjectsTab - Skeleton', () => {
     expect(screen.getByTestId('subjectsTabSkeleton')).toHaveAttribute('aria-hidden', 'true');
   });
 
-  test('draws eight subject group rows by default', () => {
+  test('draws enough subject group rows to fill the tallest screens by default', () => {
     render(<SubjectsTabSkeleton />);
 
     expect(screen.getByRole('list', { hidden: true })).toHaveClass('list');
-    expect(screen.getAllByRole('listitem', { hidden: true })).toHaveLength(8);
+    expect(screen.getAllByRole('listitem', { hidden: true })).toHaveLength(ROW_COUNT);
   });
 
-  test('draws eight rows of the flat subject list when the subjects are not grouped', () => {
+  test('draws enough rows of the flat subject list to fill the tallest screens when the subjects are not grouped', () => {
     render(<SubjectsTabSkeleton isGrouped={false} />);
 
     expect(screen.getByRole('list', { hidden: true })).toHaveClass('flatCheckableList');
-    expect(screen.getAllByRole('listitem', { hidden: true })).toHaveLength(8);
+    expect(screen.getAllByRole('listitem', { hidden: true })).toHaveLength(ROW_COUNT);
   });
 
   test('passes other props to its element', () => {
