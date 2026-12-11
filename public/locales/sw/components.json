@@ -67,6 +67,15 @@
     "hideDetailsButton": "Ficha Maelezo",
     "showDetailsButton": "Angalia Maelezo"
   },
+  "featureTip": {
+    "card": {
+      "backButtonLabel": "Nyuma",
+      "closeButtonLabel": "Funga",
+      "dismissButtonLabel": "Ondoa kidokezo",
+      "nextButtonLabel": "Ifuatayo",
+      "stepCountLabel": "{{current}} kati ya {{total}}"
+    }
+  },
   "feedTable": {
     "clearSelectionButtonLabel": "Futa",
     "clientSortFinishedMessage": "Imepangwa kwa {{column}}: safu zote zimepakiwa",
@@ -397,6 +406,15 @@
       "resizeHandleLabel": "Badilisha ukubwa wa kidirisha cha Atlas",
       "retryButtonLabel": "Jaribu tena",
       "sessionExpiringMessage": "Kipindi chako kinaisha hivi karibuni. Ingia tena ili kutumia Atlas."
+    },
+    "otusTip": {
+      "animationAgentMessage": "Niko hapa kukusaidia. Unaangalia nini leo?",
+      "animationLabel": "Mfano wa mazungumzo na Atlas",
+      "animationUserMessage": "Habari Atlas!",
+      "badgeLabel": "Mpya katika beta",
+      "bodyMessage": "Uliza swali kuhusu data yako ya EarthRanger kwa lugha rahisi na upate majibu na chati.",
+      "title": "Karibu Atlas",
+      "tryItButtonLabel": "Jaribu"
     },
     "panelLabel": "Upau wa pembeni",
     "patrolsLink": "Doria",

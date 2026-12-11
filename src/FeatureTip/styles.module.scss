@@ -1,0 +1,24 @@
+@use '../common/styles/vars/controls';
+
+.featureTip {
+  --bs-popover-arrow-height: 0.5rem;
+  --bs-popover-arrow-width: 1rem;
+  --bs-popover-bg: var(--er-ui-background-elevated-component);
+  --bs-popover-border-color: var(--er-ui-divider-lines);
+  --bs-popover-border-radius: 0.5rem;
+  --bs-popover-max-width: calc(100vw - 2rem);
+
+  background-color: var(--er-ui-background-elevated-component);
+  border: 1px solid var(--er-ui-divider-lines);
+  border-radius: 0.5rem;
+  box-shadow: controls.$base-box-shadow;
+  max-width: calc(100vw - 2rem);
+  width: 20rem;
+
+  &.floating {
+    left: 50%;
+    position: fixed;
+    top: 50%;
+    transform: translate(-50%, -50%);
+  }
+}

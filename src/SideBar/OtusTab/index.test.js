@@ -408,6 +408,71 @@ describe('SideBar - OtusTab', () => {
     expect(latestOnReply).toHaveBeenCalledWith('thread-1');
   });
 
+  describe('when asked to focus the message box', () => {
+    let onFocusInputRequestEnd, otherButton;
+    beforeEach(() => {
+      onFocusInputRequestEnd = jest.fn();
+
+      otherButton = document.createElement('button');
+      document.body.appendChild(otherButton);
+    });
+
+    afterEach(() => {
+      otherButton.remove();
+    });
+
+    const focusInputMessage = [{ command: 'focus-input', type: 'otus:command' }, OTUS_URL];
+
+    test('moves focus into the panel before Otus connects', () => {
+      renderOtusTab({ onFocusInputRequestEnd, shouldFocusInput: true });
+
+      expect(screen.getByTestId('otusTab-frameWrapper')).toHaveFocus();
+      expect(onFocusInputRequestEnd).not.toHaveBeenCalled();
+    });
+
+    test('focuses the frame and asks Otus to focus its message box once connected', async () => {
+      renderOtusTab({ onFocusInputRequestEnd, shouldFocusInput: true });
+      const postMessage = mockFramePostMessage();
+
+      expect(postMessage).not.toHaveBeenCalledWith(...focusInputMessage);
+
+      await dispatchReadyMessage();
+
+      expect(postMessage).toHaveBeenCalledWith(...focusInputMessage);
+      expect(getFrame()).toHaveFocus();
+      expect(onFocusInputRequestEnd).toHaveBeenCalledTimes(1);
+    });
+
+    test('leaves focus where the user moved it while Otus connected', async () => {
+      renderOtusTab({ onFocusInputRequestEnd, shouldFocusInput: true });
+      const postMessage = mockFramePostMessage();
+
+      otherButton.focus();
+      await dispatchReadyMessage();
+
+      expect(postMessage).not.toHaveBeenCalledWith(...focusInputMessage);
+      expect(otherButton).toHaveFocus();
+      expect(onFocusInputRequestEnd).toHaveBeenCalledTimes(1);
+    });
+
+    test('drops the request when the tab closes before Otus connects', async () => {
+      const { rerender } = renderOtusTab({ onFocusInputRequestEnd, shouldFocusInput: true });
+      rerender(otusTabTree({ isActive: false, onFocusInputRequestEnd, shouldFocusInput: true }));
+
+      expect(onFocusInputRequestEnd).toHaveBeenCalledTimes(1);
+    });
+
+    test('does not ask when it is not asked to', async () => {
+      renderOtusTab({ onFocusInputRequestEnd });
+      const postMessage = mockFramePostMessage();
+
+      await dispatchReadyMessage();
+
+      expect(postMessage).not.toHaveBeenCalledWith(...focusInputMessage);
+      expect(screen.getByTestId('otusTab-frameWrapper')).not.toHaveFocus();
+    });
+  });
+
   test('requests an Atlas token when the frame announces it is ready', async () => {
     renderOtusTab();
     mockFramePostMessage();

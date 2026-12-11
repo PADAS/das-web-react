@@ -62,6 +62,15 @@
     "hideDetailsButton": "विवरणहरु लुकाउनुहोस्",
     "showDetailsButton": "विवरणहरु हेर्नुहोस्"
   },
+  "featureTip": {
+    "card": {
+      "backButtonLabel": "फर्कनुहोस्",
+      "closeButtonLabel": "बन्द गर्नुहोस्",
+      "dismissButtonLabel": "सुझाव हटाउनुहोस्",
+      "nextButtonLabel": "अर्को",
+      "stepCountLabel": "{{total}} मध्ये {{current}}"
+    }
+  },
   "feedTable": {
     "clearSelectionButtonLabel": "खाली गर्नुहोस्",
     "clientSortFinishedMessage": "{{column}} अनुसार क्रमबद्ध भयो: सबै पङ्क्तिहरू लोड भए",
@@ -392,6 +401,15 @@
       "resizeHandleLabel": "Atlas प्यानलको आकार बदल्नुहोस्",
       "retryButtonLabel": "फेरि प्रयास गर्नुहोस्",
       "sessionExpiringMessage": "तपाईंको सत्र छिट्टै समाप्त हुँदैछ। Atlas प्रयोग गर्न फेरि लग इन गर्नुहोस्।"
+    },
+    "otusTip": {
+      "animationAgentMessage": "म सहयोग गर्न यहाँ छु। आज तपाईं के हेर्दै हुनुहुन्छ?",
+      "animationLabel": "Atlas सँगको कुराकानीको उदाहरण",
+      "animationUserMessage": "नमस्ते Atlas!",
+      "badgeLabel": "बिटामा नयाँ",
+      "bodyMessage": "आफ्नो EarthRanger डाटाबारे सरल भाषामा प्रश्न सोध्नुहोस् र उत्तर तथा चार्टहरू पाउनुहोस्।",
+      "title": "Atlas सँग परिचित हुनुहोस्",
+      "tryItButtonLabel": "प्रयोग गर्नुहोस्"
     },
     "panelLabel": "साइडबार",
     "patrolsLink": "गस्ती",
