@@ -36,6 +36,7 @@ const SubjectsTab = () => {
 
   const navigate = useNavigate();
 
+  const isSubjectListGrouped = useSelector((state) => state.view.subjectListFilter.grouped);
   const subjectGroupsStatus = useSelector((state) => state.data.subjectGroupsStatus);
   const subjectListText = useSelector((state) => state.view.subjectListFilter.text);
   const subjectsStatus = useSelector((state) => state.data.subjectsStatus);
@@ -134,7 +135,7 @@ const SubjectsTab = () => {
   const renderContent = () => {
     if (isRetryingLoad || !hasLoaded) {
       return <DetailViewLoader className={styles.loader} label={t('loadingLabel')}>
-        <SubjectsTabSkeleton />
+        <SubjectsTabSkeleton isGrouped={isSubjectListGrouped} />
       </DetailViewLoader>;
     }
     if (hasLoadError) {

@@ -109,6 +109,13 @@ describe('SideBar - SubjectsManager - SubjectOverview', () => {
     expect(fetchSubject).toHaveBeenCalledWith('unknown');
   });
 
+  test('shows a skeleton of the subject page while the subject loads', () => {
+    renderSubjectOverview('unknown');
+
+    expect(screen.getByTestId('subjectOverviewSkeleton')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-selected', 'true');
+  });
+
   test('shows the subject the store holds while refreshing it', () => {
     renderSubjectOverview();
 

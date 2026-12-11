@@ -83,7 +83,8 @@
     "noteTitle": "New note: {{noteText}}"
   },
   "reportFormSummary": {
-    "reportTypeLabel": "Event Type",
-    "reportedByLabel": "Reported By"
+    "loadingLabel": "Loading {{title}}",
+    "reportedByLabel": "Reported By",
+    "reportTypeLabel": "Event Type"
   }
 }

@@ -1,0 +1,6 @@
+@use '../../../../common/styles/vars/fonts';
+
+.featureSetName {
+  height: fonts.$font-size-h6;
+  max-width: 100%;
+}

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useState } from 'react';
+import { useCallback, useContext, useEffect, useId, useMemo, useState } from 'react';
 import { AgGridReact } from 'ag-grid-react';
 import {
   CellStyleModule,
@@ -21,6 +21,7 @@ import MoonLoader from 'react-spinners/MoonLoader';
 import omit from 'lodash/omit';
 import { useTranslation } from 'react-i18next';
 
+import { COLUMN_KINDS } from './FeedTableSkeleton';
 import FeedTableContext from './FeedTableContext';
 import { format, STANDARD_DATE_FORMAT } from '../utils/datetime';
 import { showToast } from '../utils/toast';
@@ -99,13 +100,30 @@ const gridTheme = themeQuartz.withParams({
   wrapperBorderRadius: 0,
 });
 
-// An export keeps its rows in view, so only loading rows draws a skeleton.
-const LoadingOverlay = ({ isLoadingRows }) => {
+const calcSkeletonColumnKind = (column) => {
+  if (column.getColId() === TITLE_COLUMN.colId) return COLUMN_KINDS.TITLE;
+  if (column.getColDef().valueFormatter === formatDateValue) return COLUMN_KINDS.DATE;
+  return column.getColId() === 'serial_number' ? COLUMN_KINDS.SERIAL : COLUMN_KINDS.TEXT;
+};
+
+// An export keeps its rows in view, so only loading rows draws a skeleton,
+// laid out on the columns the grid shows.
+const LoadingOverlay = ({ api, isLoadingRows }) => {
   const { t } = useTranslation('components', { keyPrefix: 'feedTable' });
+
+  const feedTable = useContext(FeedTableContext);
 
   return isLoadingRows
     ? <div className={styles.loadingOverlay} role="status">
-      <FeedTableSkeleton hasHeader={false} />
+      <FeedTableSkeleton
+        columns={api.getAllDisplayedColumns().map((column) => ({
+          isSelectable: feedTable.isSelectable,
+          kind: calcSkeletonColumnKind(column),
+          width: column.getActualWidth(),
+        }))}
+        hasHeader={false}
+        style={{ marginLeft: -api.getHorizontalPixelRange().left }}
+      />
 
       <span className="sr-only">{t('loadingLabel')}</span>
     </div>

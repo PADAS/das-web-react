@@ -9,19 +9,72 @@
 
   .row {
     border-bottom: 1px solid var(--er-ui-divider-lines);
-    display: grid;
+    display: flex;
     flex-shrink: 0;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
     height: shared.$row-height;
 
     &.header {
-      height: shared.$header-height;
+      height: calc(#{shared.$header-height} + 1px);
+
+      .cell {
+        border-right: 1px solid var(--er-ui-divider-lines);
+        gap: 0;
+      }
     }
 
     .cell {
       align-items: center;
       display: flex;
+      flex-shrink: 0;
+      gap: 0.5rem;
+      min-width: 0;
+      overflow: hidden;
       padding: 0 0.5rem;
+
+      &.fillingCell {
+        flex: 1 0 0;
+        min-width: 15rem;
+      }
+    }
+
+    .checkbox {
+      height: 0.8125rem;
+      width: 0.8125rem;
+    }
+
+    .dragHandle {
+      height: 0.875rem;
+      width: 0.875rem;
+    }
+
+    .headerLabel {
+      flex: 0 1 auto;
+      height: 0.875rem;
+      margin: 0 1.5rem 0 0.375rem;
+      min-width: 0;
+    }
+
+    .checkbox, .dragHandle {
+      + .headerLabel {
+        margin-left: 0.625rem;
+      }
+    }
+
+    .icon {
+      height: 1.75rem;
+      width: 1.75rem;
+    }
+
+    .title {
+      flex: 0 1 auto;
+      height: 0.875rem;
+      margin: 0 0.125rem;
+      min-width: 0;
+    }
+
+    .text {
+      height: 0.875rem;
+      max-width: 100%;
     }
   }
 }

@@ -22,7 +22,7 @@ const EditLegSkeleton = ({ legId, patrolId }) => {
       crumbs={[
         { label: t('breadcrumbPatrolsLabel'), to: `/${TAB_KEYS.PATROLS}` },
         { label: <Skeleton className={styles.crumb} data-testid="editLegSkeleton-patrolCrumb" /> },
-        { label: <Skeleton className={styles.crumb} data-testid="editLegSkeleton-legCrumb" /> },
+        { label: <Skeleton className={styles.legCrumb} data-testid="editLegSkeleton-legCrumb" /> },
       ]}
       renderTitleBar={() => <>
         <div className={headerStyles.titleBarMain}>

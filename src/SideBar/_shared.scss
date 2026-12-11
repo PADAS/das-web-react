@@ -365,14 +365,14 @@ $footer-button-min-width: 4.375rem;
 
   .subtitle {
     height: 0.875rem;
-    margin: 0.125rem 0;
+    margin: 0.2188rem 0;
     width: 35%;
   }
 
   .pill {
     border-radius: 999px;
-    height: 1.5rem;
-    width: 5.5rem;
+    height: 1.5625rem;
+    width: 4.75rem;
   }
 }
 
@@ -381,9 +381,19 @@ $footer-button-min-width: 4.375rem;
   .actionButton {
     height: buttons.$chip-height;
     width: buttons.$chip-height;
+  }
 
-    @media (min-width: layout.$md-layout-width-min) {
-      width: 6rem;
+  @media (min-width: layout.$md-layout-width-min) {
+    .noteButton {
+      width: 4.375rem;
+    }
+
+    .attachmentButton {
+      width: 7.0813rem;
+    }
+
+    .eventButton {
+      width: 4.6625rem;
     }
   }
 

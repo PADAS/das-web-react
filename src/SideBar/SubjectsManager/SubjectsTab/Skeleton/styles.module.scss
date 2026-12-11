@@ -1,3 +1,6 @@
+@use '../../../../common/styles/buttons';
+@use '../../../../common/styles/layout';
+
 .subjectsTabSkeleton {
   display: flex;
   flex: 1;
@@ -5,19 +8,82 @@
   min-height: 0;
   overflow: hidden;
 
+  li {
+    pointer-events: none;
+  }
+
   .tabs {
     display: flex;
-    gap: 0.75rem;
+    gap: 1rem;
 
-    .tabTitle {
-      height: 1.125rem;
-      margin: 0.5rem 0.375rem;
-      width: 5rem;
+    .tab {
+      border-bottom: 3px solid transparent;
+      flex-shrink: 0;
+      padding: 0.25rem 0.375rem;
+
+      .tabTitle {
+        height: 1.125rem;
+        margin-block: 0.2813rem;
+      }
     }
   }
 
   .checkbox {
-    height: 1rem;
-    width: 1rem;
+    border-radius: 0.125rem;
+    height: 0.8125rem;
+    width: 0.8125rem;
+  }
+
+  .name {
+    max-width: 100%;
+
+    &.allSubjectsName {
+      width: 4.75rem;
+    }
+  }
+
+  .icon {
+    height: buttons.$chip-height-small;
+    width: buttons.$chip-height-small;
+  }
+
+  .lastUpdate {
+    align-items: flex-end;
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    gap: 0.125rem;
+
+    .lastUpdateElapsed,
+    .lastUpdateDate {
+      height: 0.75rem;
+      margin-block: 0.0625rem;
+    }
+
+    .lastUpdateElapsed {
+      width: 2.5rem;
+    }
+
+    .lastUpdateDate {
+      width: 5.375rem;
+
+      @media (max-width: layout.$sm-layout-width-max) {
+        display: none;
+      }
+    }
+  }
+
+  .expandButton {
+    align-items: center;
+    display: flex;
+    flex-shrink: 0;
+    height: buttons.$chip-height;
+    justify-content: center;
+    width: buttons.$chip-height;
+
+    .expandIcon {
+      height: 0.75rem;
+      width: 0.75rem;
+    }
   }
 }

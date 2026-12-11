@@ -6,21 +6,29 @@
 
     .serialNumber {
       height: 1rem;
-      width: 2.5rem;
+      width: 2.25rem;
+    }
+
+    .title {
+      height: 1rem;
+      margin-block: 0.25rem;
     }
 
     .details {
       height: 0.75rem;
+      margin-block: 0.1875rem;
     }
 
     .statusTitle {
       height: 0.875rem;
-      width: 3.5rem;
+      margin-block: 0.2188rem;
+      width: 2.5rem;
     }
 
     .statusDate {
       height: 0.75rem;
-      width: 5.5rem;
+      margin-block: 0.1875rem;
+      width: 4rem;
     }
   }
 }

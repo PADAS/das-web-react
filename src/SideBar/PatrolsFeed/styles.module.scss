@@ -20,7 +20,7 @@
 
   .loader {
     flex: 1;
-    max-width: 100%;
+    width: 100%;
   }
 
   @media (min-width: layout.$md-layout-width-min) and (prefers-reduced-motion: no-preference) {

@@ -335,6 +335,23 @@ describe('FeedTable', () => {
     expect(screen.queryByTestId('feedTableSkeleton-header')).not.toBeInTheDocument();
   });
 
+  test('lays the skeleton rows out on the columns the grid shows', async () => {
+    await renderFeedTable(
+      TITLED_COLUMNS.map((column) => column.colId === 'c' ? { ...column, defaultHidden: true } : column),
+      undefined,
+      ROWS,
+      { loading: true }
+    );
+
+    const skeletonCells = [...(await screen.findAllByTestId('feedTableSkeleton-row'))[0].children];
+
+    expect(skeletonCells).toHaveLength(3);
+    skeletonCells.forEach((skeletonCell, index) => {
+      expect(skeletonCell).toHaveStyle({ width: `${gridApi.getAllDisplayedColumns()[index].getActualWidth()}px` });
+    });
+    expect(skeletonCells[0].querySelector('.checkbox')).toBeInTheDocument();
+  });
+
   test('sorts by one column only, even when a header is shift-clicked', async () => {
     await renderFeedTable(COLUMNS.map((column) => ({ ...column, sortable: true })));
 

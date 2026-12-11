@@ -1,6 +1,6 @@
 import { render, screen } from '../../../../../test-utils';
 
-import SubjectGroupTableSkeleton from './';
+import SubjectGroupTableSkeleton, { ROW_COUNT } from './';
 
 describe('SideBar - SubjectsManager - SubjectGroup - SubjectGroupTable - Skeleton', () => {
   test('shows the column titles of the table', () => {
@@ -11,10 +11,10 @@ describe('SideBar - SubjectsManager - SubjectGroup - SubjectGroupTable - Skeleto
     expect(screen.getByRole('columnheader', { name: 'Updated By' })).toBeInTheDocument();
   });
 
-  test('draws six subject rows under the header row', () => {
+  test('draws enough subject rows under the header row to fill the page', () => {
     render(<SubjectGroupTableSkeleton />);
 
-    expect(screen.getAllByRole('row')).toHaveLength(7);
+    expect(screen.getAllByRole('row')).toHaveLength(ROW_COUNT + 1);
   });
 
   test('passes other props to its element', () => {

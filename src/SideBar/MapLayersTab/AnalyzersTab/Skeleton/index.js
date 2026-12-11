@@ -5,7 +5,9 @@ import Skeleton from '../../../../Skeleton';
 import * as mapLayersStyles from '../../styles.module.scss';
 import * as styles from './styles.module.scss';
 
-const ANALYZER_NAME_WIDTHS = ['40%', '55%', '30%', '50%', '35%', '45%'];
+const ANALYZER_NAME_WIDTHS = ['12.5rem', '6.5rem', '4.5rem', '8rem', '13.5rem', '6rem', '4rem', '9rem'];
+// Enough rows to fill the tallest screens; the loader clips the rest.
+export const ROW_COUNT = 40;
 
 const AnalyzersTabSkeleton = (props) => {
   const { t } = useTranslation('layers', { keyPrefix: 'layerList' });
@@ -20,14 +22,17 @@ const AnalyzersTabSkeleton = (props) => {
     </div>
 
     <ul className={`${mapLayersStyles.list} ${mapLayersStyles.itemList} ${mapLayersStyles.compressed}`}>
-      {ANALYZER_NAME_WIDTHS.map((nameWidth) => <li key={nameWidth}>
+      {Array.from({ length: ROW_COUNT }, (_, index) => <li key={index}>
         <Skeleton className={mapLayersStyles.checkmarkSkeleton} />
 
         <span className={mapLayersStyles.analyzerTitle}>
           <span className={`${mapLayersStyles.analyzersName} ${styles.analyzerName}`}>
             <Skeleton className={styles.analyzerIcon} />
 
-            <Skeleton style={{ width: nameWidth }} />
+            <Skeleton
+              className={styles.analyzerNameBar}
+              style={{ width: ANALYZER_NAME_WIDTHS[index % ANALYZER_NAME_WIDTHS.length] }}
+            />
           </span>
 
           <Skeleton className={styles.jumpButton} />

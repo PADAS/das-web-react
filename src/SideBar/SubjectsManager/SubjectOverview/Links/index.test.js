@@ -80,6 +80,14 @@ describe('SideBar - SubjectsManager - SubjectOverview - Links', () => {
     expect(screen.queryByRole('list')).not.toBeInTheDocument();
   });
 
+  test('shows a skeleton of the links while they load', async () => {
+    fetchSubjectLedPatrols.mockImplementation(() => () => new Promise(() => {}));
+    renderLinks();
+
+    expect(within(screen.getByRole('status')).getByTestId('linksSkeleton')).toHaveAttribute('aria-hidden', 'true');
+    await waitFor(() => expect(fetchSubjectReportedEvents).toHaveBeenCalled());
+  });
+
   test('lists the events the subject reported and the patrols it led, most recent first', async () => {
     renderLinks();
 

@@ -1,7 +1,7 @@
 @use '../../shared';
 
 .patrolOverviewSkeleton {
-  @include shared.header-skeleton;
+  @include shared.patrol-header-skeleton;
   @include shared.footer-skeleton;
 
   .loader {
@@ -9,20 +9,61 @@
     width: auto;
   }
 
-  .legTableHeaderCell {
-    height: 0.875rem;
-    margin: 0.1875rem 0;
-    width: 4rem;
-  }
+  .legTable {
+    pointer-events: none;
 
-  .legTableCell {
-    height: 0.875rem;
-    margin: 0.1875rem 0;
-    width: 5rem;
+    .tableText {
+      height: 0.875rem;
+      margin-block: 0.1875rem;
+    }
+
+    .legNumberHeader {
+      width: 1.425rem;
+    }
+
+    .patrolTypeHeader {
+      width: 4.3688rem;
+    }
+
+    .startAndEndHeader {
+      width: 4.3375rem;
+    }
+
+    .teamHeader {
+      width: 6.4813rem;
+    }
+
+    .legNumber {
+      width: 0.4938rem;
+    }
+
+    .patrolType {
+      margin-bottom: 0.4375rem;
+      width: 5.5rem;
+    }
+
+    .statePill {
+      border-radius: 999px;
+      height: 1.25rem;
+      width: 3rem;
+    }
+
+    .legDate {
+      width: 6.3375rem;
+    }
+
+    .team {
+      width: 6rem;
+    }
+
+    .legAction {
+      height: 1.75rem;
+      width: 1.75rem;
+    }
   }
 
   .newLegButton {
     margin-bottom: 1rem;
-    width: 8rem;
+    width: 8.3188rem;
   }
 }

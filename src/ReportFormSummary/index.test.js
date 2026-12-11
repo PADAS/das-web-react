@@ -10,7 +10,7 @@ import { eventSchemas, snareSchemaV2 } from '../__test-helpers/fixtures/event-sc
 import { Provider } from 'react-redux';
 import { mockStore } from '../__test-helpers/MockStore';
 import { eventTypes } from '../__test-helpers/fixtures/event-types';
-import { render, screen } from '../test-utils';
+import { render, screen, within } from '../test-utils';
 
 const server = setupServer(
   http.get(
@@ -63,11 +63,12 @@ describe('ReportFormSummary', () => {
     </Provider>
   );
 
-  test('renders a loader while the schema is being loaded', () => {
+  test('shows a skeleton of the summary while the schema is being loaded', () => {
     store.data.eventSchemas = {};
     renderReportFormSummary();
 
-    expect(screen.getByTestId('reportFormSummary-loader')).toBeVisible();
+    expect(within(screen.getByRole('status')).getByTestId('reportFormSummarySkeleton')).toBeVisible();
+    expect(screen.getByRole('status')).toHaveTextContent('Loading Light');
   });
 
   test('render a form summary for a v1 schema', async () => {

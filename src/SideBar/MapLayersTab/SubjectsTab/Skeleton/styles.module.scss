@@ -1,0 +1,21 @@
+@use '../../../../common/styles/vars/fonts';
+
+.groupName {
+  flex: 1;
+  min-width: 0;
+
+  .groupNameBar {
+    height: fonts.$font-size-h5;
+    max-width: 100%;
+  }
+}
+
+.subjectNameBar {
+  margin-block: 0.25rem;
+  max-width: 100%;
+}
+
+.subjectControls {
+  display: flex;
+  gap: 0.5rem;
+}

@@ -86,6 +86,14 @@ describe('SideBar - SubjectsManager - SubjectOverview - HistoricalData', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Loading the historical data');
   });
 
+  test('shows a skeleton of the table while the observations load', () => {
+    fetchSubjectObservationsPage.mockImplementation(() => () => new Promise(() => {}));
+    renderHistoricalData();
+
+    expect(within(screen.getByRole('status')).getByTestId('historicalDataSkeleton'))
+      .toHaveAttribute('aria-hidden', 'true');
+  });
+
   test('requests the first page of observations, most recent first', async () => {
     renderHistoricalData();
 

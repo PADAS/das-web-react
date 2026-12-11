@@ -10,7 +10,7 @@ import useFeedTableView, { useIsListReturning } from '../../../FeedTable/useFeed
 import useFetchPatrolsFeed from '../../useFetchPatrolsFeed';
 
 import DetailViewLoader from '../DetailViewLoader';
-import FeedTableSkeleton from '../../../FeedTable/FeedTableSkeleton';
+import FeedTableSkeleton, { PATROLS_TABLE_COLUMNS } from '../../../FeedTable/FeedTableSkeleton';
 import Filters from './Filters';
 import PatrolListSkeleton from './PatrolListSkeleton';
 import PatrolRow from './PatrolRow';
@@ -45,7 +45,7 @@ const PatrolsFeed = () => {
       />
 
       {isTableView && <Suspense fallback={<DetailViewLoader className={styles.loader}>
-        <FeedTableSkeleton />
+        <FeedTableSkeleton columns={PATROLS_TABLE_COLUMNS} />
       </DetailViewLoader>}>
         <PatrolsTable loading={loadingPatrolsFeed} patrols={patrols} toolbarContainer={tableToolbarContainer} />
       </Suspense>}

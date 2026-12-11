@@ -1,5 +1,4 @@
 import { memo, useEffect } from 'react';
-import MoonLoader from 'react-spinners/MoonLoader';
 import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 
@@ -8,14 +7,12 @@ import { selectEventSchema } from '../selectors/event-schemas';
 import { selectEventTypeByValue } from '../selectors/event-types';
 import useReport from '../hooks/useReport';
 
+import ReportFormSummarySkeleton from './Skeleton';
 import SchemaFormSummary from '../SchemaFormSummary';
 import SubjectLink from '../SubjectLink';
 import V1SchemaFormSummary from './V1SchemaFormSummary';
 
 import * as styles from './styles.module.scss';
-
-const LOADER_COLOR = 'var(--er-ui-cta-primary)';
-const LOADER_SIZE = 30;
 
 const EventFormSummary = ({ report }) => {
   const dispatch = useDispatch();
@@ -26,7 +23,7 @@ const EventFormSummary = ({ report }) => {
     : null);
   const eventType = useSelector((state) => selectEventTypeByValue(state, report.event_type));
 
-  const { eventTypeTitle } = useReport(report);
+  const { displayTitle, eventTypeTitle } = useReport(report);
 
   useEffect(() => {
     if (!!eventType && !eventSchema) {
@@ -35,8 +32,10 @@ const EventFormSummary = ({ report }) => {
   }, [dispatch, eventSchema, eventType, report.event_type, report.id]);
 
   if (!eventSchema) {
-    return <div className={styles.loaderWrapper} data-testid="reportFormSummary-loader">
-      <MoonLoader color={LOADER_COLOR} size={LOADER_SIZE} />
+    return <div role="status">
+      <ReportFormSummarySkeleton aria-hidden="true" />
+
+      <span className="sr-only">{t('loadingLabel', { title: displayTitle })}</span>
     </div>;
   }
 

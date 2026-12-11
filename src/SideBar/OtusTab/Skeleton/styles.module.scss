@@ -1,3 +1,6 @@
+$gutter: 1.25rem;
+$measure-inline-padding: max($gutter, calc((100% - 53.75rem) / 2));
+
 .otusTabSkeleton {
   background-color: var(--er-ui-background-secondary-background);
   display: flex;
@@ -10,45 +13,80 @@
     flex: 1;
     flex-direction: column;
     gap: 0.875rem;
-    padding: 1.25rem;
+    min-height: 0;
+    overflow: hidden;
+    padding: $gutter $measure-inline-padding;
 
     .message {
       align-self: flex-start;
-      background-color: var(--er-ui-background-primary-background);
+      background-color: var(--er-ui-background-elevated-component);
       border: 1px solid var(--er-ui-divider-lines);
       border-radius: 0.75rem 0.75rem 0.75rem 0.25rem;
       display: flex;
       flex-direction: column;
-      gap: 0.5rem;
-      padding: 0.875rem;
-      width: 70%;
+      padding: 0.6875rem 0.875rem;
+      width: 88%;
 
       &.fromUser {
         align-self: flex-end;
+        background-color: var(--er-ui-cta-secondary);
+        border-color: transparent;
         border-radius: 0.75rem 0.75rem 0.25rem;
         width: 45%;
+
+        .actions {
+          justify-content: flex-end;
+        }
+      }
+
+      .line {
+        margin-block: 0.3rem;
+      }
+
+      .actions {
+        display: flex;
+        gap: 0.125rem;
+        margin-top: 0.5rem;
+
+        .action {
+          height: 1rem;
+          margin: 0.375rem;
+          width: 1rem;
+        }
       }
     }
   }
 
   .composer {
-    align-items: center;
+    align-items: flex-end;
     border-top: 1px solid var(--er-ui-divider-lines);
     display: flex;
     gap: 0.625rem;
-    padding: 0.875rem 1.25rem;
+    padding: 0.875rem $measure-inline-padding;
 
     .composerField {
       background-color: var(--er-ui-background-primary-background);
       border: 1px solid var(--er-ui-field-outline);
       border-radius: 0.5rem;
       flex: 1;
-      height: 3rem;
+      height: 3.1rem;
     }
 
     .composerSendButton {
-      height: 3rem;
-      width: 3rem;
+      border-radius: 0.3125rem;
+      height: 3.1rem;
+      width: 6.0625rem;
+    }
+  }
+
+  .disclaimer {
+    padding: 1rem $measure-inline-padding;
+
+    .disclaimerText {
+      height: 0.75rem;
+      margin: 0.1875rem auto;
+      max-width: 100%;
+      width: 38rem;
     }
   }
 }

@@ -4,8 +4,10 @@ import * as actionsStyles from '../EventRow/Actions/styles.module.scss';
 import * as eventRowStyles from '../EventRow/styles.module.scss';
 import * as styles from './styles.module.scss';
 
-const DETAILS_WIDTHS = ['20%', '45%', '30%', '50%', '25%', '40%', '35%', '45%'];
-const TITLE_WIDTHS = ['55%', '40%', '65%', '45%', '60%', '35%', '50%', '70%'];
+const DETAILS_WIDTHS = ['5.25rem', '3.25rem', '4.5rem', '3.75rem', '4.25rem', '3.25rem', '4rem', '3.75rem'];
+// Enough rows to fill the tallest screens; the loader clips the rest.
+export const ROW_COUNT = 40;
+const TITLE_WIDTHS = ['100%', '30%', '55%', '85%', '35%', '50%', '70%', '30%'];
 
 // Rows borrow the event row's grid, so they keep its layout at every width.
 const EventListSkeleton = ({ className = '', ...otherProps }) => <div
@@ -13,7 +15,7 @@ const EventListSkeleton = ({ className = '', ...otherProps }) => <div
   data-testid="eventListSkeleton"
   {...otherProps}
 >
-  {TITLE_WIDTHS.map((titleWidth, index) => <div
+  {Array.from({ length: ROW_COUNT }, (_, index) => <div
     className={`${eventRowStyles.eventRow} ${styles.row}`}
     data-testid="eventListSkeleton-row"
     key={index}
@@ -23,10 +25,12 @@ const EventListSkeleton = ({ className = '', ...otherProps }) => <div
     <Skeleton className={`${eventRowStyles.serialNumber} ${styles.serialNumber}`} />
 
     <div className={eventRowStyles.titleRow}>
-      <Skeleton style={{ width: titleWidth }} />
+      <Skeleton className={styles.title} style={{ width: TITLE_WIDTHS[index % TITLE_WIDTHS.length] }} />
     </div>
 
-    <Skeleton className={`${eventRowStyles.details} ${styles.details}`} style={{ width: DETAILS_WIDTHS[index] }} />
+    <Skeleton className={`${eventRowStyles.details} ${styles.details}`} style={{
+      width: DETAILS_WIDTHS[index % DETAILS_WIDTHS.length],
+    }} />
 
     <div className={eventRowStyles.status}>
       <Skeleton className={styles.statusTitle} />

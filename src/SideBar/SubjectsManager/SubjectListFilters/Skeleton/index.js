@@ -11,9 +11,9 @@ const SubjectListFiltersSkeleton = ({ className = '', ...otherProps }) => <div
   <Skeleton className={subjectListFiltersStyles.searchBar} shape="block" />
 
   <div className={`${sortingControlsStyles.sortingButtons} ${subjectListFiltersStyles.sortingControls}`}>
-    <Skeleton className={styles.sortingButton} shape="block" />
+    <Skeleton className={styles.groupingButton} shape="block" />
 
-    <Skeleton className={styles.sortingButton} shape="block" />
+    <Skeleton className={styles.sortButton} shape="block" />
 
     <Skeleton shape="chip" />
   </div>
