@@ -14,7 +14,9 @@
     "modalFooter": {
         "acceptButton": "Aceitar",
         "cancelButton": "Cancelar",
-        "errorAlertMessage": "Houve um problema em aceitar o Contrato de licença do usuário final (EULA). Por favor, tente novamente."
+        "errorAlertMessage": "Houve um problema em aceitar o Contrato de licença do usuário final (EULA). Por favor, tente novamente.",
+        "loadErrorAlertMessage": "Não foi possível carregar o Contrato de licença do usuário final (EULA).",
+        "loadRetryButtonLabel": "Tentar novamente"
     },
     "modalTitle": "Você deve aceitar o usuário final\nContrato de Licença do usuário final (EULA) para\ncontinuar"
 }
