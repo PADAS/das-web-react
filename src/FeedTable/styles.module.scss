@@ -94,6 +94,11 @@
       height: 100%;
       min-width: 0;
     }
+
+    [class~='ag-cell-value'] {
+      margin-left: -0.25rem;
+      padding-left: 0.25rem;
+    }
   }
 
   [class~='ag-column-moving'] {
