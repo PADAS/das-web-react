@@ -13,7 +13,7 @@ import {
   patrolDefaultStoreData
 } from '../../__test-helpers/fixtures/patrols';
 import { updatePatrol } from '../../ducks/patrols';
-import { render, screen, waitFor } from '../../test-utils';
+import { render, screen, waitFor, within } from '../../test-utils';
 
 jest.mock('../../ducks/patrols', () => ({
   ...jest.requireActual('../../ducks/patrols'),
@@ -128,6 +128,19 @@ describe('Header', () => {
 
     expect(onChangeTitle).toHaveBeenCalledTimes(1);
     expect(onChangeTitle).toHaveBeenCalledWith('Future');
+  });
+
+  test('restores a display title that contains markup as text when the user leaves the title input empty', async () => {
+    const markupTitle = '<img src=\'1\' onerror=alert(1)>';
+    renderHeader({ patrol: { ...scheduledPatrol, title: markupTitle } });
+
+    const titleTextBox = await screen.findByTestId('patrolDetailView-header-title');
+    await userEvent.clear(titleTextBox);
+    await userEvent.tab();
+
+    expect(within(titleTextBox).queryByRole('img')).not.toBeInTheDocument();
+    expect(titleTextBox).toHaveTextContent(markupTitle);
+    expect(onChangeTitle).toHaveBeenCalledWith(markupTitle);
   });
 
   test('triggers startPatrol callback when clicking the start button and redirects to feed', async () => {
