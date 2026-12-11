@@ -58,7 +58,7 @@ const EulaPage = () => {
   const [pageLoaded, setPageLoaded] = useState(false);
   // Read once, since the page deletes this cookie before it redirects.
   const [rerouteCookieValue] = useState(getRouteAfterEulaAcceptedFromCookies);
-  const [rerouteOnSuccess] = useState(location.state?.from || APP_ROUTES.ROOT);
+  const [rerouteOnSuccess] = useState(location.state?.from ?? APP_ROUTES.ROOT);
   const [submitted, setSubmitted] = useState(false);
   // The admin redirect leaves a short-lived token, read before its cookie goes.
   const [temporaryAccessToken] = useState(getTemporaryAccessTokenFromCookies);
@@ -110,17 +110,17 @@ const EulaPage = () => {
 
     setFormError(false);
 
-    if (!formAccepted) return;
+    if (formAccepted) {
+      dispatch(acceptEula({ accept: true, eula: eula.id, user: signedInUser.id }, generateTempAuthHeaderIfNecessary()))
+        .then(() => dispatch(fetchSignedInUser(generateTempAuthHeaderIfNecessary()))
+          .catch((error) => {
+            navigate({ pathname: APP_ROUTES.LOGIN, search: location.search });
 
-    dispatch(acceptEula({ accept: true, eula: eula.id, user: signedInUser.id }, generateTempAuthHeaderIfNecessary()))
-      .then(() => dispatch(fetchSignedInUser(generateTempAuthHeaderIfNecessary()))
-        .catch((error) => {
-          navigate({ pathname: APP_ROUTES.LOGIN, search: location.search });
-
-          throw error;
-        }))
-      .then(() => setSubmitted(true))
-      .catch(() => setFormError(true));
+            throw error;
+          }))
+        .then(() => setSubmitted(true))
+        .catch(() => setFormError(true));
+    }
   }, [dispatch, eula.id, formAccepted, generateTempAuthHeaderIfNecessary, location.search, navigate, signedInUser.id]);
 
   useEffect(() => {
@@ -157,7 +157,7 @@ const EulaPage = () => {
         deleteEulaCookies();
         redirectToExternalUrl(rerouteCookieValue);
       } else {
-        navigate(location.state?.from || APP_ROUTES.ROOT, { replace: true });
+        navigate(location.state?.from ?? APP_ROUTES.ROOT, { replace: true });
       }
     }
   }, [location.state, navigate, rerouteCookieValue, signedInUser]);
