@@ -26,19 +26,26 @@ const MediaModal = ({ id, mediaType = 'image', src = null, title, url, tracker }
   const [error, setErrorState] = useState(false);
   const [loaded, setLoadState] = useState(false);
 
-  // Videos are opened without a `src` because their urls need an authenticated fetch.
-  const { error: fetchError, objectUrl } = useMediaObjectUrl(src ? null : url);
+  // Videos open without a `src`: their urls need an authenticated request.
+  const { error: fetchError, objectUrl, onMediaError } = useMediaObjectUrl(
+    src ? null : url,
+    { isStreamable: mediaType === 'video' }
+  );
 
   const mediaSource = src ?? objectUrl;
 
   const setMediaLoaded = useCallback(() => setLoadState(true), []);
 
   const setMediaError = useCallback(() => {
-    tracker?.track(`Error loading ${mediaType}`);
+    if (onMediaError()) {
+      setLoadState(false);
+    } else {
+      tracker?.track(`Error loading ${mediaType}`);
 
-    setErrorState(true);
-    setMediaLoaded();
-  }, [mediaType, setMediaLoaded, tracker]);
+      setErrorState(true);
+      setMediaLoaded();
+    }
+  }, [mediaType, onMediaError, setMediaLoaded, tracker]);
 
   const showError = error || fetchError;
 
@@ -80,7 +87,7 @@ const MediaModal = ({ id, mediaType = 'image', src = null, title, url, tracker }
     </Header>
 
     <Body className={styles.body}>
-      {!loaded && !showError && <LoadingOverlay />}
+      {!loaded && !showError && <LoadingOverlay data-testid="mediaModal-loadingOverlay" />}
 
       {!showError && mediaSource && mediaType === 'video' && <video
         aria-label={title}

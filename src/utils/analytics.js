@@ -17,6 +17,7 @@ export const TrackerContext = createContext(null);
 
 export const MAP_INTERACTION_CATEGORY = 'Map Interaction';
 export const MAP_LAYERS_CATEGORY = 'Map Layers';
+export const MEDIA_PLAYBACK_CATEGORY = 'Media Playback';
 export const BASE_LAYER_CATEGORY = 'Base Layer';
 export const PATROL_LIST_ITEM_CATEGORY = 'Patrol List Item';
 export const PATROL_DETAIL_VIEW_CATEGORY = 'Patrol Detail View';

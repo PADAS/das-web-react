@@ -13,6 +13,8 @@ import { showToast } from '../utils/toast';
 import useAuthRecovery from '../hooks/useAuthRecovery';
 import useNavigate from '../hooks/useNavigate';
 
+// Must match public/media-auth-route.js, which the service worker loads.
+export const MEDIA_AUTH_HEADERS_REQUEST = 'MEDIA_AUTH_HEADERS_REQUEST';
 const STARTUP_TIME = new Date();
 
 let warningToastRef;
@@ -66,6 +68,8 @@ const RequestConfigManager = ({
 
   useAuthRecovery();
 
+  const isActingAsProfile = !!activeProfileId && !!signedInUserId && activeProfileId !== signedInUserId;
+
   const handle401Errors = useCallback(async (error) => {
     const isAuthError = error?.response?.status === 401 && !error.config?.skipAuth;
     const request = error?.config;
@@ -101,7 +105,6 @@ const RequestConfigManager = ({
   }, [masterRequestCancelToken]);
 
   const addUserProfileHeaderToRequestsIfNecessary = useCallback((config) => {
-    const isActingAsProfile = !!activeProfileId && !!signedInUserId && activeProfileId !== signedInUserId;
     // A read of the profile being switched to names it, not the active one.
     const hasOwnProfileHeader = config.headers.has('USER-PROFILE');
 
@@ -109,7 +112,7 @@ const RequestConfigManager = ({
     if (config.url && !config.url.includes('/user/me') && isActingAsProfile && !hasOwnProfileHeader) {
       config.headers.set('USER-PROFILE', activeProfileId);
     }
-  }, [activeProfileId, signedInUserId]);
+  }, [activeProfileId, isActingAsProfile]);
 
   const attachRequestInterceptors = useCallback(() => {
     const requestHandlers = (config) => {
@@ -170,6 +173,30 @@ const RequestConfigManager = ({
     };
   }, [token?.access_token]);
   /* end auth header */
+
+  useEffect(() => {
+    const serviceWorkerContainer = navigator.serviceWorker;
+
+    // The service worker adds these headers to media attachment requests.
+    const onServiceWorkerMessage = (event) => {
+      if (event.data?.type === MEDIA_AUTH_HEADERS_REQUEST && event.ports?.[0]) {
+        const headers = {};
+        if (token?.access_token) {
+          headers.Authorization = `Bearer ${token.access_token}`;
+
+          if (isActingAsProfile) {
+            headers['USER-PROFILE'] = activeProfileId;
+          }
+        }
+
+        event.ports[0].postMessage({ headers });
+      }
+    };
+
+    serviceWorkerContainer?.addEventListener('message', onServiceWorkerMessage);
+
+    return () => serviceWorkerContainer?.removeEventListener('message', onServiceWorkerMessage);
+  }, [activeProfileId, isActingAsProfile, token?.access_token]);
 
   return null;
 };

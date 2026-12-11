@@ -1,15 +1,41 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
+import { MEDIA_PLAYBACK_CATEGORY, trackEventFactory } from '../utils/analytics';
 import { fetchFileAsObjectUrlFromUrl } from '../utils/file';
 
 const NO_MEDIA = { error: false, objectUrl: null };
 
-const useMediaObjectUrl = (url) => {
+const mediaPlaybackTracker = trackEventFactory(MEDIA_PLAYBACK_CATEGORY);
+
+// The service worker adds the auth headers that a media element cannot send.
+const canStreamMedia = () => !!navigator.serviceWorker?.controller;
+
+// The worker adds headers only to video and audio, so images never stream.
+const useMediaObjectUrl = (url, { isStreamable = true } = {}) => {
+  // Read once: a worker that takes control later must not swap the source.
+  const [canStream] = useState(canStreamMedia);
+  const [failedStreamUrl, setFailedStreamUrl] = useState(null);
   const [fetchedMedia, setFetchedMedia] = useState(null);
 
+  const shouldStream = canStream && isStreamable && !!url && url !== failedStreamUrl;
+
+  const onMediaError = useCallback(() => {
+    if (shouldStream) {
+      mediaPlaybackTracker.track('Play media from a downloaded file', 'Media error');
+
+      setFailedStreamUrl(url);
+    }
+
+    return shouldStream;
+  }, [shouldStream, url]);
+
   useEffect(() => {
-    if (!url) {
+    if (!url || shouldStream) {
       return undefined;
+    }
+
+    if (isStreamable && url !== failedStreamUrl) {
+      mediaPlaybackTracker.track('Play media from a downloaded file', 'No service worker');
     }
 
     const abortController = new AbortController();
@@ -28,7 +54,6 @@ const useMediaObjectUrl = (url) => {
         }
       } catch (error) {
         if (!abortController.signal.aborted) {
-          // Attachment urls are signed and expire, so a rejection is expected.
           console.warn('Error downloading the media attachment: ', error);
 
           setFetchedMedia({ error: true, objectUrl: null, url });
@@ -45,9 +70,13 @@ const useMediaObjectUrl = (url) => {
         URL.revokeObjectURL(fetchedObjectUrl);
       }
     };
-  }, [url]);
+  }, [failedStreamUrl, isStreamable, shouldStream, url]);
 
-  return fetchedMedia?.url === url ? fetchedMedia : NO_MEDIA;
+  if (shouldStream) {
+    return { error: false, objectUrl: url, onMediaError };
+  }
+
+  return { ...(fetchedMedia?.url === url ? fetchedMedia : NO_MEDIA), onMediaError };
 };
 
 export default useMediaObjectUrl;

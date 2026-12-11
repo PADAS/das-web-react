@@ -590,6 +590,32 @@ describe('ActivitySection - AttachmentListItem', () => {
       expect(screen.queryByTestId('activitySection-video-5678')).not.toBeInTheDocument();
     });
 
+    describe('with a service worker controlling the page', () => {
+      beforeEach(() => {
+        Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: { controller: {} } });
+      });
+
+      afterEach(() => {
+        delete navigator.serviceWorker;
+      });
+
+      test('plays a fetched copy instead of an error when the streamed file fails to play', async () => {
+        renderWithWrapper(
+          <AttachmentListItem attachment={savedVideoAttachment} isOpen onCollapse={onCollapse} onExpand={onExpand} />
+        );
+
+        await clickPlayButton('clip.mp4');
+
+        const video = await screen.findByTestId('activitySection-video-5678');
+        expect(video).toHaveAttribute('src', 'https://example.com/clip.mp4');
+
+        fireEvent.error(video);
+
+        await waitFor(() => expect(screen.getByTestId('activitySection-video-5678')).toHaveAttribute('src', 'blob:fake-object-url'));
+        expect(screen.queryByTestId('activitySection-mediaError-5678')).not.toBeInTheDocument();
+      });
+    });
+
     test('refetches the media file when the row is collapsed and expanded again after a failure', async () => {
       fetchFileAsObjectUrlFromUrlMock.mockRejectedValueOnce(new Error('network error'));
 
