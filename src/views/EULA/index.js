@@ -1,23 +1,35 @@
-import { memo, useCallback, useEffect, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import Alert from 'react-bootstrap/Alert';
 import Button from 'react-bootstrap/Button';
 import Form from 'react-bootstrap/Form';
 import Modal from 'react-bootstrap/Modal';
 import { Navigate, useLocation } from 'react-router';
+import { Trans, useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
-import { useTranslation } from 'react-i18next';
 
 import { acceptEula, fetchEula } from '../../ducks/eula';
 import { APP_ROUTES } from '../../constants/routes';
 import { clearAuth } from '../../ducks/auth';
-import { deleteCookie } from '../../utils/auth';
-import { fetchCurrentUser } from '../../ducks/user';
+import { deleteCookie, deleteTemporaryAccessTokenCookie, getTemporaryAccessTokenFromCookies } from '../../utils/auth';
+import { fetchSignedInUser } from '../../ducks/user';
+import { PRIVACY_NOTICE_URL } from '../../constants';
 import { selectSignedInUser } from '../../selectors/user';
 import useNavigate from '../../hooks/useNavigate';
 
 import * as styles from './styles.module.scss';
 
-const EulaPage = ({ temporaryAccessToken }) => {
+// Users are notified before the notice takes effect, then for 60 days after.
+const PRIVACY_NOTICE_PERIODS = [
+  { endDate: new Date(2027, 0, 1), messageKey: 'upcomingMessage' },
+  { endDate: new Date(2027, 2, 2), messageKey: 'effectiveMessage' },
+];
+
+const deleteEulaCookies = () => {
+  deleteCookie('routeAfterEulaAccepted');
+  deleteTemporaryAccessTokenCookie();
+};
+
+const EulaPage = () => {
   const dispatch = useDispatch();
   const location = useLocation();
   const navigate = useNavigate();
@@ -26,12 +38,16 @@ const EulaPage = ({ temporaryAccessToken }) => {
   const eula = useSelector((state) => state.data.eula);
   const signedInUser = useSelector(selectSignedInUser);
 
+  const hasCheckedEulaAcceptanceRef = useRef(false);
+
   const [canceled, setCanceled] = useState(false);
   const [formAccepted, setFormAccepted] = useState(false);
   const [formError, setFormError] = useState(false);
   const [pageLoaded, setPageLoaded] = useState(false);
   const [rerouteOnSuccess, setRerouteOnSuccess] = useState(location.state?.from || APP_ROUTES.ROOT);
   const [submitted, setSubmitted] = useState(false);
+  // The admin redirect leaves a short-lived token, read before its cookie goes.
+  const [temporaryAccessToken] = useState(getTemporaryAccessTokenFromCookies);
 
   const hasRouteAfterEulaAcceptedCookie = document.cookie
     .split(' ')
@@ -45,6 +61,7 @@ const EulaPage = ({ temporaryAccessToken }) => {
       .replace(';', '')
       .replace('/"', '/')
     : null;
+  const privacyNoticePeriod = PRIVACY_NOTICE_PERIODS.find((period) => new Date() < period.endDate);
 
   const adminReferrer = /admin/.test(rerouteCookieValue);
 
@@ -71,7 +88,7 @@ const EulaPage = ({ temporaryAccessToken }) => {
     if (!formAccepted) return;
 
     dispatch(acceptEula({ accept: true, eula: eula.id, user: signedInUser.id }, generateTempAuthHeaderIfNecessary()))
-      .then(() => dispatch(fetchCurrentUser())
+      .then(() => dispatch(fetchSignedInUser(generateTempAuthHeaderIfNecessary()))
         .catch((error) => {
           navigate({ pathname: APP_ROUTES.LOGIN, search: location.search });
 
@@ -86,7 +103,7 @@ const EulaPage = ({ temporaryAccessToken }) => {
   }, [dispatch, eula.id, formAccepted, generateTempAuthHeaderIfNecessary, location.search, navigate, signedInUser.id]);
 
   useEffect(() => {
-    dispatch(fetchCurrentUser())
+    dispatch(fetchSignedInUser(generateTempAuthHeaderIfNecessary()))
       .catch(() => navigate({ pathname: APP_ROUTES.LOGIN, search: location.search }));
     dispatch(fetchEula(generateTempAuthHeaderIfNecessary()));
   }, [dispatch, generateTempAuthHeaderIfNecessary, location.search, navigate]);
@@ -101,32 +118,37 @@ const EulaPage = ({ temporaryAccessToken }) => {
 
   useEffect(() => {
     if (submitted && rerouteCookieValue) {
+      deleteEulaCookies();
       window.location = rerouteCookieValue;
     }
   }, [rerouteCookieValue, submitted]);
 
   useEffect(() => {
     if (canceled && adminReferrer && rerouteCookieValue) {
+      deleteEulaCookies();
       window.location = rerouteCookieValue.concat('logout/');
     }
   }, [adminReferrer, canceled, rerouteCookieValue]);
 
   useEffect(() => {
-    if (Object.hasOwn(signedInUser, 'accepted_eula')) {
+    // Checked once: accepting reloads the user, and the submit flow reroutes.
+    if (!hasCheckedEulaAcceptanceRef.current && Object.hasOwn(signedInUser, 'accepted_eula')) {
+      hasCheckedEulaAcceptanceRef.current = true;
+
       if (!signedInUser.accepted_eula) {
         // Updating state from this effect is intended.
         // eslint-disable-next-line react-hooks/set-state-in-effect
         setPageLoaded(true);
+      } else if (rerouteCookieValue) {
+        deleteEulaCookies();
+        window.location = rerouteCookieValue;
       } else {
-        navigate(-1);
+        navigate(location.state?.from || APP_ROUTES.ROOT, { replace: true });
       }
     }
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [location.state, navigate, rerouteCookieValue, signedInUser]);
 
-  useEffect(() => () => {
-    deleteCookie('routeAfterEulaAccepted');
-    deleteCookie('temporaryAccessToken');
-  }, []);
+  useEffect(() => deleteEulaCookies, []);
 
   return !!pageLoaded && <div className={styles.wrapper}>
     <Modal.Dialog>
@@ -138,7 +160,7 @@ const EulaPage = ({ temporaryAccessToken }) => {
         <Modal.Body>
           <p>
             {t('modalBody.eulaLink.0')}
-            <a download={`${eula.version}.pdf`} href={eula.eula_url} rel="noopener noreferrer" target="_blank">
+            <a href={eula.eula_url} rel="noopener noreferrer" target="_blank">
               {t('modalBody.eulaLink.1')}
             </a>
             {t('modalBody.eulaLink.2')}
@@ -149,12 +171,22 @@ const EulaPage = ({ temporaryAccessToken }) => {
 
             <strong className={styles.agreementText}>{t('modalBody.acceptanceCheckboxLabel')}</strong>
           </label>
+
+          {!!privacyNoticePeriod && <p className={styles.privacyNotice}>
+            <Trans
+              components={{
+                privacyNoticeLink: <a href={PRIVACY_NOTICE_URL} rel="noopener noreferrer" target="_blank" />,
+              }}
+              i18nKey={`modalBody.privacyNotice.${privacyNoticePeriod.messageKey}`}
+              t={t}
+            />
+          </p>}
         </Modal.Body>
 
         <Modal.Footer>
           <Button onClick={onCancel} variant="secondary">{t('modalFooter.cancelButton')}</Button>
 
-          <Button disabled={!formAccepted} type="submit" variant="primary">{t('modalFooter.acceptButton')}</Button>
+          <Button disabled={!eula.id || !formAccepted} type="submit" variant="primary">{t('modalFooter.acceptButton')}</Button>
 
           {formError && <Alert className={styles.error} variant="danger">{t('modalFooter.errorAlertMessage')}</Alert>}
         </Modal.Footer>
