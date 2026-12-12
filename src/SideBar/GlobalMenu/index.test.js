@@ -493,6 +493,16 @@ describe('SideBar - GlobalMenu', () => {
     expect(screen.getByRole('link', { name: 'System Status' })).toHaveAttribute('href', SYSTEM_STATUS_URL);
   });
 
+  test('shows the End User License Agreement, Privacy Notice and Data Privacy Policy links', async () => {
+    renderGlobalMenu();
+
+    expect(screen.getByRole('link', { name: 'End User License Agreement' }))
+      .toHaveAttribute('href', 'https://earthranger.com/eula');
+    expect(screen.getByRole('link', { name: 'Privacy Notice' })).toHaveAttribute('href', 'https://allenai.org/privacy');
+    expect(screen.getByRole('link', { name: 'Data Privacy Policy' }))
+      .toHaveAttribute('href', 'https://earthranger.com/dp');
+  });
+
   test('lists the footer links above the versions and copyright', async () => {
     renderGlobalMenu();
 

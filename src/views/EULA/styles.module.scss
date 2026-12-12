@@ -7,6 +7,29 @@
 .error {
   margin-top: 0.5rem;
   width: 100%;
+
+  .retryButton {
+    background: none;
+    border: none;
+    color: inherit;
+    font-weight: bold;
+    margin-left: 0.25rem;
+    padding: 0;
+    text-decoration: underline;
+
+    &:hover {
+      text-decoration: none;
+    }
+
+    &[aria-disabled="true"] {
+      cursor: progress;
+    }
+
+    &:focus-visible {
+      outline: 2px solid currentcolor;
+      outline-offset: 2px;
+    }
+  }
 }
 
 .wrapper {
@@ -15,6 +38,10 @@
 
   .agreementText {
     margin-left: 0.5rem;
+  }
+
+  .privacyNotice {
+    margin: 1rem 0 0;
   }
 
   [class*="modal-dialog"] {

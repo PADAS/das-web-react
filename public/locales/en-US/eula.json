@@ -5,12 +5,18 @@
       "0": "Please ",
       "1": "click here and read our EULA",
       "2": " before using EarthRanger."
+    },
+    "privacyNotice": {
+      "effectiveMessage": "<strong>We’re updating our Privacy Notice.</strong> Our updated Privacy Notice took effect on January 1, 2027. It replaces the separate EarthRanger privacy policy. It explains how we use third-party AI model providers to power AI features, where your information may be processed, and how to exercise your privacy rights. From that date, it applies to your use of our Sites and Services. Please review it here: <privacyNoticeLink>Privacy Notice</privacyNoticeLink>",
+      "upcomingMessage": "<strong>We’re updating our Privacy Notice.</strong> Our updated Ai2 Privacy Notice takes effect on January 1, 2027. It replaces the separate EarthRanger privacy policy. It explains how we use third-party AI model providers to power AI features, where your information may be processed, and how to exercise your privacy rights. From that date, it applies to your use of our Sites and Services. Please review it here: <privacyNoticeLink>Privacy Notice</privacyNoticeLink>"
     }
   },
   "modalFooter": {
     "acceptButton": "Accept",
     "cancelButton": "Cancel",
-    "errorAlertMessage": "There was an issue accepting the EULA. Please try again."
+    "errorAlertMessage": "There was an issue accepting the EULA. Please try again.",
+    "loadErrorAlertMessage": "The EULA couldn't be loaded.",
+    "loadRetryButtonLabel": "Try again"
   },
   "modalTitle": "You must accept the End User License Agreement (EULA) to continue"
 }

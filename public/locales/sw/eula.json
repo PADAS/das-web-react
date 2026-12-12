@@ -5,12 +5,18 @@
       "0": "Tafadhali ",
       "1": "bonyeza hapa na usome EULA yetu",
       "2": " kabla ya kutumia EarthRanger."
+    },
+    "privacyNotice": {
+      "effectiveMessage": "<strong>Tunasasisha Ilani yetu ya Faragha.</strong> Ilani yetu ya Faragha iliyosasishwa ilianza kutumika tarehe 1 Januari 2027. Inachukua nafasi ya sera ya faragha ya EarthRanger iliyokuwa tofauti. Inaeleza jinsi tunavyotumia watoa huduma wengine wa miundo ya AI kuendesha vipengele vya AI, mahali ambapo taarifa zako zinaweza kuchakatwa, na jinsi ya kutumia haki zako za faragha. Kuanzia tarehe hiyo, inatumika kwa matumizi yako ya Tovuti na Huduma zetu. Tafadhali isome hapa: <privacyNoticeLink>Ilani ya Faragha</privacyNoticeLink>",
+      "upcomingMessage": "<strong>Tunasasisha Ilani yetu ya Faragha.</strong> Ilani yetu ya Faragha ya Ai2 iliyosasishwa itaanza kutumika tarehe 1 Januari 2027. Inachukua nafasi ya sera ya faragha ya EarthRanger iliyokuwa tofauti. Inaeleza jinsi tunavyotumia watoa huduma wengine wa miundo ya AI kuendesha vipengele vya AI, mahali ambapo taarifa zako zinaweza kuchakatwa, na jinsi ya kutumia haki zako za faragha. Kuanzia tarehe hiyo, inatumika kwa matumizi yako ya Tovuti na Huduma zetu. Tafadhali isome hapa: <privacyNoticeLink>Ilani ya Faragha</privacyNoticeLink>"
     }
   },
   "modalFooter": {
     "acceptButton": "Kubali",
     "cancelButton": "Ghairi",
-    "errorAlertMessage": "Kulikuwa na tatizo katika kukubali EULA. Tafadhali jaribu tena."
+    "errorAlertMessage": "Kulikuwa na tatizo katika kukubali EULA. Tafadhali jaribu tena.",
+    "loadErrorAlertMessage": "EULA haikuweza kupakiwa.",
+    "loadRetryButtonLabel": "Jaribu tena"
   },
   "modalTitle": "Unapaswa kukubali Mkataba wa Leseni ya Mtumiaji wa Mwisho (EULA) ili kuendelea"
 }
