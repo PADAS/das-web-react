@@ -45,6 +45,7 @@ describe('SideBar - SubjectsManager - SubjectOverview - HistoricalData', () => {
     ];
     observationsCount = 2;
     store = {
+      data: { sourceProviders: [{ display_name: 'Savannah Tracking', provider_key: 'savannah-tracking' }] },
       view: {
         coordinateReferenceSystems: {
           selectedCoordinateRepresentations: Object.values(GPS_FORMATS),
@@ -58,9 +59,7 @@ describe('SideBar - SubjectsManager - SubjectOverview - HistoricalData', () => {
 
     fetchSubjectObservationsPage
       .mockImplementation(() => async () => ({ count: observationsCount, results: observations }));
-    fetchSourceProviders.mockImplementation(() => async () => [
-      { display_name: 'Savannah Tracking', provider_key: 'savannah-tracking' },
-    ]);
+    fetchSourceProviders.mockImplementation(() => async () => {});
     fetchSubjectSources.mockImplementation(() => async () => [
       { id: 'collar-source', manufacturer_id: 'COLLAR-01', provider: 'savannah-tracking' },
     ]);
@@ -144,7 +143,25 @@ describe('SideBar - SubjectsManager - SubjectOverview - HistoricalData', () => {
     expect(screen.queryByRole('columnheader', { name: 'Location' })).not.toBeInTheDocument();
   });
 
+  test('requests the source providers when they were not loaded yet', async () => {
+    store.data.sourceProviders = null;
+    renderHistoricalData();
+
+    await findTable();
+
+    expect(fetchSourceProviders).toHaveBeenCalledTimes(1);
+  });
+
+  test('does not request the source providers again once they are loaded', async () => {
+    renderHistoricalData();
+
+    await findTable();
+
+    expect(fetchSourceProviders).not.toHaveBeenCalled();
+  });
+
   test('names the provider of the source by its key when the providers cannot be loaded', async () => {
+    store.data.sourceProviders = null;
     fetchSourceProviders.mockImplementation(() => async () => {
       throw new Error('Forbidden');
     });
@@ -332,6 +349,23 @@ describe('SideBar - SubjectsManager - SubjectOverview - HistoricalData', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
 
     expect(await findTable()).toBeVisible();
+  });
+
+  test('lists the observations of a sort that failed once when they load on a later try', async () => {
+    renderHistoricalData();
+
+    await findTable();
+    fetchSubjectObservationsPage.mockImplementationOnce(() => async () => {
+      throw new Error('Network error');
+    });
+    await userEvent.click(screen.getByRole('button', { name: 'Sort historical data in ascending order' }));
+    await screen.findByText('The historical data couldn\'t be loaded.');
+    await userEvent.click(screen.getByRole('button', { name: 'Sort historical data in descending order' }));
+    await findTable();
+    await userEvent.click(screen.getByRole('button', { name: 'Sort historical data in ascending order' }));
+
+    expect(await findTable()).toBeVisible();
+    expect(screen.queryByText('The historical data couldn\'t be loaded.')).not.toBeInTheDocument();
   });
 
   test('hides the pages when a page could not be loaded', async () => {

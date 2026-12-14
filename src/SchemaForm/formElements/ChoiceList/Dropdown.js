@@ -1,14 +1,13 @@
 import { useMemo } from 'react';
 import Select, { components } from 'react-select';
-import { useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 
 import { ReactComponent as CheckIcon } from '../../../common/images/icons/check-light.svg';
 
 import { BOOTSTRAP_DEFAULTS } from '../../../constants';
-import { getChoiceListSubject } from '../../../utils/subjects';
 import getDisplayableChoiceListOptions from '../../../utils/form-schemas/getDisplayableChoiceListOptions';
 import { themeReactSelect } from '../../../utils/colors';
+import useChoiceListSubject from '../../../hooks/useChoiceListSubject';
 
 import SubjectLink from '../../../SubjectLink';
 import ViewSubjectLink from '../../../ViewSubjectLink';
@@ -21,8 +20,14 @@ const IndicatorSeparator = () => null;
 // Backspace, so a chip's link keeps those events to itself.
 const stopEventPropagation = (event) => event.stopPropagation();
 
+const SelectedSubjectLink = ({ subjectId, subjectName }) => {
+  const subject = useChoiceListSubject(subjectId);
+
+  return <ViewSubjectLink subject={subject} subjectName={subjectName} />;
+};
+
 const SubjectMultiValueLabel = ({ children, data, ...otherProps }) => {
-  const subjectStore = useSelector((state) => state.data.subjectStore);
+  const subject = useChoiceListSubject(data.value);
 
   return <components.MultiValueLabel data={data} {...otherProps}>
     <SubjectLink
@@ -30,7 +35,7 @@ const SubjectMultiValueLabel = ({ children, data, ...otherProps }) => {
       onKeyDown={stopEventPropagation}
       onMouseDown={stopEventPropagation}
       onTouchEnd={stopEventPropagation}
-      subject={getChoiceListSubject(subjectStore, data.value)}
+      subject={subject}
     >
       {children}
     </SubjectLink>
@@ -64,8 +69,6 @@ const Option = ({ className = '', data, innerProps, isSelected, isMulti, ...rest
 
 const Dropdown = ({ details, disabled, id, invalid, onChange, readOnly, value, ...otherProps }) => {
   const { t } = useTranslation('components', { keyPrefix: 'choiceList' });
-
-  const subjectStore = useSelector((state) => state.data.subjectStore);
 
   const options = useMemo(
     () => getDisplayableChoiceListOptions(details.options)
@@ -137,8 +140,8 @@ const Dropdown = ({ details, disabled, id, invalid, onChange, readOnly, value, .
       {...otherProps}
     />
 
-    {details.hasSubjectOptions && !details.multiple && <ViewSubjectLink
-      subject={getChoiceListSubject(subjectStore, value)}
+    {details.hasSubjectOptions && !details.multiple && <SelectedSubjectLink
+      subjectId={value}
       subjectName={selectedValue?.label}
     />}
   </div>;

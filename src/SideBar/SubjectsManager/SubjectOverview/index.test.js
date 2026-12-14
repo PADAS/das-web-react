@@ -8,6 +8,7 @@ import { fetchSubjectReportedEvents } from '../../../ducks/events';
 import { GPS_FORMATS } from '../../../utils/location';
 import { mockStore } from '../../../__test-helpers/MockStore';
 import { render, screen, waitFor, within } from '../../../test-utils';
+import { SYSTEM_CONFIG_FLAGS } from '../../../constants';
 import { TrackerContext } from '../../../utils/analytics';
 import useIsImageLight from './utils/useIsImageLight';
 
@@ -82,6 +83,7 @@ describe('SideBar - SubjectsManager - SubjectOverview', () => {
         },
         heatmapSubjectIDs: [],
         subjectTrackState: { pinned: [], visible: [] },
+        systemConfig: { [SYSTEM_CONFIG_FLAGS.EVENTS]: true },
         userPreferences: { gpsFormat: GPS_FORMATS.DEG },
       },
     };

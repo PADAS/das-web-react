@@ -1,6 +1,7 @@
 import axios, { isCancel } from 'axios';
 
 import { API_URL, SORT_DIRECTION } from '../constants';
+import globallyResettableReducer from '../reducers/global-resettable';
 
 const { get } = axios;
 
@@ -10,6 +11,7 @@ export const SOURCE_PROVIDERS_PAGE_SIZE = 4000;
 export const SUBJECT_OBSERVATIONS_PAGE_SIZE = 25;
 
 const FETCH_OBSERVATIONS_FOR_SUBJECT_SUCCESS = 'FETCH_OBSERVATIONS_FOR_SUBJECT_SUCCESS';
+export const FETCH_SOURCE_PROVIDERS_SUCCESS = 'OBSERVATIONS.FETCH_SOURCE_PROVIDERS_SUCCESS';
 
 export const fetchObservationsForSubject = (params = {}) =>
   dispatch =>
@@ -24,14 +26,14 @@ export const fetchObservationsForSubject = (params = {}) =>
       );
 
 // Only users who may view source providers get them back.
-export const fetchSourceProviders = ({ signal } = {}) => async () => {
+export const fetchSourceProviders = ({ signal } = {}) => async (dispatch) => {
   try {
     const response = await axios.get(SOURCE_PROVIDERS_API_URL, {
       params: { page_size: SOURCE_PROVIDERS_PAGE_SIZE },
       signal,
     });
 
-    return response.data.data.results;
+    dispatch({ payload: response.data.data.results, type: FETCH_SOURCE_PROVIDERS_SUCCESS });
   } catch (error) {
     if (!isCancel(error)) {
       console.warn('error fetching the source providers', error);
@@ -78,5 +80,17 @@ const observationsReducer = (state = INITIAL_OBSERVATIONS_STATE, action = {}) =>
   }
   return state;
 };
+
+export const INITIAL_SOURCE_PROVIDERS_STATE = null;
+
+export const sourceProvidersReducer = globallyResettableReducer((state, { payload, type }) => {
+  switch (type) {
+  case FETCH_SOURCE_PROVIDERS_SUCCESS:
+    return payload;
+
+  default:
+    return state;
+  }
+}, INITIAL_SOURCE_PROVIDERS_STATE);
 
 export default observationsReducer;

@@ -2,13 +2,17 @@ import { http, HttpResponse } from 'msw/http';
 import { setupServer } from 'msw/node';
 
 import { mockStore } from '../__test-helpers/MockStore';
+import { resetGlobalState } from '../reducers/global-resettable';
 import { SORT_DIRECTION } from '../constants';
 
 import {
+  FETCH_SOURCE_PROVIDERS_SUCCESS,
   fetchSourceProviders,
   fetchSubjectObservationsPage,
+  INITIAL_SOURCE_PROVIDERS_STATE,
   OBSERVATIONS_API_URL,
   SOURCE_PROVIDERS_API_URL,
+  sourceProvidersReducer,
 } from './observations';
 
 const server = setupServer();
@@ -109,10 +113,15 @@ describe('fetchSourceProviders', () => {
     }));
   });
 
-  test('requests every source provider in one page', async () => {
-    const sourceProviders = await mockStore({}).dispatch(fetchSourceProviders());
+  test('requests every source provider in one page and stores them', async () => {
+    const store = mockStore({});
 
-    expect(sourceProviders).toEqual([{ display_name: 'ER Track', provider_key: 'and-mobile' }]);
+    await store.dispatch(fetchSourceProviders());
+
+    expect(store.getActions()).toEqual([{
+      payload: [{ display_name: 'ER Track', provider_key: 'and-mobile' }],
+      type: FETCH_SOURCE_PROVIDERS_SUCCESS,
+    }]);
     expect(searchParams.get('page_size')).toBe('4000');
   });
 
@@ -131,5 +140,20 @@ describe('fetchSourceProviders', () => {
 
     await expect(mockStore({}).dispatch(fetchSourceProviders({ signal: abortController.signal }))).rejects.toThrow();
     expect(console.warn).not.toHaveBeenCalled();
+  });
+});
+
+describe('sourceProvidersReducer', () => {
+  const sourceProviders = [{ display_name: 'ER Track', provider_key: 'and-mobile' }];
+
+  test('stores the source providers once they load', () => {
+    expect(sourceProvidersReducer(INITIAL_SOURCE_PROVIDERS_STATE, {
+      payload: sourceProviders,
+      type: FETCH_SOURCE_PROVIDERS_SUCCESS,
+    })).toBe(sourceProviders);
+  });
+
+  test('clears the source providers when the user signs out', () => {
+    expect(sourceProvidersReducer(sourceProviders, resetGlobalState())).toBe(INITIAL_SOURCE_PROVIDERS_STATE);
   });
 });

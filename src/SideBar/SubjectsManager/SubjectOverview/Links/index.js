@@ -3,7 +3,7 @@ import debounce from 'lodash/debounce';
 import InfiniteScroll from 'react-infinite-scroller';
 import { isCancel } from 'axios';
 import MoonLoader from 'react-spinners/MoonLoader';
-import { useDispatch } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 
 import { ReactComponent as ArrowDownIcon } from '../../../../common/images/icons/arrow-down.svg';
@@ -13,9 +13,10 @@ import { calcDisplayNameForSubject } from '../../../../utils/subjects';
 import { displayStartTimeForPatrol } from '../../../../utils/patrols';
 import { fetchSubjectLedPatrols } from '../../../../ducks/patrols';
 import { fetchSubjectReportedEvents } from '../../../../ducks/events';
-import { SORT_DIRECTION } from '../../../../constants';
+import { SORT_DIRECTION, SYSTEM_CONFIG_FLAGS } from '../../../../constants';
 import { TEXT_FILTER_DEBOUNCE_DELAY } from '../../SubjectListFilters';
 import { TrackerContext } from '../../../../utils/analytics';
+import { usePatrolsPermissions } from '../../../../hooks/usePermissions';
 
 import EventLinkRow from './EventLinkRow';
 import PatrolLinkRow from './PatrolLinkRow';
@@ -23,7 +24,9 @@ import SearchBar from '../../../../SearchBar';
 
 import * as styles from './styles.module.scss';
 
+const EMPTY_EVENTS = [];
 const EMPTY_LINKS = [];
+const EMPTY_PATROLS = [];
 
 const LOADING_SPINNER_SIZE = 20;
 
@@ -40,6 +43,13 @@ const compareLinks = (link, otherLink, sortMultiplier) => {
 const Links = ({ subject }) => {
   const dispatch = useDispatch();
   const { t } = useTranslation('subjects', { keyPrefix: 'subjectsManager.subjectOverview.links' });
+
+  const { hasPatrolsReadPermission } = usePatrolsPermissions();
+
+  const isEventsEnabled = useSelector((state) => state.view.systemConfig[SYSTEM_CONFIG_FLAGS.EVENTS]);
+  const isPatrolManagementEnabled = useSelector(
+    (state) => state.view.systemConfig[SYSTEM_CONFIG_FLAGS.PATROL_MANAGEMENT]
+  );
 
   const tracker = useContext(TrackerContext);
 
@@ -60,11 +70,15 @@ const Links = ({ subject }) => {
   const eventsRequestKey = `${subject.id}|${searchText}|${sortDirection}|${retryCount}`;
   const patrolsRequestKey = `${subject.id}|${searchText}|${retryCount}`;
 
-  const events = eventsPage?.requestKey === eventsRequestKey ? eventsPage.events : null;
-  const eventsNextPageUrl = events ? eventsPage.nextPageUrl : null;
+  // A source the site or the user's permissions turn off lists nothing.
+  const canReadPatrols = isPatrolManagementEnabled && hasPatrolsReadPermission;
+  const currentEventsPage = eventsPage?.requestKey === eventsRequestKey ? eventsPage : null;
+  const currentPatrolsResult = patrolsResult?.requestKey === patrolsRequestKey ? patrolsResult : null;
+  const events = isEventsEnabled ? currentEventsPage?.events : EMPTY_EVENTS;
+  const eventsNextPageUrl = currentEventsPage?.nextPageUrl ?? null;
   const hasLoadFailed = eventsFailureRequestKey === eventsRequestKey
     || patrolsFailureRequestKey === patrolsRequestKey;
-  const patrols = patrolsResult?.requestKey === patrolsRequestKey ? patrolsResult.patrols : null;
+  const patrols = canReadPatrols ? currentPatrolsResult?.patrols : EMPTY_PATROLS;
 
   const links = useMemo(() => {
     if (!events || !patrols) {
@@ -190,38 +204,48 @@ const Links = ({ subject }) => {
   useEffect(() => {
     const abortController = new AbortController();
 
-    dispatch(fetchSubjectReportedEvents(subject.id, { searchText, signal: abortController.signal, sortDirection }))
-      .then((eventsResponse) => setEventsPage({
-        events: eventsResponse.results,
-        nextPageUrl: eventsResponse.next,
-        requestKey: eventsRequestKey,
-      }))
-      .catch((error) => {
-        if (!isCancel(error)) {
-          setEventsFailureRequestKey(eventsRequestKey);
-        }
-      });
+    if (isEventsEnabled) {
+      dispatch(fetchSubjectReportedEvents(subject.id, { searchText, signal: abortController.signal, sortDirection }))
+        .then((eventsResponse) => {
+          setEventsFailureRequestKey(null);
+          setEventsPage({
+            events: eventsResponse.results,
+            nextPageUrl: eventsResponse.next,
+            requestKey: eventsRequestKey,
+          });
+        })
+        .catch((error) => {
+          if (!isCancel(error)) {
+            setEventsFailureRequestKey(eventsRequestKey);
+          }
+        });
+    }
 
     return () => {
       abortController.abort();
       loadMoreEventsAbortControllerRef.current?.abort();
     };
-  }, [dispatch, eventsRequestKey, searchText, sortDirection, subject.id]);
+  }, [dispatch, eventsRequestKey, isEventsEnabled, searchText, sortDirection, subject.id]);
 
   // Sorting leaves the patrols as they are, since they come all at once.
   useEffect(() => {
     const abortController = new AbortController();
 
-    dispatch(fetchSubjectLedPatrols(subject.id, { searchText, signal: abortController.signal }))
-      .then((ledPatrols) => setPatrolsResult({ patrols: ledPatrols, requestKey: patrolsRequestKey }))
-      .catch((error) => {
-        if (!isCancel(error)) {
-          setPatrolsFailureRequestKey(patrolsRequestKey);
-        }
-      });
+    if (canReadPatrols) {
+      dispatch(fetchSubjectLedPatrols(subject.id, { searchText, signal: abortController.signal }))
+        .then((ledPatrols) => {
+          setPatrolsFailureRequestKey(null);
+          setPatrolsResult({ patrols: ledPatrols, requestKey: patrolsRequestKey });
+        })
+        .catch((error) => {
+          if (!isCancel(error)) {
+            setPatrolsFailureRequestKey(patrolsRequestKey);
+          }
+        });
+    }
 
     return () => abortController.abort();
-  }, [dispatch, patrolsRequestKey, searchText, subject.id]);
+  }, [canReadPatrols, dispatch, patrolsRequestKey, searchText, subject.id]);
 
   return <div className={styles.links} ref={scrollContainerRef}>
     <div className={styles.section}>

@@ -84,7 +84,7 @@ const LinkRow = ({
         </Link>
       </div>
 
-      {/* A row that cannot expand keeps the space, so the rows stay aligned. */}
+      {/* A row that cannot expand keeps the space, so rows stay aligned. */}
       <div className={activitySectionStyles.itemActionButtonContainer}>
         {isCollapsible && <button
           aria-expanded={isOpen}

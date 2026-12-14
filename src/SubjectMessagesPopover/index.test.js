@@ -1,9 +1,10 @@
 import { Provider } from 'react-redux';
+import { useNavigate } from 'react-router';
 import userEvent from '@testing-library/user-event';
 
 import { mockStore } from '../__test-helpers/MockStore';
 import { PREVIEW_FEATURES, SYSTEM_CONFIG_FLAGS } from '../constants';
-import { render, screen } from '../test-utils';
+import { act, render, screen } from '../test-utils';
 
 import SubjectMessagesPopover from './';
 
@@ -18,6 +19,8 @@ jest.mock('../MessageList/ParamFedMessageList', () => {
 });
 
 describe('SubjectMessagesPopover', () => {
+  let navigate;
+
   const store = {
     view: {
       systemConfig: {
@@ -27,8 +30,16 @@ describe('SubjectMessagesPopover', () => {
     },
   };
 
+  const NavigateCapturer = () => {
+    navigate = useNavigate();
+
+    return null;
+  };
+
   const renderSubjectMessagesPopover = () => render(<Provider store={mockStore(store)}>
     <SubjectMessagesPopover subject={{ id: 'ranger-id', name: 'Ranger 1' }} />
+
+    <NavigateCapturer />
   </Provider>);
 
   test('links the subject heading the thread to its page', async () => {
@@ -48,5 +59,14 @@ describe('SubjectMessagesPopover', () => {
     await userEvent.click(screen.getByRole('link', { name: 'Ranger 1' }));
 
     expect(screen.queryByRole('heading', { name: 'Ranger 1' })).not.toBeInTheDocument();
+  });
+
+  test('stays open when the app navigates without a link in it, such as when Atlas moves the map', async () => {
+    renderSubjectMessagesPopover();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Messaging' }));
+    act(() => navigate('/', { state: { camera: { zoom: 12 } } }));
+
+    expect(screen.getByRole('tooltip')).toHaveClass('show');
   });
 });
