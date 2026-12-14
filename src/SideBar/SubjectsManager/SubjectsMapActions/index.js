@@ -16,7 +16,7 @@ import {
   showSubjectTracks,
 } from '../../../ducks/map-ui';
 import { canShowTrackForSubject, getSubjectLastPositionCoordinates } from '../../../utils/subjects';
-import { fetchTracksIfNecessary, trimTrackDataToTimeRange } from '../../../utils/tracks';
+import { fetchTracksIfNecessary } from '../../../utils/tracks';
 import {
   selectHeatmapSubjectIDSet,
   selectPinnedTrackSubjectIDSet,
@@ -57,6 +57,9 @@ const ARIA_PRESSED_BY_HEATMAP_STATE = {
   [HEATMAP_STATES.ON]: 'true',
 };
 
+const EMPTY_COORDINATES = [];
+const EMPTY_TIMES = [];
+
 const FIT_TO_TRACK_MAX_ZOOM = 17;
 
 const countSubjectIdsInSet = (subjectIds, subjectIdSet) => subjectIds
@@ -72,21 +75,25 @@ const getHeatmapState = (subjectIds, heatmapSubjectIDSet) => {
   return heatmapSubjectCount === subjectIds.length ? HEATMAP_STATES.ON : HEATMAP_STATES.MIXED;
 };
 
-// Only the stretch of each track the map draws, within the track length, counts.
+// Only the positions the map draws, those within the track length, count.
 const getTrackBoundsCorners = (subjectIds, tracks, trackTimeEnvelope) => {
-  const trackFeatures = subjectIds
-    .filter((subjectId) => !!tracks[subjectId])
-    .flatMap((subjectId) => trimTrackDataToTimeRange(
-      tracks[subjectId],
-      trackTimeEnvelope.from,
-      trackTimeEnvelope.until
-    ).track.features)
-    .filter((trackFeature) => trackFeature.geometry?.coordinates?.length > 0);
-  if (!trackFeatures.length) {
+  const fromTime = trackTimeEnvelope.from ? new Date(trackTimeEnvelope.from).getTime() : -Infinity;
+  const untilTime = trackTimeEnvelope.until ? new Date(trackTimeEnvelope.until).getTime() : Infinity;
+  const trackCoordinates = subjectIds.flatMap((subjectId) => {
+    const trackFeature = tracks[subjectId]?.track.features[0];
+    const times = trackFeature?.properties?.coordinateProperties?.times ?? EMPTY_TIMES;
+
+    return (trackFeature?.geometry?.coordinates ?? EMPTY_COORDINATES).filter((_, index) => {
+      const time = new Date(times[index]).getTime();
+
+      return time >= fromTime && time <= untilTime;
+    });
+  });
+  if (!trackCoordinates.length) {
     return null;
   }
 
-  const trackBounds = bbox({ features: trackFeatures, type: 'FeatureCollection' });
+  const trackBounds = bbox({ coordinates: trackCoordinates, type: 'MultiPoint' });
 
   return [[trackBounds[0], trackBounds[1]], [trackBounds[2], trackBounds[3]]];
 };
@@ -142,11 +149,6 @@ const SubjectsMapActions = ({
   const hasLocation = lastPositionsCoordinates.length > 0;
   const hasEnabledOption = canTrack || (showsJumpButton && hasLocation);
   const isSingleSubject = subjects.length === 1;
-
-  const fitToTrackButtonLabel = t('fitToTrackButtonLabel', { name });
-  const heatmapButtonLabel = t(`heatmapButtonLabel.${heatmapState}`, { name });
-  const jumpButtonLabel = t(isSingleSubject ? 'jumpToLocationButtonLabel' : 'fitToBoundsButtonLabel', { name });
-  const trackButtonLabel = t(`trackButtonLabel.${trackState}`, { count: subjects.length, name });
 
   const JumpIcon = isSingleSubject ? MarkerFeedIcon : FitScreenIcon;
 
@@ -245,12 +247,12 @@ const SubjectsMapActions = ({
     <div className={styles.buttons}>
       <button
         aria-busy={isFetchingTracks}
-        aria-label={trackButtonLabel}
+        aria-label={t(`trackButtonLabel.${trackState}`, { count: subjects.length, name })}
         aria-pressed={ARIA_PRESSED_BY_TRACK_STATE[trackState]}
         className={`${styles.iconButton} ${styles.trackButton} ${styles[trackState]}`}
         disabled={!canTrack}
         onClick={onTrackButtonClick}
-        title={trackButtonLabel}
+        title={t(`trackButtonLabel.${trackState}`, { count: subjects.length, name })}
         type="button"
       >
         <TrackIcon aria-hidden="true" />
@@ -258,23 +260,23 @@ const SubjectsMapActions = ({
 
       <button
         aria-busy={isFetchingTracks}
-        aria-label={heatmapButtonLabel}
+        aria-label={t(`heatmapButtonLabel.${heatmapState}`, { name })}
         aria-pressed={ARIA_PRESSED_BY_HEATMAP_STATE[heatmapState]}
         className={styles.iconButton}
         disabled={!canTrack}
         onClick={onHeatmapButtonClick}
-        title={heatmapButtonLabel}
+        title={t(`heatmapButtonLabel.${heatmapState}`, { name })}
         type="button"
       >
         {renderHeatmapIcon()}
       </button>
 
       {showsJumpButton && <button
-        aria-label={jumpButtonLabel}
+        aria-label={t(isSingleSubject ? 'jumpToLocationButtonLabel' : 'fitToBoundsButtonLabel', { name })}
         className={styles.iconButton}
         disabled={!hasLocation}
         onClick={onJumpButtonClick}
-        title={jumpButtonLabel}
+        title={t(isSingleSubject ? 'jumpToLocationButtonLabel' : 'fitToBoundsButtonLabel', { name })}
         type="button"
       >
         <JumpIcon aria-hidden="true" />
@@ -282,11 +284,11 @@ const SubjectsMapActions = ({
 
       {showsFitToTrackButton && <button
         aria-busy={isFetchingTracks}
-        aria-label={fitToTrackButtonLabel}
+        aria-label={t('fitToTrackButtonLabel', { name })}
         className={styles.iconButton}
         disabled={!canTrack}
         onClick={onFitToTrackButtonClick}
-        title={fitToTrackButtonLabel}
+        title={t('fitToTrackButtonLabel', { name })}
         type="button"
       >
         <FitScreenIcon aria-hidden="true" />
@@ -304,25 +306,25 @@ const SubjectsMapActions = ({
       <KebabMenu.Option disabled={!canTrack} onClick={onTrackButtonClick}>
         <TrackIcon aria-hidden="true" />
 
-        {trackButtonLabel}
+        {t(`trackButtonLabel.${trackState}`, { count: subjects.length, name })}
       </KebabMenu.Option>
 
       <KebabMenu.Option disabled={!canTrack} onClick={onHeatmapButtonClick}>
         {renderHeatmapIcon()}
 
-        {heatmapButtonLabel}
+        {t(`heatmapButtonLabel.${heatmapState}`, { name })}
       </KebabMenu.Option>
 
       {showsJumpButton && <KebabMenu.Option disabled={!hasLocation} onClick={onJumpButtonClick}>
         <JumpIcon aria-hidden="true" />
 
-        {jumpButtonLabel}
+        {t(isSingleSubject ? 'jumpToLocationButtonLabel' : 'fitToBoundsButtonLabel', { name })}
       </KebabMenu.Option>}
 
       {showsFitToTrackButton && <KebabMenu.Option disabled={!canTrack} onClick={onFitToTrackButtonClick}>
         <FitScreenIcon aria-hidden="true" />
 
-        {fitToTrackButtonLabel}
+        {t('fitToTrackButtonLabel', { name })}
       </KebabMenu.Option>}
     </KebabMenu>
   </div>;

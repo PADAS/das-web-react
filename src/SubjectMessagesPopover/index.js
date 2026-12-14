@@ -1,7 +1,6 @@
 import { memo, useState } from 'react';
 import OverlayTrigger from 'react-bootstrap/OverlayTrigger';
 import Popover from 'react-bootstrap/Popover';
-import { useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 
 import { ReactComponent as ChatIcon } from '../common/images/icons/chat-icon.svg';
@@ -18,25 +17,24 @@ import SubjectLink from '../SubjectLink';
 import * as styles from './styles.module.scss';
 
 const SubjectMessagesPopover = ({ className = '', subject = null, ...restProps }) => {
-  const location = useLocation();
   const { t } = useTranslation('subjects', { keyPrefix: 'subjectMessagesPopover' });
 
   const { hasMessagesCreatePermission } = useMessagesPermissions();
 
   const [isPopoverShown, setIsPopoverShown] = useState(false);
-  const [popoverLocationKey, setPopoverLocationKey] = useState(location.key);
-
-  // Following the subject link leaves the popover behind.
-  if (location.key !== popoverLocationKey) {
-    setPopoverLocationKey(location.key);
-    setIsPopoverShown(false);
-  }
 
   if (!subject) {
     return null;
   }
 
-  const popover = <Popover className={styles.popover}>
+  // Following a link in it, such as the subject's, leaves it behind.
+  const onPopoverClick = (event) => {
+    if (event.target.closest('a[href]')) {
+      setIsPopoverShown(false);
+    }
+  };
+
+  const popover = <Popover className={styles.popover} onClick={onPopoverClick}>
     <Popover.Header>
       <h6>
         <ChatIcon aria-hidden="true" /> <SubjectLink subject={subject}>

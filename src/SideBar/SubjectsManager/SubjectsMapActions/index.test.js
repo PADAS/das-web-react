@@ -362,6 +362,21 @@ describe('SideBar - SubjectsManager - SubjectsMapActions', () => {
       expect(jumpToLocation).toHaveBeenCalledWith([10, 20]);
     });
 
+    test('jumps to the last position of the subject when its track has no positions in the track length', async () => {
+      store.data.tracks = {
+        'ranger-1': makeTrackData([{ coordinates: [15, 25], daysAgo: 30 }, { coordinates: [16, 26], daysAgo: 40 }]),
+      };
+      renderSubjectsMapActions({
+        name: 'Ranger 1',
+        showsFitToTrackButton: true,
+        subjects: [makeSubject('ranger-1')],
+      });
+
+      await userEvent.click(screen.getByRole('button', { name: 'Zoom to the track of Ranger 1' }));
+
+      expect(jumpToLocation).toHaveBeenCalledWith([10, 20]);
+    });
+
     test('is disabled when no subject has a track', () => {
       renderSubjectsMapActions({
         showsFitToTrackButton: true,

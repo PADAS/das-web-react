@@ -5,7 +5,7 @@ import { fetchSubjectLedPatrols } from '../../../../ducks/patrols';
 import { fetchSubjectReportedEvents } from '../../../../ducks/events';
 import { mockStore } from '../../../../__test-helpers/MockStore';
 import { act, render, screen, waitFor, within } from '../../../../test-utils';
-import { SORT_DIRECTION } from '../../../../constants';
+import { PERMISSION_KEYS, PERMISSIONS, SORT_DIRECTION, SYSTEM_CONFIG_FLAGS } from '../../../../constants';
 import { TEXT_FILTER_DEBOUNCE_DELAY } from '../../SubjectListFilters';
 import { TrackerContext } from '../../../../utils/analytics';
 
@@ -42,6 +42,7 @@ const makePatrol = (id, startTime) => ({
 describe('SideBar - SubjectsManager - SubjectOverview - Links', () => {
   let events;
   let patrols;
+  let store;
   let track;
 
   beforeEach(() => {
@@ -51,6 +52,17 @@ describe('SideBar - SubjectsManager - SubjectOverview - Links', () => {
       makePatrol('Planned patrol', null),
       makePatrol('Boat patrol', '2026-09-01T07:00:00Z'),
     ];
+    store = {
+      data: {
+        eventStore: {},
+        eventTypes: [],
+        patrolTypes: [],
+        user: { permissions: { [PERMISSION_KEYS.PATROLS]: [PERMISSIONS.READ] } },
+      },
+      view: {
+        systemConfig: { [SYSTEM_CONFIG_FLAGS.EVENTS]: true, [SYSTEM_CONFIG_FLAGS.PATROL_MANAGEMENT]: true },
+      },
+    };
     track = jest.fn();
 
     fetchSubjectLedPatrols.mockImplementation(() => async () => patrols);
@@ -58,7 +70,7 @@ describe('SideBar - SubjectsManager - SubjectOverview - Links', () => {
   });
 
   const renderLinks = () => render(
-    <Provider store={mockStore({ data: { eventStore: {}, eventTypes: [], patrolTypes: [] }, view: {} })}>
+    <Provider store={mockStore(store)}>
       <TrackerContext.Provider value={{ track }}>
         <Links subject={SUBJECT} />
       </TrackerContext.Provider>
@@ -227,6 +239,55 @@ describe('SideBar - SubjectsManager - SubjectOverview - Links', () => {
 
     expect(await findLinkList()).toBeVisible();
     expect(fetchSubjectReportedEvents).toHaveBeenCalledTimes(2);
+  });
+
+  test('lists the links of a search that failed once when they load on a later try', async () => {
+    renderLinks();
+
+    await findLinkList();
+    fetchSubjectLedPatrols.mockImplementationOnce(() => async () => {
+      throw new Error('Network error');
+    });
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search links' }), 'snare');
+    await screen.findByText('The links couldn\'t be loaded.');
+    await userEvent.click(screen.getByRole('button', { name: 'Clear search' }));
+    await findLinkList();
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search links' }), 'snare');
+
+    await waitFor(() => expect(fetchSubjectLedPatrols).toHaveBeenCalledTimes(4));
+    expect(await findLinkList()).toBeVisible();
+    expect(screen.queryByText('The links couldn\'t be loaded.')).not.toBeInTheDocument();
+  });
+
+  test('lists only the events when the site turns patrols off', async () => {
+    store.view.systemConfig[SYSTEM_CONFIG_FLAGS.PATROL_MANAGEMENT] = false;
+    renderLinks();
+
+    await findLinkList();
+
+    expect(getOpenLinkLabels()).toEqual(['View event Snare', 'View event Carcass']);
+    expect(fetchSubjectLedPatrols).not.toHaveBeenCalled();
+  });
+
+  test('lists only the events when the user may not read patrols', async () => {
+    store.data.user.permissions = {};
+    renderLinks();
+
+    await findLinkList();
+
+    expect(getOpenLinkLabels()).toEqual(['View event Snare', 'View event Carcass']);
+    expect(fetchSubjectLedPatrols).not.toHaveBeenCalled();
+  });
+
+  test('lists only the patrols when the site turns events off', async () => {
+    store.view.systemConfig[SYSTEM_CONFIG_FLAGS.EVENTS] = false;
+    renderLinks();
+
+    await findLinkList();
+
+    expect(getOpenLinkLabels())
+      .toEqual(['View patrol Foot patrol', 'View patrol Boat patrol', 'View patrol Planned patrol']);
+    expect(fetchSubjectReportedEvents).not.toHaveBeenCalled();
   });
 
   test('lets the user try again when the older events could not be loaded', async () => {

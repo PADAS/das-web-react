@@ -2,14 +2,14 @@ import { memo, useContext, useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 
+import { fetchEvent } from '../../../../../ducks/events';
+import { getIsEventFullyLoaded } from '../../../../../utils/events';
 import {
   REPORT_PRIORITY_HIGH,
   REPORT_PRIORITY_LOW,
   REPORT_PRIORITY_MEDIUM,
   TAB_KEYS,
 } from '../../../../../constants';
-import { fetchEvent } from '../../../../../ducks/events';
-import { getIsEventFullyLoaded } from '../../../../../utils/events';
 import { TrackerContext } from '../../../../../utils/analytics';
 import useReport from '../../../../../hooks/useReport';
 

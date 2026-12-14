@@ -1,4 +1,5 @@
 import { Provider } from 'react-redux';
+import { useNavigate } from 'react-router';
 import userEvent from '@testing-library/user-event';
 
 import { allSubjects } from '../selectors/subjects';
@@ -29,15 +30,25 @@ jest.mock('../MessagesModal', () => {
 const SUBJECTS_WITH_MESSAGING = [{ messaging: [{ type: 'inreach' }] }];
 
 describe('MessageMenu', () => {
+  let navigate;
+
   beforeEach(() => {
     allSubjects.mockImplementation(() => SUBJECTS_WITH_MESSAGING);
     fetchAllMessages.mockImplementation(() => Promise.resolve([]));
     fetchUnreadMessagesCount.mockImplementation(() => Promise.resolve({ data: { data: { count: 2 } } }));
   });
 
+  const NavigateCapturer = () => {
+    navigate = useNavigate();
+
+    return null;
+  };
+
   const renderMessageMenu = () => render(<Provider store={mockStore({})}>
     <SocketProvider>
       <MessageMenu />
+
+      <NavigateCapturer />
     </SocketProvider>
   </Provider>);
 
@@ -69,5 +80,14 @@ describe('MessageMenu', () => {
     await userEvent.click(screen.getByRole('link', { name: 'Ranger 1' }));
 
     expect(screen.getByRole('button', { name: 'Messages, 2 unread' })).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  test('stays open when the app navigates without a link in it, such as when Atlas moves the map', async () => {
+    renderMessageMenu();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Messages, 2 unread' }));
+    act(() => navigate('/', { state: { camera: { zoom: 12 } } }));
+
+    expect(screen.getByRole('button', { name: 'Messages, 2 unread' })).toHaveAttribute('aria-expanded', 'true');
   });
 });

@@ -1,10 +1,9 @@
 import { Fragment } from 'react';
-import { useSelector } from 'react-redux';
 
 import { EMPTY_VALUE } from '../../constants';
 import { FORM_ELEMENT_TYPES, HEADER_ELEMENT_SIZES } from '../../utils/form-schemas/constants';
-import { getChoiceListSubject } from '../../utils/subjects';
 import getHumanizedFieldValue from '../../utils/form-schemas/getHumanizedFieldValue';
+import useChoiceListSubject from '../../hooks/useChoiceListSubject';
 
 import SubjectLink from '../../SubjectLink';
 
@@ -32,6 +31,12 @@ const groupColumnChildren = (columnChildIds, formElements) => {
   return groups;
 };
 
+const ChoiceListSubjectLink = ({ children, subjectId }) => {
+  const subject = useChoiceListSubject(subjectId);
+
+  return <SubjectLink subject={subject}>{children}</SubjectLink>;
+};
+
 const Section = ({
   className = '',
   coordinatesRepresentation,
@@ -40,8 +45,6 @@ const Section = ({
   labelClassName = '',
   section,
 }) => {
-  const subjectStore = useSelector((state) => state.data.subjectStore);
-
   const renderFieldValue = (field) => {
     const value = formData[field.details.value];
     const subjectIds = field.type === FORM_ELEMENT_TYPES.CHOICE_LIST && field.details.hasSubjectOptions
@@ -52,9 +55,9 @@ const Section = ({
       return subjectIds.map((subjectId, index) => <Fragment key={subjectId}>
         {index > 0 && ', '}
 
-        <SubjectLink subject={getChoiceListSubject(subjectStore, subjectId)}>
+        <ChoiceListSubjectLink subjectId={subjectId}>
           {field.details.options.find((option) => option.value === subjectId)?.display ?? subjectId}
-        </SubjectLink>
+        </ChoiceListSubjectLink>
       </Fragment>);
     }
     return getHumanizedFieldValue(field, value, EMPTY_VALUE, coordinatesRepresentation);

@@ -22,6 +22,7 @@ import {
 import { fetchSubjectSources } from '../../../../ducks/subjects';
 import { OUTSIDE_BBOX, stringifyCoordinates } from '../../../../utils/location';
 import { selectCoordinatesRepresentation } from '../../../../selectors/location';
+import { selectSourceProviderNamesByKey } from '../../../../selectors/observations';
 import { TrackerContext } from '../../../../utils/analytics';
 
 import DateRangePopover from '../../../../DateRangePopover';
@@ -33,7 +34,6 @@ import * as styles from './styles.module.scss';
 
 const EMPTY_DATE_RANGE = { lower: null, upper: null };
 const EMPTY_OBSERVATIONS = [];
-const EMPTY_PROVIDER_NAMES_BY_KEY = new Map();
 const EMPTY_SOURCES_BY_ID = new Map();
 
 const stringifyObservationLocation = (location, coordinatesRepresentation) => {
@@ -66,6 +66,7 @@ const HistoricalData = ({ subject }) => {
   const { t } = useTranslation('subjects', { keyPrefix: 'subjectsManager.subjectOverview.historicalData' });
 
   const coordinatesRepresentation = useSelector(selectCoordinatesRepresentation);
+  const sourceProviderNamesByKey = useSelector(selectSourceProviderNamesByKey);
 
   const tracker = useContext(TrackerContext);
 
@@ -80,7 +81,6 @@ const HistoricalData = ({ subject }) => {
   const [isDatesPopoverOpen, setIsDatesPopoverOpen] = useState(false);
   const [observationsPage, setObservationsPage] = useState(null);
   const [page, setPage] = useState(1);
-  const [providerNamesByKey, setProviderNamesByKey] = useState(EMPTY_PROVIDER_NAMES_BY_KEY);
   const [retryCount, setRetryCount] = useState(0);
   const [sortDirection, setSortDirection] = useState(SORT_DIRECTION.down);
   const [sourcesById, setSourcesById] = useState(EMPTY_SOURCES_BY_ID);
@@ -89,8 +89,9 @@ const HistoricalData = ({ subject }) => {
   const requestKey = `${subject.id}|${dateRange.lower}|${dateRange.upper}|${page}|${sortDirection}|${retryCount}`;
 
   const hasLoadFailed = failureRequestKey === requestKey;
+  const hasSourceProviders = !!sourceProviderNamesByKey;
   const isDateRangeModified = !!dateRange.lower || !!dateRange.upper;
-  // The page shown stays until the next one loads, so the table keeps its place.
+  // A page stays shown until the next one loads, so the table keeps its place.
   const isLoading = !hasLoadFailed && observationsPage?.requestKey !== requestKey;
   const observations = observationsPage?.observations ?? null;
   const pageCount = Math.max(Math.ceil((observationsPage?.count ?? 0) / SUBJECT_OBSERVATIONS_PAGE_SIZE), 1);
@@ -105,7 +106,7 @@ const HistoricalData = ({ subject }) => {
   const getObserverName = (observation) => {
     const source = sourcesById.get(observation.source);
 
-    return providerNamesByKey.get(source?.provider) ?? source?.provider ?? EMPTY_VALUE;
+    return sourceProviderNamesByKey?.get(source?.provider) ?? source?.provider ?? EMPTY_VALUE;
   };
 
   const isPageAvailable = (targetPage) => targetPage !== page && targetPage >= 1 && targetPage <= pageCount;
@@ -238,16 +239,19 @@ const HistoricalData = ({ subject }) => {
     <Icon aria-hidden="true" />
   </button>;
 
+  // Without the providers, the table names each by its key.
   useEffect(() => {
     const abortController = new AbortController();
 
-    // Without them the table still lists the observations, only without who
-    // made them.
-    dispatch(fetchSourceProviders({ signal: abortController.signal }))
-      .then((sourceProviders) => setProviderNamesByKey(new Map(sourceProviders.map(
-        (sourceProvider) => [sourceProvider.provider_key, sourceProvider.display_name]
-      ))))
-      .catch(() => {});
+    if (!hasSourceProviders) {
+      dispatch(fetchSourceProviders({ signal: abortController.signal })).catch(() => {});
+    }
+
+    return () => abortController.abort();
+  }, [dispatch, hasSourceProviders]);
+
+  useEffect(() => {
+    const abortController = new AbortController();
 
     dispatch(fetchSubjectSources(subject.id, { signal: abortController.signal }))
       .then((sources) => setSourcesById(new Map(sources.map((source) => [source.id, source]))))
@@ -267,6 +271,7 @@ const HistoricalData = ({ subject }) => {
       until: dateRange.upper,
     }))
       .then((observationsResponse) => {
+        setFailureRequestKey(null);
         setObservationsPage({
           count: observationsResponse.count,
           observations: observationsResponse.results,

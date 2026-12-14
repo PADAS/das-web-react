@@ -16,8 +16,8 @@ import {
 import { TrackerContext } from '../utils/analytics';
 import useModalPopover from '../hooks/useModalPopover';
 
-import { EMPTY_DATE_VALUE } from '../DatePicker';
 import DateTimePicker, { EMPTY_DATE_TIME_VALUE } from '../DateTimePicker';
+import { EMPTY_DATE_VALUE } from '../DatePicker';
 
 import * as styles from './styles.module.scss';
 
@@ -198,7 +198,7 @@ const DateRangePopover = ({
           <span className={styles.label} id={startDateLabelId}>{t('startDateLabel')}</span>
 
           <DateTimePicker
-            // A date that does not parse, such as February 31, is left unapplied.
+            // A date that does not parse, such as February 31, stays unapplied.
             aria-invalid={!!startDateTimeDraft}
             aria-labelledby={startDateLabelId}
             max={endDate ? formatDateToLocalISO(endDate) : undefined}
