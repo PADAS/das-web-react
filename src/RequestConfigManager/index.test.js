@@ -1,14 +1,16 @@
-import { render, waitFor } from '@testing-library/react';
-import { Provider } from 'react-redux';
 import axios, { AxiosHeaders } from 'axios';
+import { Provider } from 'react-redux';
+import { render, waitFor } from '@testing-library/react';
 import { useLocation } from 'react-router';
 
-import RequestConfigManager from './';
-import useNavigate from '../hooks/useNavigate';
+import { ACCEPT_EULA_API_URL, EULA_API_URL } from '../ducks/eula';
 import { CURRENT_USER_API_URL, USER_API_URL } from '../ducks/user';
 import { mockStore } from '../__test-helpers/MockStore';
-import { STATUS_API_URL } from '../ducks/system-status';
 import { recoverAuth } from '../utils/auth-recovery';
+import { STATUS_API_URL } from '../ducks/system-status';
+import useNavigate from '../hooks/useNavigate';
+
+import RequestConfigManager from './';
 
 jest.mock('axios', () => {
   const { AxiosHeaders } = jest.requireActual('axios');
@@ -265,6 +267,24 @@ describe('RequestConfigManager', () => {
       const { requestHandler } = renderManager({ selectedUserProfile: { id: 'p1' } });
 
       expect(requestHandler(makeConfig(CURRENT_USER_API_URL)).headers.has('USER-PROFILE')).toBe(false);
+    });
+
+    test('does not send the active profile with the EULA request', () => {
+      const { requestHandler } = renderManager({ selectedUserProfile: { id: 'p1' } });
+
+      expect(requestHandler(makeConfig(EULA_API_URL)).headers.has('USER-PROFILE')).toBe(false);
+    });
+
+    test('does not send the active profile with the EULA acceptance', () => {
+      const { requestHandler } = renderManager({ selectedUserProfile: { id: 'p1' } });
+
+      expect(requestHandler(makeConfig(ACCEPT_EULA_API_URL)).headers.has('USER-PROFILE')).toBe(false);
+    });
+
+    test('sends the active profile with a request for another user', () => {
+      const { requestHandler } = renderManager({ selectedUserProfile: { id: 'p1' } });
+
+      expect(requestHandler(makeConfig(`${USER_API_URL}/p2`)).headers.get('USER-PROFILE')).toBe('p1');
     });
 
     test('keeps the profile a request names itself while another profile is active', () => {

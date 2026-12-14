@@ -148,7 +148,8 @@ const LoginPage = () => {
   // Separate from the effect below, which re-runs when the URL is stripped.
   useEffect(() => {
     dispatch(clearAuth());
-    dispatch(fetchEula());
+    // Signing in needs no EULA, so a failed load only leaves its link empty.
+    dispatch(fetchEula()).catch(() => {});
   }, [dispatch]);
 
   useEffect(() => {

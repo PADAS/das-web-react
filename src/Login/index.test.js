@@ -945,6 +945,21 @@ describe('Login', () => {
     expect(fetchEula).toHaveBeenCalled();
   });
 
+  test('still signs the user in when the EULA fails to load', async () => {
+    fetchEula.mockImplementation(() => () => Promise.reject(new Error('EULA load failed')));
+
+    renderLogin();
+
+    await userEvent.type(screen.getByLabelText('Username'), 'alice');
+    await userEvent.type(screen.getByLabelText('Password'), 'secret');
+    await userEvent.click(screen.getByRole('button', { name: 'Log in' }));
+
+    await waitFor(() => {
+      expect(navigate).toHaveBeenCalledWith({ pathname: APP_ROUTES.ROOT, search: '' }, {});
+    });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   test('shows the access-denied alert when the callback URL includes an access_denied error', () => {
     renderLogin({
       initialEntries: ['/login?error=access_denied&error_description=User+cancelled+login'],
