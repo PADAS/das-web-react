@@ -9,6 +9,14 @@ describe('SideBar - SubjectsManager - SubjectOverview - Links - Skeleton', () =>
     expect(screen.getAllByTestId('linksSkeleton-row')).toHaveLength(ROW_COUNT);
   });
 
+  test('styles the label of each row as the row does, so it moves after the date on small layouts', () => {
+    render(<LinksSkeleton />);
+
+    screen.getAllByTestId('linksSkeleton-row').forEach((row) => {
+      expect(row.querySelector('.metaGroup').firstElementChild).toHaveClass('label');
+    });
+  });
+
   test('passes other props to its element', () => {
     render(<LinksSkeleton aria-hidden="true" className="list" />);
 

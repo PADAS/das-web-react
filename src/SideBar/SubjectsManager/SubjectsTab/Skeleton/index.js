@@ -2,11 +2,11 @@ import Skeleton from '../../../../Skeleton';
 import SubjectListFiltersSkeleton from '../../SubjectListFilters/Skeleton';
 import SubjectsMapActionsSkeleton from '../../SubjectsMapActions/Skeleton';
 
+import * as styles from './styles.module.scss';
 import * as subjectsTabStyles from '../styles.module.scss';
 import * as subjectTreeBranchStyles from '../SubjectTree/SubjectTreeBranch/styles.module.scss';
 import * as subjectTreeLeafStyles from '../SubjectTree/SubjectTreeLeaf/styles.module.scss';
 import * as subjectTreeStyles from '../SubjectTree/styles.module.scss';
-import * as styles from './styles.module.scss';
 
 // Enough rows to fill the tallest screens; the loader clips the rest.
 export const ROW_COUNT = 40;
@@ -34,7 +34,7 @@ const SubjectsTabSkeleton = ({ isGrouped = true, ...otherProps }) => <div
   <SubjectListFiltersSkeleton className={subjectsTabStyles.filters} />
 
   <ul className={subjectTreeStyles.subjectTree}>
-    <li className={`${subjectTreeStyles.allSubjectsRow} ${isGrouped ? '' : subjectTreeStyles.ungrouped}`}>
+    <li className={`${subjectTreeStyles.allSubjectsRow} ${!isGrouped ? subjectTreeStyles.ungrouped : ''}`}>
       <Skeleton className={styles.checkbox} />
 
       <span className={subjectTreeStyles.name}>

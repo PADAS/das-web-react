@@ -182,7 +182,7 @@ const EditLegContent = ({ patrol, patrolSegment }) => {
   }, [hasSavedLeg, legOverviewPath, navigate]);
 
   if (!canEditLeg) {
-    return <EditLegSkeleton legId={patrolSegment.id} patrolId={patrol.id} />;
+    return <EditLegSkeleton legId={patrolSegment.id} patrol={patrol} patrolId={patrol.id} />;
   }
 
   return <TrackerContext.Provider value={editLegTracker}>
@@ -246,7 +246,7 @@ const EditLeg = ({ patrol }) => {
   // next.
   return patrolSegment
     ? <EditLegContent key={patrolSegment.id} patrol={patrol} patrolSegment={patrolSegment} />
-    : <EditLegSkeleton legId={legId} patrolId={patrol.id} />;
+    : <EditLegSkeleton legId={legId} patrol={patrol} patrolId={patrol.id} />;
 };
 
 export default EditLeg;

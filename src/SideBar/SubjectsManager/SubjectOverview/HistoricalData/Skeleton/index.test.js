@@ -13,7 +13,7 @@ describe('SideBar - SubjectsManager - SubjectOverview - HistoricalData - Skeleto
   });
 
   test('does not show the location column when the subject has no positions to show', () => {
-    render(<HistoricalDataSkeleton showsLocation={false} />);
+    render(<HistoricalDataSkeleton hasLocationColumn={false} />);
 
     expect(screen.queryByRole('columnheader', { name: 'Location' })).not.toBeInTheDocument();
   });

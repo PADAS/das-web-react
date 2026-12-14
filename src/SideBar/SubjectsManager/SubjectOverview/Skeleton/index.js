@@ -10,8 +10,8 @@ import Skeleton from '../../../../Skeleton';
 import SubjectsMapActionsSkeleton from '../../SubjectsMapActions/Skeleton';
 
 import * as overviewStyles from '../Overview/styles.module.scss';
-import * as subjectOverviewStyles from '../styles.module.scss';
 import * as styles from './styles.module.scss';
+import * as subjectOverviewStyles from '../styles.module.scss';
 
 // The track, heatmap, jump and fit to track buttons.
 const MAP_ACTION_COUNT = 4;

@@ -213,6 +213,13 @@ describe('SideBar - SubjectsManager - SubjectGroup', () => {
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 
+  test('clips the skeleton of its tables while they load, rather than scrolling it', () => {
+    state.data.subjectSubtypeSchemas.jeep = { isLoading: true };
+    renderSubjectGroup();
+
+    expect(screen.getByRole('status')).toHaveClass('body loading');
+  });
+
   test('shows a loader in place of its tables until it requests the schemas of its subtypes', () => {
     delete state.data.subjectSubtypeSchemas.jeep;
     renderSubjectGroup();

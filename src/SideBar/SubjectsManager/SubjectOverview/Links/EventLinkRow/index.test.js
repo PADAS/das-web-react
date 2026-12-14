@@ -121,7 +121,8 @@ describe('SideBar - SubjectsManager - SubjectOverview - Links - EventLinkRow', (
 
     await userEvent.click(screen.getByRole('button', { name: 'Expand Snare' }));
 
-    expect(within(screen.getByRole('status')).getByTestId('reportFormSummarySkeleton')).toHaveAttribute('aria-hidden', 'true');
+    expect(within(screen.getByRole('status')).getByTestId('reportFormSummarySkeleton'))
+      .toHaveAttribute('aria-hidden', 'true');
   });
 
   test('shows the summary of an event already loaded without loading it again', async () => {

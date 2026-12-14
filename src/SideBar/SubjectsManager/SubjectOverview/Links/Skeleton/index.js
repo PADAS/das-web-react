@@ -35,7 +35,9 @@ const LinksSkeleton = ({ className = '', ...otherProps }) => <ul
           </div>
 
           <div className={linkRowStyles.metaGroup}>
-            <Skeleton className={`${styles.text} ${isEventRow ? styles.reportedByLabel : styles.teamLeadLabel}`} />
+            <Skeleton className={`${linkRowStyles.label} ${styles.text} ${
+              isEventRow ? styles.reportedByLabel : styles.teamLeadLabel
+            }`} />
 
             <Skeleton className={`${styles.text} ${styles.date}`} />
           </div>

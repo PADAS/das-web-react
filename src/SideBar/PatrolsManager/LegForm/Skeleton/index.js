@@ -5,7 +5,7 @@ import * as patrolTypeFieldStyles from '../PatrolTypeField/styles.module.scss';
 import * as staticFieldsStyles from '../StaticFields/styles.module.scss';
 import * as styles from './styles.module.scss';
 
-const LegFormSkeleton = ({ className = '', isFirstLeg = false, ...otherProps }) => {
+const LegFormSkeleton = ({ className = '', isFirstLeg = false, isPause = false, ...otherProps }) => {
   const renderCheckbox = (labelClassName, isHidden = false) => <div
     className={`${staticFieldsStyles.checkboxWrapper} ${isHidden ? staticFieldsStyles.hidden : ''}`}
     data-testid="legFormSkeleton-checkbox"
@@ -13,6 +13,12 @@ const LegFormSkeleton = ({ className = '', isFirstLeg = false, ...otherProps }) 
     <Skeleton className={styles.checkbox} />
 
     <Skeleton className={`${styles.label} ${labelClassName}`} />
+  </div>;
+
+  const renderDateTimeInputs = () => <div className={staticFieldsStyles.dateTimeInputs}>
+    <Skeleton className={`${styles.input} ${staticFieldsStyles.datePicker}`} />
+
+    <Skeleton className={`${styles.input} ${styles.timePicker}`} />
   </div>;
 
   const renderField = (labelClassName, input = <Skeleton className={styles.input} />) => <div
@@ -24,12 +30,6 @@ const LegFormSkeleton = ({ className = '', isFirstLeg = false, ...otherProps }) 
     {input}
   </div>;
 
-  const renderDateTimeInputs = () => <div className={staticFieldsStyles.dateTimeInputs}>
-    <Skeleton className={`${styles.input} ${staticFieldsStyles.datePicker}`} />
-
-    <Skeleton className={`${styles.input} ${styles.timePicker}`} />
-  </div>;
-
   return <div className={`${legFormStyles.legForm} ${className}`} {...otherProps}>
     <div className={legFormStyles.section}>
       <div className={staticFieldsStyles.staticFields}>
@@ -37,7 +37,7 @@ const LegFormSkeleton = ({ className = '', isFirstLeg = false, ...otherProps }) 
           <div className={staticFieldsStyles.column}>
             {renderField(styles.startTimeLabel, renderDateTimeInputs())}
 
-            {renderCheckbox(styles.autoStartLabel, !isFirstLeg)}
+            {!isPause && renderCheckbox(styles.autoStartLabel, !isFirstLeg)}
 
             {renderField(styles.startLocationLabel)}
           </div>
@@ -45,13 +45,13 @@ const LegFormSkeleton = ({ className = '', isFirstLeg = false, ...otherProps }) 
           <div className={staticFieldsStyles.column}>
             {renderField(styles.endTimeLabel, renderDateTimeInputs())}
 
-            {renderCheckbox(styles.autoEndLabel)}
+            {!isPause && renderCheckbox(styles.autoEndLabel)}
 
             {renderField(styles.endLocationLabel)}
           </div>
         </div>
 
-        <div className={staticFieldsStyles.columns}>
+        {!isPause && <div className={staticFieldsStyles.columns}>
           <div className={staticFieldsStyles.column}>
             {renderField(styles.teamLabel)}
 
@@ -63,18 +63,18 @@ const LegFormSkeleton = ({ className = '', isFirstLeg = false, ...otherProps }) 
 
             {renderField(styles.assetsLabel)}
           </div>
-        </div>
+        </div>}
       </div>
     </div>
 
     {/* An empty universal fields form still adds its gap here. */}
-    <div className={`${legFormStyles.section} ${styles.patrolTypeSection}`}>
+    {!isPause && <div className={`${legFormStyles.section} ${styles.patrolTypeSection}`}>
       <div className={patrolTypeFieldStyles.patrolTypeField} data-testid="legFormSkeleton-field">
         <Skeleton className={`${styles.label} ${styles.patrolTypeLabel}`} />
 
         <Skeleton className={styles.input} />
       </div>
-    </div>
+    </div>}
   </div>;
 };
 

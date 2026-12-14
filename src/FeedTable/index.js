@@ -22,6 +22,7 @@ import omit from 'lodash/omit';
 import { useTranslation } from 'react-i18next';
 
 import { COLUMN_KINDS } from './FeedTableSkeleton';
+import { DEFAULT_COLUMN_WIDTH } from './utils/constants';
 import FeedTableContext from './FeedTableContext';
 import { format, STANDARD_DATE_FORMAT } from '../utils/datetime';
 import { showToast } from '../utils/toast';
@@ -73,6 +74,7 @@ const DEFAULT_COL_DEF = {
   sortable: false,
   suppressHeaderKeyboardEvent: isFromControl,
   suppressKeyboardEvent: isFromControl,
+  width: DEFAULT_COLUMN_WIDTH,
 };
 
 const gridTheme = themeQuartz.withParams({
@@ -99,36 +101,6 @@ const gridTheme = themeQuartz.withParams({
   wrapperBorder: false,
   wrapperBorderRadius: 0,
 });
-
-const calcSkeletonColumnKind = (column) => {
-  if (column.getColId() === TITLE_COLUMN.colId) return COLUMN_KINDS.TITLE;
-  if (column.getColDef().valueFormatter === formatDateValue) return COLUMN_KINDS.DATE;
-  return column.getColId() === 'serial_number' ? COLUMN_KINDS.SERIAL : COLUMN_KINDS.TEXT;
-};
-
-// An export keeps its rows in view, so only loading rows draws a skeleton,
-// laid out on the columns the grid shows.
-const LoadingOverlay = ({ api, isLoadingRows }) => {
-  const { t } = useTranslation('components', { keyPrefix: 'feedTable' });
-
-  const feedTable = useContext(FeedTableContext);
-
-  return isLoadingRows
-    ? <div className={styles.loadingOverlay} role="status">
-      <FeedTableSkeleton
-        columns={api.getAllDisplayedColumns().map((column) => ({
-          isSelectable: feedTable.isSelectable,
-          kind: calcSkeletonColumnKind(column),
-          width: column.getActualWidth(),
-        }))}
-        hasHeader={false}
-        style={{ marginLeft: -api.getHorizontalPixelRange().left }}
-      />
-
-      <span className="sr-only">{t('loadingLabel')}</span>
-    </div>
-    : <MoonLoader size={EXPORT_LOADER_SIZE} />;
-};
 
 const TABLE_ONLY_COLUMN_KEYS = ['defaultHidden', 'layoutScoped', 'menuName', 'serverSorted'];
 
@@ -217,6 +189,55 @@ export const formatDateValue = (params) => {
   const date = params.value ? new Date(params.value) : null;
 
   return date && !Number.isNaN(date.getTime()) ? format(date, STANDARD_DATE_FORMAT) : '';
+};
+
+// The grid sizes flex columns after the overlay shows and again on resizes.
+const SKELETON_LAYOUT_EVENT_TYPES = ['bodyScroll', 'columnResized', 'displayedColumnsChanged'];
+
+const SKELETON_COLUMN_KIND_BY_COLUMN_ID = {
+  serial_number: COLUMN_KINDS.SERIAL,
+  [TITLE_COLUMN.colId]: COLUMN_KINDS.TITLE,
+};
+
+const calcSkeletonColumnKind = (column) => SKELETON_COLUMN_KIND_BY_COLUMN_ID[column.getColId()]
+  ?? (column.getColDef().valueFormatter === formatDateValue ? COLUMN_KINDS.DATE : COLUMN_KINDS.TEXT);
+
+// An export keeps its rows in view, so only loading rows draws a skeleton,
+// laid out on the columns the grid shows.
+export const LoadingOverlay = ({ api, isLoadingRows }) => {
+  const { t } = useTranslation('components', { keyPrefix: 'feedTable' });
+
+  const feedTable = useContext(FeedTableContext);
+
+  const [, setLayoutChangeCount] = useState(0);
+
+  useEffect(() => {
+    const onLayoutChange = () => setLayoutChangeCount((layoutChangeCount) => layoutChangeCount + 1);
+
+    SKELETON_LAYOUT_EVENT_TYPES.forEach((eventType) => api.addEventListener(eventType, onLayoutChange));
+
+    return () => {
+      if (!api.isDestroyed()) {
+        SKELETON_LAYOUT_EVENT_TYPES.forEach((eventType) => api.removeEventListener(eventType, onLayoutChange));
+      }
+    };
+  }, [api]);
+
+  return isLoadingRows
+    ? <div className={styles.loadingOverlay} role="status">
+      <FeedTableSkeleton
+        columns={api.getAllDisplayedColumns().map((column) => ({
+          isSelectable: feedTable.isSelectable,
+          kind: calcSkeletonColumnKind(column),
+          width: column.getActualWidth(),
+        }))}
+        hasHeader={false}
+        style={{ marginLeft: -api.getHorizontalPixelRange().left }}
+      />
+
+      <span className="sr-only">{t('loadingLabel')}</span>
+    </div>
+    : <MoonLoader size={EXPORT_LOADER_SIZE} />;
 };
 
 // `layoutScoped` columns, such as a type's fields, keep an order per scope.

@@ -12,7 +12,7 @@ const PAGE_BUTTON_COUNT = 4;
 
 // The readings a device reports are unknown until its observations load, so
 // only the columns every subject has stand in.
-const HistoricalDataSkeleton = ({ className = '', showsLocation = true, ...otherProps }) => {
+const HistoricalDataSkeleton = ({ className = '', hasLocationColumn = true, ...otherProps }) => {
   const { t } = useTranslation('subjects', { keyPrefix: 'subjectsManager.subjectOverview.historicalData' });
 
   return <div
@@ -28,7 +28,7 @@ const HistoricalDataSkeleton = ({ className = '', showsLocation = true, ...other
 
             <th>{t('timeColumnTitle')}</th>
 
-            {showsLocation && <th>{t('locationColumnTitle')}</th>}
+            {hasLocationColumn && <th>{t('locationColumnTitle')}</th>}
           </tr>
         </thead>
 
@@ -42,7 +42,7 @@ const HistoricalDataSkeleton = ({ className = '', showsLocation = true, ...other
               <Skeleton className={`${styles.text} ${styles.time}`} />
             </td>
 
-            {showsLocation && <td className={historicalDataStyles.locationColumn}>
+            {hasLocationColumn && <td className={historicalDataStyles.locationColumn}>
               <Skeleton className={`${styles.text} ${styles.location}`} />
             </td>}
           </tr>)}

@@ -1,6 +1,5 @@
-import { render, screen } from '../../test-utils';
-
 import { EVENT_LINK_TARGET_TYPES } from '../../constants';
+import { render, screen } from '../../test-utils';
 
 import LinkTargetListSkeleton, { ROW_COUNT } from './';
 

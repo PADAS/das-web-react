@@ -117,7 +117,7 @@ const SubjectGroup = () => {
     {/* Another group's page opens at its top. */}
     {areSubjectSubtypeSchemasLoaded
       ? <div className={styles.body} key={subjectGroup.id}>{renderBody()}</div>
-      : <DetailViewLoader className={styles.body} label={t('loadingLabel')}>
+      : <DetailViewLoader className={`${styles.body} ${styles.loading}`} label={t('loadingLabel')}>
         <SubjectGroupTableSkeleton aria-hidden="true" />
       </DetailViewLoader>}
   </div>;

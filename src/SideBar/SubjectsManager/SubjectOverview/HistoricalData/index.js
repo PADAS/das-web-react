@@ -95,7 +95,7 @@ const HistoricalData = ({ subject }) => {
   const isLoading = !hasLoadFailed && observationsPage?.requestKey !== requestKey;
   const observations = observationsPage?.observations ?? null;
   const pageCount = Math.max(Math.ceil((observationsPage?.count ?? 0) / SUBJECT_OBSERVATIONS_PAGE_SIZE), 1);
-  const showsLocation = !subjectIsStatic(subject);
+  const hasLocationColumn = !subjectIsStatic(subject);
   // Each label a device reported on the page gets its own column.
   const deviceStatusLabels = uniq((observations ?? EMPTY_OBSERVATIONS)
     .flatMap((observation) => observation.device_status_properties ?? [])
@@ -156,7 +156,7 @@ const HistoricalData = ({ subject }) => {
 
     if (!observations) {
       return <div role="status">
-        <HistoricalDataSkeleton aria-hidden="true" showsLocation={showsLocation} />
+        <HistoricalDataSkeleton aria-hidden="true" hasLocationColumn={hasLocationColumn} />
 
         <span className="sr-only">{t('loadingLabel')}</span>
       </div>;
@@ -184,7 +184,7 @@ const HistoricalData = ({ subject }) => {
 
             <th scope="col">{t('timeColumnTitle')}</th>
 
-            {showsLocation && <th scope="col">{t('locationColumnTitle')}</th>}
+            {hasLocationColumn && <th scope="col">{t('locationColumnTitle')}</th>}
           </tr>
         </thead>
 
@@ -201,7 +201,7 @@ const HistoricalData = ({ subject }) => {
 
             <td className={styles.timeColumn}><DateTime date={observation.recorded_at} showElapsed={false} /></td>
 
-            {showsLocation && <td className={styles.locationColumn}>{renderLocation(observation)}</td>}
+            {hasLocationColumn && <td className={styles.locationColumn}>{renderLocation(observation)}</td>}
           </tr>)}
         </tbody>
       </table>

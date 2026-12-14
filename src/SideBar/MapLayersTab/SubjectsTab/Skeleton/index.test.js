@@ -16,7 +16,7 @@ describe('SideBar - MapLayersTab - SubjectsTab - Skeleton', () => {
     expect(screen.getAllByRole('listitem', { hidden: true })).toHaveLength(ROW_COUNT);
   });
 
-  test('draws enough rows of the flat subject list to fill the tallest screens when the subjects are not grouped', () => {
+  test('draws enough rows of the flat subject list to fill the tallest screens when ungrouped', () => {
     render(<SubjectsTabSkeleton isGrouped={false} />);
 
     expect(screen.getByRole('list', { hidden: true })).toHaveClass('flatCheckableList');

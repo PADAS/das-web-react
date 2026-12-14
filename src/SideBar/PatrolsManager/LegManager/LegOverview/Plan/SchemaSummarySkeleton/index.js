@@ -32,7 +32,10 @@ const SchemaSummarySkeleton = ({ className = '', ...otherProps }) => <div
         key={columnIndex}
       >
         <div className={sectionStyles.fields}>
-          {column.fields.map((field, fieldIndex) => <div className={`${sectionStyles.field} ${styles.stack}`} key={fieldIndex}>
+          {column.fields.map((field, fieldIndex) => <div
+            className={`${sectionStyles.field} ${styles.stack}`}
+            key={fieldIndex}
+          >
             <Skeleton className={styles.fieldLabel} style={{ width: field.labelWidth }} />
 
             <Skeleton className={styles.fieldValue} style={{ width: field.valueWidth }} />

@@ -24,6 +24,13 @@ describe('SideBar - PatrolsManager - LegForm - Skeleton', () => {
     expect(screen.getAllByTestId('legFormSkeleton-checkbox')[0]).not.toHaveClass('hidden');
   });
 
+  test('draws only the times and locations of a pause', () => {
+    render(<LegFormSkeleton isPause />);
+
+    expect(screen.getAllByTestId('legFormSkeleton-field')).toHaveLength(4);
+    expect(screen.queryByTestId('legFormSkeleton-checkbox')).not.toBeInTheDocument();
+  });
+
   test('passes other props to its element', () => {
     render(<LegFormSkeleton data-testid="legFormSkeleton-wrapper" />);
 

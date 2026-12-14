@@ -14,6 +14,7 @@ import {
   iconIdForPatrolSegment,
 } from '../../utils/patrols';
 import { selectPatrolTrackData } from '../../selectors/patrols';
+import { SERIAL_COLUMN_WIDTH } from '../utils/constants';
 import { setFeedTableClientSort } from '../../ducks/feed-table-sort';
 import { TAB_KEYS } from '../../constants';
 import useFeedTableFullLoad from '../useFeedTableFullLoad';
@@ -88,7 +89,7 @@ const PatrolsTable = ({ loading, patrols, toolbarContainer }) => {
       headerName: t('serialColumnTitle'),
       minWidth: 80,
       ...sortable('serial_number'),
-      width: 100,
+      width: SERIAL_COLUMN_WIDTH,
     },
     {
       colId: 'patrol_type',

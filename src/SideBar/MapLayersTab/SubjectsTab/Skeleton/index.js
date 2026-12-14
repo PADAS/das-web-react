@@ -1,8 +1,8 @@
 import Skeleton from '../../../../Skeleton';
 
 import * as mapLayersStyles from '../../styles.module.scss';
-import * as subjectsTabStyles from '../styles.module.scss';
 import * as styles from './styles.module.scss';
+import * as subjectsTabStyles from '../styles.module.scss';
 
 const GROUP_NAME_WIDTHS = ['4.5rem', '15rem', '10rem', '14rem', '7rem', '16.5rem', '9.5rem', '5.5rem'];
 // Enough rows to fill the tallest screens; the loader clips the rest.

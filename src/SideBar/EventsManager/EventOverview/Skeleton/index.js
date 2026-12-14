@@ -88,7 +88,10 @@ const EventOverviewSkeleton = ({
       <div className={reportDetailViewStyles.content}>
         <div className={quickLinksStyles.sectionsWrapper}>
           <div className={detailsSectionStyles.globalDetails} data-testid="eventOverviewSkeleton-globalDetails">
-            {!isCommunity && <div className={detailsSectionStyles.title} data-testid="eventOverviewSkeleton-detailsTitle">
+            {!isCommunity && <div
+              className={detailsSectionStyles.title}
+              data-testid="eventOverviewSkeleton-detailsTitle"
+            >
               <Skeleton className={styles.sectionTitleIcon} />
 
               <Skeleton className={styles.sectionTitle} />
@@ -134,7 +137,7 @@ const EventOverviewSkeleton = ({
 
       <div className={footerStyles.rightActions}>
         <Skeleton
-          className={`${styles.saveButton} ${isCommunity ? '' : styles.splitSaveButton}`}
+          className={`${styles.saveButton} ${!isCommunity ? styles.splitSaveButton : ''}`}
           data-testid="eventOverviewSkeleton-saveButton"
         />
       </div>

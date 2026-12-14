@@ -1,3 +1,5 @@
+import { DEFAULT_COLUMN_WIDTH, EVENT_TYPE_COLUMN_WIDTH, SERIAL_COLUMN_WIDTH } from '../utils/constants';
+
 import Skeleton from '../../Skeleton';
 
 import * as styles from './styles.module.scss';
@@ -8,22 +10,22 @@ const { DATE, SERIAL, TEXT, TITLE } = COLUMN_KINDS;
 // The events table's columns before the user resizes, hides or moves any.
 export const EVENTS_TABLE_COLUMNS = [
   { isSelectable: true, kind: TITLE },
-  { kind: SERIAL, width: 100 },
-  { kind: TEXT, width: 180 },
-  { kind: TEXT, width: 200 },
-  { kind: DATE, width: 200 },
-  { kind: DATE, width: 200 },
+  { kind: SERIAL, width: SERIAL_COLUMN_WIDTH },
+  { kind: TEXT, width: EVENT_TYPE_COLUMN_WIDTH },
+  { kind: TEXT, width: DEFAULT_COLUMN_WIDTH },
+  { kind: DATE, width: DEFAULT_COLUMN_WIDTH },
+  { kind: DATE, width: DEFAULT_COLUMN_WIDTH },
 ];
 
 // The patrols table's columns before the user resizes, hides or moves any.
 export const PATROLS_TABLE_COLUMNS = [
   { isSelectable: false, kind: TITLE },
-  { kind: SERIAL, width: 100 },
-  { kind: TEXT, width: 200 },
-  { kind: TEXT, width: 200 },
-  { kind: TEXT, width: 200 },
-  { kind: DATE, width: 200 },
-  { kind: DATE, width: 200 },
+  { kind: SERIAL, width: SERIAL_COLUMN_WIDTH },
+  { kind: TEXT, width: DEFAULT_COLUMN_WIDTH },
+  { kind: TEXT, width: DEFAULT_COLUMN_WIDTH },
+  { kind: TEXT, width: DEFAULT_COLUMN_WIDTH },
+  { kind: DATE, width: DEFAULT_COLUMN_WIDTH },
+  { kind: DATE, width: DEFAULT_COLUMN_WIDTH },
 ];
 
 // Enough rows to fill the tallest screens; the table clips the rest.
@@ -40,7 +42,7 @@ const calcTextWidth = (kind, index) => WIDTH_BY_COLUMN_KIND[kind] ?? TEXT_WIDTHS
 // A column without a width, the title by default, takes the width left over.
 const FeedTableSkeleton = ({ className = '', columns = EVENTS_TABLE_COLUMNS, hasHeader = true, ...otherProps }) => {
   const renderCell = (column, columnIndex, children) => <div
-    className={`${styles.cell} ${column.width ? '' : styles.fillingCell}`}
+    className={`${styles.cell} ${!column.width ? styles.fillingCell : ''}`}
     key={columnIndex}
     style={column.width ? { width: column.width } : undefined}
   >

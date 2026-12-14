@@ -25,13 +25,16 @@ const EventFormSummary = ({ report }) => {
 
   const { displayTitle, eventTypeTitle } = useReport(report);
 
+  // The user may not read an event's type, and then it has no schema to load.
+  const isLoadingSchema = !!eventType && !eventSchema;
+
   useEffect(() => {
-    if (!!eventType && !eventSchema) {
+    if (isLoadingSchema) {
       dispatch(fetchEventTypeSchema(report.event_type, report.id));
     }
-  }, [dispatch, eventSchema, eventType, report.event_type, report.id]);
+  }, [dispatch, isLoadingSchema, report.event_type, report.id]);
 
-  if (!eventSchema) {
+  if (isLoadingSchema) {
     return <div role="status">
       <ReportFormSummarySkeleton aria-hidden="true" />
 
@@ -54,9 +57,9 @@ const EventFormSummary = ({ report }) => {
       </div>}
     </dl>
 
-    {eventType.version === 1 && <V1SchemaFormSummary eventSchema={eventSchema} report={report} />}
+    {eventType?.version === 1 && <V1SchemaFormSummary eventSchema={eventSchema} report={report} />}
 
-    {eventType.version === 2 && <SchemaFormSummary
+    {eventType?.version === 2 && <SchemaFormSummary
       formData={report?.event_details ?? {}}
       schema={eventSchema}
       sectionClassName={styles.schemaSection}

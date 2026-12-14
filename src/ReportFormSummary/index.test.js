@@ -71,6 +71,16 @@ describe('ReportFormSummary', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Loading Light');
   });
 
+  test('shows the summary without its form fields when the user cannot read its event type', () => {
+    store.data.eventSchemas = {};
+    renderReportFormSummary({
+      report: { ...mockedReport, event_type: 'unreadable_rep', reported_by: { name: 'Ranger' } },
+    });
+
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.getByText('Ranger')).toBeInTheDocument();
+  });
+
   test('render a form summary for a v1 schema', async () => {
     renderReportFormSummary();
 

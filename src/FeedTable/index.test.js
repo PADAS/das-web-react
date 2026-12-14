@@ -2,9 +2,10 @@ import { act } from 'react';
 import { getGridApi, ModuleRegistry, ValidationModule } from 'ag-grid-community';
 import userEvent from '@testing-library/user-event';
 
+import FeedTableContext from './FeedTableContext';
 import { fireEvent, render, screen, waitFor } from '../test-utils';
 
-import FeedTable, { formatDateValue, TITLE_COLUMN } from '.';
+import FeedTable, { formatDateValue, LoadingOverlay, TITLE_COLUMN } from '.';
 
 const COLUMNS = [
   { colId: 'a', field: 'a', headerName: 'A' },
@@ -350,6 +351,18 @@ describe('FeedTable', () => {
       expect(skeletonCell).toHaveStyle({ width: `${gridApi.getAllDisplayedColumns()[index].getActualWidth()}px` });
     });
     expect(skeletonCells[0].querySelector('.checkbox')).toBeInTheDocument();
+  });
+
+  test('moves its skeleton rows with the columns when the grid resizes them', async () => {
+    await renderFeedTable(COLUMNS, undefined, []);
+    render(<FeedTableContext value={{ isSelectable: false }}>
+      <LoadingOverlay api={gridApi} isLoadingRows />
+    </FeedTableContext>);
+
+    act(() => gridApi.setColumnWidths([{ key: 'a', newWidth: 321 }]));
+
+    await waitFor(() => expect(screen.getAllByTestId('feedTableSkeleton-row')[0].children[0])
+      .toHaveStyle({ width: '321px' }));
   });
 
   test('sorts by one column only, even when a header is shift-clicked', async () => {
