@@ -14,7 +14,9 @@
   "modalFooter": {
     "acceptButton": "Aceptar",
     "cancelButton": "Cancelar",
-    "errorAlertMessage": "Hubo un problema aceptando el EULA. Por favor intente de nuevo."
+    "errorAlertMessage": "Hubo un problema aceptando el EULA. Por favor intente de nuevo.",
+    "loadErrorAlertMessage": "No se pudo cargar el EULA.",
+    "loadRetryButtonLabel": "Intentar de nuevo"
   },
   "modalTitle": "Debe aceptar el Acuerdo de Licencia de Usuario Final (EULA) para continuar"
 }

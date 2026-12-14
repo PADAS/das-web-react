@@ -1,58 +1,46 @@
 import axios from 'axios';
+
 import { API_URL } from '../constants';
 
-const EULA_API_URL = `${API_URL}user/eula`;
-const ACCEPT_EULA_API_URL = `${EULA_API_URL}/accept`;
+// Actions
+export const EULA_API_URL = `${API_URL}user/eula`;
+export const ACCEPT_EULA_API_URL = `${EULA_API_URL}/accept`;
 
-// actions
-const FETCH_EULA_SUCCESS = 'FETCH_EULA_SUCCESS';
-const ACCEPT_EULA_SUCCESS = 'ACCEPT_EULA_SUCCESS';
+export const FETCH_EULA_SUCCESS = 'EULA.FETCH_EULA_SUCCESS';
 
+// Action creators
+const fetchEulaSuccess = (payload) => ({ payload, type: FETCH_EULA_SUCCESS });
 
-// action creators
+export const fetchEula = (config = {}) => async (dispatch) => {
+  try {
+    dispatch(fetchEulaSuccess((await axios.get(EULA_API_URL, config)).data.data));
+  } catch (error) {
+    console.warn('Error fetching the EULA', error);
 
-export const fetchEula = (config = {}) => (dispatch) => {
-  return axios.get(EULA_API_URL, config)
-    .then(({ data: { data } }) => {
-      dispatch(fetchEulaSuccess(data));
-    })
-    .catch((error) => {
-      const errorObject = JSON.parse(JSON.stringify(error));
-      console.warn('error fetching EULA', errorObject);
-    });
-};
-
-export const acceptEula = (body, config = {}) => (dispatch) => { // body = { user, eula, accept }
-  return axios.post(ACCEPT_EULA_API_URL, body, config)
-    .then(({ data: { data } }) => {
-      dispatch(acceptEulaSuccess(data));
-    });
-};
-
-
-const fetchEulaSuccess = payload => ({
-  type: FETCH_EULA_SUCCESS,
-  payload,
-});
-
-const acceptEulaSuccess = payload => ({
-  type: ACCEPT_EULA_SUCCESS,
-  payload,
-});
-
-
-// reducers
-const INITIAL_USER_STATE = {};
-const eulaReducer = (state = INITIAL_USER_STATE, action = {}) => {
-  const { type, payload } = action;
-
-  switch (type) {
-  case (FETCH_EULA_SUCCESS): {
-    return payload;
+    throw error;
   }
-  default: {
+};
+
+export const acceptEula = (body, config = {}) => async () => {
+  try {
+    await axios.post(ACCEPT_EULA_API_URL, body, config);
+  } catch (error) {
+    console.warn('Error accepting the EULA', error);
+
+    throw error;
+  }
+};
+
+// Reducer
+export const INITIAL_STATE = {};
+
+const eulaReducer = (state = INITIAL_STATE, action = {}) => {
+  switch (action.type) {
+  case FETCH_EULA_SUCCESS:
+    return action.payload;
+
+  default:
     return state;
-  }
   }
 };
 
