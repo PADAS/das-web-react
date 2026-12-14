@@ -5,17 +5,20 @@ import { useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 
 import { fetchSubjectSubtypeSchema } from '../../../ducks/subject-subtype-schemas';
+import { selectFeaturedFieldsBySubjectSubtypeValue } from '../../../selectors/subject-types';
 import {
-  selectFeaturedFieldsBySubjectSubtypeValue,
-  selectSubjectSubtypesByValue,
-} from '../../../selectors/subject-types';
-import { selectSubjectGroup, selectSubjectGroupTables } from '../../../selectors/subjects';
+  selectSubjectGroup,
+  selectSubjectGroupSubjectSubtypeValues,
+  selectSubjectGroupTables,
+} from '../../../selectors/subjects';
 import { TAB_KEYS } from '../../../constants';
 import useNavigate from '../../../hooks/useNavigate';
 
 import DetailViewHeader from '../../DetailViewHeader';
+import DetailViewLoader from '../../DetailViewLoader';
 import SubjectGroupSkeleton from './Skeleton';
 import SubjectGroupTable from './SubjectGroupTable';
+import SubjectGroupTableSkeleton from './SubjectGroupTable/Skeleton';
 import SubjectListFilters from '../SubjectListFilters';
 import SubjectsMapActions from '../SubjectsMapActions';
 
@@ -31,14 +34,19 @@ const SubjectGroup = () => {
   const featuredFieldsBySubjectSubtypeValue = useSelector(selectFeaturedFieldsBySubjectSubtypeValue);
   const subjectGroup = useSelector((state) => selectSubjectGroup(state, subjectGroupId));
   const subjectGroupsStatus = useSelector((state) => state.data.subjectGroupsStatus);
+  const subjectGroupSubjectSubtypeValues = useSelector(
+    (state) => selectSubjectGroupSubjectSubtypeValues(state, subjectGroupId)
+  );
   const subjectGroupTables = useSelector((state) => selectSubjectGroupTables(state, subjectGroupId));
   const subjectListText = useSelector((state) => state.view.subjectListFilter.text);
   const subjectSubtypeSchemas = useSelector((state) => state.data.subjectSubtypeSchemas);
-  const subjectSubtypesByValue = useSelector(selectSubjectSubtypesByValue);
   const subjectTypesStatus = useSelector((state) => state.data.subjectTypes);
 
   const titleRef = useRef(null);
 
+  // The tables wait for their featured fields rather than gaining columns.
+  const areSubjectSubtypeSchemasLoaded = subjectGroupSubjectSubtypeValues
+    .every((subjectSubtypeValue) => subjectSubtypeSchemas[subjectSubtypeValue]?.isLoading === false);
   const isLoaded = !!subjectGroup && subjectTypesStatus.isLoaded;
 
   const subjects = useMemo(
@@ -73,18 +81,13 @@ const SubjectGroup = () => {
     }
   }, [navigate, subjectGroup, subjectGroupsStatus.isLoaded, subjectTypesStatus.error]);
 
-  // A group can hold subjects of several subtypes, and its tables feature the
-  // fields of each subject they list.
   useEffect(() => {
-    new Set(
-      subjectGroupTables.flatMap((subjectGroupTable) => subjectGroupTable.childSubjects)
-        .map((subject) => subject.subject_subtype)
-    ).forEach((subjectSubtypeValue) => {
-      if (subjectSubtypesByValue.has(subjectSubtypeValue) && !subjectSubtypeSchemas[subjectSubtypeValue]) {
+    subjectGroupSubjectSubtypeValues.forEach((subjectSubtypeValue) => {
+      if (!subjectSubtypeSchemas[subjectSubtypeValue]) {
         dispatch(fetchSubjectSubtypeSchema(subjectSubtypeValue));
       }
     });
-  }, [dispatch, subjectGroupTables, subjectSubtypeSchemas, subjectSubtypesByValue]);
+  }, [dispatch, subjectGroupSubjectSubtypeValues, subjectSubtypeSchemas]);
 
   // Until the types load, every subject reads as one of a disabled subtype.
   if (!isLoaded) {
@@ -112,7 +115,11 @@ const SubjectGroup = () => {
     />
 
     {/* Another group's page opens at its top. */}
-    <div className={styles.body} key={subjectGroup.id}>{renderBody()}</div>
+    {areSubjectSubtypeSchemasLoaded
+      ? <div className={styles.body} key={subjectGroup.id}>{renderBody()}</div>
+      : <DetailViewLoader className={styles.body} label={t('loadingLabel')}>
+        <SubjectGroupTableSkeleton aria-hidden="true" />
+      </DetailViewLoader>}
   </div>;
 };
 

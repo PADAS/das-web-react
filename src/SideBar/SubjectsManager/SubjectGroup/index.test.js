@@ -81,7 +81,11 @@ describe('SideBar - SubjectsManager - SubjectGroup', () => {
           'Ranger 2': makeSubject('Ranger 2', 'ranger', 'person'),
           'Truck 1': makeSubject('Truck 1', 'truck', 'vehicle'),
         },
-        subjectSubtypeSchemas: { ranger: { isLoading: false, schema: RANGER_SCHEMA }, truck: { isLoading: true } },
+        subjectSubtypeSchemas: {
+          jeep: { isLoading: false, schema: RANGER_SCHEMA },
+          ranger: { isLoading: false, schema: RANGER_SCHEMA },
+          truck: { error: new Error('Network error'), isLoading: false },
+        },
         subjectTypes: {
           error: null,
           isLoaded: true,
@@ -183,11 +187,12 @@ describe('SideBar - SubjectsManager - SubjectGroup', () => {
     expect(screen.getByTestId('subjectGroup-location')).toHaveTextContent(/^\/subjects$/);
   });
 
-  test('fetches the schema of each subtype of the subjects its tables list that was never requested', () => {
+  test('fetches the schema of each subtype of the subjects under the group, at any depth, never requested', () => {
     state.data.subjectSubtypeSchemas = {};
     renderSubjectGroup();
 
-    expect(fetchSubjectSubtypeSchema).toHaveBeenCalledTimes(2);
+    expect(fetchSubjectSubtypeSchema).toHaveBeenCalledTimes(3);
+    expect(fetchSubjectSubtypeSchema).toHaveBeenCalledWith('jeep');
     expect(fetchSubjectSubtypeSchema).toHaveBeenCalledWith('ranger');
     expect(fetchSubjectSubtypeSchema).toHaveBeenCalledWith('truck');
   });
@@ -197,6 +202,31 @@ describe('SideBar - SubjectsManager - SubjectGroup', () => {
     renderSubjectGroup();
 
     expect(fetchSubjectSubtypeSchema).not.toHaveBeenCalled();
+  });
+
+  test('shows a loader in place of its tables, below its header, until the schemas of its subtypes load', () => {
+    state.data.subjectSubtypeSchemas.jeep = { isLoading: true };
+    renderSubjectGroup();
+
+    expect(screen.getByRole('heading', { level: 2, name: 'Rangers' })).toBeVisible();
+    expect(screen.getByRole('status')).toHaveTextContent('Loading the subject group');
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  });
+
+  test('shows a loader in place of its tables until it requests the schemas of its subtypes', () => {
+    delete state.data.subjectSubtypeSchemas.jeep;
+    renderSubjectGroup();
+
+    expect(screen.getByRole('status')).toHaveTextContent('Loading the subject group');
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  });
+
+  test('lists its subjects even when the schema of one of their subtypes fails to load', () => {
+    renderSubjectGroup();
+
+    expect(within(screen.getByRole('table', { name: 'North' })).getByRole('rowheader', { name: 'Truck 1' }))
+      .toBeInTheDocument();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 
   test('leads back to the Subjects tab', () => {

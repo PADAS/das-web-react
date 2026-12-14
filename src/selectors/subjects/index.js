@@ -24,6 +24,7 @@ import { selectActiveUserPermissions } from '../user';
 import { selectSubjectSubtypesByValue } from '../subject-types';
 
 const EMPTY_SUBJECT_LIST_NODES = [];
+const EMPTY_SUBJECT_SUBTYPE_VALUES = [];
 
 const selectHeatmapSubjectIDs = (state) => state.view.heatmapSubjectIDs;
 const selectHiddenSubjectIDs = (state) => state.data.mapLayerFilter.hiddenSubjectIDs;
@@ -372,6 +373,15 @@ export const selectSubjectTypesSubjects = createSelector(
 export const selectSubjectGroup = createSelector(
   [selectHydratedSubjectGroupsWithLastPositionTime, (_, subjectGroupId) => subjectGroupId],
   (subjectGroups, subjectGroupId) => findSubjectGroup(subjectGroups, subjectGroupId)
+);
+
+// Ungrouping or searching the group's page lists any subject at any depth.
+export const selectSubjectGroupSubjectSubtypeValues = createSelector(
+  [selectSubjectGroup, selectSubjectSubtypesByValue],
+  (subjectGroup, subjectSubtypesByValue) => subjectGroup
+    ? [...new Set(getUniqueSubjectGroupSubjects(subjectGroup).map((subject) => subject.subject_subtype))]
+      .filter((subjectSubtypeValue) => subjectSubtypesByValue.has(subjectSubtypeValue))
+    : EMPTY_SUBJECT_SUBTYPE_VALUES
 );
 
 export const selectSubjectGroupTables = createSelector(
