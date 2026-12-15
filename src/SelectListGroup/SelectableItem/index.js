@@ -9,6 +9,7 @@ const onMouseEnterText = (event) => {
 };
 
 const SelectableItem = ({
+  action = null,
   className = '',
   description = null,
   disabled = false,
@@ -57,6 +58,8 @@ const SelectableItem = ({
       </span>}
     </span>
   </label>
+
+  {action}
 </div>;
 
 export default SelectableItem;

@@ -9,6 +9,7 @@ import { selectEventTypeByValue } from '../selectors/event-types';
 import useReport from '../hooks/useReport';
 
 import SchemaFormSummary from '../SchemaFormSummary';
+import SubjectLink from '../SubjectLink';
 import V1SchemaFormSummary from './V1SchemaFormSummary';
 
 import * as styles from './styles.module.scss';
@@ -50,7 +51,7 @@ const EventFormSummary = ({ report }) => {
       {!!report.reported_by?.name && <div className={styles.nonSchemaField}>
         <dt>{t('reportedByLabel')}</dt>
 
-        <dd>{report.reported_by.name}</dd>
+        <dd><SubjectLink subject={report.reported_by}>{report.reported_by.name}</SubjectLink></dd>
       </div>}
     </dl>
 

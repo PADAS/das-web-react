@@ -18,6 +18,11 @@
   height: 100%;
   overflow: hidden;
 
+  .loader {
+    flex: 1;
+    max-width: 100%;
+  }
+
   @media (min-width: layout.$md-layout-width-min) and (prefers-reduced-motion: no-preference) {
     animation: widen 0.4s ease-in-out;
   }

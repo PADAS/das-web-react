@@ -5,6 +5,27 @@
     "emptyStartDateMessage": "Depuis {{distanceInWordsDate}} ",
     "title": "Intervalle de Dates"
   },
+  "dateRangePopover": {
+    "anyDateDescription": "N'importe quelle date",
+    "endDateLabel": "Jusqu'à",
+    "openEndMessage": {
+      "endOfToday": "Fin de la journée",
+      "now": "Maintenant"
+    },
+    "presetButtons": {
+      "lastSevenDays": "7 derniers jours",
+      "lastThirtyDays": "30 derniers jours",
+      "lastThreeMonths": "3 derniers mois",
+      "today": "Aujourd'hui",
+      "yesterday": "Hier"
+    },
+    "presetsGroupLabel": "Intervalles de dates prédéfinis",
+    "resetButton": "Réinitialiser",
+    "resetButtonLabel": "Réinitialiser les filtres de date",
+    "startDateLabel": "Depuis",
+    "title": "Intervalle de Dates",
+    "untilDateDescription": "Jusqu'au {{date}}"
+  },
   "dateRangeSelector": {
     "endDateLabel": "Jusqu'à:",
     "lastSevenDaysLabel": "7 derniers jours",
@@ -16,22 +37,6 @@
     "yesterdayLabel": "Hier"
   },
   "eventFilters": {
-    "dateRangePopover": {
-      "emptyEndDateMessage": "Maintenant",
-      "endDateLabel": "Jusqu'à",
-      "presetButtons": {
-        "lastSevenDays": "7 derniers jours",
-        "lastThirtyDays": "30 derniers jours",
-        "lastThreeMonths": "3 derniers mois",
-        "today": "Aujourd'hui",
-        "yesterday": "Hier"
-      },
-      "presetsGroupLabel": "Intervalles de dates prédéfinis",
-      "resetButton": "Réinitialiser",
-      "resetButtonLabel": "Réinitialiser les filtres de date",
-      "startDateLabel": "Depuis",
-      "title": "Intervalle de Dates"
-    },
     "datesModifiedButtonLabel": "Dates, filtres de date appliqués",
     "datesTitle": "Dates",
     "filteredResultsSummary_one": "{{count}} résultat filtré depuis <dateRange>{{dateRange}}</dateRange>",
@@ -136,22 +141,6 @@
     }
   },
   "patrolFilters": {
-    "dateRangePopover": {
-      "endDateLabel": "Jusqu'à",
-      "endOfTodayMessage": "Fin de la journée",
-      "presetButtons": {
-        "lastSevenDays": "7 derniers jours",
-        "lastThirtyDays": "30 derniers jours",
-        "lastThreeMonths": "3 derniers mois",
-        "today": "Aujourd'hui",
-        "yesterday": "Hier"
-      },
-      "presetsGroupLabel": "Intervalles de dates prédéfinis",
-      "resetButton": "Réinitialiser",
-      "resetButtonLabel": "Réinitialiser les filtres de date",
-      "startDateLabel": "Depuis",
-      "title": "Intervalle de Dates"
-    },
     "datesModifiedButtonLabel": "Dates, filtres de date appliqués",
     "datesTitle": "Dates",
     "filteredResultsSummary_one": "{{count}} résultat filtré depuis <dateRange>{{dateRange}}</dateRange>",

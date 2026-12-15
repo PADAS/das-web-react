@@ -6,14 +6,18 @@ import { useTranslation } from 'react-i18next';
 
 import { ReactComponent as PatrolIcon } from '../common/images/icons/patrol.svg';
 
-import { calcUrlForImage } from '../utils/img';
 import { calcTitleAndSubtitleForPatrol, iconTypeForPatrol } from '../utils/patrols';
+import { calcUrlForImage } from '../utils/img';
 import { formatDistanceInKilometers } from '../utils/distance';
 import { getCurrentLocale } from '../utils/datetime';
 import { selectPatrolsWithTracksData } from '../selectors/patrols';
 import { selectTrackTimeEnvelope } from '../selectors/tracks';
+import { SYSTEM_CONFIG_FLAGS, TAB_KEYS } from '../constants';
 import { togglePatrolTrackedSubjectState, updatePatrolTrackState } from '../ducks/patrols';
+import { usePatrolsPermissions } from '../hooks/usePermissions';
 
+import Link from '../Link';
+import SubjectLink from '../SubjectLink';
 import SvgIcon from '../SvgIcon';
 import TrackLegend from '../TrackLegend';
 
@@ -24,10 +28,17 @@ const PatrolTrackLegend = () => {
   const { t } = useTranslation('tracks', { keyPrefix: 'patrolTrackLegend' });
   const { t: tUtils } = useTranslation('utils');
 
+  const { hasPatrolsReadPermission } = usePatrolsPermissions();
+
+  const patrolManagementEnabled = useSelector(
+    (state) => state.view.systemConfig[SYSTEM_CONFIG_FLAGS.PATROL_MANAGEMENT]
+  );
   const patrolsWithTrackData = useSelector(selectPatrolsWithTracksData);
   const patrolTrackState = useSelector((state) => state.view.patrolTrackState);
   const patrolTypes = useSelector((state) => state.data.patrolTypes);
   const trackTimeEnvelope = useSelector(selectTrackTimeEnvelope);
+
+  const canReadPatrols = patrolManagementEnabled && hasPatrolsReadPermission;
 
   const description = useMemo(() => {
     const trackTimeEnvelopeFormatted = trackTimeEnvelope.until
@@ -68,6 +79,7 @@ const PatrolTrackLegend = () => {
         id: subjectTrackData.subject.id,
         isHidden: subjectTrackData.isHidden,
         title: subjectTrackData.subject.name,
+        titleElement: <SubjectLink subject={subjectTrackData.subject}>{subjectTrackData.subject.name}</SubjectLink>,
         trackColor: subjectTrackData.trackData?.track?.features?.[0]?.properties?.stroke ?? '',
       })),
       description: patrolData.distance === null ? '' : formatDistanceInKilometers(tUtils, patrolData.distance),
@@ -79,8 +91,13 @@ const PatrolTrackLegend = () => {
       />,
       id: patrolData.patrol.id,
       title: t('itemTitle', { patrolTitle }),
+      titleElement: canReadPatrols
+        ? <Link className={styles.patrolLink} to={`/${TAB_KEYS.PATROLS}/${patrolData.patrol.id}`}>
+          {t('itemTitle', { patrolTitle })}
+        </Link>
+        : null,
     };
-  }), [patrolTypes, patrolsWithTrackData, t, tUtils]);
+  }), [canReadPatrols, patrolTypes, patrolsWithTrackData, t, tUtils]);
 
   return <TrackLegend
     description={description}

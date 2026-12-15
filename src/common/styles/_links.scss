@@ -1,0 +1,16 @@
+@use 'colors';
+
+@mixin link {
+  border-radius: 0.125rem;
+  color: var(--er-ui-cta-primary);
+  text-decoration: underline;
+
+  &:focus-visible {
+    outline: 2px solid var(--er-ui-cta-primary);
+    outline-offset: 1px;
+  }
+
+  &:hover {
+    color: colors.shade(var(--er-ui-cta-primary), colors.$link-hover-shade);
+  }
+}

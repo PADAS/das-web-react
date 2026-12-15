@@ -1,0 +1,91 @@
+@use 'sass:map';
+@use '../../../../../common/styles/colors';
+@use '../../../../../common/styles/layout';
+
+@mixin icon-theme($theme) {
+  --item-icon-bg: #{map.get($theme, 'base')};
+  --item-icon-color: #{map.get($theme, 'font-color') or var(--er-ui-text-primary-text-reversed)};
+}
+
+.noPriority {
+  @include icon-theme(colors.$report-no-priority-theme);
+}
+
+.lowPriority {
+  @include icon-theme(colors.$report-low-priority-theme);
+}
+
+.mediumPriority {
+  @include icon-theme(colors.$report-medium-priority-theme);
+}
+
+.highPriority {
+  @include icon-theme(colors.$report-high-priority-theme);
+}
+
+.active {
+  @include icon-theme(colors.$patrol-active-theme);
+}
+
+.cancelled, .invalid {
+  @include icon-theme(colors.$patrol-cancelled-theme);
+}
+
+.done {
+  @include icon-theme(colors.$patrol-done-theme);
+}
+
+.paused {
+  @include icon-theme(colors.$patrol-paused-theme);
+}
+
+.readyToStart, .scheduled {
+  @include icon-theme(colors.$patrol-ready-theme);
+}
+
+.startOverdue {
+  @include icon-theme(colors.$patrol-overdue-theme);
+}
+
+.icon svg {
+  fill: currentcolor;
+}
+
+.titleGroup {
+  align-items: center;
+  display: flex;
+  gap: 0.5rem;
+  min-width: 0;
+  width: 100%;
+
+  @media (min-width: layout.$md-layout-width-min) {
+    flex: 1;
+    width: auto;
+  }
+
+  .serialNumber {
+    color: var(--er-ui-text-secondary-text);
+    flex-shrink: 0;
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.metaGroup {
+  align-items: center;
+  display: flex;
+  flex-shrink: 0;
+  gap: 0.5rem;
+
+  .label {
+    color: var(--er-ui-text-secondary-text);
+
+    @media (max-width: layout.$sm-layout-width-max) {
+      order: 1;
+    }
+  }
+}
+
+.openButton {
+  --action-icon-size: 0.875rem;
+}

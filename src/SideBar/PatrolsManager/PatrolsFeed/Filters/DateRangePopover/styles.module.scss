@@ -1,88 +1,14 @@
-@use '../../../../../common/styles/buttons';
 @use '../shared';
 
-.dateRangePopover {
-  @include shared.filter-popover;
+.settingsSection {
+  border-top: 1px solid var(--er-ui-divider-lines);
+  padding: 1rem 0 0.75rem;
 
-  .body {
-    @include shared.filter-popover-body;
+  .settingsList {
+    @include shared.borderless-select-list;
 
-    .rangeSection {
-      display: flex;
-      flex-direction: column;
-      gap: 1rem;
-      padding: 1rem 0;
-
-      .rangeDescriptionRow {
-        align-items: center;
-        display: flex;
-        gap: 0.5rem;
-        justify-content: space-between;
-        min-height: buttons.$chip-height-small;
-
-        .rangeDescription {
-          color: var(--er-ui-text-primary-text);
-          font-size: 0.875rem;
-          font-weight: normal;
-          margin: 0;
-
-          &::first-letter {
-            text-transform: uppercase;
-          }
-        }
-
-        .resetButton {
-          @include buttons.chip-text-button-small;
-
-          flex-shrink: 0;
-        }
-      }
-
-      .dateField {
-        display: flex;
-        flex-direction: column;
-
-        .label {
-          @include shared.section-label;
-        }
-
-        .dateInputs {
-          align-items: center;
-          display: flex;
-          gap: 0.75rem;
-
-          .emptyEndDateMessage {
-            color: var(--er-ui-cta-primary);
-            flex-shrink: 0;
-            font-size: 0.75rem;
-          }
-        }
-      }
-    }
-
-    .presets {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.5rem;
-      padding: 0 0 1rem;
-
-      .presetButton {
-        @include buttons.chip-text-button;
-        @include buttons.chip-active-state;
-      }
-    }
-
-    .settingsSection {
-      border-top: 1px solid var(--er-ui-divider-lines);
-      padding: 1rem 0 0.75rem;
-
-      .settingsList {
-        @include shared.borderless-select-list;
-
-        [class*='description'] {
-          font-size: 0.75rem;
-        }
-      }
+    [class*='description'] {
+      font-size: 0.75rem;
     }
   }
 }

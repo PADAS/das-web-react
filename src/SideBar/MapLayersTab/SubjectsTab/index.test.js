@@ -5,6 +5,7 @@ import { fetchTracksIfNecessary } from '../../../utils/tracks';
 import { render, screen, within } from '../../../test-utils';
 import { createMapMock } from '../../../__test-helpers/mocks';
 import { addHeatmapSubjects, showSubjectTracks } from '../../../ducks/map-ui';
+import { fetchSubjectGroups } from '../../../ducks/subjects';
 import { hideSubjects, showSubjects } from '../../../ducks/map-layer-filter';
 import { MAP_LAYER_SORT_VALUES, SORT_DIRECTION } from '../../../constants';
 import { MapContext } from '../../../MapContext';
@@ -15,6 +16,10 @@ import SubjectsTab from './';
 jest.mock('../../../utils/tracks', () => ({
   ...jest.requireActual('../../../utils/tracks'),
   fetchTracksIfNecessary: jest.fn(),
+}));
+jest.mock('../../../ducks/subjects', () => ({
+  ...jest.requireActual('../../../ducks/subjects'),
+  fetchSubjectGroups: jest.fn(),
 }));
 jest.mock('../../../ducks/map-ui', () => ({
   ...jest.requireActual('../../../ducks/map-ui'),
@@ -40,6 +45,7 @@ describe('SideBar - MapLayersTab - SubjectsTab', () => {
     hideSubjects.mockImplementation(() => () => {});
     showSubjects.mockImplementation(() => () => {});
     addHeatmapSubjects.mockImplementation(() => () => {});
+    fetchSubjectGroups.mockImplementation(() => () => {});
     showSubjectTracks.mockImplementation(() => () => {});
 
     map = createMapMock();
@@ -147,7 +153,7 @@ describe('SideBar - MapLayersTab - SubjectsTab', () => {
     expect(screen.queryByRole('heading')).not.toBeInTheDocument();
   });
 
-  it('drops the loading skeleton when the subject groups request fails', () => {
+  it('shows an error instead of the loading skeleton when the subject groups request fails', () => {
     renderSubjectsTab(undefined, {
       data: {
         ...store.data,
@@ -157,6 +163,30 @@ describe('SideBar - MapLayersTab - SubjectsTab', () => {
     });
 
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent("The subjects couldn't be loaded.");
+  });
+
+  it('keeps showing the subject groups it has under the error of a later request', () => {
+    renderSubjectsTab(undefined, {
+      data: { ...store.data, subjectGroupsStatus: { error: new Error('Network Error'), isLoaded: true } },
+    });
+
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    expect(screen.getAllByRole('heading')[0]).toHaveTextContent('Subjects Group 3');
+  });
+
+  it('fetches the subject groups again when the user retries after a failure', async () => {
+    renderSubjectsTab(undefined, {
+      data: {
+        ...store.data,
+        subjectGroups: [],
+        subjectGroupsStatus: { error: new Error('Network Error'), isLoaded: true },
+      },
+    });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(fetchSubjectGroups).toHaveBeenCalledTimes(1);
   });
 
   it('shows the list of subjects', () => {

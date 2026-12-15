@@ -1,4 +1,3 @@
-@use '../../common/styles/colors';
 @use '../../common/styles/layout';
 
 .tabs {
@@ -63,19 +62,6 @@
       padding: 0.25rem;
       width: 2rem;
     }
-  }
-}
-
-.errorBanner {
-  background: var(--er-ui-status-bg-error-bg);
-  border: 1px solid colors.tint(var(--er-ui-status-error-destructive), 65%);
-  border-radius: 0.25rem;
-  font-size: 0.875rem;
-  margin-bottom: 0.75rem;
-  padding: 0.5rem 0.75rem;
-
-  p {
-    margin: 0 0 0.35rem;
   }
 }
 

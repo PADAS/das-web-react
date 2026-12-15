@@ -542,7 +542,7 @@
     "titleDescending": "Descending Order"
   },
   "soundNotificationsPlayer": {
-    "alarmRadioStateToastMessage": "{{subjectName}} needs immediate attention"
+    "alarmRadioStateToastMessage": "<subjectLink>{{subjectName}}</subjectLink> needs immediate attention"
   },
   "textCopyBtn": {
     "buttonLabel": "Copy to clipboard",
@@ -574,5 +574,9 @@
     "defaultMessage": "An error has occurred",
     "hideDetailsButton": "Hide Details",
     "showDetailsButton": "See Details"
+  },
+  "viewSubjectLink": {
+    "linkLabel": "View {{name}}",
+    "linkTooltip": "View subject"
   }
 }

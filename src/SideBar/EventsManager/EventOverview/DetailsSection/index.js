@@ -38,8 +38,11 @@ import ReporterSelect from '../../../../ReporterSelect';
 import SchemaForm from '../../../../SchemaForm';
 import Select from '../../../../Select';
 import TimePicker, { EMPTY_TIME_VALUE, isValidTime } from '../../../../TimePicker';
+import ViewSubjectLink from '../../../../ViewSubjectLink';
 
 import * as styles from './styles.module.scss';
+
+const REPORTER_SELECT_CLASS_NAMES = { control: () => styles.reporterSelectControl };
 
 const renderPriorityIcon = (priority) => <span
   className={styles.priorityDot}
@@ -151,12 +154,20 @@ const DetailsSection = ({
           {shouldShowReportedBy && <div className={styles.field}>
             <label className={styles.label} htmlFor={reportedBySelectId}>{t('reportedByLabel')}</label>
 
-            <ReporterSelect
-              inputId={reportedBySelectId}
-              isDisabled={isReadOnly}
-              onChange={onReportedByChange}
-              value={reportForm?.reported_by}
-            />
+            <div className={styles.reporterField}>
+              <ReporterSelect
+                classNames={REPORTER_SELECT_CLASS_NAMES}
+                inputId={reportedBySelectId}
+                isDisabled={isReadOnly}
+                onChange={onReportedByChange}
+                value={reportForm?.reported_by}
+              />
+
+              <ViewSubjectLink
+                subject={reportForm?.reported_by}
+                subjectName={reportForm?.reported_by?.name}
+              />
+            </div>
           </div>}
 
           {!hidePriority && <div className={styles.field}>

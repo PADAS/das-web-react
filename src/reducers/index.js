@@ -10,7 +10,7 @@ import eventStoreReducer, { eventFeedReducer, mapEventsReducer } from '../ducks/
 import communityReducer from '../ducks/community';
 import eventCategoriesReducer from '../ducks/event-categories';
 import eventTypesReducer from '../ducks/event-types';
-import observationsReducer from '../ducks/observations';
+import observationsReducer, { sourceProvidersReducer } from '../ducks/observations';
 import patrolSchemasReducer from '../ducks/patrol-schemas';
 import {
   patrolsFeedReducer,
@@ -143,6 +143,7 @@ const rootReducer = combineReducers({
     patrolTypes: patrolTypesReducer,
     realtimeOverlayEvents: realtimeOverlayEventsReducer,
     reports: externalReportingReducer,
+    sourceProviders: sourceProvidersReducer,
     subjectGroups: subjectGroupsReducer,
     subjectGroupsStatus: subjectGroupsStatusReducer,
     subjectsStatus: subjectsStatusReducer,

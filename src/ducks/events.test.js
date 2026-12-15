@@ -28,6 +28,7 @@ import {
   fetchMapEvents,
   fetchNextEventFeedPage,
   fetchRecentEventsIntoRealtimeOverlay,
+  fetchSubjectReportedEvents,
   INCIDENT_EVENT_API_URL,
   INITIAL_EVENT_FEED_STATE,
   PATROL_EVENT_API_URL,
@@ -44,7 +45,7 @@ import {
 } from './events';
 import { ADD_EVENT, addRealtimeOverlayEvent, REMOVE_EVENT, removeRealtimeOverlayEvent } from './events-realtime-overlay';
 import { PATROLS_API_URL, UPDATE_PATROL_SUCCESS } from './patrols';
-import { PREVIEW_FEATURES } from '../constants';
+import { PREVIEW_FEATURES, SORT_DIRECTION } from '../constants';
 import { validateReportAgainstCurrentEventFilter } from '../utils/events';
 
 jest.mock('../utils/events', () => ({
@@ -901,6 +902,76 @@ describe('event links', () => {
       await expect(mockStore({ data: {}, view: {} }).dispatch(fetchIncidentLinkTargets(''))).rejects.toThrow();
       expect(console.warn).toHaveBeenCalled();
     });
+  });
+});
+
+describe('fetchSubjectReportedEvents', () => {
+  let searchParams;
+
+  beforeEach(() => {
+    searchParams = null;
+
+    server.use(http.get(EVENTS_API_URL, ({ request }) => {
+      searchParams = new URL(request.url).searchParams;
+
+      return HttpResponse.json({
+        data: { count: 1, next: null, results: [{ id: searchParams.get('page') === '2' ? 'older-event' : 'event' }] },
+      });
+    }));
+  });
+
+  test('requests the events the subject reported, most recent first, without their details', async () => {
+    const page = await mockStore({ data: {}, view: {} }).dispatch(fetchSubjectReportedEvents('subject-id'));
+
+    expect(page.results).toEqual([{ id: 'event' }]);
+    expect(searchParams.get('filter')).toBe(JSON.stringify({ reported_by: ['subject-id'] }));
+    expect(searchParams.get('sort_by')).toBe('-event_time');
+    expect(searchParams.get('page_size')).toBe('25');
+    expect(searchParams.get('include_details')).toBe('false');
+    expect(searchParams.get('include_notes')).toBe('false');
+  });
+
+  test('requests the oldest first, matching the search text', async () => {
+    await mockStore({ data: {}, view: {} })
+      .dispatch(fetchSubjectReportedEvents('subject-id', { searchText: 'snare', sortDirection: SORT_DIRECTION.up }));
+
+    expect(searchParams.get('filter')).toBe(JSON.stringify({ reported_by: ['subject-id'], text: 'snare' }));
+    expect(searchParams.get('sort_by')).toBe('event_time');
+  });
+
+  test('sends the location of a geographically restricted user', async () => {
+    await mockStore({
+      data: { user: { permissions: { view_events_geographic_distance: ['view'] } } },
+      view: { userLocation: { coords: { latitude: 10, longitude: 20 } } },
+    }).dispatch(fetchSubjectReportedEvents('subject-id'));
+
+    expect(searchParams.get('location')).toBe('20,10');
+  });
+
+  test('requests the next page by its url', async () => {
+    const page = await mockStore({ data: {}, view: {} })
+      .dispatch(fetchSubjectReportedEvents('subject-id', { nextPageUrl: `${EVENTS_API_URL}?page=2` }));
+
+    expect(page.results).toEqual([{ id: 'older-event' }]);
+  });
+
+  test('rejects and warns when the request fails', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    server.use(http.get(EVENTS_API_URL, () => new HttpResponse(null, { status: 500 })));
+
+    await expect(mockStore({ data: {}, view: {} }).dispatch(fetchSubjectReportedEvents('subject-id')))
+      .rejects.toThrow();
+    expect(console.warn).toHaveBeenCalledWith('Error fetching the events a subject reported', expect.anything());
+  });
+
+  test('rejects without a warning when the request is cancelled', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const abortController = new AbortController();
+    abortController.abort();
+
+    await expect(mockStore({ data: {}, view: {} })
+      .dispatch(fetchSubjectReportedEvents('subject-id', { signal: abortController.signal }))).rejects.toThrow();
+    expect(console.warn).not.toHaveBeenCalled();
   });
 });
 

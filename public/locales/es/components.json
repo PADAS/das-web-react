@@ -531,7 +531,7 @@
     }
   },
   "soundNotificationsPlayer": {
-    "alarmRadioStateToastMessage": "{{subjectName}} necesita atención inmediata"
+    "alarmRadioStateToastMessage": "<subjectLink>{{subjectName}}</subjectLink> necesita atención inmediata"
   },
   "textCopyBtn": {
     "buttonLabel": "Copiar al portapapeles",
@@ -563,5 +563,9 @@
     "defaultMessage": "Ha ocurrido un error",
     "hideDetailsButton": "Ocultar Detalles",
     "showDetailsButton": "Mostrar Detalles"
+  },
+  "viewSubjectLink": {
+    "linkLabel": "Ver {{name}}",
+    "linkTooltip": "Ver sujeto"
   }
 }

@@ -7,8 +7,12 @@
         "analyzersLoadErrorMessage": "विश्लेषकहरू लोड गर्न सकिएन।",
         "analyzersLoadingLabel": "विश्लेषकहरू लोड हुँदै",
         "analyzersPartialLoadErrorMessage": "केही विश्लेषकहरू लोड गर्न सकिएन।",
-        "analyzersRetryButtonLabel": "फेरि प्रयास गर्नुहोस्",
+        "featuresLoadErrorMessage": "फिचरहरू लोड गर्न सकिएन।",
         "featuresLoadingLabel": "फिचरहरू लोड हुँदै",
+        "loadError": {
+            "retryButtonLabel": "फेरि प्रयास गर्नुहोस्"
+        },
+        "subjectsLoadErrorMessage": "विषयहरु लोड गर्न सकिएन।",
         "subjectsLoadingLabel": "विषयहरु लोड हुँदै",
         "subjectsTitle": "विषयहरु",
         "reportsTitle": "घटनाहरु",

@@ -7,7 +7,11 @@ const SubjectsMapActionsSkeleton = ({ buttonCount = 3, className = '', ...otherP
   {...otherProps}
 >
   <div className={subjectsMapActionsStyles.buttons}>
-    {Array.from({ length: buttonCount }, (_, index) => <Skeleton key={index} shape="chip" />)}
+    {Array.from({ length: buttonCount }, (_, index) => <Skeleton
+      data-testid="subjectsMapActionsSkeleton-button"
+      key={index}
+      shape="chip"
+    />)}
   </div>
 
   <Skeleton className={subjectsMapActionsStyles.kebabMenu} shape="chip" />

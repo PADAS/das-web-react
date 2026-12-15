@@ -7,8 +7,12 @@
     "analyzersLoadErrorMessage": "No se pudieron cargar los analizadores.",
     "analyzersLoadingLabel": "Cargando analizadores",
     "analyzersPartialLoadErrorMessage": "No se pudieron cargar algunos analizadores.",
-    "analyzersRetryButtonLabel": "Reintentar",
+    "featuresLoadErrorMessage": "No se pudieron cargar los elementos.",
     "featuresLoadingLabel": "Cargando elementos",
+    "loadError": {
+      "retryButtonLabel": "Reintentar"
+    },
+    "subjectsLoadErrorMessage": "No se pudieron cargar los sujetos.",
     "subjectsLoadingLabel": "Cargando sujetos",
     "subjectsTitle": "Sujetos",
     "reportsTitle": "Eventos"

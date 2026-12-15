@@ -113,8 +113,7 @@ export const App = () => {
   const onMapHasLoaded = useCallback((map) => {
     setMap(map);
     jumpToStartingLocation(map);
-    dispatch(fetchFeaturesets());
-  }, [dispatch, jumpToStartingLocation]);
+  }, [jumpToStartingLocation]);
 
   const disallowDragAndDrop = useCallback((e) => {
     setDragState(true);
@@ -163,6 +162,7 @@ export const App = () => {
     dispatch(fetchMaps());
     dispatch(fetchSubjectGroups());
     dispatch(fetchAnalyzers());
+    dispatch(fetchFeaturesets());
     dispatch(fetchSystemStatus())
       .then((results = {}) => {
         if (results.patrol_enabled) {

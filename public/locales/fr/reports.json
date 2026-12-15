@@ -206,7 +206,7 @@
     }
   },
   "reportListItem": {
-    "dateTimeSuffix": "Il y a date",
+    "dateTimeSuffix": "auparavant",
     "resolvedState": "résolu",
     "reviewState": "en révision"
   },

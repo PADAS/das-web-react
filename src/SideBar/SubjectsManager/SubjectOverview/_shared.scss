@@ -1,0 +1,50 @@
+@use '../../../common/styles/buttons';
+
+@mixin tab-panel {
+  height: 100%;
+  overflow-y: auto;
+  padding: 1rem 0;
+}
+
+@mixin section {
+  background: var(--er-ui-background-primary-background);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1rem;
+}
+
+@mixin time-label {
+  color: var(--er-ui-text-primary-text);
+  font-size: 0.875rem;
+}
+
+@mixin loader {
+  display: flex;
+  justify-content: center;
+  padding: 1rem;
+}
+
+@mixin empty-state {
+  align-items: center;
+  border: 1px solid var(--er-ui-divider-lines);
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  height: 12.5rem;
+  justify-content: center;
+  width: 100%;
+
+  .emptyStateMessage {
+    color: var(--er-ui-text-primary-text);
+    font-size: 1rem;
+    font-weight: 500;
+    margin: 0;
+    max-width: 30rem;
+    text-align: center;
+  }
+
+  .retryButton {
+    @include buttons.chip-text-button;
+  }
+}

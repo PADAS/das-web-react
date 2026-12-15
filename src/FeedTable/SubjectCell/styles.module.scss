@@ -1,0 +1,14 @@
+.subjectCell {
+  display: inline-flex;
+  max-width: 100%;
+  padding: 0.1875rem;
+  vertical-align: middle;
+
+  .subjectName {
+    line-height: 1.25rem;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

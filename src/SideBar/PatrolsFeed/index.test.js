@@ -5,11 +5,18 @@ import { activePatrol, donePatrol } from '../../__test-helpers/fixtures/patrols'
 import { mockStore } from '../../__test-helpers/MockStore';
 import PatrolList from '../../PatrolList';
 import { render, screen } from '../../test-utils';
+import useFeedTableView from '../../FeedTable/useFeedTableView';
 import useNavigate from '../../hooks/useNavigate';
 import useFetchPatrolsFeed from '../useFetchPatrolsFeed';
 
 import PatrolsFeed from './';
 
+jest.mock('../../FeedTable/PatrolsTable', () => {
+  const PatrolsTable = () => <div data-testid="patrolsTable" />;
+
+  return PatrolsTable;
+});
+jest.mock('../../FeedTable/useFeedTableView', () => jest.fn());
 jest.mock('../../hooks/useNavigate', () => jest.fn());
 jest.mock('../useFetchPatrolsFeed', () => jest.fn());
 /* eslint-disable-next-line react/display-name */
@@ -30,6 +37,7 @@ describe('SideBar - PatrolsFeed', () => {
 
     navigate = jest.fn();
     useNavigate.mockImplementation(() => navigate);
+    useFeedTableView.mockImplementation(() => ({ isTableView: false }));
     useFetchPatrolsFeed.mockImplementation(() => ({ loadingPatrolsFeed: false }));
     PatrolList.mockImplementation(() => null);
   });
@@ -53,6 +61,17 @@ describe('SideBar - PatrolsFeed', () => {
     renderPatrolsFeed();
 
     expect(screen.getByText('Loading patrols')).toBeInTheDocument();
+  });
+
+  test('shows a skeleton of the table until the table view loads', async () => {
+    useFeedTableView.mockImplementation(() => ({ isTableView: true }));
+
+    renderPatrolsFeed();
+
+    expect(screen.getByRole('status')).toHaveTextContent('Loading patrol data');
+    expect(screen.getByTestId('feedTableSkeleton')).toBeInTheDocument();
+    expect(await screen.findByTestId('patrolsTable')).toBeInTheDocument();
+    expect(screen.queryByTestId('feedTableSkeleton')).not.toBeInTheDocument();
   });
 
   test('shows the patrol list with the sorted patrols', () => {

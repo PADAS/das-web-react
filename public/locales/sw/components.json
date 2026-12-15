@@ -542,7 +542,7 @@
     "titleDescending": "Mpangilio wa Kuongezeka"
   },
   "soundNotificationsPlayer": {
-    "alarmRadioStateToastMessage": "{{subjectName}} anahitaji uangalizi wa haraka"
+    "alarmRadioStateToastMessage": "<subjectLink>{{subjectName}}</subjectLink> anahitaji uangalizi wa haraka"
   },
   "textCopyBtn": {
     "buttonLabel": "Nakili kwenye ubao wa kunakili",
@@ -574,5 +574,9 @@
     "defaultMessage": "Kumekuwa na kosa",
     "hideDetailsButton": "Ficha Maelezo",
     "showDetailsButton": "Angalia Maelezo"
+  },
+  "viewSubjectLink": {
+    "linkLabel": "Angalia {{name}}",
+    "linkTooltip": "Angalia mada"
   }
 }

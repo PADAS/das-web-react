@@ -531,7 +531,7 @@
     }
   },
   "soundNotificationsPlayer": {
-    "alarmRadioStateToastMessage": "{{subjectName}} लाई तत्काल ध्यान दिन आवश्यक छ"
+    "alarmRadioStateToastMessage": "<subjectLink>{{subjectName}}</subjectLink> लाई तत्काल ध्यान दिन आवश्यक छ"
   },
   "textCopyBtn": {
     "buttonLabel": "क्लिपबोर्डमा प्रतिलिपि गर्नुहोस्",
@@ -574,5 +574,9 @@
     "labelDescending": "बढ्दो क्रम अनुसार मिलाउनुहोस्",
     "titleAscending": "बढ्दो क्रम अनुसार",
     "titleDescending": "घट्दो क्रम अनुसार"
+  },
+  "viewSubjectLink": {
+    "linkLabel": "{{name}} हेर्नुहोस्",
+    "linkTooltip": "विषय हेर्नुहोस्"
   }
 }

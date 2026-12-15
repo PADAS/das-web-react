@@ -15,6 +15,13 @@ describe('SideBar - PatrolsManager - LegManager - LegOverview - Skeleton', () =>
     expect(screen.getByRole('link', { name: 'Patrols' })).toHaveAttribute('href', '/patrols');
   });
 
+  test('draws the patrol title and leg crumbs after the patrols one', () => {
+    render(<LegOverviewSkeleton />);
+
+    expect(screen.getByTestId('legOverviewSkeleton-patrolCrumb')).toBeInTheDocument();
+    expect(screen.getByTestId('legOverviewSkeleton-legCrumb')).toBeInTheDocument();
+  });
+
   test('keeps the close button of the header working', () => {
     render(<LegOverviewSkeleton />);
 

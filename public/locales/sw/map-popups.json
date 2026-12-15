@@ -30,5 +30,8 @@
   "mouseMarkerPopup": {
     "coordinatesStringOutsideBbox": "H/P",
     "title": "Bonyeza ramani kuweka alama."
+  },
+  "timepointPopup": {
+    "dateTimeSuffix": "iliyopita"
   }
 }

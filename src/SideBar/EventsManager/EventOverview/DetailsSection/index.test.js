@@ -15,7 +15,7 @@ import { render, screen, waitFor, within } from '../../../../test-utils';
 import { report } from '../../../../__test-helpers/fixtures/reports';
 import { TrackerContext } from '../../../../utils/analytics';
 import { uploadFile } from '../../../../ducks/user-content';
-import { VALID_EVENT_GEOMETRY_TYPES } from '../../../../constants';
+import { PREVIEW_FEATURES, SYSTEM_CONFIG_FLAGS, VALID_EVENT_GEOMETRY_TYPES } from '../../../../constants';
 
 import DetailsSection from './';
 
@@ -180,6 +180,31 @@ describe('SideBar - EventsManager - EventOverview - DetailsSection', () => {
     renderDetailsSection({ reportForm: { ...report, reported_by: { hidden: true } } });
 
     expect(screen.getByText('RESTRICTED')).toBeVisible();
+  });
+
+  test('links a reporter that is a subject to its page', async () => {
+    store.view.systemConfig = {
+      [SYSTEM_CONFIG_FLAGS.SUBJECTS]: true,
+      previewFeatures: { [PREVIEW_FEATURES.SUBJECT_SCHEMAS]: true },
+    };
+    renderDetailsSection({
+      reportForm: { ...report, reported_by: { content_type: 'observations.subject', id: 'ranger-id', name: 'Canek' } },
+    });
+
+    expect(await screen.findByRole('link', { name: 'View Canek' })).toHaveAttribute('href', '/subjects/ranger-id');
+  });
+
+  test('does not link a reporter that is a user', async () => {
+    store.view.systemConfig = {
+      [SYSTEM_CONFIG_FLAGS.SUBJECTS]: true,
+      previewFeatures: { [PREVIEW_FEATURES.SUBJECT_SCHEMAS]: true },
+    };
+    renderDetailsSection({
+      reportForm: { ...report, reported_by: { content_type: 'accounts.user', id: 'user-id', name: 'Admin' } },
+    });
+
+    expect(await screen.findByLabelText('Reported By')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^View/ })).not.toBeInTheDocument();
   });
 
   test('offers the recent radios first, in a group of their own', async () => {

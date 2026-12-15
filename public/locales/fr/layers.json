@@ -7,8 +7,12 @@
     "analyzersLoadErrorMessage": "Impossible de charger les analyseurs.",
     "analyzersLoadingLabel": "Chargement des analyseurs",
     "analyzersPartialLoadErrorMessage": "Certains analyseurs n'ont pas pu être chargés.",
-    "analyzersRetryButtonLabel": "Réessayer",
+    "featuresLoadErrorMessage": "Les entités n'ont pas pu être chargées.",
     "featuresLoadingLabel": "Chargement des entités",
+    "loadError": {
+      "retryButtonLabel": "Réessayer"
+    },
+    "subjectsLoadErrorMessage": "Les appareils suivis n'ont pas pu être chargés.",
     "subjectsLoadingLabel": "Chargement des appareils suivis",
     "subjectsTitle": "Appareils Suivis",
     "reportsTitle": "Événements"

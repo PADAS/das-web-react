@@ -531,7 +531,7 @@
     }
   },
   "soundNotificationsPlayer": {
-    "alarmRadioStateToastMessage": "TODO"
+    "alarmRadioStateToastMessage": "<subjectLink>{{subjectName}}</subjectLink> nécessite une attention immédiate"
   },
   "textCopyBtn": {
     "buttonLabel": "Copier dans le presse-papiers",
@@ -563,5 +563,9 @@
     "defaultMessage": "Une erreur s'est produite",
     "hideDetailsButton": "Masquer les Détails",
     "showDetailsButton": "Afficher les Détails"
+  },
+  "viewSubjectLink": {
+    "linkLabel": "Voir {{name}}",
+    "linkTooltip": "Voir l'appareil suivi"
   }
 }

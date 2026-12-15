@@ -5,6 +5,27 @@
     "emptyStartDateMessage": "{{distanceInWordsDate}} atrás",
     "title": "Intervalo de datas:"
   },
+  "dateRangePopover": {
+    "anyDateDescription": "Qualquer data",
+    "endDateLabel": "Até",
+    "openEndMessage": {
+      "endOfToday": "Fim de hoje",
+      "now": "Agora"
+    },
+    "presetButtons": {
+      "lastSevenDays": "Últimos 7 dias",
+      "lastThirtyDays": "Últimos 30 dias",
+      "lastThreeMonths": "Últimos 3 meses",
+      "today": "Hoje",
+      "yesterday": "Ontem"
+    },
+    "presetsGroupLabel": "Intervalos de datas predefinidos",
+    "resetButton": "Redefinir",
+    "resetButtonLabel": "Redefinir filtros de data",
+    "startDateLabel": "Desde",
+    "title": "Intervalo de datas",
+    "untilDateDescription": "Até {{date}}"
+  },
   "dateRangeSelector": {
     "endDateLabel": "Até:",
     "lastSevenDaysLabel": "Últimos 7 dias",
@@ -16,22 +37,6 @@
     "yesterdayLabel": "Ontem"
   },
   "eventFilters": {
-    "dateRangePopover": {
-      "emptyEndDateMessage": "Agora",
-      "endDateLabel": "Até",
-      "presetButtons": {
-        "lastSevenDays": "Últimos 7 dias",
-        "lastThirtyDays": "Últimos 30 dias",
-        "lastThreeMonths": "Últimos 3 meses",
-        "today": "Hoje",
-        "yesterday": "Ontem"
-      },
-      "presetsGroupLabel": "Intervalos de datas predefinidos",
-      "resetButton": "Redefinir",
-      "resetButtonLabel": "Redefinir filtros de data",
-      "startDateLabel": "Desde",
-      "title": "Intervalo de datas"
-    },
     "datesModifiedButtonLabel": "Datas, filtros de data aplicados",
     "datesTitle": "Datas",
     "filteredResultsSummary_one": "{{count}} resultado filtrado de <dateRange>{{dateRange}}</dateRange>",
@@ -136,22 +141,6 @@
     }
   },
   "patrolFilters": {
-    "dateRangePopover": {
-      "endDateLabel": "Até",
-      "endOfTodayMessage": "Fim de hoje",
-      "presetButtons": {
-        "lastSevenDays": "Últimos 7 dias",
-        "lastThirtyDays": "Últimos 30 dias",
-        "lastThreeMonths": "Últimos 3 meses",
-        "today": "Hoje",
-        "yesterday": "Ontem"
-      },
-      "presetsGroupLabel": "Intervalos de datas predefinidos",
-      "resetButton": "Redefinir",
-      "resetButtonLabel": "Redefinir filtros de data",
-      "startDateLabel": "Desde",
-      "title": "Intervalo de datas"
-    },
     "datesModifiedButtonLabel": "Datas, filtros de data aplicados",
     "datesTitle": "Datas",
     "filteredResultsSummary_one": "{{count}} resultado filtrado de <dateRange>{{dateRange}}</dateRange>",

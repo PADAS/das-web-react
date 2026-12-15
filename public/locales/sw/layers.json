@@ -7,12 +7,16 @@
     "analyzersLoadErrorMessage": "Vichanganuzi havikuweza kupakiwa.",
     "analyzersLoadingLabel": "Inapakia vichanganuzi",
     "analyzersPartialLoadErrorMessage": "Baadhi ya vichanganuzi havikuweza kupakiwa.",
-    "analyzersRetryButtonLabel": "Jaribu tena",
     "collapseClosedButtonLabel": "Fungua",
     "collapseClosedButtonTitle": "Imefungwa",
     "collapseOpenButtonLabel": "Funga",
     "collapseOpenButtonTitle": "Imefunguliwa",
+    "featuresLoadErrorMessage": "Vipengele havikuweza kupakiwa.",
     "featuresLoadingLabel": "Inapakia vipengele",
+    "loadError": {
+      "retryButtonLabel": "Jaribu tena"
+    },
+    "subjectsLoadErrorMessage": "Masomo hayakuweza kupakiwa.",
     "subjectsLoadingLabel": "Inapakia masomo",
     "subjectsTitle": "Masomo",
     "reportsTitle": "Matukio"

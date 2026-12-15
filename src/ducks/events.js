@@ -6,7 +6,14 @@ import xor from 'lodash/xor';
 import { addNormalizingPropertiesToEventDataFromAPI, eventBelongsToCollection,
   validateReportAgainstCurrentEventFilter } from '../utils/events';
 import { addRealtimeOverlayEvent, removeRealtimeOverlayEvent } from './events-realtime-overlay';
-import { API_URL, API_V2_URL, PREVIEW_FEATURES, REALTIME_OVERLAY_WINDOW_MS, TAB_KEYS } from '../constants';
+import {
+  API_URL,
+  API_V2_URL,
+  PREVIEW_FEATURES,
+  REALTIME_OVERLAY_WINDOW_MS,
+  SORT_DIRECTION,
+  TAB_KEYS,
+} from '../constants';
 import { fetchPatrol, LINK_TARGETS_PAGE_SIZE, PATROLS_API_URL } from './patrols';
 import { generateErrorMessageForRequest } from '../utils/request';
 import { getBboxParamsFromMap, objectToParamString } from '../utils/query';
@@ -26,6 +33,8 @@ export const EVENT_RELATIONSHIPS_API_URL = (incidentId) => `${EVENT_API_URL}${in
 export const INCIDENT_EVENT_API_URL = (incidentId, eventId) =>
   `${EVENT_API_URL}${incidentId}/relationship/contains/${eventId}/`;
 export const PATROL_EVENT_API_URL = (patrolId, eventId) => `${PATROLS_API_URL}${patrolId}/events/${eventId}/`;
+
+export const SUBJECT_REPORTED_EVENTS_PAGE_SIZE = 25;
 
 export const COMMUNITY_EVENTS_API_URL = (communityValue) =>
   `${API_V2_URL}community/${communityValue}/activity/events/`;
@@ -409,6 +418,37 @@ export const fetchIncidentLinkTargets = (searchText, { nextPageUrl = null, signa
   } catch (error) {
     if (!isCancel(error)) {
       console.warn('Error fetching the incidents an event can be added to', error);
+    }
+
+    throw error;
+  }
+};
+
+export const fetchSubjectReportedEvents = (
+  subjectId,
+  { nextPageUrl = null, searchText = '', signal, sortDirection } = {}
+) => async (_, getState) => {
+  try {
+    const response = nextPageUrl
+      ? await axios.get(nextPageUrl, { signal })
+      : await axios.get(EVENTS_API_URL, {
+        params: {
+          ...calcLocationParams(getState()),
+          filter: JSON.stringify({ reported_by: [subjectId], ...(searchText && { text: searchText }) }),
+          include_details: false,
+          include_files: false,
+          include_notes: false,
+          include_updates: false,
+          page_size: SUBJECT_REPORTED_EVENTS_PAGE_SIZE,
+          sort_by: sortDirection === SORT_DIRECTION.up ? 'event_time' : '-event_time',
+        },
+        signal,
+      });
+
+    return response.data.data;
+  } catch (error) {
+    if (!isCancel(error)) {
+      console.warn('Error fetching the events a subject reported', error);
     }
 
     throw error;

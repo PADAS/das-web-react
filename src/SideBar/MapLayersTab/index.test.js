@@ -3,6 +3,7 @@ import { Provider } from 'react-redux';
 import userEvent from '@testing-library/user-event';
 
 import { displayReportsOnMapState, hideSubjects } from '../../ducks/map-layer-filter';
+import { fetchFeaturesets } from '../../ducks/features';
 import { INITIAL_TRACK_STATE, updateHeatmapSubjects, updateTrackState } from '../../ducks/map-ui';
 import { mockStore } from '../../__test-helpers/MockStore';
 import { NavigationContext } from '../../NavigationContextProvider';
@@ -10,6 +11,11 @@ import { PERMISSION_KEYS, PERMISSIONS, PREVIEW_FEATURES, SYSTEM_CONFIG_FLAGS } f
 import { render, screen } from '../../test-utils';
 
 import MapLayersTab from './';
+
+jest.mock('../../ducks/features', () => ({
+  ...jest.requireActual('../../ducks/features'),
+  fetchFeaturesets: jest.fn(),
+}));
 
 jest.mock('../../ducks/map-layer-filter', () => ({
   ...jest.requireActual('../../ducks/map-layer-filter'),
@@ -27,6 +33,7 @@ describe('SideBar - MapLayersTab', () => {
   let store;
   beforeEach(() => {
     displayReportsOnMapState.mockImplementation(() => () => {});
+    fetchFeaturesets.mockImplementation(() => () => {});
     hideSubjects.mockImplementation(() => () => {});
     updateHeatmapSubjects.mockImplementation(() => () => {});
     updateTrackState.mockImplementation(() => () => {});
@@ -100,17 +107,29 @@ describe('SideBar - MapLayersTab', () => {
     await userEvent.click(screen.getByRole('tab', { name: 'Features' }));
 
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(screen.getByRole('checkbox', { name: 'Show all features' })).toBeInTheDocument();
   });
 
-  test('shows the features tab once the feature sets request fails', async () => {
+  test('shows the features tab with an error once the feature sets request fails', async () => {
     store.data.featureSetsStatus.error = new Error('Network Error');
     renderMapLayersTab();
 
     await userEvent.click(screen.getByRole('tab', { name: 'Features' }));
 
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent("The features couldn't be loaded.");
     expect(screen.getByRole('checkbox', { name: 'Show all features' })).toBeInTheDocument();
+  });
+
+  test('fetches the feature sets again when the user retries after a failure', async () => {
+    store.data.featureSetsStatus.error = new Error('Network Error');
+    renderMapLayersTab();
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Features' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(fetchFeaturesets).toHaveBeenCalledTimes(1);
   });
 
   test('hides the subjects tab if subjects are not enabled in the system configuration', async () => {
