@@ -1,5 +1,7 @@
 import userPreferencesReducer, {
   INITIAL_STATE,
+  MARK_FEATURE_TIP_SEEN,
+  markFeatureTipSeen,
   SET_PLAY_SOUND_FOR_NEW_EVENTS,
   SET_PLAY_SOUND_FOR_NEW_IN_REACH_MESSAGES,
   SET_PLAY_SOUND_FOR_RADIO_STATE_CHANGE_TO_RED,
@@ -10,6 +12,13 @@ import userPreferencesReducer, {
 } from './';
 
 describe('Ducks - User preferences', () => {
+  test('markFeatureTipSeen dispatches the MARK_FEATURE_TIP_SEEN action', () => {
+    expect(markFeatureTipSeen('atlasIntroduction')).toEqual({
+      payload: 'atlasIntroduction',
+      type: MARK_FEATURE_TIP_SEEN,
+    });
+  });
+
   test('setPlaySoundForNewEvents dispatches the SET_PLAY_SOUND_FOR_NEW_EVENTS action', async () => {
     expect(setPlaySoundForNewEvents(true)).toEqual({
       payload: true,
@@ -34,6 +43,13 @@ describe('Ducks - User preferences', () => {
   describe('userPreferencesReducer', () => {
     test('returns the initial state', async () => {
       expect(userPreferencesReducer(undefined, {})).toEqual(INITIAL_STATE);
+    });
+
+    test('handles a MARK_FEATURE_TIP_SEEN action, keeping the tips seen before', () => {
+      const state = { ...INITIAL_STATE, seenFeatureTips: { otherTip: true } };
+      const expectedState = { ...INITIAL_STATE, seenFeatureTips: { atlasIntroduction: true, otherTip: true } };
+
+      expect(userPreferencesReducer(state, markFeatureTipSeen('atlasIntroduction'))).toEqual(expectedState);
     });
 
     test('handles a SET_PLAY_SOUND_FOR_NEW_EVENTS action', async () => {
