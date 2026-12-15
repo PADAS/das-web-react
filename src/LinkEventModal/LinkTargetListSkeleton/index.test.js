@@ -4,9 +4,7 @@ import { render, screen } from '../../test-utils';
 import LinkTargetListSkeleton, { ROW_COUNT } from './';
 
 describe('LinkEventModal - LinkTargetListSkeleton', () => {
-  const renderLinkTargetListSkeleton = (props = {}) => render(
-    <LinkTargetListSkeleton type={EVENT_LINK_TARGET_TYPES.INCIDENT} {...props} />
-  );
+  const renderLinkTargetListSkeleton = (props = {}) => render(<LinkTargetListSkeleton {...props} />);
 
   test('draws enough link targets to fill the results', () => {
     renderLinkTargetListSkeleton();
@@ -20,7 +18,7 @@ describe('LinkEventModal - LinkTargetListSkeleton', () => {
     expect(screen.getAllByTestId('linkTargetListSkeleton-addButton')).toHaveLength(ROW_COUNT);
   });
 
-  test('lays the rows out as incidents', () => {
+  test('lays the rows out as incidents by default', () => {
     renderLinkTargetListSkeleton();
 
     expect(screen.getByTestId('linkTargetListSkeleton')).toHaveClass('incident');

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import uniqBy from 'lodash/uniqBy';
 import { useDispatch, useSelector } from 'react-redux';
 import { useParams } from 'react-router';
@@ -44,10 +44,18 @@ const SubjectGroup = () => {
 
   const titleRef = useRef(null);
 
-  // The tables wait for their featured fields rather than gaining columns.
+  const [shownSubjectGroupId, setShownSubjectGroupId] = useState(null);
+
   const areSubjectSubtypeSchemasLoaded = subjectGroupSubjectSubtypeValues
     .every((subjectSubtypeValue) => subjectSubtypeSchemas[subjectSubtypeValue]?.isLoading === false);
+  const areTablesShown = shownSubjectGroupId === subjectGroupId;
   const isLoaded = !!subjectGroup && subjectTypesStatus.isLoaded;
+
+  // The tables wait for their featured fields rather than gaining columns, but
+  // only once: a subject joining later must not take away the user's place.
+  if (isLoaded && areSubjectSubtypeSchemasLoaded && !areTablesShown) {
+    setShownSubjectGroupId(subjectGroupId);
+  }
 
   const subjects = useMemo(
     () => uniqBy(subjectGroupTables.flatMap((subjectGroupTable) => subjectGroupTable.subjects), 'id'),
@@ -115,7 +123,7 @@ const SubjectGroup = () => {
     />
 
     {/* Another group's page opens at its top. */}
-    {areSubjectSubtypeSchemasLoaded
+    {areTablesShown
       ? <div className={styles.body} key={subjectGroup.id}>{renderBody()}</div>
       : <DetailViewLoader className={`${styles.body} ${styles.loading}`} label={t('loadingLabel')}>
         <SubjectGroupTableSkeleton aria-hidden="true" />

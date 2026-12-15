@@ -5,6 +5,7 @@ import { TAB_KEYS } from '../../../../../constants';
 import ActivitySkeleton from '../../../Activity/Skeleton';
 import DetailViewHeader from '../../../../DetailViewHeader';
 import DetailViewLoader from '../../../DetailViewLoader';
+import FooterActionButtonSkeleton from '../../../../FooterActionButtonSkeleton';
 import SchemaSummarySkeleton from '../Plan/SchemaSummarySkeleton';
 import Skeleton from '../../../../../Skeleton';
 
@@ -21,6 +22,8 @@ const LOCATION_ACTION_COUNT = 2;
 
 const LegOverviewSkeleton = () => {
   const { t } = useTranslation('patrols', { keyPrefix: 'legOverview.header' });
+  const { t: tDetailsView } = useTranslation('details-view');
+  const { t: tFooter } = useTranslation('patrols', { keyPrefix: 'legOverview.footer' });
   const { t: tHeader } = useTranslation('patrols', { keyPrefix: 'header' });
 
   const renderField = (labelClassName, value) => <div className={`${staticFieldsStyles.field} ${styles.field}`}>
@@ -119,11 +122,11 @@ const LegOverviewSkeleton = () => {
 
     <div className={footerStyles.footer}>
       <div className={footerStyles.leftActions}>
-        <Skeleton className={`${styles.actionButton} ${styles.noteButton}`} />
+        <FooterActionButtonSkeleton label={tDetailsView('addNoteButton')} />
 
-        <Skeleton className={`${styles.actionButton} ${styles.attachmentButton}`} />
+        <FooterActionButtonSkeleton label={tDetailsView('addAttachmentButton')} />
 
-        <Skeleton className={`${styles.actionButton} ${styles.eventButton}`} />
+        <FooterActionButtonSkeleton label={tFooter('addEventButtonText')} />
       </div>
 
       <div className={footerStyles.rightActions}>

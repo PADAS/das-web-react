@@ -12,23 +12,36 @@ import * as subjectTreeStyles from '../SubjectTree/styles.module.scss';
 export const ROW_COUNT = 40;
 const SUBJECT_GROUP_NAME_WIDTHS = ['4.75rem', '8.75rem', '3.75rem', '6rem', '8.25rem', '4.25rem', '8.25rem', '2rem'];
 const SUBJECT_NAME_WIDTHS = ['9.5rem', '6.5rem', '2.75rem', '7.5rem', '4rem', '10.5rem', '6.25rem', '2.75rem'];
-// The default subject types and the Other tab.
+// Until the types load, the default subject types and the Other tab.
 const SUBJECT_TYPE_TAB_TITLE_WIDTHS = ['3.75rem', '3.6875rem', '3.75rem', '3.5625rem', '2.75rem'];
 
-const SubjectsTabSkeleton = ({ isGrouped = true, ...otherProps }) => <div
+const renderSubjectTypeTab = (index, tabTitle) => <span
+  className={styles.tab}
+  data-testid="subjectsTabSkeleton-tab"
+  key={index}
+>
+  {tabTitle}
+</span>;
+
+const SubjectsTabSkeleton = ({ isGrouped = true, subjectTypeTabTitles, ...otherProps }) => <div
   aria-hidden="true"
   className={styles.subjectsTabSkeleton}
   data-testid="subjectsTabSkeleton"
   {...otherProps}
 >
   <div className={`${subjectsTabStyles.tabs} ${styles.tabs}`}>
-    {SUBJECT_TYPE_TAB_TITLE_WIDTHS.map((tabTitleWidth, index) => <span
-      className={styles.tab}
-      data-testid="subjectsTabSkeleton-tab"
-      key={index}
-    >
-      <Skeleton className={styles.tabTitle} style={{ width: tabTitleWidth }} />
-    </span>)}
+    {/* Each known title, hidden in its bar, gives the bar its tab's width. */}
+    {subjectTypeTabTitles
+      ? subjectTypeTabTitles.map((subjectTypeTabTitle, index) => renderSubjectTypeTab(
+        index,
+        <Skeleton className={styles.tabTitle}>
+          <span className={styles.hiddenTabTitle}>{subjectTypeTabTitle}</span>
+        </Skeleton>
+      ))
+      : SUBJECT_TYPE_TAB_TITLE_WIDTHS.map((tabTitleWidth, index) => renderSubjectTypeTab(
+        index,
+        <Skeleton className={styles.tabTitle} style={{ width: tabTitleWidth }} />
+      ))}
   </div>
 
   <SubjectListFiltersSkeleton className={subjectsTabStyles.filters} />

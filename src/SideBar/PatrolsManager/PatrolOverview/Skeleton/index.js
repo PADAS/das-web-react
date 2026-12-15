@@ -7,6 +7,7 @@ import { TAB_KEYS } from '../../../../constants';
 import ActivitySkeleton from '../../Activity/Skeleton';
 import DetailViewHeader from '../../../DetailViewHeader';
 import DetailViewLoader from '../../DetailViewLoader';
+import FooterActionButtonSkeleton from '../../../FooterActionButtonSkeleton';
 import Skeleton from '../../../../Skeleton';
 
 import * as footerStyles from '../Footer/styles.module.scss';
@@ -22,6 +23,7 @@ const OVERVIEW_TAB_KEY = 'overview';
 
 const PatrolOverviewSkeleton = () => {
   const { t } = useTranslation('patrols', { keyPrefix: 'patrolOverview' });
+  const { t: tDetailsView } = useTranslation('details-view');
   const { t: tHeader } = useTranslation('patrols', { keyPrefix: 'header' });
 
   return <div
@@ -149,11 +151,11 @@ const PatrolOverviewSkeleton = () => {
 
     <div className={footerStyles.footer}>
       <div className={footerStyles.leftActions}>
-        <Skeleton className={`${styles.actionButton} ${styles.noteButton}`} />
+        <FooterActionButtonSkeleton label={tDetailsView('addNoteButton')} />
 
-        <Skeleton className={`${styles.actionButton} ${styles.attachmentButton}`} />
+        <FooterActionButtonSkeleton label={tDetailsView('addAttachmentButton')} />
 
-        <Skeleton className={`${styles.actionButton} ${styles.eventButton}`} />
+        <FooterActionButtonSkeleton label={t('footer.addEventButtonText')} />
       </div>
 
       <div className={footerStyles.rightActions}>

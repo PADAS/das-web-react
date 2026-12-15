@@ -13,7 +13,7 @@ const DETAILS_WIDTHS_BY_TYPE = {
 export const ROW_COUNT = 20;
 const TITLE_WIDTHS = ['11rem', '8.5rem', '15rem', '10rem', '13.5rem', '9rem', '12rem'];
 
-const LinkTargetListSkeleton = ({ className = '', type, ...otherProps }) => {
+const LinkTargetListSkeleton = ({ className = '', type = INCIDENT, ...otherProps }) => {
   const detailsWidths = DETAILS_WIDTHS_BY_TYPE[type];
 
   return <div

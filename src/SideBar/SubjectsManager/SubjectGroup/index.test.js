@@ -121,20 +121,55 @@ describe('SideBar - SubjectsManager - SubjectGroup', () => {
     };
   });
 
+  const buildSubjectGroupTree = () => <Provider store={mockStore(state)}>
+    <TrackerContext.Provider value={{ track: jest.fn() }}>
+      <Routes>
+        <Route element={<SubjectGroup />} path="/subjects/groups/:subjectGroupId" />
+
+        <Route element={null} path="*" />
+      </Routes>
+
+      <LocationDisplay />
+    </TrackerContext.Provider>
+  </Provider>;
+
   const renderSubjectGroup = (subjectGroupId = 'rangers') => render(
-    <Provider store={mockStore(state)}>
-      <TrackerContext.Provider value={{ track: jest.fn() }}>
-        <Routes>
-          <Route element={<SubjectGroup />} path="/subjects/groups/:subjectGroupId" />
-
-          <Route element={null} path="*" />
-        </Routes>
-
-        <LocationDisplay />
-      </TrackerContext.Provider>
-    </Provider>,
+    buildSubjectGroupTree(),
     { initialEntries: [`/subjects/groups/${subjectGroupId}`] }
   );
+
+  const addCameraToConvoy = () => {
+    const [rangers, ...otherSubjectGroups] = state.data.subjectGroups;
+    const [north] = rangers.subgroups;
+    const [convoy] = north.subgroups;
+    const [person, vehicle] = state.data.subjectTypes.types;
+
+    state = {
+      ...state,
+      data: {
+        ...state.data,
+        subjectGroups: [
+          {
+            ...rangers,
+            subgroups: [{ ...north, subgroups: [{ ...convoy, subjects: [...convoy.subjects, 'Camera 1'] }] }],
+          },
+          ...otherSubjectGroups,
+        ],
+        subjectStore: { ...state.data.subjectStore, 'Camera 1': makeSubject('Camera 1', 'camera', 'vehicle') },
+        subjectSubtypeSchemas: { ...state.data.subjectSubtypeSchemas, camera: { isLoading: true } },
+        subjectTypes: {
+          ...state.data.subjectTypes,
+          types: [
+            person,
+            {
+              ...vehicle,
+              subtypes: [...vehicle.subtypes, { display: 'Camera', subject_type: 'vehicle', value: 'camera' }],
+            },
+          ],
+        },
+      },
+    };
+  };
 
   const getSubjectsCrumb = () => within(screen.getByRole('navigation', { name: 'Subject navigation' }))
     .getByRole('link', { name: 'Subjects' });
@@ -223,6 +258,29 @@ describe('SideBar - SubjectsManager - SubjectGroup', () => {
   test('shows a loader in place of its tables until it requests the schemas of its subtypes', () => {
     delete state.data.subjectSubtypeSchemas.jeep;
     renderSubjectGroup();
+
+    expect(screen.getByRole('status')).toHaveTextContent('Loading the subject group');
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  });
+
+  test('keeps its tables, and the focus in them, when a subject of a subtype whose schema is loading joins', () => {
+    const { rerender } = renderSubjectGroup();
+    screen.getByRole('checkbox', { name: 'Show Ranger 1 on the map' }).focus();
+
+    addCameraToConvoy();
+    rerender(buildSubjectGroupTree());
+
+    expect(screen.getAllByRole('table')).toHaveLength(2);
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'Show Ranger 1 on the map' })).toHaveFocus();
+  });
+
+  test('waits again for the schemas of the subtypes of another group it opens', async () => {
+    const { rerender } = renderSubjectGroup();
+    addCameraToConvoy();
+    rerender(buildSubjectGroupTree());
+
+    await userEvent.click(screen.getByRole('rowheader', { name: 'Convoy' }));
 
     expect(screen.getByRole('status')).toHaveTextContent('Loading the subject group');
     expect(screen.queryByRole('table')).not.toBeInTheDocument();

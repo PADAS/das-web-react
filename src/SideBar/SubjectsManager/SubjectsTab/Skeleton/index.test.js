@@ -9,10 +9,17 @@ describe('SideBar - SubjectsManager - SubjectsTab - Skeleton', () => {
     expect(screen.getByTestId('subjectsTabSkeleton')).toHaveAttribute('aria-hidden', 'true');
   });
 
-  test('draws a tab for each of the first four subject types and the Other tab', () => {
+  test('draws the tabs of a default site when it is given no titles', () => {
     render(<SubjectsTabSkeleton />);
 
     expect(screen.getAllByTestId('subjectsTabSkeleton-tab')).toHaveLength(5);
+  });
+
+  test('draws a tab for each title it is given, holding the title to take its width', () => {
+    render(<SubjectsTabSkeleton subjectTypeTabTitles={['Wildlife', 'Vehicle']} />);
+
+    expect(screen.getAllByTestId('subjectsTabSkeleton-tab').map((tab) => tab.textContent))
+      .toEqual(['Wildlife', 'Vehicle']);
   });
 
   test('draws the all subjects row and enough group rows to fill the tab, with two map buttons each', () => {

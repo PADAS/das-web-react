@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useId, useMemo, useState } from 'react';
+import { useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { AgGridReact } from 'ag-grid-react';
 import {
   CellStyleModule,
@@ -192,7 +192,7 @@ export const formatDateValue = (params) => {
 };
 
 // The grid sizes flex columns after the overlay shows and again on resizes.
-const SKELETON_LAYOUT_EVENT_TYPES = ['bodyScroll', 'columnResized', 'displayedColumnsChanged'];
+const SKELETON_COLUMN_EVENT_TYPES = ['columnResized', 'displayedColumnsChanged'];
 
 const SKELETON_COLUMN_KIND_BY_COLUMN_ID = {
   serial_number: COLUMN_KINDS.SERIAL,
@@ -202,6 +202,8 @@ const SKELETON_COLUMN_KIND_BY_COLUMN_ID = {
 const calcSkeletonColumnKind = (column) => SKELETON_COLUMN_KIND_BY_COLUMN_ID[column.getColId()]
   ?? (column.getColDef().valueFormatter === formatDateValue ? COLUMN_KINDS.DATE : COLUMN_KINDS.TEXT);
 
+const calcSkeletonMarginLeft = (api) => -api.getHorizontalPixelRange().left;
+
 // An export keeps its rows in view, so only loading rows draws a skeleton,
 // laid out on the columns the grid shows.
 export const LoadingOverlay = ({ api, isLoadingRows }) => {
@@ -209,16 +211,26 @@ export const LoadingOverlay = ({ api, isLoadingRows }) => {
 
   const feedTable = useContext(FeedTableContext);
 
-  const [, setLayoutChangeCount] = useState(0);
+  const skeletonRef = useRef(null);
+
+  const [, setColumnChangeCount] = useState(0);
 
   useEffect(() => {
-    const onLayoutChange = () => setLayoutChangeCount((layoutChangeCount) => layoutChangeCount + 1);
+    const onColumnChange = () => setColumnChangeCount((columnChangeCount) => columnChangeCount + 1);
+    // A scroll moves the rows rather than drawing their cells again.
+    const onBodyScroll = () => {
+      if (skeletonRef.current) {
+        skeletonRef.current.style.marginLeft = `${calcSkeletonMarginLeft(api)}px`;
+      }
+    };
 
-    SKELETON_LAYOUT_EVENT_TYPES.forEach((eventType) => api.addEventListener(eventType, onLayoutChange));
+    SKELETON_COLUMN_EVENT_TYPES.forEach((eventType) => api.addEventListener(eventType, onColumnChange));
+    api.addEventListener('bodyScroll', onBodyScroll);
 
     return () => {
       if (!api.isDestroyed()) {
-        SKELETON_LAYOUT_EVENT_TYPES.forEach((eventType) => api.removeEventListener(eventType, onLayoutChange));
+        SKELETON_COLUMN_EVENT_TYPES.forEach((eventType) => api.removeEventListener(eventType, onColumnChange));
+        api.removeEventListener('bodyScroll', onBodyScroll);
       }
     };
   }, [api]);
@@ -232,7 +244,8 @@ export const LoadingOverlay = ({ api, isLoadingRows }) => {
           width: column.getActualWidth(),
         }))}
         hasHeader={false}
-        style={{ marginLeft: -api.getHorizontalPixelRange().left }}
+        ref={skeletonRef}
+        style={{ marginLeft: calcSkeletonMarginLeft(api) }}
       />
 
       <span className="sr-only">{t('loadingLabel')}</span>

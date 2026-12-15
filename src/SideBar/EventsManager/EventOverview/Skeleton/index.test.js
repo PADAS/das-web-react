@@ -62,6 +62,14 @@ describe('SideBar - EventsManager - EventOverview - Skeleton', () => {
     expect(screen.getByTestId('eventOverviewSkeleton-saveButton')).toHaveClass('splitSaveButton');
   });
 
+  test('holds the labels of the footer buttons to take their widths', () => {
+    render(<EventOverviewSkeleton />);
+
+    expect(screen.getAllByTestId('footerActionButtonSkeleton').map((bar) => bar.textContent))
+      .toEqual(['Note', 'Attachment']);
+    expect(screen.getByTestId('eventOverviewSkeleton-addEventButton')).toHaveTextContent('Event');
+  });
+
   test('draws every details field', () => {
     render(<EventOverviewSkeleton />);
 

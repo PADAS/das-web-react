@@ -65,6 +65,9 @@ const SubjectsTab = () => {
     (state) => selectSubjectTypeTrees(state, activeSubjectTypeTab?.subjectTypes ?? EMPTY_SUBJECT_TYPES)
   );
 
+  const getSubjectTypeTabTitle = (subjectTypeTab) => subjectTypeTab.key === OTHER_SUBJECT_TYPES_TAB_KEY
+    ? t('otherSubjectTypesTabTitle')
+    : subjectTypeTab.subjectTypes[0].display;
   const hasLoadError = !!subjectTypesStatus.error || !!subjectGroupsStatus.error || !!subjectsStatus.error;
   const hasLoaded = subjectTypesStatus.isLoaded && subjectGroupsStatus.isLoaded && subjectsStatus.isLoaded;
   const isSearching = !!subjectListText.trim();
@@ -135,7 +138,10 @@ const SubjectsTab = () => {
   const renderContent = () => {
     if (isRetryingLoad || !hasLoaded) {
       return <DetailViewLoader className={styles.loader} label={t('loadingLabel')}>
-        <SubjectsTabSkeleton isGrouped={isSubjectListGrouped} />
+        <SubjectsTabSkeleton
+          isGrouped={isSubjectListGrouped}
+          subjectTypeTabTitles={subjectTypesStatus.isLoaded ? subjectTypeTabs.map(getSubjectTypeTabTitle) : undefined}
+        />
       </DetailViewLoader>;
     }
     if (hasLoadError) {
@@ -166,9 +172,7 @@ const SubjectsTab = () => {
         className={styles.tab}
         eventKey={subjectTypeTab.key}
         key={subjectTypeTab.key}
-        title={subjectTypeTab.key === OTHER_SUBJECT_TYPES_TAB_KEY
-          ? t('otherSubjectTypesTabTitle')
-          : subjectTypeTab.subjectTypes[0].display}
+        title={getSubjectTypeTabTitle(subjectTypeTab)}
       >
         <SubjectListFilters className={styles.filters} />
 

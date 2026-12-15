@@ -376,27 +376,7 @@ $footer-button-min-width: 4.375rem;
   }
 }
 
-// Footer buttons drop their labels on small layouts, and so do these.
 @mixin footer-skeleton {
-  .actionButton {
-    height: buttons.$chip-height;
-    width: buttons.$chip-height;
-  }
-
-  @media (min-width: layout.$md-layout-width-min) {
-    .noteButton {
-      width: 4.375rem;
-    }
-
-    .attachmentButton {
-      width: 7.0813rem;
-    }
-
-    .eventButton {
-      width: 4.6625rem;
-    }
-  }
-
   .saveButton {
     height: buttons.$chip-height;
     width: $footer-button-min-width;

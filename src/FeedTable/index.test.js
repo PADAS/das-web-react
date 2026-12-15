@@ -365,6 +365,30 @@ describe('FeedTable', () => {
       .toHaveStyle({ width: '321px' }));
   });
 
+  test('moves its skeleton rows with a horizontal scroll without drawing them again', () => {
+    const column = { getActualWidth: () => 200, getColDef: () => ({}), getColId: () => 'a' };
+    const listeners = {};
+    let scrollLeft = 0;
+    const api = {
+      addEventListener: (eventType, listener) => {
+        listeners[eventType] = listener;
+      },
+      getAllDisplayedColumns: jest.fn(() => [column]),
+      getHorizontalPixelRange: () => ({ left: scrollLeft, right: scrollLeft + 500 }),
+      isDestroyed: () => false,
+      removeEventListener: jest.fn(),
+    };
+    render(<FeedTableContext value={{ isSelectable: false }}>
+      <LoadingOverlay api={api} isLoadingRows />
+    </FeedTableContext>);
+
+    scrollLeft = 120;
+    act(() => listeners.bodyScroll());
+
+    expect(screen.getByTestId('feedTableSkeleton')).toHaveStyle({ marginLeft: '-120px' });
+    expect(api.getAllDisplayedColumns).toHaveBeenCalledTimes(1);
+  });
+
   test('sorts by one column only, even when a header is shift-clicked', async () => {
     await renderFeedTable(COLUMNS.map((column) => ({ ...column, sortable: true })));
 

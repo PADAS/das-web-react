@@ -4,6 +4,7 @@ import { TAB_KEYS } from '../../../../constants';
 
 import DetailViewHeader from '../../../DetailViewHeader';
 import DetailViewLoader from '../../../DetailViewLoader';
+import FooterActionButtonSkeleton from '../../../FooterActionButtonSkeleton';
 import FormFieldsSkeleton from '../../../FormFieldsSkeleton';
 import Skeleton from '../../../../Skeleton';
 
@@ -24,6 +25,7 @@ const EventOverviewSkeleton = ({
   parentCrumbs = null,
 }) => {
   const { t } = useTranslation('reports', { keyPrefix: 'eventsManager.eventOverview' });
+  const { t: tDetailsView } = useTranslation('details-view');
 
   const renderField = (fieldName, input = <Skeleton className={styles.fieldInput} shape="block" />) => <div
     className={detailsSectionStyles.field}
@@ -125,13 +127,13 @@ const EventOverviewSkeleton = ({
 
     <div className={footerStyles.footer}>
       <div className={footerStyles.leftActions}>
-        <Skeleton className={`${styles.actionButton} ${styles.noteButton}`} />
+        <FooterActionButtonSkeleton label={tDetailsView('addNoteButton')} />
 
-        <Skeleton className={`${styles.actionButton} ${styles.attachmentButton}`} />
+        <FooterActionButtonSkeleton label={tDetailsView('addAttachmentButton')} />
 
-        {!isCommunity && <Skeleton
-          className={`${styles.actionButton} ${styles.eventButton}`}
+        {!isCommunity && <FooterActionButtonSkeleton
           data-testid="eventOverviewSkeleton-addEventButton"
+          label={tDetailsView('addReportButtonTitle')}
         />}
       </div>
 

@@ -24,6 +24,15 @@
       .tabTitle {
         height: 1.125rem;
         margin-block: 0.2813rem;
+        width: max-content;
+
+        .hiddenTabTitle {
+          font-size: 1.125rem;
+          font-weight: 500;
+          line-height: 1.125rem;
+          visibility: hidden;
+          white-space: nowrap;
+        }
       }
     }
   }
