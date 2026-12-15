@@ -93,6 +93,8 @@ export const SIDEBAR_PANEL_TITLE_ID = 'side-bar-tab-header';
 export const SIDEBAR_PANEL_TITLE_SELECTOR = '[data-sidebar-panel-title]';
 
 export const TIME_SLIDER_ID = 'time-slider';
+export const TIME_SLIDER_MAP_CONTROL_ID = 'time-slider-map-control';
+export const TIME_SLIDER_RANGE_ID = 'time-slider-range';
 
 export const MAP_ICON_SIZE = 30;
 export const MAP_ICON_SCALE = 2;

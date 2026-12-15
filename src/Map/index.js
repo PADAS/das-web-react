@@ -21,6 +21,7 @@ import { fetchTracksIfNecessary } from '../utils/tracks';
 import { canShowTrackForSubject, subjectIsStatic } from '../utils/subjects';
 import { withMultiLayerHandlerAwareness, queryMultiLayerClickFeatures } from '../utils/map-handlers';
 import { getMapSubjectFeatureCollectionWithVirtualPositioning } from '../selectors/subjects';
+import { selectOtusTabWidth } from '../selectors/otus';
 import { selectTrackSettings } from '../selectors/tracks';
 import { EVENT_FILTER_CATEGORY, MAP_INTERACTION_CATEGORY, TrackerContext, trackEventFactory } from '../utils/analytics';
 import { findAnalyzerIdByChildFeatureId, getAnalyzerFeaturesAtPoint } from '../utils/analyzers';
@@ -35,10 +36,17 @@ import {
 import { MapContext } from '../MapContext';
 import { updatePatrolTrackState } from '../ducks/patrols';
 import useCrsBoundingBoxLayer from './layers/useCrsBoundingBoxLayer';
-import { useMapEventBinding, usePreviewFeature } from '../hooks';
+import { useMapEventBinding, useMatchMedia, usePreviewFeature } from '../hooks';
 import useNavigate from '../hooks/useNavigate';
 
-import { LAYER_IDS, PREVIEW_FEATURES, SYSTEM_CONFIG_FLAGS, TAB_KEYS } from '../constants';
+import {
+  BREAKPOINTS,
+  LAYER_IDS,
+  PREVIEW_FEATURES,
+  SYSTEM_CONFIG_FLAGS,
+  TAB_KEYS,
+  VERTICAL_NAV_RAIL_WIDTH_PIXELS,
+} from '../constants';
 
 import DelayedUnmount from '../DelayedUnmount';
 import EarthRangerMap from '../EarthRangerMap';
@@ -84,9 +92,10 @@ import CursorGpsDisplay from '../CursorGpsDisplay';
 import RightClickMarkerDropper from '../RightClickMarkerDropper';
 import ReportGeometryDrawer from '../ReportGeometryDrawer';
 import MapLocationSelectionOverview from '../MapLocationSelectionOverview';
+import KeyboardHint from './KeyboardHint';
 
 import './Map.scss';
-import { addMapImage } from '../utils/map';
+import { addMapImage, calcSidebarPaddingLeft } from '../utils/map';
 import { parseImgIdForMapImages } from '../utils/img';
 import { attachEventIconsToMap } from '../utils/eventMapIcons';
 
@@ -127,6 +136,7 @@ const Map = ({ children, inert = false, onMapLoad, socket }) => {
   const navigate = useNavigate();
 
   const eventVectorTilesEnabled = usePreviewFeature(PREVIEW_FEATURES.EVENTS_VECTOR_TILES);
+  const isMediumLayoutOrLarger = useMatchMedia(BREAKPOINTS.screenIsMediumLayoutOrLarger);
 
   useCrsBoundingBoxLayer();
 
@@ -139,6 +149,7 @@ const Map = ({ children, inert = false, onMapLoad, socket }) => {
   const heatmapSubjectIDs = useSelector(state => state.view.heatmapSubjectIDs);
   const hiddenAnalyzerIDs = useSelector(state => state.data.mapLayerFilter.hiddenAnalyzerIDs);
   const hiddenFeatureIDs = useSelector(state => state.data.mapLayerFilter.hiddenFeatureIDs);
+  const isNavigationMenuExpanded = useSelector((state) => state.view.sideBar.isNavigationMenuExpanded);
   const eventFilter = useSelector(state => state.data.eventFilter);
   const eventsEnabled = useSelector((state) => state.view.systemConfig[SYSTEM_CONFIG_FLAGS.EVENTS]);
   const hasGear = useSelector((state) => state.data.gear.hasGear);
@@ -148,6 +159,7 @@ const Map = ({ children, inert = false, onMapLoad, socket }) => {
   const maps = useSelector(state => state.data.maps);
   const mapSubjectFeatureCollection = useSelector(getMapSubjectFeatureCollectionWithVirtualPositioning);
   const patrolFilter = useSelector(state => state.data.patrolFilter);
+  const otusTabWidth = useSelector(selectOtusTabWidth);
   const patrolTrackState = useSelector(state => state.view.patrolTrackState);
   const popup = useSelector(state => state.view.popup);
   const showReportHeatmap = useSelector(state => state.view.showReportHeatmap);
@@ -162,6 +174,14 @@ const Map = ({ children, inert = false, onMapLoad, socket }) => {
   const messageableMapSubjects = mapSubjectFeatureCollection.features.filter(({ properties }) => !!properties?.messaging?.length);
 
   const currentTab = getCurrentTabFromURL(location.pathname);
+
+  // The sidebar covers the map's left edge, and so does its rail on its own.
+  const sidebarOffsetPixels = calcSidebarPaddingLeft({
+    isMediumLayoutOrLarger,
+    isNavigationMenuExpanded,
+    otusTabWidth,
+    pathname: location.pathname,
+  }) ?? (isMediumLayoutOrLarger ? VERTICAL_NAV_RAIL_WIDTH_PIXELS : 0);
 
   const showPopup = useCallback((...args) => dispatch(
     showPopupActionCreator(...args)
@@ -729,6 +749,7 @@ const Map = ({ children, inert = false, onMapLoad, socket }) => {
     inert={inert}
     isLocked={mapIsLocked}
     onMapLoaded={setMap}
+    sidebarOffsetPixels={sidebarOffsetPixels}
     >
     {map && <TileEventFeaturesProvider>
       {children}
@@ -768,6 +789,8 @@ const Map = ({ children, inert = false, onMapLoad, socket }) => {
 
       <div className='map-legends'>
         <div className='compass-wrapper'>
+          {!mapIsLocked && <KeyboardHint className='map-keyboard-hint' />}
+
           <CursorGpsDisplay />
 
           <MapCompassControl className='map-compass-control' inert={mapIsLocked} />

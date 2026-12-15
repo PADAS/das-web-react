@@ -1,5 +1,6 @@
-@use '../../../common/styles/inputs';
 @use '../../../common/styles/colors';
+@use '../../../common/styles/focus';
+@use '../../../common/styles/inputs';
 
 
 .dropdownWrapper {
@@ -22,6 +23,10 @@
 
   &.optionFocused, &:active {
     background-color: var(--er-ui-background-hover-background) !important;
+  }
+
+  &.optionFocused {
+    @include focus.ring-inset;
   }
 
   .optionLabel {

@@ -94,6 +94,12 @@
   max-width: 12rem;
   position: relative;
 
+  .map-keyboard-hint {
+    position: absolute;
+    right: calc(100% + 0.5rem);
+    top: 0;
+  }
+
   .map-compass-control {
     left: calc(100% + 0.5rem);
     position: absolute;
@@ -102,6 +108,18 @@
     &[inert] .mapboxgl-ctrl-icon {
       opacity: 0.25;
     }
+  }
+}
+
+.map-logo-control {
+  bottom: 0;
+  left: var(--sidebar-offset, 0);
+  position: absolute;
+  transform: translate(-0.25rem, -0.25rem) scale(0.7);
+  z-index: 2;
+
+  .mapboxgl-ctrl-logo {
+    border-radius: 1rem;
   }
 }
 

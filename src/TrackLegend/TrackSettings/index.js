@@ -29,6 +29,7 @@ const TrackSettings = () => {
   const customLengthErrorMessageId = useId();
   const customLengthOptionId = useId();
   const eventFilterOptionId = useId();
+  const trackLengthOriginName = useId();
 
   const [customLength, setCustomLength] = useState(trackSettings.length);
   const [syncedLength, setSyncedLength] = useState(trackSettings.length);
@@ -90,9 +91,10 @@ const TrackSettings = () => {
 
       <div className={styles.radioButton}>
         <input
-          className={styles.input}
           checked={trackSettings.origin === TRACK_LENGTH_ORIGINS.EVENT_FILTER}
+          className={styles.input}
           id={eventFilterOptionId}
+          name={trackLengthOriginName}
           onChange={onTrackLengthChange}
           type="radio"
           value={TRACK_LENGTH_ORIGINS.EVENT_FILTER}
@@ -105,9 +107,10 @@ const TrackSettings = () => {
 
       <div className={styles.radioButton}>
         <input
-          className={styles.input}
           checked={trackSettings.origin === TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH}
+          className={styles.input}
           id={customLengthOptionId}
+          name={trackLengthOriginName}
           onChange={onTrackLengthChange}
           type="radio"
           value={TRACK_LENGTH_ORIGINS.CUSTOM_LENGTH}

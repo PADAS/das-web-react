@@ -29,7 +29,15 @@ const getStartingMapPositionValues = (mapPosition) => mapPosition?.center && map
   ? { bearing: mapPosition.bearing, center: mapPosition.center, pitch: mapPosition.pitch, zoom: mapPosition.zoom }
   : {};
 
-const EarthRangerMap = ({ children, controls, inert = false, isLocked = false, onMapLoaded, ...otherProps }) => {
+const EarthRangerMap = ({
+  children,
+  controls,
+  inert = false,
+  isLocked = false,
+  onMapLoaded,
+  sidebarOffsetPixels = 0,
+  ...otherProps
+}) => {
   const { t } = useTranslation('map-controls', { keyPrefix: 'earthRangerMap' });
 
   const currentBaseLayer = useSelector(state => state.view.currentBaseLayer);
@@ -37,6 +45,7 @@ const EarthRangerMap = ({ children, controls, inert = false, isLocked = false, o
   const token = useSelector(state => state.data.token);
 
   const baseStyleRef = useRef(REACT_APP_BASE_MAP_STYLES);
+  const logoControlContainerRef = useRef(null);
   const mapContainerRef = useRef(null);
   const mapRef = useRef(null);
   const zoomControlContainerRef = useRef(null);
@@ -125,10 +134,23 @@ const EarthRangerMap = ({ children, controls, inert = false, isLocked = false, o
     }
   }, [mapLoaded, zoomControl]);
 
+  // Moved out of Mapbox's corner, so focus reaches it after the map's overlays.
+  useEffect(() => {
+    const logoControlElement = mapContainerRef.current.querySelector('.mapboxgl-ctrl-logo')?.parentElement;
+
+    if (mapLoaded && logoControlElement) {
+      logoControlContainerRef.current.append(logoControlElement);
+    }
+  }, [mapLoaded]);
+
   // Using this ref during render is intended.
   // eslint-disable-next-line react-hooks/refs
   return <MapContext.Provider value={mapRef.current}>
-    <div className="map-wrapper" inert={inert} style={{ height: '100%' }}>
+    <div
+      className="map-wrapper"
+      inert={inert}
+      style={{ '--sidebar-offset': `${sidebarOffsetPixels}px`, height: '100%' }}
+    >
       <div ref={mapContainerRef} {...otherProps} />
 
       {mapLoaded && <>
@@ -141,6 +163,8 @@ const EarthRangerMap = ({ children, controls, inert = false, isLocked = false, o
         <SkyLayer map={mapRef.current} />
 
         {children}
+
+        <div className='map-logo-control' ref={logoControlContainerRef} />
 
         <div className='map-controls-container'>{controls}</div>
 

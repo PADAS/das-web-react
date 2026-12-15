@@ -297,9 +297,11 @@
         "scheduledIndicator": "निर्धारित",
         "startAndEndColumnHeader": "सुरु र अन्त्य",
         "teamAndTracking": {
-          "jumpToLocationButtonLabel": "{{subject}} को स्थानमा जानुहोस्",
-          "listLabel": "खण्ड {{number}} द्वारा ट्र्याक गरिएका विषयहरू",
-          "teamLeadIndicator": "टोली नेता",
+          "subjectsPopover": {
+            "jumpToLocationButtonLabel": "{{subject}} को स्थानमा जानुहोस्",
+            "popoverLabel": "खण्ड {{number}} द्वारा ट्र्याक गरिएका विषयहरू",
+            "teamLeadIndicator": "टोली नेता"
+          },
           "toggleButtonLabel": "{{subject}} +{{extraSubjects}}",
           "toggleButtonTitle": "खण्ड {{number}} ले ट्र्याक गर्ने विषयहरू देखाउनुहोस्"
         },

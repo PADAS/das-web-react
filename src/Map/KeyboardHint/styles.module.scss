@@ -1,0 +1,19 @@
+@use '../../common/styles/colors';
+
+.keyboardHint {
+  align-items: center;
+  background-color: var(--er-ui-cta-primary);
+  border-radius: 1.125rem;
+  box-shadow: colors.with-opacity(var(--er-greyscale-0), 30%) 0 1px 4px;
+  color: var(--er-ui-text-primary-text-reversed);
+  display: flex;
+  font-size: 0.75rem;
+  height: 2.25rem;
+  margin: 0.5rem 0 0;
+  padding: 0 1rem;
+  white-space: nowrap;
+
+  &[hidden] {
+    display: none;
+  }
+}

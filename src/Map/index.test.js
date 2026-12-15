@@ -29,7 +29,15 @@ import MapDrawingToolsContextProvider from '../MapDrawingTools/ContextProvider';
 import { mockedSocket } from '../__test-helpers/MockSocketContext';
 import { mockStore } from '../__test-helpers/MockStore';
 import { INITIAL_GEAR_STATE } from '../ducks/gear';
-import { LAYER_IDS, PERMISSION_KEYS, PERMISSIONS, SYSTEM_CONFIG_FLAGS } from '../constants';
+import {
+  BREAKPOINTS,
+  LAYER_IDS,
+  PERMISSION_KEYS,
+  PERMISSIONS,
+  SIDEBAR_WIDTH_PIXELS,
+  SYSTEM_CONFIG_FLAGS,
+  VERTICAL_NAV_RAIL_WIDTH_PIXELS,
+} from '../constants';
 import { MAP_INTERACTION_CATEGORY } from '../utils/analytics';
 
 import Map, { MAP_DATA_FETCH_DEBOUNCE_MS, TIME_SLIDER_HISTORY_MAP_DATA_FETCH_DEBOUNCE_MS } from './';
@@ -237,6 +245,7 @@ describe('Map', () => {
         mapLocationSelection: {},
         modals: { modals: [] },
         showMapNames: {},
+        sideBar: { isNavigationMenuExpanded: false },
         simplifyMapDataOnZoom: {},
         subjectTrackState: { pinned: [], visible: [] },
         systemConfig: {
@@ -255,13 +264,16 @@ describe('Map', () => {
     jest.restoreAllMocks();
   });
 
-  const renderMap = (props, mockedStore) => render(<Provider store={mockedStore || mockStore(store)}>
-    <MapDrawingToolsContextProvider>
-      <MapContext.Provider value={map}>
-        <Map map={map} socket={mockedSocket} {...props} />
-      </MapContext.Provider>
-    </MapDrawingToolsContextProvider>
-  </Provider>);
+  const renderMap = (props, mockedStore, { initialEntries } = {}) => render(
+    <Provider store={mockedStore || mockStore(store)}>
+      <MapDrawingToolsContextProvider>
+        <MapContext.Provider value={map}>
+          <Map map={map} socket={mockedSocket} {...props} />
+        </MapContext.Provider>
+      </MapDrawingToolsContextProvider>
+    </Provider>,
+    { initialEntries }
+  );
 
   test('saving the map position on moveend', async () => {
     const mockedStore = mockStore(store);
@@ -299,6 +311,34 @@ describe('Map', () => {
     const { container } = renderMap();
 
     expect(container.querySelector('.map-wrapper')).not.toHaveAttribute('inert');
+  });
+
+  describe('sidebar offset', () => {
+    afterEach(() => {
+      BREAKPOINTS.screenIsMediumLayoutOrLarger.matches = true;
+    });
+
+    test('tells the map how much of it the sidebar rail covers while no tab is open', () => {
+      const { container } = renderMap();
+
+      expect(container.querySelector('.map-wrapper'))
+        .toHaveStyle({ '--sidebar-offset': `${VERTICAL_NAV_RAIL_WIDTH_PIXELS}px` });
+    });
+
+    test('tells the map how much of it the sidebar covers while a tab is open', () => {
+      const { container } = renderMap(undefined, undefined, { initialEntries: ['/events'] });
+
+      expect(container.querySelector('.map-wrapper'))
+        .toHaveStyle({ '--sidebar-offset': `${SIDEBAR_WIDTH_PIXELS + VERTICAL_NAV_RAIL_WIDTH_PIXELS}px` });
+    });
+
+    test('tells the map that nothing covers it on small layouts', () => {
+      BREAKPOINTS.screenIsMediumLayoutOrLarger.matches = false;
+
+      const { container } = renderMap();
+
+      expect(container.querySelector('.map-wrapper')).toHaveStyle({ '--sidebar-offset': '0px' });
+    });
   });
 
   describe('compass', () => {

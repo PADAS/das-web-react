@@ -3,6 +3,7 @@
 @use '../common/styles/buttons';
 @use '../common/styles/layout';
 @use '../common/styles/colors';
+@use '../common/styles/focus';
 
 $footer-button-min-width: 4.375rem;
 
@@ -45,10 +46,10 @@ $footer-button-min-width: 4.375rem;
     }
 
     &:focus-visible {
+      @include focus.field;
+
       background-color: var(--er-ui-background-primary-background);
-      border-color: var(--er-ui-cta-primary);
       color: var(--er-ui-cta-primary);
-      outline: 1px solid var(--er-ui-cta-primary);
     }
   }
 
@@ -63,10 +64,10 @@ $footer-button-min-width: 4.375rem;
     }
 
     &:focus-visible {
+      @include focus.field(var(--er-green-9));
+
       background-color: var(--er-ui-background-primary-background);
-      border-color: var(--er-green-9);
       color: var(--er-green-9);
-      outline: 1px solid var(--er-green-9);
     }
   }
 }
@@ -132,8 +133,7 @@ $footer-button-min-width: 4.375rem;
 
   &:focus-visible,
   &[data-focused-by-atlas] {
-    outline: 2px solid var(--er-ui-cta-primary);
-    outline-offset: 2px;
+    @include focus.ring($offset: 2px);
   }
 
   .icon {
@@ -280,11 +280,6 @@ $footer-button-min-width: 4.375rem;
 
       &:hover {
         border-bottom: 3px solid var(--er-ui-field-outline);
-      }
-
-      &:focus-visible {
-        background-color: var(--er-ui-background-selected-background);
-        box-shadow: none;
       }
 
       &[aria-selected="true"] {

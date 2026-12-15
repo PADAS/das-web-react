@@ -297,9 +297,11 @@
         "scheduledIndicator": "Programado",
         "startAndEndColumnHeader": "Inicio y fin",
         "teamAndTracking": {
-          "jumpToLocationButtonLabel": "Ir a la ubicación de {{subject}}",
-          "listLabel": "Sujetos rastreados por el tramo {{number}}",
-          "teamLeadIndicator": "Líder del equipo",
+          "subjectsPopover": {
+            "jumpToLocationButtonLabel": "Ir a la ubicación de {{subject}}",
+            "popoverLabel": "Sujetos rastreados por el tramo {{number}}",
+            "teamLeadIndicator": "Líder del equipo"
+          },
           "toggleButtonLabel": "{{subject}} +{{extraSubjects}}",
           "toggleButtonTitle": "Mostrar los sujetos que rastrea el tramo {{number}}"
         },

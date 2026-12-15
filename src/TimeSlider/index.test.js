@@ -8,6 +8,7 @@ import {
   SIDEBAR_DETAIL_VIEW_WIDTH_PIXELS,
   SIDEBAR_WIDTH_PIXELS,
   TIME_SLIDER_ID,
+  TIME_SLIDER_MAP_CONTROL_ID,
   VERTICAL_NAV_RAIL_WIDTH_PIXELS,
 } from '../constants';
 import {
@@ -591,6 +592,20 @@ describe('TimeSlider', () => {
 
     expect(setTimeSliderState).toHaveBeenCalledTimes(1);
     expect(setTimeSliderState).toHaveBeenCalledWith(false);
+  });
+
+  test('gives the focus back to its map control when the user closes the time slider', async () => {
+    render(<>
+      <button id={TIME_SLIDER_MAP_CONTROL_ID} type="button">Time slider control</button>
+
+      <Provider store={mockStore(store)}>
+        <TimeSlider />
+      </Provider>
+    </>);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Close timeslider' }));
+
+    expect(screen.getByRole('button', { name: 'Time slider control' })).toHaveFocus();
   });
 
   test('resets the virtual date to the end of the range and pauses the playback when the event filter date range is changed', async () => {

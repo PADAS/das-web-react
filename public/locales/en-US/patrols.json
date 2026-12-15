@@ -297,9 +297,11 @@
         "scheduledIndicator": "Scheduled",
         "startAndEndColumnHeader": "Start & End",
         "teamAndTracking": {
-          "jumpToLocationButtonLabel": "Jump to the location of {{subject}}",
-          "listLabel": "Subjects tracked by leg {{number}}",
-          "teamLeadIndicator": "Team lead",
+          "subjectsPopover": {
+            "jumpToLocationButtonLabel": "Jump to the location of {{subject}}",
+            "popoverLabel": "Subjects tracked by leg {{number}}",
+            "teamLeadIndicator": "Team lead"
+          },
           "toggleButtonLabel": "{{subject}} +{{extraSubjects}}",
           "toggleButtonTitle": "Show the subjects leg {{number}} tracks"
         },

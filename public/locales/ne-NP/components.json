@@ -535,16 +535,16 @@
     "closeButtonLabel": "समय स्लाइडर बन्द गर्नुहोस्",
     "dateRangeButtonLabel": "मिति दायरा परिवर्तन गर्नुहोस्",
     "endDateNowSliderLabel": "अहिले",
+    "playButtonLabel": "समय स्लाइडर चलाउनुहोस्",
     "sliderLabel": "समय स्लाइडर",
     "speedButtonLabel": "प्लेब्याक गति विकल्पहरू खोल्नुहोस्",
     "speedMenuHeader": "प्लेब्याक गति",
     "speedMenuLabel": "प्लेब्याक गति विकल्पहरू",
     "speedMenuOptionLabel": "प्लेब्याक गति {{speed}} मा सेट गर्नुहोस्",
+    "stopButtonLabel": "समय स्लाइडर रोक्नुहोस्",
     "timeSliderMapControl": {
-      "iconTitle": "समय स्लाइडर"
-    },
-    "playButtonLabel": "समय स्लाइडर चलाउनुहोस्",
-    "stopButtonLabel": "समय स्लाइडर रोक्नुहोस्"
+      "buttonLabel": "समय स्लाइडर"
+    }
   },
   "checkMark": {
     "fullyCheckedTitle": "देखिने",

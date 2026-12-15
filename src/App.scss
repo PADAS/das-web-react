@@ -1,8 +1,8 @@
 @use 'common/styles/colors';
 @use 'common/styles/animations';
 @use 'common/styles/buttons';
+@use 'common/styles/focus';
 @use 'common/styles/layout';
-@use 'common/styles/inputs';
 
 *,
 *::before,
@@ -39,7 +39,16 @@ canvas.mapboxgl-canvas {
   width: 100% !important;
 }
 
-$map-canvas: '.mapboxgl-canvas';
+// The map clips whatever is drawn outside its canvas, so the ring is drawn
+// over the canvas instead, beside the sidebar that covers its left edge.
+.mapboxgl-map:has(.mapboxgl-canvas:focus-visible)::after {
+  @include focus.ring-halo-inset;
+
+  content: '';
+  inset: 0 0 0 var(--sidebar-offset, 0);
+  pointer-events: none;
+  position: absolute;
+}
 
 :root {
   --nav-height: 2.75rem;
@@ -58,10 +67,6 @@ $map-canvas: '.mapboxgl-canvas';
     --vertical-nav-width: 2.75rem;
     --sidebar-width: min(#{layout.$sidebar-width-base}, calc(100vw - var(--vertical-nav-width)));
   }
-}
-
-[type="text"] {
-  @include inputs.default-text-input;
 }
 
 ul,
@@ -344,15 +349,6 @@ body {
 
   @media (min-width: layout.$md-layout-width-min) {
     right: 4rem;
-  }
-}
-
-.mapboxgl-ctrl-bottom-left {
-  pointer-events: none;
-  transform: translate(-0.25rem, -0.25rem) scale(0.7);
-
-  .mapboxgl-ctrl {
-    margin: 0;
   }
 }
 

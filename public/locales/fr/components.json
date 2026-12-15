@@ -529,16 +529,16 @@
     "closeButtonLabel": "Fermer le curseur temporel",
     "dateRangeButtonLabel": "Modifier la plage de dates",
     "endDateNowSliderLabel": "Maintenant",
+    "playButtonLabel": "Lancer le curseur temporel",
     "sliderLabel": "Curseur Temporel",
     "speedButtonLabel": "Ouvrir les options de vitesse de lecture",
     "speedMenuHeader": "Vitesse de Lecture",
     "speedMenuLabel": "Options de vitesse de lecture",
     "speedMenuOptionLabel": "Définir la vitesse de lecture sur {{speed}}",
+    "stopButtonLabel": "Arrêter le curseur temporel",
     "timeSliderMapControl": {
-      "iconTitle": "Curseur Temporel"
-    },
-    "playButtonLabel": "Lancer le curseur temporel",
-    "stopButtonLabel": "Arrêter le curseur temporel"
+      "buttonLabel": "Curseur Temporel"
+    }
   },
   "toastBody": {
     "defaultLinkTitle": "Cliquez ici  ",

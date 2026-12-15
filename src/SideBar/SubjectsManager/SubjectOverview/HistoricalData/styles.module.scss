@@ -107,12 +107,6 @@
     .pageButton {
       @include buttons.chip-icon-button;
 
-      &[aria-disabled='true'] {
-        @include buttons.disabled-button;
-
-        cursor: default;
-      }
-
       svg {
         height: 0.75rem;
         width: 0.75rem;

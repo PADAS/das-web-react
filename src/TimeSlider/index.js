@@ -10,7 +10,13 @@ import { ReactComponent as CrossIcon } from '../common/images/icons/cross.svg';
 import { ReactComponent as PauseIcon } from '../common/images/icons/pause.svg';
 import { ReactComponent as PlayIcon } from '../common/images/icons/play.svg';
 
-import { BREAKPOINTS, POPOVER_POPPER_CONFIG, TIME_SLIDER_ID } from '../constants';
+import {
+  BREAKPOINTS,
+  POPOVER_POPPER_CONFIG,
+  TIME_SLIDER_ID,
+  TIME_SLIDER_MAP_CONTROL_ID,
+  TIME_SLIDER_RANGE_ID,
+} from '../constants';
 import { calcSidebarPaddingLeft } from '../utils/map';
 import {
   clearVirtualDate,
@@ -181,6 +187,12 @@ const TimeSlider = () => {
 
   const hideDateRangePopover = useCallback(() => setIsDateRangePopoverOpen(false), []);
 
+  const onClose = () => {
+    dispatch(setTimeSliderState(false));
+
+    document.getElementById(TIME_SLIDER_MAP_CONTROL_ID)?.focus();
+  };
+
   useEffect(() => {
     // The compact slider drops the speed button, so its menu would come back
     // open when the slider widens again.
@@ -287,6 +299,7 @@ const TimeSlider = () => {
           { locale: dateLocales[i18n.language] },
         )}
         className={styles.slider}
+        id={TIME_SLIDER_RANGE_ID}
         max="1"
         min="0"
         onChange={onChangeSlider}
@@ -334,7 +347,7 @@ const TimeSlider = () => {
     {!isCompact && <button
       aria-label={t('closeButtonLabel')}
       className={styles.closeButton}
-      onClick={() => dispatch(setTimeSliderState(false))}
+      onClick={onClose}
       title={t('closeButtonLabel')}
       type="button"
     >
