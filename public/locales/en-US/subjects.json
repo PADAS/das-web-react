@@ -78,6 +78,7 @@
           "down": "Sort historical data in ascending order",
           "up": "Sort historical data in descending order"
         },
+        "sourcesLoadErrorMessage": "The observers couldn't be loaded.",
         "tableCaption": "Observations of {{name}}",
         "timeColumnTitle": "Time",
         "timeLabel": "Time"

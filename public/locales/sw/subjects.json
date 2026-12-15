@@ -78,6 +78,7 @@
           "down": "Panga data za zamani kwa mpangilio wa kupanda",
           "up": "Panga data za zamani kwa mpangilio wa kushuka"
         },
+        "sourcesLoadErrorMessage": "Wachunguzi hawakuweza kupakiwa.",
         "tableCaption": "Uchunguzi wa {{name}}",
         "timeColumnTitle": "Wakati",
         "timeLabel": "Wakati"
