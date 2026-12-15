@@ -57,6 +57,25 @@
       @include shared.loader;
     }
 
+    .loadMoreError {
+      align-items: center;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      padding: 1rem;
+
+      .loadMoreErrorMessage {
+        color: var(--er-ui-text-primary-text);
+        font-size: 0.875rem;
+        margin: 0;
+        text-align: center;
+      }
+
+      .retryButton {
+        @include buttons.chip-text-button;
+      }
+    }
+
     .emptyState {
       @include shared.empty-state;
     }

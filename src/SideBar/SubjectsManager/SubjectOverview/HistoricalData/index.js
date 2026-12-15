@@ -33,9 +33,11 @@ import IconTooltip from '../../../../IconTooltip';
 import * as styles from './styles.module.scss';
 
 const EMPTY_DATE_RANGE = { lower: null, upper: null };
+const EMPTY_DEVICE_STATUS_PROPERTIES = [];
 const EMPTY_OBSERVATIONS = [];
 const EMPTY_SOURCES_BY_ID = new Map();
 
+const FORBIDDEN_STATUS = 403;
 const LOADING_SPINNER_SIZE = 20;
 
 const stringifyObservationLocation = (location, coordinatesRepresentation) => {
@@ -79,8 +81,8 @@ const HistoricalData = ({ subject }) => {
 
   const [dateRange, setDateRange] = useState(EMPTY_DATE_RANGE);
   const [datesButton, setDatesButton] = useState(null);
-  const [failureRequestKey, setFailureRequestKey] = useState(null);
   const [isDatesPopoverOpen, setIsDatesPopoverOpen] = useState(false);
+  const [loadFailure, setLoadFailure] = useState(null);
   const [observationsPage, setObservationsPage] = useState(null);
   const [page, setPage] = useState(1);
   const [retryCount, setRetryCount] = useState(0);
@@ -90,18 +92,23 @@ const HistoricalData = ({ subject }) => {
   // A response counts only while its request key still matches.
   const requestKey = `${subject.id}|${dateRange.lower}|${dateRange.upper}|${page}|${sortDirection}|${retryCount}`;
 
-  const hasLoadFailed = failureRequestKey === requestKey;
+  const hasLoadFailed = loadFailure?.requestKey === requestKey;
   const hasSourceProviders = !!sourceProviderNamesByKey;
   const isDateRangeModified = !!dateRange.lower || !!dateRange.upper;
+  // DAS lets only some roles read observations, and nothing else says which.
+  const isLoadForbidden = hasLoadFailed && loadFailure.status === FORBIDDEN_STATUS;
   // A page stays shown until the next one loads, so the table keeps its place.
   const isLoading = !hasLoadFailed && observationsPage?.requestKey !== requestKey;
   const observations = observationsPage?.observations ?? null;
   const pageCount = Math.max(Math.ceil((observationsPage?.count ?? 0) / SUBJECT_OBSERVATIONS_PAGE_SIZE), 1);
   const showsLocation = !subjectIsStatic(subject);
-  // Each label a device reported on the page gets its own column.
-  const deviceStatusLabels = uniq((observations ?? EMPTY_OBSERVATIONS)
-    .flatMap((observation) => observation.device_status_properties ?? [])
-    .map((deviceStatusProperty) => deviceStatusProperty.label));
+  // Each reading gets a column, the subject's latest first so they hold their
+  // place across pages, then any other the page reported.
+  const deviceStatusLabels = uniq([
+    ...(subject.device_status_properties ?? EMPTY_DEVICE_STATUS_PROPERTIES),
+    ...(observations ?? EMPTY_OBSERVATIONS)
+      .flatMap((observation) => observation.device_status_properties ?? EMPTY_DEVICE_STATUS_PROPERTIES),
+  ].map((deviceStatusProperty) => deviceStatusProperty.label));
 
   // A device's id means nothing to a user, but its provider's name does, and
   // its key stands in for users who may not read providers.
@@ -146,6 +153,12 @@ const HistoricalData = ({ subject }) => {
   };
 
   const renderBody = () => {
+    if (isLoadForbidden) {
+      return <div className={styles.emptyState}>
+        <p className={styles.emptyStateMessage}>{t('noPermissionMessage')}</p>
+      </div>;
+    }
+
     if (hasLoadFailed) {
       return <div className={styles.emptyState}>
         <p className={styles.emptyStateMessage}>{t('loadErrorMessage')}</p>
@@ -273,7 +286,7 @@ const HistoricalData = ({ subject }) => {
       until: dateRange.upper,
     }))
       .then((observationsResponse) => {
-        setFailureRequestKey(null);
+        setLoadFailure(null);
         setObservationsPage({
           count: observationsResponse.count,
           observations: observationsResponse.results,
@@ -286,7 +299,7 @@ const HistoricalData = ({ subject }) => {
       })
       .catch((error) => {
         if (!isCancel(error)) {
-          setFailureRequestKey(requestKey);
+          setLoadFailure({ requestKey, status: error.response?.status });
         }
       });
 
@@ -295,7 +308,7 @@ const HistoricalData = ({ subject }) => {
 
   return <div className={styles.historicalData} ref={scrollContainerRef}>
     <div className={styles.section}>
-      <div className={styles.header}>
+      {!isLoadForbidden && <div className={styles.header}>
         <button
           aria-controls={isDatesPopoverOpen ? datesPopoverId : undefined}
           aria-expanded={isDatesPopoverOpen}
@@ -323,7 +336,7 @@ const HistoricalData = ({ subject }) => {
             ? <ArrowDownIcon aria-hidden="true" />
             : <ArrowUpIcon aria-hidden="true" />}
         </button>
-      </div>
+      </div>}
 
       {renderBody()}
 

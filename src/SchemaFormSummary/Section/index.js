@@ -47,18 +47,20 @@ const Section = ({
 }) => {
   const renderFieldValue = (field) => {
     const value = formData[field.details.value];
-    const subjectIds = field.type === FORM_ELEMENT_TYPES.CHOICE_LIST && field.details.hasSubjectOptions
-      ? [value ?? []].flat()
-      : [];
 
-    if (subjectIds.length > 0) {
-      return subjectIds.map((subjectId, index) => <Fragment key={subjectId}>
-        {index > 0 && ', '}
+    if (field.type === FORM_ELEMENT_TYPES.CHOICE_LIST && field.details.hasSubjectOptions) {
+      // A value can hold empty strings, which name no subject.
+      const subjectIds = [value ?? []].flat().filter((subjectId) => !!subjectId);
 
-        <ChoiceListSubjectLink subjectId={subjectId}>
-          {field.details.options.find((option) => option.value === subjectId)?.display ?? subjectId}
-        </ChoiceListSubjectLink>
-      </Fragment>);
+      return subjectIds.length > 0
+        ? subjectIds.map((subjectId, index) => <Fragment key={subjectId}>
+          {index > 0 && ', '}
+
+          <ChoiceListSubjectLink subjectId={subjectId}>
+            {field.details.options.find((option) => option.value === subjectId)?.display ?? subjectId}
+          </ChoiceListSubjectLink>
+        </Fragment>)
+        : EMPTY_VALUE;
     }
     return getHumanizedFieldValue(field, value, EMPTY_VALUE, coordinatesRepresentation);
   };

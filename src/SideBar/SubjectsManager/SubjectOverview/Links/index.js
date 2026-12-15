@@ -78,6 +78,7 @@ const Links = ({ subject }) => {
   const eventsNextPageUrl = currentEventsPage?.nextPageUrl ?? null;
   const hasLoadFailed = eventsFailureRequestKey === eventsRequestKey
     || patrolsFailureRequestKey === patrolsRequestKey;
+  const hasLoadMoreEventsFailed = !!currentEventsPage?.hasLoadMoreFailed;
   const patrols = canReadPatrols ? currentPatrolsResult?.patrols : EMPTY_PATROLS;
 
   const links = useMemo(() => {
@@ -124,19 +125,32 @@ const Links = ({ subject }) => {
           signal: loadMoreEventsAbortControllerRef.current.signal,
         }));
 
-        setEventsPage((currentEventsPage) => ({
-          ...currentEventsPage,
-          events: [...currentEventsPage.events, ...eventsResponse.results],
-          nextPageUrl: eventsResponse.next,
-        }));
+        setEventsPage((currentEventsPage) => {
+          const loadedEventIds = new Set(currentEventsPage.events.map((event) => event.id));
+
+          // A new event shifts the pages by one, so the next can repeat a row.
+          return {
+            ...currentEventsPage,
+            events: [
+              ...currentEventsPage.events,
+              ...eventsResponse.results.filter((event) => !loadedEventIds.has(event.id)),
+            ],
+            nextPageUrl: eventsResponse.next,
+          };
+        });
       } catch (error) {
         if (!isCancel(error)) {
-          setEventsFailureRequestKey(eventsRequestKey);
+          setEventsPage((currentEventsPage) => ({ ...currentEventsPage, hasLoadMoreFailed: true }));
         }
       } finally {
         isLoadingMoreEventsRef.current = false;
       }
     }
+  };
+
+  const onRetryLoadMoreEvents = () => {
+    setEventsPage((currentEventsPage) => ({ ...currentEventsPage, hasLoadMoreFailed: false }));
+    onLoadMoreEvents();
   };
 
   const onSearchChange = (event) => {
@@ -183,7 +197,7 @@ const Links = ({ subject }) => {
       className={styles.list}
       element="ul"
       getScrollParent={() => scrollContainerRef.current}
-      hasMore={!!eventsNextPageUrl}
+      hasMore={!!eventsNextPageUrl && !hasLoadMoreEventsFailed}
       loadMore={onLoadMoreEvents}
       useWindow={false}
     >
@@ -191,11 +205,19 @@ const Links = ({ subject }) => {
         ? <EventLinkRow event={link.event} key={link.id} />
         : <PatrolLinkRow key={link.id} patrol={link.patrol} />)}
 
-      {!!eventsNextPageUrl && <li className={styles.loader} key="loading-more-links">
-        <MoonLoader aria-hidden color="var(--er-ui-cta-primary)" size={LOADING_SPINNER_SIZE} />
+      {!!eventsNextPageUrl && (hasLoadMoreEventsFailed
+        ? <li className={styles.loadMoreError} key="load-more-links-error">
+          <p className={styles.loadMoreErrorMessage} role="alert">{t('loadMoreErrorMessage')}</p>
 
-        <span className="sr-only" role="status">{t('loadingMoreLabel')}</span>
-      </li>}
+          <button className={styles.retryButton} onClick={onRetryLoadMoreEvents} type="button">
+            {t('retryButtonLabel')}
+          </button>
+        </li>
+        : <li className={styles.loader} key="loading-more-links">
+          <MoonLoader aria-hidden color="var(--er-ui-cta-primary)" size={LOADING_SPINNER_SIZE} />
+
+          <span className="sr-only" role="status">{t('loadingMoreLabel')}</span>
+        </li>)}
     </InfiniteScroll>;
   };
 

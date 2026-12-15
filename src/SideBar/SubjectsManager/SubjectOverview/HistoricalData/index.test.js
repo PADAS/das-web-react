@@ -105,6 +105,17 @@ describe('SideBar - SubjectsManager - SubjectOverview - HistoricalData', () => {
     expect(getRowCells(2)).toEqual(['-', '24', 'Savannah Tracking', '02 Nov 26 20:00', '-1.300000°, 36.800000°']);
   });
 
+  test('keeps a column first for each latest reading of the subject, even on a page that did not report it', async () => {
+    subject.device_status_properties = [{ label: 'speed', units: 'km/h', value: 12 }];
+    renderHistoricalData();
+
+    await findTable();
+
+    expect(screen.getAllByRole('columnheader').map((columnHeader) => columnHeader.textContent))
+      .toEqual(['speed', 'battery', 'temperature', 'Observed By', 'Time', 'Location']);
+    expect(getRowCells(1)).toEqual(['-', '80 %', '-', 'Savannah Tracking', '02 Nov 26 21:58', '-1.300000°, 36.800000°']);
+  });
+
   test('shows an empty location for an observation without a position', async () => {
     observations = [makeObservation('no-position', '2026-11-02T21:58:00Z', [], { latitude: 0, longitude: 0 })];
     renderHistoricalData();
@@ -349,6 +360,18 @@ describe('SideBar - SubjectsManager - SubjectOverview - HistoricalData', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
 
     expect(await findTable()).toBeVisible();
+  });
+
+  test('says the user may not view the observations, with nothing to retry or filter, when DAS forbids them', async () => {
+    fetchSubjectObservationsPage.mockImplementation(() => async () => {
+      throw Object.assign(new Error('Forbidden'), { response: { status: 403 } });
+    });
+    renderHistoricalData();
+
+    expect(await screen.findByText('You don\'t have permission to view this subject\'s historical data.'))
+      .toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Dates' })).not.toBeInTheDocument();
   });
 
   test('lists the observations of a sort that failed once when they load on a later try', async () => {

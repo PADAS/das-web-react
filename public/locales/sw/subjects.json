@@ -66,6 +66,7 @@
         "nextPageButtonLabel": "Ukurasa unaofuata",
         "noObservationsInDateRangeMessage": "Hakuna uchunguzi katika upeo huu wa tarehe.",
         "noObservationsMessage": "Mada hii bado haina uchunguzi wowote.",
+        "noPermissionMessage": "Huna ruhusa ya kuona data za zamani za mada hii.",
         "observedByColumnTitle": "Imechunguzwa na",
         "outsideBboxTooltipButtonLabel": "Maelezo zaidi kuhusu umbizo la eneo",
         "outsideBboxTooltipTitle": "Eneo linaonyeshwa kwa umbizo la DEG. EPSG:{{epsgCode}} {{crsName}} haipatikani katika eneo hili.",
@@ -97,6 +98,7 @@
         "loadErrorMessage": "Viungo havikuweza kupakiwa.",
         "loadingLabel": "Inapakia viungo",
         "loadingMoreLabel": "Inapakia viungo zaidi",
+        "loadMoreErrorMessage": "Viungo zaidi havikuweza kupakiwa.",
         "noLinksMessage": "Mada hii haijaripoti matukio wala kuongoza doria.",
         "noMatchingLinksMessage": "Hakuna tukio wala doria inayolingana na utafutaji wako.",
         "patrolLinkRow": {

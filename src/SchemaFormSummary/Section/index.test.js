@@ -234,5 +234,18 @@ describe('SchemaFormSummary - Section', () => {
 
       expect(screen.getByText('Subject Field').nextElementSibling).toHaveTextContent('-');
     });
+
+    test('shows a placeholder when the value is an empty string', () => {
+      renderSubjectSection({ subject_field: '' });
+
+      expect(screen.getByText('Subject Field').nextElementSibling).toHaveTextContent('-');
+    });
+
+    test('leaves the empty strings of a list out of its subjects', () => {
+      renderSubjectSection({ subject_field: ['', RANGER_ID] });
+
+      expect(screen.getByText('Subject Field').nextElementSibling).toHaveTextContent(/^Seattle No\. 5$/);
+      expect(screen.getAllByRole('link')).toHaveLength(1);
+    });
   });
 });
