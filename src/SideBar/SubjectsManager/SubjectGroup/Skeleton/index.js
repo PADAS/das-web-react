@@ -37,7 +37,7 @@ const SubjectGroupSkeleton = () => {
       </>}
     />
 
-    <DetailViewLoader className={subjectGroupStyles.body} label={t('loadingLabel')}>
+    <DetailViewLoader className={`${subjectGroupStyles.body} ${subjectGroupStyles.loading}`} label={t('loadingLabel')}>
       <SubjectGroupTableSkeleton aria-hidden="true" />
     </DetailViewLoader>
   </div>;

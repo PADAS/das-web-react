@@ -33,10 +33,6 @@
     }
   }
 
-  .loader {
-    @include shared.loader;
-  }
-
   .emptyState {
     @include shared.empty-state;
   }

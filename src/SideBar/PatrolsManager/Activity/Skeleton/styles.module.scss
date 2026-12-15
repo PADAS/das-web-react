@@ -1,27 +1,45 @@
 .activitySkeleton {
   .heading {
     height: 1.125rem;
-    margin: 0.1875rem 0;
-    width: 5rem;
+    margin-block: 0.1875rem;
+    width: 3.75rem;
   }
 
   .timeLabel {
     height: 0.875rem;
-    width: 2rem;
+    margin-block: 0.2188rem;
+    width: 1.9688rem;
   }
 
   .expandAllButton {
-    width: 5.5rem;
+    width: 5.1375rem;
   }
 
   .statLabel {
     height: 0.875rem;
-    margin: 0.1875rem 0;
-    width: 70%;
+    margin-block: 0.2188rem;
   }
 
   .statValue {
-    margin: 0.25rem 0;
-    width: 50%;
+    margin-block: 0.25rem;
+  }
+
+  .activityList {
+    pointer-events: none;
+
+    .itemIcon {
+      height: 2.5rem;
+      margin-left: 0.25rem;
+      width: 2.5rem;
+    }
+
+    .itemText {
+      height: 0.875rem;
+      margin-block: 0.2188rem;
+    }
+
+    .itemDate {
+      width: 6.3375rem;
+    }
   }
 }

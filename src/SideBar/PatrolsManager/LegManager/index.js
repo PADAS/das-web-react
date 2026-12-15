@@ -41,7 +41,7 @@ const LegManager = () => {
       return <NewLegSkeleton patrolId={patrolId} />;
     }
     if (legPath?.endsWith('/edit')) {
-      return <EditLegSkeleton legId={legPath.split('/')[0]} patrolId={patrolId} />;
+      return <EditLegSkeleton legId={legPath.split('/')[0]} patrol={patrol} patrolId={patrolId} />;
     }
     return <LegOverviewSkeleton />;
   };

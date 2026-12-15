@@ -101,6 +101,17 @@
     }
   }
 
+  [class~='ag-overlay-loading-wrapper']:has(.loadingOverlay) {
+    align-items: stretch;
+    background-color: transparent;
+
+    [class~='ag-react-container'] {
+      display: flex;
+      flex: 1;
+      min-width: 0;
+    }
+  }
+
   [class~='ag-column-moving'] {
     [class~='ag-header-cell'], [class~='ag-cell'] {
       background-color: var(--er-ui-background-primary-background);
@@ -113,8 +124,10 @@
 }
 
 .loadingOverlay {
-  align-self: stretch;
   display: flex;
+  height: 100%;
+  overflow: hidden;
+  padding-top: calc(#{shared.$header-height} + 1px);
   width: 100%;
 }
 

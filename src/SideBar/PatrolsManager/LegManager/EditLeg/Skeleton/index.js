@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
+import { isPatrolSegmentAPause } from '../../../../../utils/patrols';
 import { TAB_KEYS } from '../../../../../constants';
 
 import DetailViewHeader from '../../../../DetailViewHeader';
@@ -12,9 +13,12 @@ import * as editLegStyles from '../styles.module.scss';
 import * as headerStyles from '../Header/styles.module.scss';
 import * as styles from './styles.module.scss';
 
-const EditLegSkeleton = ({ legId, patrolId }) => {
+// A patrol already in the store lays the form out as the leg's own.
+const EditLegSkeleton = ({ legId, patrol, patrolId }) => {
   const { t } = useTranslation('patrols', { keyPrefix: 'editLeg.header' });
   const { t: tHeader } = useTranslation('patrols', { keyPrefix: 'header' });
+
+  const patrolSegment = patrol?.patrol_segments.find((patrolSegment) => patrolSegment.id === legId);
 
   return <div className={`${editLegStyles.editLeg} ${styles.editLegSkeleton}`}>
     <DetailViewHeader
@@ -22,7 +26,7 @@ const EditLegSkeleton = ({ legId, patrolId }) => {
       crumbs={[
         { label: t('breadcrumbPatrolsLabel'), to: `/${TAB_KEYS.PATROLS}` },
         { label: <Skeleton className={styles.crumb} data-testid="editLegSkeleton-patrolCrumb" /> },
-        { label: <Skeleton className={styles.crumb} data-testid="editLegSkeleton-legCrumb" /> },
+        { label: <Skeleton className={styles.legCrumb} data-testid="editLegSkeleton-legCrumb" /> },
       ]}
       renderTitleBar={() => <>
         <div className={headerStyles.titleBarMain}>
@@ -44,7 +48,10 @@ const EditLegSkeleton = ({ legId, patrolId }) => {
     />
 
     <DetailViewLoader className={`${editLegStyles.body} ${styles.body}`}>
-      <LegFormSkeleton />
+      <LegFormSkeleton
+        isFirstLeg={!!patrolSegment && patrolSegment === patrol.patrol_segments[0]}
+        isPause={isPatrolSegmentAPause(patrolSegment)}
+      />
     </DetailViewLoader>
 
     <Footer disableSaveButton legId={legId} patrolId={patrolId} />

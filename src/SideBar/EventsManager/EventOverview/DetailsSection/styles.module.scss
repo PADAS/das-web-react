@@ -177,6 +177,12 @@
   margin-top: 0.5rem;
 }
 
+.schemaFormSkeleton {
+  background-color: var(--er-ui-background-primary-background);
+  margin-top: 0.5rem;
+  padding: 1rem;
+}
+
 .schemaFormSubmitButton {
   display: none;
 }

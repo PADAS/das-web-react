@@ -81,7 +81,11 @@ describe('SideBar - SubjectsManager - SubjectGroup', () => {
           'Ranger 2': makeSubject('Ranger 2', 'ranger', 'person'),
           'Truck 1': makeSubject('Truck 1', 'truck', 'vehicle'),
         },
-        subjectSubtypeSchemas: { ranger: { isLoading: false, schema: RANGER_SCHEMA }, truck: { isLoading: true } },
+        subjectSubtypeSchemas: {
+          jeep: { isLoading: false, schema: RANGER_SCHEMA },
+          ranger: { isLoading: false, schema: RANGER_SCHEMA },
+          truck: { error: new Error('Network error'), isLoading: false },
+        },
         subjectTypes: {
           error: null,
           isLoaded: true,
@@ -117,20 +121,55 @@ describe('SideBar - SubjectsManager - SubjectGroup', () => {
     };
   });
 
+  const buildSubjectGroupTree = () => <Provider store={mockStore(state)}>
+    <TrackerContext.Provider value={{ track: jest.fn() }}>
+      <Routes>
+        <Route element={<SubjectGroup />} path="/subjects/groups/:subjectGroupId" />
+
+        <Route element={null} path="*" />
+      </Routes>
+
+      <LocationDisplay />
+    </TrackerContext.Provider>
+  </Provider>;
+
   const renderSubjectGroup = (subjectGroupId = 'rangers') => render(
-    <Provider store={mockStore(state)}>
-      <TrackerContext.Provider value={{ track: jest.fn() }}>
-        <Routes>
-          <Route element={<SubjectGroup />} path="/subjects/groups/:subjectGroupId" />
-
-          <Route element={null} path="*" />
-        </Routes>
-
-        <LocationDisplay />
-      </TrackerContext.Provider>
-    </Provider>,
+    buildSubjectGroupTree(),
     { initialEntries: [`/subjects/groups/${subjectGroupId}`] }
   );
+
+  const addCameraToConvoy = () => {
+    const rangers = state.data.subjectGroups[0];
+    const north = rangers.subgroups[0];
+    const convoy = north.subgroups[0];
+    const vehicle = state.data.subjectTypes.types[1];
+
+    state = {
+      ...state,
+      data: {
+        ...state.data,
+        subjectGroups: [
+          {
+            ...rangers,
+            subgroups: [{ ...north, subgroups: [{ ...convoy, subjects: [...convoy.subjects, 'Camera 1'] }] }],
+          },
+          ...state.data.subjectGroups.slice(1),
+        ],
+        subjectStore: { ...state.data.subjectStore, 'Camera 1': makeSubject('Camera 1', 'camera', 'vehicle') },
+        subjectSubtypeSchemas: { ...state.data.subjectSubtypeSchemas, camera: { isLoading: true } },
+        subjectTypes: {
+          ...state.data.subjectTypes,
+          types: [
+            state.data.subjectTypes.types[0],
+            {
+              ...vehicle,
+              subtypes: [...vehicle.subtypes, { display: 'Camera', subject_type: 'vehicle', value: 'camera' }],
+            },
+          ],
+        },
+      },
+    };
+  };
 
   const getSubjectsCrumb = () => within(screen.getByRole('navigation', { name: 'Subject navigation' }))
     .getByRole('link', { name: 'Subjects' });
@@ -183,11 +222,12 @@ describe('SideBar - SubjectsManager - SubjectGroup', () => {
     expect(screen.getByTestId('subjectGroup-location')).toHaveTextContent(/^\/subjects$/);
   });
 
-  test('fetches the schema of each subtype of the subjects its tables list that was never requested', () => {
+  test('fetches the schema of each subtype of the subjects under the group, at any depth, never requested', () => {
     state.data.subjectSubtypeSchemas = {};
     renderSubjectGroup();
 
-    expect(fetchSubjectSubtypeSchema).toHaveBeenCalledTimes(2);
+    expect(fetchSubjectSubtypeSchema).toHaveBeenCalledTimes(3);
+    expect(fetchSubjectSubtypeSchema).toHaveBeenCalledWith('jeep');
     expect(fetchSubjectSubtypeSchema).toHaveBeenCalledWith('ranger');
     expect(fetchSubjectSubtypeSchema).toHaveBeenCalledWith('truck');
   });
@@ -197,6 +237,61 @@ describe('SideBar - SubjectsManager - SubjectGroup', () => {
     renderSubjectGroup();
 
     expect(fetchSubjectSubtypeSchema).not.toHaveBeenCalled();
+  });
+
+  test('shows a loader in place of its tables, below its header, until the schemas of its subtypes load', () => {
+    state.data.subjectSubtypeSchemas.jeep = { isLoading: true };
+    renderSubjectGroup();
+
+    expect(screen.getByRole('heading', { level: 2, name: 'Rangers' })).toBeVisible();
+    expect(screen.getByRole('status')).toHaveTextContent('Loading the subject group');
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  });
+
+  test('clips the skeleton of its tables while they load, rather than scrolling it', () => {
+    state.data.subjectSubtypeSchemas.jeep = { isLoading: true };
+    renderSubjectGroup();
+
+    expect(screen.getByRole('status')).toHaveClass('body loading');
+  });
+
+  test('shows a loader in place of its tables until it requests the schemas of its subtypes', () => {
+    delete state.data.subjectSubtypeSchemas.jeep;
+    renderSubjectGroup();
+
+    expect(screen.getByRole('status')).toHaveTextContent('Loading the subject group');
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  });
+
+  test('keeps its tables, and the focus in them, when a subject of a subtype whose schema is loading joins', () => {
+    const { rerender } = renderSubjectGroup();
+    screen.getByRole('checkbox', { name: 'Show Ranger 1 on the map' }).focus();
+
+    addCameraToConvoy();
+    rerender(buildSubjectGroupTree());
+
+    expect(screen.getAllByRole('table')).toHaveLength(2);
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'Show Ranger 1 on the map' })).toHaveFocus();
+  });
+
+  test('waits again for the schemas of the subtypes of another group it opens', async () => {
+    const { rerender } = renderSubjectGroup();
+    addCameraToConvoy();
+    rerender(buildSubjectGroupTree());
+
+    await userEvent.click(screen.getByRole('rowheader', { name: 'Convoy' }));
+
+    expect(screen.getByRole('status')).toHaveTextContent('Loading the subject group');
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  });
+
+  test('lists its subjects even when the schema of one of their subtypes fails to load', () => {
+    renderSubjectGroup();
+
+    expect(within(screen.getByRole('table', { name: 'North' })).getByRole('rowheader', { name: 'Truck 1' }))
+      .toBeInTheDocument();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 
   test('leads back to the Subjects tab', () => {

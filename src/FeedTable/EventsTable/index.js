@@ -33,6 +33,7 @@ import {
 import { calcEventFilterForRequest } from '../../utils/event-filter';
 import calcEventTypeFields from './utils/calcEventTypeFields';
 import { downloadFileFromUrl } from '../../utils/download';
+import { EVENT_TYPE_COLUMN_WIDTH, SERIAL_COLUMN_WIDTH } from '../utils/constants';
 import { fetchEventTypeSchema } from '../../ducks/event-schemas';
 import { objectToParamString } from '../../utils/query';
 import { PRIORITY_COLOR_MAP, tokenVar } from '../../utils/colors';
@@ -237,7 +238,7 @@ const EventsTable = ({ events, eventsFeed, toolbarContainer }) => {
       field: 'serial_number',
       headerName: t('serialColumnTitle'),
       minWidth: 80,
-      width: 100,
+      width: SERIAL_COLUMN_WIDTH,
       ...serverSortable('serial_number'),
     },
     {
@@ -246,7 +247,7 @@ const EventsTable = ({ events, eventsFeed, toolbarContainer }) => {
       headerName: t('eventTypeColumnTitle'),
       minWidth: 140,
       valueGetter: (params) => eventTypeTitleForEvent(params.data, eventTypes) ?? '',
-      width: 180,
+      width: EVENT_TYPE_COLUMN_WIDTH,
     },
     {
       cellRenderer: SubjectCell,

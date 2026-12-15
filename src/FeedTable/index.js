@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useState } from 'react';
+import { useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { AgGridReact } from 'ag-grid-react';
 import {
   CellStyleModule,
@@ -21,6 +21,8 @@ import MoonLoader from 'react-spinners/MoonLoader';
 import omit from 'lodash/omit';
 import { useTranslation } from 'react-i18next';
 
+import { COLUMN_KINDS } from './FeedTableSkeleton';
+import { DEFAULT_COLUMN_WIDTH } from './utils/constants';
 import FeedTableContext from './FeedTableContext';
 import { format, STANDARD_DATE_FORMAT } from '../utils/datetime';
 import { showToast } from '../utils/toast';
@@ -72,6 +74,7 @@ const DEFAULT_COL_DEF = {
   sortable: false,
   suppressHeaderKeyboardEvent: isFromControl,
   suppressKeyboardEvent: isFromControl,
+  width: DEFAULT_COLUMN_WIDTH,
 };
 
 const gridTheme = themeQuartz.withParams({
@@ -98,19 +101,6 @@ const gridTheme = themeQuartz.withParams({
   wrapperBorder: false,
   wrapperBorderRadius: 0,
 });
-
-// An export keeps its rows in view, so only loading rows draws a skeleton.
-const LoadingOverlay = ({ isLoadingRows }) => {
-  const { t } = useTranslation('components', { keyPrefix: 'feedTable' });
-
-  return isLoadingRows
-    ? <div className={styles.loadingOverlay} role="status">
-      <FeedTableSkeleton hasHeader={false} />
-
-      <span className="sr-only">{t('loadingLabel')}</span>
-    </div>
-    : <MoonLoader size={EXPORT_LOADER_SIZE} />;
-};
 
 const TABLE_ONLY_COLUMN_KEYS = ['defaultHidden', 'layoutScoped', 'menuName', 'serverSorted'];
 
@@ -199,6 +189,68 @@ export const formatDateValue = (params) => {
   const date = params.value ? new Date(params.value) : null;
 
   return date && !Number.isNaN(date.getTime()) ? format(date, STANDARD_DATE_FORMAT) : '';
+};
+
+// The grid sizes flex columns after the overlay shows and again on resizes.
+const SKELETON_COLUMN_EVENT_TYPES = ['columnResized', 'displayedColumnsChanged'];
+
+const SKELETON_COLUMN_KIND_BY_COLUMN_ID = {
+  serial_number: COLUMN_KINDS.SERIAL,
+  [TITLE_COLUMN.colId]: COLUMN_KINDS.TITLE,
+};
+
+const calcSkeletonColumnKind = (column) => SKELETON_COLUMN_KIND_BY_COLUMN_ID[column.getColId()]
+  ?? (column.getColDef().valueFormatter === formatDateValue ? COLUMN_KINDS.DATE : COLUMN_KINDS.TEXT);
+
+const calcSkeletonMarginLeft = (api) => -api.getHorizontalPixelRange().left;
+
+// An export keeps its rows in view, so only loading rows draws a skeleton,
+// laid out on the columns the grid shows.
+export const LoadingOverlay = ({ api, isLoadingRows }) => {
+  const { t } = useTranslation('components', { keyPrefix: 'feedTable' });
+
+  const feedTable = useContext(FeedTableContext);
+
+  const skeletonRef = useRef(null);
+
+  const [, setColumnChangeCount] = useState(0);
+
+  useEffect(() => {
+    const onColumnChange = () => setColumnChangeCount((columnChangeCount) => columnChangeCount + 1);
+    // A scroll moves the rows rather than drawing their cells again.
+    const onBodyScroll = () => {
+      if (skeletonRef.current) {
+        skeletonRef.current.style.marginLeft = `${calcSkeletonMarginLeft(api)}px`;
+      }
+    };
+
+    SKELETON_COLUMN_EVENT_TYPES.forEach((eventType) => api.addEventListener(eventType, onColumnChange));
+    api.addEventListener('bodyScroll', onBodyScroll);
+
+    return () => {
+      if (!api.isDestroyed()) {
+        SKELETON_COLUMN_EVENT_TYPES.forEach((eventType) => api.removeEventListener(eventType, onColumnChange));
+        api.removeEventListener('bodyScroll', onBodyScroll);
+      }
+    };
+  }, [api]);
+
+  return isLoadingRows
+    ? <div className={styles.loadingOverlay} role="status">
+      <FeedTableSkeleton
+        columns={api.getAllDisplayedColumns().map((column) => ({
+          isSelectable: feedTable.isSelectable,
+          kind: calcSkeletonColumnKind(column),
+          width: column.getActualWidth(),
+        }))}
+        hasHeader={false}
+        ref={skeletonRef}
+        style={{ marginLeft: calcSkeletonMarginLeft(api) }}
+      />
+
+      <span className="sr-only">{t('loadingLabel')}</span>
+    </div>
+    : <MoonLoader size={EXPORT_LOADER_SIZE} />;
 };
 
 // `layoutScoped` columns, such as a type's fields, keep an order per scope.

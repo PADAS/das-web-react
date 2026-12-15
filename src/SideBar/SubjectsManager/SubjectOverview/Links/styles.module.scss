@@ -5,6 +5,10 @@
 .links {
   @include shared.tab-panel;
 
+  &.loading {
+    overflow-y: hidden;
+  }
+
   .section {
     @include shared.section;
 

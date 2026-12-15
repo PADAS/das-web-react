@@ -2,9 +2,10 @@ import { act } from 'react';
 import { getGridApi, ModuleRegistry, ValidationModule } from 'ag-grid-community';
 import userEvent from '@testing-library/user-event';
 
+import FeedTableContext from './FeedTableContext';
 import { fireEvent, render, screen, waitFor } from '../test-utils';
 
-import FeedTable, { formatDateValue, TITLE_COLUMN } from '.';
+import FeedTable, { formatDateValue, LoadingOverlay, TITLE_COLUMN } from '.';
 
 const COLUMNS = [
   { colId: 'a', field: 'a', headerName: 'A' },
@@ -333,6 +334,59 @@ describe('FeedTable', () => {
 
     expect(await screen.findByTestId('feedTableSkeleton')).toBeInTheDocument();
     expect(screen.queryByTestId('feedTableSkeleton-header')).not.toBeInTheDocument();
+  });
+
+  test('lays the skeleton rows out on the columns the grid shows', async () => {
+    await renderFeedTable(
+      TITLED_COLUMNS.map((column) => column.colId === 'c' ? { ...column, defaultHidden: true } : column),
+      undefined,
+      ROWS,
+      { loading: true }
+    );
+
+    const skeletonCells = [...(await screen.findAllByTestId('feedTableSkeleton-row'))[0].children];
+
+    expect(skeletonCells).toHaveLength(3);
+    skeletonCells.forEach((skeletonCell, index) => {
+      expect(skeletonCell).toHaveStyle({ width: `${gridApi.getAllDisplayedColumns()[index].getActualWidth()}px` });
+    });
+    expect(skeletonCells[0].querySelector('.checkbox')).toBeInTheDocument();
+  });
+
+  test('moves its skeleton rows with the columns when the grid resizes them', async () => {
+    await renderFeedTable(COLUMNS, undefined, []);
+    render(<FeedTableContext value={{ isSelectable: false }}>
+      <LoadingOverlay api={gridApi} isLoadingRows />
+    </FeedTableContext>);
+
+    act(() => gridApi.setColumnWidths([{ key: 'a', newWidth: 321 }]));
+
+    await waitFor(() => expect(screen.getAllByTestId('feedTableSkeleton-row')[0].children[0])
+      .toHaveStyle({ width: '321px' }));
+  });
+
+  test('moves its skeleton rows with a horizontal scroll without drawing them again', () => {
+    const column = { getActualWidth: () => 200, getColDef: () => ({}), getColId: () => 'a' };
+    const listeners = {};
+    let scrollLeft = 0;
+    const api = {
+      addEventListener: (eventType, listener) => {
+        listeners[eventType] = listener;
+      },
+      getAllDisplayedColumns: jest.fn(() => [column]),
+      getHorizontalPixelRange: () => ({ left: scrollLeft, right: scrollLeft + 500 }),
+      isDestroyed: () => false,
+      removeEventListener: jest.fn(),
+    };
+    render(<FeedTableContext value={{ isSelectable: false }}>
+      <LoadingOverlay api={api} isLoadingRows />
+    </FeedTableContext>);
+
+    scrollLeft = 120;
+    act(() => listeners.bodyScroll());
+
+    expect(screen.getByTestId('feedTableSkeleton')).toHaveStyle({ marginLeft: '-120px' });
+    expect(api.getAllDisplayedColumns).toHaveBeenCalledTimes(1);
   });
 
   test('sorts by one column only, even when a header is shift-clicked', async () => {

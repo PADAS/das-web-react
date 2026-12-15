@@ -75,6 +75,10 @@
     min-height: 0;
     overflow-y: auto;
 
+    &.loading {
+      overflow: hidden;
+    }
+
     .emptyState {
       font-size: 1rem;
       padding: 1rem;

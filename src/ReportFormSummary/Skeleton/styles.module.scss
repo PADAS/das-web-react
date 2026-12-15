@@ -1,0 +1,41 @@
+.reportFormSummarySkeleton {
+  pointer-events: none;
+
+  .label {
+    height: 0.875rem;
+    margin-block: 0.2188rem;
+    max-width: 100%;
+
+    &.eventTypeLabel {
+      width: 4.1875rem;
+    }
+
+    &.reportedByLabel {
+      width: 4.75rem;
+    }
+  }
+
+  .value {
+    margin-block: 0.25rem;
+    max-width: 100%;
+
+    &.eventTypeValue {
+      width: 8rem;
+    }
+
+    &.reportedByValue {
+      width: 5rem;
+    }
+  }
+
+  .schemaFields {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+
+    .schemaField {
+      display: flex;
+      flex-direction: column;
+    }
+  }
+}

@@ -79,8 +79,9 @@
     "noteTitle": "नयाँ नोट: {{noteText}}"
   },
   "reportFormSummary": {
-    "reportTypeLabel": "घटनाका प्रकार",
-    "reportedByLabel": "द्वारा रिपोर्ट गरिएको"
+    "loadingLabel": "{{title}} लोड हुँदैछ",
+    "reportedByLabel": "द्वारा रिपोर्ट गरिएको",
+    "reportTypeLabel": "घटनाका प्रकार"
   },
   "addReportButtonLabel": "नयाँ घटना बनाउनुहोस्"
 }

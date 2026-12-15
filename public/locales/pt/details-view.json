@@ -83,7 +83,8 @@
     "noteTitle": "Nova anotação: {{noteText}}"
   },
   "reportFormSummary": {
-    "reportTypeLabel": "Tipo de evento",
-    "reportedByLabel": "Reportado por"
+    "loadingLabel": "Carregando {{title}}",
+    "reportedByLabel": "Reportado por",
+    "reportTypeLabel": "Tipo de evento"
   }
 }

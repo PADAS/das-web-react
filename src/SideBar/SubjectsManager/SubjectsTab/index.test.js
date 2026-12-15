@@ -120,6 +120,31 @@ describe('SideBar - SubjectsManager - SubjectsTab', () => {
     expect(screen.queryByRole('search')).not.toBeInTheDocument();
   });
 
+  test('gives its skeleton the tabs of the subject types once they load', () => {
+    state.data.subjectGroupsStatus.isLoaded = false;
+    state.data.subjectTypes.types = state.data.subjectTypes.types.slice(0, 3);
+    renderSubjectsTab();
+
+    expect(screen.getAllByTestId('subjectsTabSkeleton-tab').map((tab) => tab.textContent))
+      .toEqual(['Aircraft', 'Person', 'Stationary Object']);
+  });
+
+  test('gives its skeleton the tabs of a default site until the subject types load', () => {
+    state.data.subjectTypes = { error: null, isLoaded: false, types: [] };
+    renderSubjectsTab();
+
+    expect(screen.getAllByTestId('subjectsTabSkeleton-tab')).toHaveLength(5);
+  });
+
+  test('shows subject rows in the skeleton while it loads an ungrouped list', () => {
+    state.data.subjectGroupsStatus.isLoaded = false;
+    state.view.subjectListFilter.grouped = false;
+    renderSubjectsTab();
+
+    expect(screen.queryByTestId('subjectsTabSkeleton-groupRow')).not.toBeInTheDocument();
+    expect(screen.getAllByTestId('subjectsTabSkeleton-subjectRow').length).toBeGreaterThan(0);
+  });
+
   test('shows a loader until every subject the user can see loads', () => {
     state.data.subjectsStatus.isLoaded = false;
     renderSubjectsTab();

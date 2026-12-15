@@ -1,12 +1,12 @@
 import { render, screen } from '../../../../test-utils';
 
-import EventListSkeleton from './';
+import EventListSkeleton, { ROW_COUNT } from './';
 
 describe('SideBar - EventsManager - EventsFeed - EventListSkeleton', () => {
-  test('draws a page of event rows', () => {
+  test('draws enough event rows to fill the tallest screens', () => {
     render(<EventListSkeleton />);
 
-    expect(screen.getAllByTestId('eventListSkeleton-row')).toHaveLength(8);
+    expect(screen.getAllByTestId('eventListSkeleton-row')).toHaveLength(ROW_COUNT);
   });
 
   test('lays each row out on the event row grid', () => {

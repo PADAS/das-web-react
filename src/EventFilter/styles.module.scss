@@ -49,10 +49,10 @@
     align-items: center;
     border-bottom: 1px solid var(--er-ui-divider-lines);
     display: flex;
-    gap: 0.5rem;
     flex-wrap: wrap;
+    gap: 0.5rem;
     justify-content: space-between;
-    min-height: 3.25rem;
+    min-height: calc(#{buttons.$chip-height} + 1rem + 1px);
     padding: 0.5rem;
 
     .summary {

@@ -21,4 +21,10 @@ describe('SideBar - SubjectsManager - SubjectGroup - Skeleton', () => {
 
     expect(screen.getByRole('table', { hidden: true })).toBeInTheDocument();
   });
+
+  test('clips the table of the subject group rather than scrolling it', () => {
+    render(<SubjectGroupSkeleton />);
+
+    expect(screen.getByRole('status')).toHaveClass('body loading');
+  });
 });

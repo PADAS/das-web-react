@@ -15,10 +15,10 @@ import useIsImageLight from './utils/useIsImageLight';
 import useNavigate from '../../../hooks/useNavigate';
 
 import DetailViewHeader from '../../DetailViewHeader';
-import DetailViewLoader from '../../DetailViewLoader';
 import HistoricalData from './HistoricalData';
 import Links from './Links';
 import Overview from './Overview';
+import SubjectOverviewSkeleton from './Skeleton';
 import SubjectsMapActions from '../SubjectsMapActions';
 
 import * as styles from './styles.module.scss';
@@ -79,7 +79,7 @@ const SubjectOverview = () => {
   }, [navigate, shouldLeave]);
 
   if (!isLoaded) {
-    return <DetailViewLoader label={t('loadingLabel')} />;
+    return <SubjectOverviewSkeleton />;
   }
   return <div className={styles.subjectOverview}>
     <DetailViewHeader

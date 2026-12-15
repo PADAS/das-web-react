@@ -7,7 +7,7 @@ import LocalStorageBackend from 'i18next-localstorage-backend';
 
 import { SUPPORTED_LANGUAGES } from './constants';
 
-const I18N_FILES_VERSION = '2.24';
+const I18N_FILES_VERSION = '2.25';
 
 const preloadNamespaces = [
   'components',

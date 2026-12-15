@@ -1,5 +1,7 @@
 @use '../../common/styles/layout';
 
+$checkmark-skeleton-height: calc(1.5rem * 84 / 104);
+
 .tabs {
   border-bottom: 1px solid var(--er-ui-divider-lines);
   flex-wrap: nowrap;
@@ -88,7 +90,7 @@
   }
 
   .label .checkmarkSkeleton {
-    margin: 0.25rem;
+    margin: calc(0.25rem + (1.5rem - #{$checkmark-skeleton-height}) / 2) 0.25rem;
   }
 
   .label {
@@ -109,8 +111,29 @@
 }
 
 .checkmarkSkeleton {
-  height: 1.5rem;
+  align-self: center;
+  height: $checkmark-skeleton-height;
   width: 1.5rem;
+}
+
+.dateTimeSkeleton {
+  align-items: flex-end;
+  display: flex;
+  flex-direction: column;
+
+  .dateSkeleton,
+  .timeAgoSkeleton {
+    height: 0.75rem;
+    margin-block: 0.0625rem;
+  }
+
+  .dateSkeleton {
+    width: 5.375rem;
+  }
+
+  .timeAgoSkeleton {
+    width: 2.5rem;
+  }
 }
 
 .loader {

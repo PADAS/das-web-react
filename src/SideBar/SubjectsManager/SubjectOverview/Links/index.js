@@ -19,6 +19,7 @@ import { TrackerContext } from '../../../../utils/analytics';
 import { usePatrolsPermissions } from '../../../../hooks/usePermissions';
 
 import EventLinkRow from './EventLinkRow';
+import LinksSkeleton from './Skeleton';
 import PatrolLinkRow from './PatrolLinkRow';
 import SearchBar from '../../../../SearchBar';
 
@@ -80,6 +81,7 @@ const Links = ({ subject }) => {
     || patrolsFailureRequestKey === patrolsRequestKey;
   const hasLoadMoreEventsFailed = !!currentEventsPage?.hasLoadMoreFailed;
   const patrols = canReadPatrols ? currentPatrolsResult?.patrols : EMPTY_PATROLS;
+  const isLoading = !hasLoadFailed && (!events || !patrols);
 
   const links = useMemo(() => {
     if (!events || !patrols) {
@@ -178,9 +180,9 @@ const Links = ({ subject }) => {
       </div>;
     }
 
-    if (!events || !patrols) {
-      return <div className={styles.loader} role="status">
-        <MoonLoader aria-hidden color="var(--er-ui-cta-primary)" size={LOADING_SPINNER_SIZE} />
+    if (isLoading) {
+      return <div role="status">
+        <LinksSkeleton aria-hidden="true" />
 
         <span className="sr-only">{t('loadingLabel')}</span>
       </div>;
@@ -269,7 +271,10 @@ const Links = ({ subject }) => {
     return () => abortController.abort();
   }, [canReadPatrols, dispatch, patrolsRequestKey, searchText, subject.id]);
 
-  return <div className={styles.links} ref={scrollContainerRef}>
+  return <div
+    className={`${styles.links} ${isLoading ? styles.loading : ''}`}
+    ref={scrollContainerRef}
+  >
     <div className={styles.section}>
       <div aria-label={t('searchLandmarkLabel')} className={styles.header} role="search">
         <SearchBar

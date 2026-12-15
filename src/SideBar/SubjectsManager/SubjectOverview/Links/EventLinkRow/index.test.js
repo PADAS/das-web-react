@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 
 import { fetchEvent } from '../../../../../ducks/events';
 import { mockStore } from '../../../../../__test-helpers/MockStore';
-import { render, screen } from '../../../../../test-utils';
+import { render, screen, within } from '../../../../../test-utils';
 import { TrackerContext } from '../../../../../utils/analytics';
 
 import EventLinkRow from './';
@@ -114,6 +114,15 @@ describe('SideBar - SubjectsManager - SubjectOverview - Links - EventLinkRow', (
     expect(screen.getByRole('status')).toHaveTextContent('Loading Snare');
     expect(screen.getByRole('button', { name: 'Collapse Snare' })).toHaveAttribute('aria-expanded', 'true');
     expect(track).toHaveBeenCalledWith('Expand a link of a subject', 'event');
+  });
+
+  test('shows a skeleton of the summary while the event loads', async () => {
+    renderEventLinkRow();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Expand Snare' }));
+
+    expect(within(screen.getByRole('status')).getByTestId('reportFormSummarySkeleton'))
+      .toHaveAttribute('aria-hidden', 'true');
   });
 
   test('does not load the summary again when the user collapses and expands the row while it loads', async () => {

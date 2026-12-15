@@ -286,12 +286,10 @@ const DetailsSection = ({
       shouldPopulateDefaultData={isNewEvent}
     />}
 
-    {isSchemaLoading && <div className={styles.section}>
-      <div role="status">
-        <FormFieldsSkeleton />
+    {isSchemaLoading && <div className={styles.schemaFormSkeleton} role="status">
+      <FormFieldsSkeleton />
 
-        <span className="sr-only">{t('schemaLoadingLabel')}</span>
-      </div>
+      <span className="sr-only">{t('schemaLoadingLabel')}</span>
     </div>}
 
     {!!eventSchema?.error && <div className={styles.section}>
