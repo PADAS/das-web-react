@@ -139,10 +139,10 @@ describe('SideBar - SubjectsManager - SubjectGroup', () => {
   );
 
   const addCameraToConvoy = () => {
-    const [rangers, ...otherSubjectGroups] = state.data.subjectGroups;
-    const [north] = rangers.subgroups;
-    const [convoy] = north.subgroups;
-    const [person, vehicle] = state.data.subjectTypes.types;
+    const rangers = state.data.subjectGroups[0];
+    const north = rangers.subgroups[0];
+    const convoy = north.subgroups[0];
+    const vehicle = state.data.subjectTypes.types[1];
 
     state = {
       ...state,
@@ -153,14 +153,14 @@ describe('SideBar - SubjectsManager - SubjectGroup', () => {
             ...rangers,
             subgroups: [{ ...north, subgroups: [{ ...convoy, subjects: [...convoy.subjects, 'Camera 1'] }] }],
           },
-          ...otherSubjectGroups,
+          ...state.data.subjectGroups.slice(1),
         ],
         subjectStore: { ...state.data.subjectStore, 'Camera 1': makeSubject('Camera 1', 'camera', 'vehicle') },
         subjectSubtypeSchemas: { ...state.data.subjectSubtypeSchemas, camera: { isLoading: true } },
         subjectTypes: {
           ...state.data.subjectTypes,
           types: [
-            person,
+            state.data.subjectTypes.types[0],
             {
               ...vehicle,
               subtypes: [...vehicle.subtypes, { display: 'Camera', subject_type: 'vehicle', value: 'camera' }],

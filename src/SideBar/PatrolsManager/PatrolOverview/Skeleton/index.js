@@ -159,7 +159,7 @@ const PatrolOverviewSkeleton = () => {
       </div>
 
       <div className={footerStyles.rightActions}>
-        <Skeleton className={styles.saveButton} />
+        <FooterActionButtonSkeleton hasIcon={false} label={t('footer.saveButton')} />
       </div>
     </div>
   </div>;

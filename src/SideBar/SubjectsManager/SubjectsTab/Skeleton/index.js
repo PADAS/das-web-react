@@ -15,15 +15,15 @@ const SUBJECT_NAME_WIDTHS = ['9.5rem', '6.5rem', '2.75rem', '7.5rem', '4rem', '1
 // Until the types load, the default subject types and the Other tab.
 const SUBJECT_TYPE_TAB_TITLE_WIDTHS = ['3.75rem', '3.6875rem', '3.75rem', '3.5625rem', '2.75rem'];
 
-const renderSubjectTypeTab = (index, tabTitle) => <span
+const renderSubjectTypeTab = (index, tabContent) => <span
   className={styles.tab}
   data-testid="subjectsTabSkeleton-tab"
   key={index}
 >
-  {tabTitle}
+  {tabContent}
 </span>;
 
-const SubjectsTabSkeleton = ({ isGrouped = true, subjectTypeTabTitles, ...otherProps }) => <div
+const SubjectsTabSkeleton = ({ isGrouped = true, subjectTypeTabTitles = null, ...otherProps }) => <div
   aria-hidden="true"
   className={styles.subjectsTabSkeleton}
   data-testid="subjectsTabSkeleton"

@@ -140,7 +140,7 @@ const SubjectsTab = () => {
       return <DetailViewLoader className={styles.loader} label={t('loadingLabel')}>
         <SubjectsTabSkeleton
           isGrouped={isSubjectListGrouped}
-          subjectTypeTabTitles={subjectTypesStatus.isLoaded ? subjectTypeTabs.map(getSubjectTypeTabTitle) : undefined}
+          subjectTypeTabTitles={subjectTypesStatus.isLoaded ? subjectTypeTabs.map(getSubjectTypeTabTitle) : null}
         />
       </DetailViewLoader>;
     }

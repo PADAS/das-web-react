@@ -17,7 +17,6 @@ import * as staticFieldsStyles from '../Plan/StaticFields/styles.module.scss';
 import * as styles from './styles.module.scss';
 
 const DESKTOP_ACTION_COUNT = 3;
-const FOOTER_RIGHT_ACTION_COUNT = 2;
 const LOCATION_ACTION_COUNT = 2;
 
 const LegOverviewSkeleton = () => {
@@ -130,10 +129,9 @@ const LegOverviewSkeleton = () => {
       </div>
 
       <div className={footerStyles.rightActions}>
-        {Array.from({ length: FOOTER_RIGHT_ACTION_COUNT }, (_, index) => <Skeleton
-          className={styles.saveButton}
-          key={index}
-        />)}
+        <FooterActionButtonSkeleton hasIcon={false} label={tFooter('editButton')} />
+
+        <FooterActionButtonSkeleton hasIcon={false} label={tFooter('saveButton')} />
       </div>
     </div>
   </div>;

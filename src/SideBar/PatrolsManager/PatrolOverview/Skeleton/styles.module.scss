@@ -2,7 +2,6 @@
 
 .patrolOverviewSkeleton {
   @include shared.patrol-header-skeleton;
-  @include shared.footer-skeleton;
 
   .loader {
     overflow: visible;

@@ -2,7 +2,6 @@
 
 .legOverviewSkeleton {
   @include shared.patrol-header-skeleton;
-  @include shared.footer-skeleton;
 
   .legCrumb {
     width: 2.4375rem;

@@ -32,6 +32,6 @@ describe('SideBar - PatrolsManager - PatrolOverview - Skeleton', () => {
     render(<PatrolOverviewSkeleton />);
 
     expect(screen.getAllByTestId('footerActionButtonSkeleton').map((bar) => bar.textContent))
-      .toEqual(['Note', 'Attachment', 'Event']);
+      .toEqual(['Note', 'Attachment', 'Event', 'Save']);
   });
 });

@@ -375,10 +375,3 @@ $footer-button-min-width: 4.375rem;
     width: 4.75rem;
   }
 }
-
-@mixin footer-skeleton {
-  .saveButton {
-    height: buttons.$chip-height;
-    width: $footer-button-min-width;
-  }
-}

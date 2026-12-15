@@ -138,9 +138,11 @@ const EventOverviewSkeleton = ({
       </div>
 
       <div className={footerStyles.rightActions}>
-        <Skeleton
-          className={`${styles.saveButton} ${!isCommunity ? styles.splitSaveButton : ''}`}
+        <FooterActionButtonSkeleton
           data-testid="eventOverviewSkeleton-saveButton"
+          hasIcon={false}
+          hasMenuToggle={!isCommunity}
+          label={t('footer.saveButton')}
         />
       </div>
     </div>

@@ -1,4 +1,4 @@
-import { render, screen } from '../../../../test-utils';
+import { render, screen, within } from '../../../../test-utils';
 
 import EventOverviewSkeleton from './';
 
@@ -52,14 +52,16 @@ describe('SideBar - EventsManager - EventOverview - Skeleton', () => {
 
     expect(screen.queryByTestId('eventOverviewSkeleton-detailsTitle')).not.toBeInTheDocument();
     expect(screen.queryByTestId('eventOverviewSkeleton-addEventButton')).not.toBeInTheDocument();
-    expect(screen.getByTestId('eventOverviewSkeleton-saveButton')).not.toHaveClass('splitSaveButton');
+    expect(within(screen.getByTestId('eventOverviewSkeleton-saveButton'))
+      .queryByTestId('footerActionButtonSkeleton-menuToggle')).not.toBeInTheDocument();
   });
 
   test('draws the add event button and the split save button', () => {
     render(<EventOverviewSkeleton />);
 
     expect(screen.getByTestId('eventOverviewSkeleton-addEventButton')).toBeInTheDocument();
-    expect(screen.getByTestId('eventOverviewSkeleton-saveButton')).toHaveClass('splitSaveButton');
+    expect(within(screen.getByTestId('eventOverviewSkeleton-saveButton'))
+      .getByTestId('footerActionButtonSkeleton-menuToggle')).toBeInTheDocument();
   });
 
   test('holds the labels of the footer buttons to take their widths', () => {
@@ -68,6 +70,7 @@ describe('SideBar - EventsManager - EventOverview - Skeleton', () => {
     expect(screen.getAllByTestId('footerActionButtonSkeleton').map((bar) => bar.textContent))
       .toEqual(['Note', 'Attachment']);
     expect(screen.getByTestId('eventOverviewSkeleton-addEventButton')).toHaveTextContent('Event');
+    expect(screen.getByTestId('eventOverviewSkeleton-saveButton')).toHaveTextContent('Save');
   });
 
   test('draws every details field', () => {

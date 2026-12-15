@@ -40,6 +40,6 @@ describe('SideBar - PatrolsManager - LegManager - LegOverview - Skeleton', () =>
     render(<LegOverviewSkeleton />);
 
     expect(screen.getAllByTestId('footerActionButtonSkeleton').map((bar) => bar.textContent))
-      .toEqual(['Note', 'Attachment', 'Event']);
+      .toEqual(['Note', 'Attachment', 'Event', 'Edit', 'Save']);
   });
 });

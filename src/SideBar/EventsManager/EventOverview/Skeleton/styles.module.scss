@@ -2,7 +2,6 @@
 
 .eventOverviewSkeleton {
   @include shared.header-skeleton;
-  @include shared.footer-skeleton;
 
   .crumb {
     width: 8rem;
@@ -96,9 +95,5 @@
       height: 2.5rem;
       width: 8.5rem;
     }
-  }
-
-  .splitSaveButton {
-    width: 6.25rem;
   }
 }
