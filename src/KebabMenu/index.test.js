@@ -160,7 +160,9 @@ describe('KebabMenu', () => {
 
     await openMenu();
 
-    expect((await screen.findByRole('menu')).parentElement).toHaveAttribute('data-popper-placement', 'bottom-start');
+    const menu = await screen.findByRole('menu');
+
+    await waitFor(() => expect(menu.parentElement).toHaveAttribute('data-popper-placement', 'bottom-start'));
   });
 
   test('places the menu at the end of the toggle button when align is set to "end"', async () => {
@@ -168,7 +170,9 @@ describe('KebabMenu', () => {
 
     await openMenu();
 
-    expect((await screen.findByRole('menu')).parentElement).toHaveAttribute('data-popper-placement', 'bottom-end');
+    const menu = await screen.findByRole('menu');
+
+    await waitFor(() => expect(menu.parentElement).toHaveAttribute('data-popper-placement', 'bottom-end'));
   });
 
   test('shows the provided options as menu items', async () => {
