@@ -1,19 +1,25 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import mapboxgl from 'mapbox-gl';
+import { useLocation } from 'react-router';
 import { useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 
 import mapLabel from '../common/images/icons/symbol-label-outline.png';
 
-import { MapContext } from '../MapContext';
 import {
+  BREAKPOINTS,
   MAPBOX_STYLE_LAYER_SOURCE_TYPES,
   MAX_ZOOM,
   MIN_ZOOM,
   REACT_APP_BASE_MAP_STYLES,
   REACT_APP_MAPBOX_TOKEN,
   API_URL,
+  VERTICAL_NAV_RAIL_WIDTH_PIXELS,
 } from '../constants';
+import { calcSidebarPaddingLeft } from '../utils/map';
+import { MapContext } from '../MapContext';
+import { selectOtusTabWidth } from '../selectors/otus';
+import { useMatchMedia } from '../hooks';
 
 import Attribution from './Attribution';
 import BaseLayerRenderer from '../BaseLayerRenderer';
@@ -35,13 +41,17 @@ const EarthRangerMap = ({
   inert = false,
   isLocked = false,
   onMapLoaded,
-  sidebarOffsetPixels = 0,
   ...otherProps
 }) => {
+  const location = useLocation();
   const { t } = useTranslation('map-controls', { keyPrefix: 'earthRangerMap' });
 
+  const isMediumLayoutOrLarger = useMatchMedia(BREAKPOINTS.screenIsMediumLayoutOrLarger);
+
   const currentBaseLayer = useSelector(state => state.view.currentBaseLayer);
+  const isNavigationMenuExpanded = useSelector((state) => state.view.sideBar.isNavigationMenuExpanded);
   const mapPosition = useSelector(state => state.data.mapPosition);
+  const otusTabWidth = useSelector(selectOtusTabWidth);
   const token = useSelector(state => state.data.token);
 
   const baseStyleRef = useRef(REACT_APP_BASE_MAP_STYLES);
@@ -52,6 +62,14 @@ const EarthRangerMap = ({
 
   const [mapLoaded, setMapLoaded] = useState(false);
   const [zoomControl] = useState(() => new mapboxgl.NavigationControl({ showCompass: false }));
+
+  // The sidebar covers the map's left edge, and so does its rail on its own.
+  const sidebarOffsetPixels = calcSidebarPaddingLeft({
+    isMediumLayoutOrLarger,
+    isNavigationMenuExpanded,
+    otusTabWidth,
+    pathname: location.pathname,
+  }) ?? (isMediumLayoutOrLarger ? VERTICAL_NAV_RAIL_WIDTH_PIXELS : 0);
 
   const onLoad = useCallback(({ target: map }) => {
     map.loadImage(mapLabel, (_err, img) => {

@@ -1,5 +1,5 @@
-// The app's one keyboard focus indicator. The mixins emit declarations only,
-// so each caller picks its selector, such as :focus-visible or :focus-within.
+// The app's one keyboard focus indicator. The ring mixins emit declarations
+// only, so each caller picks its selector, such as :focus-visible.
 
 $ring-width: 2px;
 
@@ -33,4 +33,12 @@ $ring-width: 2px;
 @mixin field($color: var(--er-ui-cta-primary)) {
   border-color: $color;
   outline: 1px solid $color;
+}
+
+// For a CSS module's focus that the pointer moves too, such as a select's
+// option, whose ring shows only while the keyboard is in use.
+@mixin while-keyboard {
+  :global(:root[data-input-modality="keyboard"]) & {
+    @content;
+  }
 }

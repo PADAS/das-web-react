@@ -16,5 +16,7 @@
 }
 
 .optionFocused {
-  @include focus.ring-inset;
+  @include focus.while-keyboard {
+    @include focus.ring-inset;
+  }
 }

@@ -107,7 +107,9 @@ $option-icon-gap: 0.5rem;
   }
 
   &.optionFocused {
-    @include focus.ring-inset;
+    @include focus.while-keyboard {
+      @include focus.ring-inset;
+    }
   }
 
   .checkMark, .checkMarkPlaceholder {

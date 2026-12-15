@@ -7,10 +7,6 @@
   border: none !important;
   border-radius: 0.25rem !important;
 
-  &:focus {
-    outline: none;
-  }
-
   [class*='popover-arrow'] {
     display: none;
   }

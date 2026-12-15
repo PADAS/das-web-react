@@ -6,7 +6,7 @@ import { MapContext } from '../../MapContext';
 import * as styles from './styles.module.scss';
 
 const KeyboardHint = ({ className = '', ...otherProps }) => {
-  const { t } = useTranslation('map-controls', { keyPrefix: 'keyboardHint' });
+  const { t } = useTranslation('map-controls', { keyPrefix: 'map.keyboardHint' });
 
   const map = useContext(MapContext);
 

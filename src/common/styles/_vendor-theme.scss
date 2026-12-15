@@ -1,4 +1,5 @@
 @use 'colors';
+@use 'focus';
 @use 'vars/fonts';
 
 // Only src/index.scss uses this partial. Most of these libraries load their
@@ -30,7 +31,12 @@
   .mapboxgl-ctrl-attrib-button:focus,
   .mapboxgl-ctrl-group button:focus,
   .mapboxgl-ctrl-group button:focus:focus-visible {
-    box-shadow: 0 0 2px 2px var(--er-ui-cta-primary);
+    box-shadow: none;
+  }
+
+  .mapboxgl-ctrl-attrib-button:focus-visible,
+  .mapboxgl-ctrl-group button:focus-visible {
+    @include focus.ring-inset;
   }
 
   .mapboxgl-ctrl button:not(:disabled):hover,

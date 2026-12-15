@@ -29,10 +29,9 @@ const ASSET = {
 };
 
 describe('SideBar - PatrolsManager - PatrolOverview - Overview - Legs - TeamAndTracking - SubjectsPopover', () => {
-  const map = createMapMock();
-
-  let onClose, store, track, trigger, user;
+  let map, onClose, store, track, trigger, user;
   beforeEach(() => {
+    map = createMapMock();
     onClose = jest.fn();
     store = { data: {}, view: { sideBar: { isNavigationMenuExpanded: false }, systemConfig: {}, userPreferences: {} } };
     track = jest.fn();

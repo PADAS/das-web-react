@@ -22,8 +22,10 @@
     "navigationZoomIn": "Zoom avant",
     "navigationZoomOut": "Zoom arrière"
   },
-  "keyboardHint": {
-    "message": "Utilisez les flèches du clavier pour déplacer la carte, et + ou − pour zoomer"
+  "map": {
+    "keyboardHint": {
+      "message": "Utilisez les flèches du clavier pour déplacer la carte, et + ou − pour zoomer"
+    }
   },
   "mapDrawingTools": {
     "addPointLabel": "Cliquez pour ajouter un point. Sélectionner \"entrée\" pour finaliser.",

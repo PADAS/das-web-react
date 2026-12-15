@@ -1,6 +1,7 @@
 import { Provider } from 'react-redux';
 
 import { act, render, screen, within } from '../test-utils';
+import { BREAKPOINTS, SIDEBAR_WIDTH_PIXELS, VERTICAL_NAV_RAIL_WIDTH_PIXELS } from '../constants';
 import { mockStore } from '../__test-helpers/MockStore';
 
 import EarthRangerMap from './';
@@ -40,7 +41,10 @@ jest.mock('../SkyLayer', () => () => null);
 describe('EarthRangerMap', () => {
   let store;
   beforeEach(() => {
-    store = { data: { mapPosition: {}, token: {} }, view: { currentBaseLayer: null } };
+    store = {
+      data: { mapPosition: {}, token: {} },
+      view: { currentBaseLayer: null, sideBar: { isNavigationMenuExpanded: false }, userPreferences: {} },
+    };
 
     mockZoomControlOnAdd.mockImplementation(() => {
       const zoomControlElement = document.createElement('div');
@@ -50,12 +54,12 @@ describe('EarthRangerMap', () => {
     });
   });
 
-  const renderEarthRangerMap = async (props = {}) => {
+  const renderEarthRangerMap = async (props = {}, { initialEntries } = {}) => {
     const renderResult = render(<Provider store={mockStore(store)}>
       <EarthRangerMap controls={<button type="button">Map control</button>} onMapLoaded={jest.fn()} {...props}>
         <button type="button">Map child</button>
       </EarthRangerMap>
-    </Provider>);
+    </Provider>, { initialEntries });
 
     await act(async () => mockMapEventHandlers.load({ target: new (jest.requireMock('mapbox-gl').Map)() }));
 
@@ -76,10 +80,32 @@ describe('EarthRangerMap', () => {
       .toEqual(['Map child', 'Mapbox homepage', 'Map control', 'Zoom out', 'Zoom in']);
   });
 
-  test('tells its overlays how much of the map the sidebar covers', async () => {
-    const { container } = await renderEarthRangerMap({ sidebarOffsetPixels: 420 });
+  describe('sidebar offset', () => {
+    afterEach(() => {
+      BREAKPOINTS.screenIsMediumLayoutOrLarger.matches = true;
+    });
 
-    expect(container.querySelector('.map-wrapper')).toHaveStyle({ '--sidebar-offset': '420px' });
+    test('tells its overlays how much of the map the sidebar rail covers while no tab is open', async () => {
+      const { container } = await renderEarthRangerMap();
+
+      expect(container.querySelector('.map-wrapper'))
+        .toHaveStyle({ '--sidebar-offset': `${VERTICAL_NAV_RAIL_WIDTH_PIXELS}px` });
+    });
+
+    test('tells its overlays how much of the map the sidebar covers while a tab is open', async () => {
+      const { container } = await renderEarthRangerMap({}, { initialEntries: ['/events'] });
+
+      expect(container.querySelector('.map-wrapper'))
+        .toHaveStyle({ '--sidebar-offset': `${SIDEBAR_WIDTH_PIXELS + VERTICAL_NAV_RAIL_WIDTH_PIXELS}px` });
+    });
+
+    test('tells its overlays that nothing covers the map on small layouts', async () => {
+      BREAKPOINTS.screenIsMediumLayoutOrLarger.matches = false;
+
+      const { container } = await renderEarthRangerMap();
+
+      expect(container.querySelector('.map-wrapper')).toHaveStyle({ '--sidebar-offset': '0px' });
+    });
   });
 
   test('places zoom out before zoom in, as they show', async () => {

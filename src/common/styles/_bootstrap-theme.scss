@@ -322,3 +322,33 @@ a {
     @include focus.ring-native;
   }
 }
+
+.form-range {
+  &::-webkit-slider-thumb {
+    background-color: var(--er-ui-cta-primary);
+
+    &:active {
+      background-color: #{colors.tint(var(--er-ui-cta-primary), 70%)};
+    }
+  }
+
+  &::-moz-range-thumb {
+    background-color: var(--er-ui-cta-primary);
+
+    &:active {
+      background-color: #{colors.tint(var(--er-ui-cta-primary), 70%)};
+    }
+  }
+
+  &:focus::-webkit-slider-thumb {
+    box-shadow: none;
+  }
+
+  &:focus::-moz-range-thumb {
+    box-shadow: none;
+  }
+
+  &:focus-visible {
+    @include focus.ring-native;
+  }
+}

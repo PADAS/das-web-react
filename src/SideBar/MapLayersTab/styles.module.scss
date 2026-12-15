@@ -328,16 +328,6 @@ $checkmark-skeleton-height: calc(1.5rem * 84 / 104);
   @media (min-width: layout.$md-layout-width-min) {
     margin: 0;
   }
-
-  button {
-    &:focus,
-    &:focus-visible,
-    &:active,
-    &:target,
-    &:hover {
-      outline: -webkit-focus-ring-color auto 1px;
-    }
-  }
 }
 
 .toggleButton {

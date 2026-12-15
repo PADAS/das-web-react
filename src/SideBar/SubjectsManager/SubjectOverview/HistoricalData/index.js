@@ -129,9 +129,8 @@ const HistoricalData = ({ subject }) => {
     setPage(1);
   };
 
-  // Disabling the buttons while a page loads would drop focus, so presses are
-  // ignored instead. Reaching either end disables the pressed button, so focus
-  // moves to the one leading back.
+  // Presses wait out a load, since disabling would drop focus; an end page
+  // disables the pressed button, so focus moves to the one leading back.
   const onChangePage = (newPage) => {
     if (!isLoading) {
       flushSync(() => setPage(newPage));
@@ -305,6 +304,13 @@ const HistoricalData = ({ subject }) => {
 
         if (scrollContainerRef.current) {
           scrollContainerRef.current.scrollTop = 0;
+
+          // The page buttons sit below the table, so keyboard users keep the
+          // one they pressed in view.
+          if (scrollContainerRef.current.contains(document.activeElement)
+            && document.activeElement.matches(':focus-visible')) {
+            document.activeElement.scrollIntoView({ block: 'nearest' });
+          }
         }
       })
       .catch((error) => {

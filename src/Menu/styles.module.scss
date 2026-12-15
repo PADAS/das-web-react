@@ -23,8 +23,6 @@
 
   .menu {
     margin: 0;
-
-    // Only script focuses the list, to move focus into it.
     outline: none;
 
     &:has([aria-current="true"], [role="menuitemcheckbox"], [role="menuitemradio"]) .item .itemBtn {

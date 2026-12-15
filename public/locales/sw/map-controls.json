@@ -22,8 +22,10 @@
     "navigationZoomIn": "Punguza",
     "navigationZoomOut": "Zidisha"
   },
-  "keyboardHint": {
-    "message": "Tumia vitufe vya mishale kwenye kibodi yako kusogeza ramani, na + au − kukuza au kupunguza"
+  "map": {
+    "keyboardHint": {
+      "message": "Tumia vitufe vya mishale kwenye kibodi yako kusogeza ramani, na + au − kukuza au kupunguza"
+    }
   },
   "mapDrawingTools": {
     "addPointLabel": "Bonyeza ili kuongeza alama. \n Bonyeza 'enter' au 'return' kumaliza.",

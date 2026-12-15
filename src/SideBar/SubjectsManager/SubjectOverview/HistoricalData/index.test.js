@@ -34,6 +34,7 @@ const makeObservation = (id, recordedAt, deviceStatusProperties, location = { la
 describe('SideBar - SubjectsManager - SubjectOverview - HistoricalData', () => {
   let observationsCount;
   let observations;
+  let scrollIntoView;
   let store;
   let subject;
   let track;
@@ -44,6 +45,8 @@ describe('SideBar - SubjectsManager - SubjectOverview - HistoricalData', () => {
       makeObservation('earlier', '2026-11-02T20:00:00Z', [{ label: 'temperature', units: '', value: 24 }]),
     ];
     observationsCount = 2;
+    scrollIntoView = jest.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
     store = {
       data: { sourceProviders: [{ display_name: 'Savannah Tracking', provider_key: 'savannah-tracking' }] },
       view: {
@@ -63,6 +66,10 @@ describe('SideBar - SubjectsManager - SubjectOverview - HistoricalData', () => {
     fetchSubjectSources.mockImplementation(() => async () => [
       { id: 'collar-source', manufacturer_id: 'COLLAR-01', provider: 'savannah-tracking' },
     ]);
+  });
+
+  afterEach(() => {
+    delete Element.prototype.scrollIntoView;
   });
 
   const renderHistoricalData = () => render(
@@ -234,6 +241,18 @@ describe('SideBar - SubjectsManager - SubjectOverview - HistoricalData', () => {
 
     expect(await screen.findByText('Page 2 of 3')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Next page' })).toHaveFocus();
+  });
+
+  test('keeps the page button the user pressed in view once the next page loads', async () => {
+    observationsCount = 60;
+    renderHistoricalData();
+
+    await findTable();
+    await userEvent.click(screen.getByRole('button', { name: 'Next page' }));
+    await screen.findByText('Page 2 of 3');
+
+    expect(scrollIntoView.mock.contexts).toEqual([screen.getByRole('button', { name: 'Next page' })]);
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
   });
 
   test('moves focus to the previous page button once the user reaches the last page', async () => {

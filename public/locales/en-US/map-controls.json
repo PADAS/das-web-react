@@ -22,8 +22,10 @@
     "navigationZoomIn": "Zoom in",
     "navigationZoomOut": "Zoom out"
   },
-  "keyboardHint": {
-    "message": "Use the arrow keys to move the map, and + or − to zoom"
+  "map": {
+    "keyboardHint": {
+      "message": "Use the arrow keys to move the map, and + or − to zoom"
+    }
   },
   "mapDrawingTools": {
     "addPointLabel": "Click to add a point. \n Hit 'enter' or 'return' to complete.",
