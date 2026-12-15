@@ -1178,28 +1178,24 @@ describe('SideBar', () => {
 
       navigateTo('/');
 
-      expect(screen.getByTestId('sideBar-tab').parentElement).toHaveClass('tableView');
       expect(screen.getByRole('button', { name: 'Show as list' })).toBeInTheDocument();
     });
 
-    test('slides out at the detail view\'s width from an event opened from the table', () => {
-      store.view.feedTableView = { events: true };
-      render(
-        <Provider store={mockStore(store)}>
-          <MockSocketProvider>
-            <MapContext.Provider value={map}>
-              <RouterNavigateCapture />
-
-              <SideBar />
-            </MapContext.Provider>
-          </MockSocketProvider>
-        </Provider>,
-        { initialEntries: ['/events/123'] }
-      );
+    test('keeps the width of the view it shows while the sidebar slides out', () => {
+      renderOpenSideBar('/events/123');
 
       navigateTo('/');
 
-      expect(screen.getByTestId('sideBar-tab').parentElement).not.toHaveClass('tableView');
+      expect(screen.getByTestId('sideBar-tab').parentElement).toHaveClass('closing');
+    });
+
+    test('lets go of the width of the view it showed once the slide out transition ends', () => {
+      renderOpenSideBar('/events/123');
+
+      navigateTo('/');
+      fireTransformTransitionEnd(screen.getByTestId('sideBar-tab'));
+
+      expect(screen.getByTestId('sideBar-tab').parentElement).not.toHaveClass('closing');
     });
 
     test('adds the thread of a reply that lands while the Otus tab slides out', () => {

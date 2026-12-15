@@ -401,8 +401,7 @@ const SideBar = () => {
       </div>
 
       <div
-        className={`${styles.tabsContainer} ${isSideBarOpen ? 'open' : ''} `
-          + (isFeedDisplayed && isTableView ? styles.tableView : '')}
+        className={`${styles.tabsContainer} ${isSideBarOpen ? 'open' : ''} ${isSideBarClosing ? styles.closing : ''}`}
         inert={isNavigationMenuExpanded && !isMediumLayoutOrLarger}
       >
         <div

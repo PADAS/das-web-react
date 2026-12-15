@@ -252,12 +252,11 @@ $separator-color: colors.with-opacity(var(--er-ui-text-primary-text-reversed), 2
     left: var(--vertical-nav-width);
   }
 
-  // A closing table keeps its width while it slides out, instead of being
-  // cut to the list's width first.
-  &.tableView:not([class*="open"]) {
+  // A closing tab keeps the width of the view it shows while it slides out,
+  // so a wider one, such as a table or a detail view, is not cut first.
+  &.closing {
     @media (min-width: layout.$md-layout-width-min) {
-      min-width: calc(100vw - var(--vertical-nav-width));
-      transition: none;
+      width: auto;
     }
   }
 }

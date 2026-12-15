@@ -346,10 +346,6 @@ body {
   p {
     margin: 0;
   }
-
-  @media (min-width: layout.$md-layout-width-min) {
-    right: 4rem;
-  }
 }
 
 .mapboxgl-ctrl-scale {
@@ -599,10 +595,6 @@ div.mapboxgl-popup-tip {
 
       .mapboxgl-map {
         width: calc(100vw - var(--sidebar-width));
-      }
-
-      .mapboxgl-ctrl-attrib.er-map {
-        right: 0;
       }
     }
   }
