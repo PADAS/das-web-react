@@ -38,12 +38,14 @@ const EventLinkRow = ({ event }) => {
 
   const tracker = useContext(TrackerContext);
 
+  const [hasBeenOpened, setHasBeenOpened] = useState(false);
   const [hasLoadFailed, setHasLoadFailed] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
 
   const isEventFullyLoaded = getIsEventFullyLoaded(eventFromEventStore);
 
   const onToggleOpen = () => {
+    setHasBeenOpened(true);
     setIsOpen(!isOpen);
 
     tracker.track(isOpen ? 'Collapse a link of a subject' : 'Expand a link of a subject', EVENT_LINK_TYPE);
@@ -71,12 +73,12 @@ const EventLinkRow = ({ event }) => {
     </div>;
   };
 
-  // The list holds only what a row shows, so the summary loads once it opens.
+  // The list holds only what a row shows, so the summary loads on first open.
   useEffect(() => {
-    if (isOpen && !isEventFullyLoaded && !hasLoadFailed) {
+    if (hasBeenOpened && !isEventFullyLoaded && !hasLoadFailed) {
       dispatch(fetchEvent(event.id)).catch(() => setHasLoadFailed(true));
     }
-  }, [dispatch, event.id, hasLoadFailed, isEventFullyLoaded, isOpen]);
+  }, [dispatch, event.id, hasBeenOpened, hasLoadFailed, isEventFullyLoaded]);
 
   return <LinkRow
     collapseButtonLabel={t(

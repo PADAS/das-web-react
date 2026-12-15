@@ -125,6 +125,17 @@ describe('SideBar - SubjectsManager - SubjectOverview - Links - EventLinkRow', (
       .toHaveAttribute('aria-hidden', 'true');
   });
 
+  test('does not load the summary again when the user collapses and expands the row while it loads', async () => {
+    fetchEvent.mockImplementation(() => () => new Promise(() => {}));
+    renderEventLinkRow();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Expand Snare' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Collapse Snare' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Expand Snare' }));
+
+    expect(fetchEvent).toHaveBeenCalledTimes(1);
+  });
+
   test('shows the summary of an event already loaded without loading it again', async () => {
     loadFullEvent();
     renderEventLinkRow();

@@ -183,7 +183,7 @@ describe('Ducks - Patrols', () => {
   });
 
   describe('fetchSubjectLedPatrols', () => {
-    test('requests every patrol the subject led in a single page, without their details', async () => {
+    test('requests the patrols the subject led in pages of the largest size, without their details', async () => {
       let searchParams;
       server.use(http.get(PATROLS_API_URL, ({ request }) => {
         searchParams = new URL(request.url).searchParams;
@@ -200,6 +200,22 @@ describe('Ducks - Patrols', () => {
       Object.entries(FEED_EXCLUDED_DETAILS_SEARCH_PARAMS).forEach(([key, value]) => {
         expect(searchParams.get(key)).toBe(value);
       });
+    });
+
+    test('follows every page of the patrols the subject led', async () => {
+      server.use(http.get(PATROLS_API_URL, ({ request }) => {
+        const isSecondPage = new URL(request.url).searchParams.get('page') === '2';
+
+        return HttpResponse.json({
+          data: isSecondPage
+            ? { count: 2, next: null, results: [patrolB] }
+            : { count: 2, next: `${PATROLS_API_URL}?page=2`, results: [patrolA] },
+        });
+      }));
+
+      const patrols = await mockStore({ data: {}, view: {} }).dispatch(fetchSubjectLedPatrols('subject-id'));
+
+      expect(patrols).toEqual([patrolA, patrolB]);
     });
 
     test('requests the patrols matching the search text', async () => {

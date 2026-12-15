@@ -127,10 +127,21 @@ describe('fetchSourceProviders', () => {
 
   test('rejects and warns when the request fails', async () => {
     jest.spyOn(console, 'warn').mockImplementation(() => {});
-    server.use(http.get(SOURCE_PROVIDERS_API_URL, () => new HttpResponse(null, { status: 403 })));
+    server.use(http.get(SOURCE_PROVIDERS_API_URL, () => new HttpResponse(null, { status: 500 })));
 
     await expect(mockStore({}).dispatch(fetchSourceProviders())).rejects.toThrow();
     expect(console.warn).toHaveBeenCalledWith('error fetching the source providers', expect.anything());
+  });
+
+  test('stores no source providers when the user may not view them, so they are not requested again', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    server.use(http.get(SOURCE_PROVIDERS_API_URL, () => new HttpResponse(null, { status: 403 })));
+    const store = mockStore({});
+
+    await store.dispatch(fetchSourceProviders());
+
+    expect(store.getActions()).toEqual([{ payload: [], type: FETCH_SOURCE_PROVIDERS_SUCCESS }]);
+    expect(console.warn).not.toHaveBeenCalled();
   });
 
   test('rejects without a warning when the request is cancelled', async () => {

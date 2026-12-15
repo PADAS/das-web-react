@@ -66,6 +66,7 @@
         "nextPageButtonLabel": "Página siguiente",
         "noObservationsInDateRangeMessage": "No hay observaciones en este rango de fechas.",
         "noObservationsMessage": "Este sujeto aún no tiene observaciones.",
+        "noPermissionMessage": "No tienes permiso para ver el histórico de datos de este sujeto.",
         "observedByColumnTitle": "Observado por",
         "outsideBboxTooltipButtonLabel": "Más información sobre el formato de ubicación",
         "outsideBboxTooltipTitle": "La ubicación se muestra en formato DEG. EPSG:{{epsgCode}} {{crsName}} no es compatible en esta ubicación.",
@@ -97,6 +98,7 @@
         "loadErrorMessage": "No se pudieron cargar los enlaces.",
         "loadingLabel": "Cargando los enlaces",
         "loadingMoreLabel": "Cargando más enlaces",
+        "loadMoreErrorMessage": "No se pudieron cargar más enlaces.",
         "noLinksMessage": "Este sujeto no ha reportado eventos ni liderado patrullas.",
         "noMatchingLinksMessage": "Ningún evento o patrulla coincide con tu búsqueda.",
         "patrolLinkRow": {

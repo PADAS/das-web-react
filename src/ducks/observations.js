@@ -10,6 +10,9 @@ export const SOURCE_PROVIDERS_API_URL = `${API_URL}sourceproviders/`;
 export const SOURCE_PROVIDERS_PAGE_SIZE = 4000;
 export const SUBJECT_OBSERVATIONS_PAGE_SIZE = 25;
 
+const EMPTY_SOURCE_PROVIDERS = [];
+const FORBIDDEN_STATUS = 403;
+
 const FETCH_OBSERVATIONS_FOR_SUBJECT_SUCCESS = 'FETCH_OBSERVATIONS_FOR_SUBJECT_SUCCESS';
 export const FETCH_SOURCE_PROVIDERS_SUCCESS = 'OBSERVATIONS.FETCH_SOURCE_PROVIDERS_SUCCESS';
 
@@ -25,7 +28,6 @@ export const fetchObservationsForSubject = (params = {}) =>
       }
       );
 
-// Only users who may view source providers get them back.
 export const fetchSourceProviders = ({ signal } = {}) => async (dispatch) => {
   try {
     const response = await axios.get(SOURCE_PROVIDERS_API_URL, {
@@ -35,11 +37,16 @@ export const fetchSourceProviders = ({ signal } = {}) => async (dispatch) => {
 
     dispatch({ payload: response.data.data.results, type: FETCH_SOURCE_PROVIDERS_SUCCESS });
   } catch (error) {
-    if (!isCancel(error)) {
-      console.warn('error fetching the source providers', error);
-    }
+    // A user who may not view providers reads none, and isn't asked again.
+    if (error.response?.status === FORBIDDEN_STATUS) {
+      dispatch({ payload: EMPTY_SOURCE_PROVIDERS, type: FETCH_SOURCE_PROVIDERS_SUCCESS });
+    } else {
+      if (!isCancel(error)) {
+        console.warn('error fetching the source providers', error);
+      }
 
-    throw error;
+      throw error;
+    }
   }
 };
 

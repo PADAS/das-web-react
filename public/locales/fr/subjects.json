@@ -66,6 +66,7 @@
         "nextPageButtonLabel": "Page suivante",
         "noObservationsInDateRangeMessage": "Aucune observation dans cet intervalle de dates.",
         "noObservationsMessage": "Cet appareil suivi n'a encore aucune observation.",
+        "noPermissionMessage": "Vous n'avez pas la permission de voir les données historiques de cet appareil suivi.",
         "observedByColumnTitle": "Observé par",
         "outsideBboxTooltipButtonLabel": "Plus d’informations sur le format de l’emplacement",
         "outsideBboxTooltipTitle": "L’emplacement est affiché au format DEG. EPSG:{{epsgCode}} {{crsName}} n’est pas pris en charge à cet emplacement.",
@@ -97,6 +98,7 @@
         "loadErrorMessage": "Les liens n'ont pas pu être chargés.",
         "loadingLabel": "Chargement des liens",
         "loadingMoreLabel": "Chargement d'autres liens",
+        "loadMoreErrorMessage": "Les liens suivants n'ont pas pu être chargés.",
         "noLinksMessage": "Cet appareil suivi n'a complété aucun événement ni dirigé aucune patrouille.",
         "noMatchingLinksMessage": "Aucun événement ni aucune patrouille ne correspond à votre recherche.",
         "patrolLinkRow": {

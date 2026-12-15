@@ -290,7 +290,20 @@ describe('SideBar - SubjectsManager - SubjectOverview - Links', () => {
     expect(fetchSubjectReportedEvents).not.toHaveBeenCalled();
   });
 
-  test('lets the user try again when the older events could not be loaded', async () => {
+  test('leaves out an event the next page repeats, as when a new event shifts the pages', async () => {
+    jest.spyOn(HTMLElement.prototype, 'offsetParent', 'get').mockImplementation(function () {
+      return this.parentNode;
+    });
+    fetchSubjectReportedEvents.mockImplementation((_, { nextPageUrl }) => async () => (nextPageUrl
+      ? { next: null, results: [events[1], makeEvent('Fence break', '2026-08-01T10:00:00Z')] }
+      : { next: NEXT_PAGE_URL, results: events }));
+    renderLinks();
+
+    expect(await screen.findByRole('link', { name: 'View event Fence break' })).toBeVisible();
+    expect(screen.getAllByRole('link', { name: 'View event Carcass' })).toHaveLength(1);
+  });
+
+  test('keeps the links it loaded and offers a retry at the end when the older events could not be loaded', async () => {
     jest.spyOn(HTMLElement.prototype, 'offsetParent', 'get').mockImplementation(function () {
       return this.parentNode;
     });
@@ -302,7 +315,33 @@ describe('SideBar - SubjectsManager - SubjectOverview - Links', () => {
     });
     renderLinks();
 
-    expect(await screen.findByText('The links couldn\'t be loaded.')).toBeVisible();
+    expect(await screen.findByRole('alert')).toHaveTextContent('More links couldn\'t be loaded.');
+    expect(getOpenLinkLabels()).toEqual(['View event Snare', 'View patrol Foot patrol', 'View event Carcass']);
     expect(screen.getByRole('button', { name: 'Try again' })).toBeVisible();
+    expect(fetchSubjectReportedEvents).toHaveBeenCalledTimes(2);
+  });
+
+  test('loads the older events when the user tries again after they could not be loaded', async () => {
+    jest.spyOn(HTMLElement.prototype, 'offsetParent', 'get').mockImplementation(function () {
+      return this.parentNode;
+    });
+    fetchSubjectReportedEvents.mockImplementation((_, { nextPageUrl }) => async () => {
+      if (nextPageUrl) {
+        throw new Error('Network error');
+      }
+      return { next: NEXT_PAGE_URL, results: events };
+    });
+    renderLinks();
+    const retryButton = await screen.findByRole('button', { name: 'Try again' });
+    fetchSubjectReportedEvents.mockImplementation(() => async () => ({
+      next: null,
+      results: [makeEvent('Fence break', '2026-08-01T10:00:00Z')],
+    }));
+
+    await userEvent.click(retryButton);
+
+    expect(await screen.findByRole('link', { name: 'View event Fence break' })).toBeVisible();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(getOpenLinkLabels()[0]).toBe('View event Snare');
   });
 });

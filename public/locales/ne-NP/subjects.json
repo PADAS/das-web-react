@@ -66,6 +66,7 @@
                 "nextPageButtonLabel": "अर्को पृष्ठ",
                 "noObservationsInDateRangeMessage": "यो समय सिमामा कुनै अवलोकन छैन।",
                 "noObservationsMessage": "यो विषयको अहिलेसम्म कुनै अवलोकन छैन।",
+                "noPermissionMessage": "तपाईंलाई यो विषयको ऐतिहासिक डाटा हेर्ने अनुमति छैन।",
                 "observedByColumnTitle": "अवलोकन गर्ने",
                 "outsideBboxTooltipButtonLabel": "स्थान ढाँचाबारे थप जानकारी",
                 "outsideBboxTooltipTitle": "स्थान DEG ढाँचामा देखाइएको छ। EPSG:{{epsgCode}} {{crsName}} यो स्थानमा समर्थित छैन।",
@@ -97,6 +98,7 @@
                 "loadErrorMessage": "लिकंहरु लोड गर्न सकिएन।",
                 "loadingLabel": "लिकंहरु लोड हुँदै",
                 "loadingMoreLabel": "थप लिकंहरु लोड हुँदैछन्",
+                "loadMoreErrorMessage": "थप लिकंहरु लोड गर्न सकिएन।",
                 "noLinksMessage": "यो विषयले कुनै घटना रिपोर्ट गरेको वा गस्तीको नेतृत्व गरेको छैन।",
                 "noMatchingLinksMessage": "तपाईंको खोजसँग कुनै घटना वा गस्ती मेल खाँदैन।",
                 "patrolLinkRow": {
