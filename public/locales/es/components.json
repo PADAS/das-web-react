@@ -62,6 +62,15 @@
     "hideDetailsButton": "Ocultar Detalles",
     "showDetailsButton": "Mostrar Detalles"
   },
+  "featureTip": {
+    "card": {
+      "backButtonLabel": "Atrás",
+      "closeButtonLabel": "Cerrar",
+      "dismissButtonLabel": "Descartar consejo",
+      "nextButtonLabel": "Siguiente",
+      "stepCountLabel": "{{current}} de {{total}}"
+    }
+  },
   "feedTable": {
     "clearSelectionButtonLabel": "Limpiar",
     "clientSortFinishedMessage": "Ordenado por {{column}}: todas las filas cargadas",
@@ -392,6 +401,15 @@
       "resizeHandleLabel": "Redimensionar el panel de Atlas",
       "retryButtonLabel": "Reintentar",
       "sessionExpiringMessage": "Su sesión terminará pronto. Vuelva a iniciar sesión para usar Atlas."
+    },
+    "otusTip": {
+      "animationAgentMessage": "Estoy aquí para ayudarle. ¿Qué está revisando hoy?",
+      "animationLabel": "Ejemplo de conversación con Atlas",
+      "animationUserMessage": "¡Hola, Atlas!",
+      "badgeLabel": "Nuevo en beta",
+      "bodyMessage": "Haga una pregunta sobre sus datos de EarthRanger en lenguaje sencillo y obtenga respuestas y gráficos.",
+      "title": "Conozca Atlas",
+      "tryItButtonLabel": "Pruébelo"
     },
     "panelLabel": "Barra lateral",
     "patrolsLink": "Patrullas",

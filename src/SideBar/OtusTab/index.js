@@ -21,7 +21,7 @@ import * as styles from './styles.module.scss';
 
 const KEYBOARD_RESIZE_STEP_PIXELS = 16;
 
-export const OTUS_COMMANDS = { NEW_THREAD: 'new-thread', TOGGLE_THREADS: 'toggle-threads' };
+export const OTUS_COMMANDS = { FOCUS_INPUT: 'focus-input', NEW_THREAD: 'new-thread', TOGGLE_THREADS: 'toggle-threads' };
 export const OTUS_MESSAGE_TYPES = {
   BOOTING: 'otus:booting',
   COMMAND: 'otus:command',
@@ -43,7 +43,7 @@ const WIDTH_BY_RESIZE_KEY = {
   Home: () => SIDEBAR_WIDTH_PIXELS,
 };
 
-const OtusTab = ({ isActive, onReply, url }) => {
+const OtusTab = ({ isActive, onFocusInputRequestEnd, onReply, shouldFocusInput = false, url }) => {
   const dispatch = useDispatch();
   const { t } = useTranslation('components', { keyPrefix: 'sideBar.otusTab' });
 
@@ -160,6 +160,8 @@ const OtusTab = ({ isActive, onReply, url }) => {
 
   const onReplyMessage = useEffectEvent((threadId) => onReply(threadId));
 
+  const endFocusInputRequest = useEffectEvent(() => onFocusInputRequestEnd?.());
+
   useEffect(() => {
     let latestAtlasTokenRequest = null;
 
@@ -240,6 +242,27 @@ const OtusTab = ({ isActive, onReply, url }) => {
       atlasMcpServer.closeMcpSession();
     };
   }, [atlasMcpServer, dispatch, frameKey, otusOrigin]);
+
+  useEffect(() => {
+    if (isActive && shouldFocusInput) frameWrapperRef.current?.focus();
+  }, [isActive, shouldFocusInput]);
+
+  // A cross-origin frame cannot take focus from its parent, so it is focused
+  // first, unless the user moved focus out of the panel while Otus connected.
+  useEffect(() => {
+    if (isActive && shouldFocusInput && connectedFrameKey === frameKey) {
+      if (frameWrapperRef.current?.contains(document.activeElement)) {
+        iframeRef.current?.focus();
+        postCommand(OTUS_COMMANDS.FOCUS_INPUT);
+      }
+
+      endFocusInputRequest();
+    }
+  }, [connectedFrameKey, frameKey, isActive, postCommand, shouldFocusInput]);
+
+  useEffect(() => {
+    if (!isActive) endFocusInputRequest();
+  }, [isActive]);
 
   useEffect(() => {
     if (isWaitingForConnection) {

@@ -37,6 +37,24 @@
     @include shared.empty-state;
   }
 
+  .sourcesLoadError {
+    align-items: center;
+    display: flex;
+    flex-shrink: 0;
+    gap: 0.5rem;
+    justify-content: space-between;
+
+    .sourcesLoadErrorMessage {
+      color: var(--er-ui-text-primary-text);
+      font-size: 0.875rem;
+      margin: 0;
+    }
+
+    .retryButton {
+      @include buttons.chip-text-button;
+    }
+  }
+
   .tableWrapper {
     flex-shrink: 0;
     overflow-x: auto;

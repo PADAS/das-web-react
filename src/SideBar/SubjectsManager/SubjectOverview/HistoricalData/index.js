@@ -83,6 +83,7 @@ const HistoricalData = ({ subject }) => {
 
   const [dateRange, setDateRange] = useState(EMPTY_DATE_RANGE);
   const [datesButton, setDatesButton] = useState(null);
+  const [hasSourcesLoadFailed, setHasSourcesLoadFailed] = useState(false);
   const [isDatesPopoverOpen, setIsDatesPopoverOpen] = useState(false);
   const [loadFailure, setLoadFailure] = useState(null);
   const [observationsPage, setObservationsPage] = useState(null);
@@ -90,6 +91,7 @@ const HistoricalData = ({ subject }) => {
   const [retryCount, setRetryCount] = useState(0);
   const [sortDirection, setSortDirection] = useState(SORT_DIRECTION.down);
   const [sourcesById, setSourcesById] = useState(EMPTY_SOURCES_BY_ID);
+  const [sourcesRetryCount, setSourcesRetryCount] = useState(0);
 
   // A response counts only while its request key still matches.
   const requestKey = `${subject.id}|${dateRange.lower}|${dateRange.upper}|${page}|${sortDirection}|${retryCount}`;
@@ -145,6 +147,11 @@ const HistoricalData = ({ subject }) => {
     }
   };
 
+  const onRetryLoadSources = () => {
+    setHasSourcesLoadFailed(false);
+    setSourcesRetryCount(sourcesRetryCount + 1);
+  };
+
   const onToggleDatesPopover = () => {
     setIsDatesPopoverOpen(!isDatesPopoverOpen);
 
@@ -193,42 +200,52 @@ const HistoricalData = ({ subject }) => {
       </div>;
     }
 
-    return <div className={styles.tableWrapper}>
-      <table aria-busy={isLoading} className={`${styles.table} ${isLoading ? styles.loading : ''}`}>
-        <caption className="sr-only">{t('tableCaption', { name: calcDisplayNameForSubject(subject) })}</caption>
+    return <>
+      {hasSourcesLoadFailed && <div className={styles.sourcesLoadError}>
+        <p className={styles.sourcesLoadErrorMessage} role="alert">{t('sourcesLoadErrorMessage')}</p>
 
-        <thead>
-          <tr>
-            {deviceStatusLabels.map((deviceStatusLabel) => <th key={deviceStatusLabel} scope="col">
-              {deviceStatusLabel}
-            </th>)}
+        <button className={styles.retryButton} onClick={onRetryLoadSources} type="button">
+          {t('retryButtonLabel')}
+        </button>
+      </div>}
 
-            <th scope="col">{t('observedByColumnTitle')}</th>
+      <div className={styles.tableWrapper}>
+        <table aria-busy={isLoading} className={`${styles.table} ${isLoading ? styles.loading : ''}`}>
+          <caption className="sr-only">{t('tableCaption', { name: calcDisplayNameForSubject(subject) })}</caption>
 
-            <th scope="col">{t('timeColumnTitle')}</th>
+          <thead>
+            <tr>
+              {deviceStatusLabels.map((deviceStatusLabel) => <th key={deviceStatusLabel} scope="col">
+                {deviceStatusLabel}
+              </th>)}
 
-            {hasLocationColumn && <th scope="col">{t('locationColumnTitle')}</th>}
-          </tr>
-        </thead>
+              <th scope="col">{t('observedByColumnTitle')}</th>
 
-        <tbody>
-          {observations.map((observation) => <tr key={observation.id}>
-            {deviceStatusLabels.map((deviceStatusLabel) => <td
-              className={styles.readingColumn}
-              key={deviceStatusLabel}
-            >
-              {renderDeviceStatusValue(observation, deviceStatusLabel)}
-            </td>)}
+              <th scope="col">{t('timeColumnTitle')}</th>
 
-            <td>{getObserverName(observation)}</td>
+              {hasLocationColumn && <th scope="col">{t('locationColumnTitle')}</th>}
+            </tr>
+          </thead>
 
-            <td className={styles.timeColumn}><DateTime date={observation.recorded_at} showElapsed={false} /></td>
+          <tbody>
+            {observations.map((observation) => <tr key={observation.id}>
+              {deviceStatusLabels.map((deviceStatusLabel) => <td
+                className={styles.readingColumn}
+                key={deviceStatusLabel}
+              >
+                {renderDeviceStatusValue(observation, deviceStatusLabel)}
+              </td>)}
 
-            {hasLocationColumn && <td className={styles.locationColumn}>{renderLocation(observation)}</td>}
-          </tr>)}
-        </tbody>
-      </table>
-    </div>;
+              <td>{getObserverName(observation)}</td>
+
+              <td className={styles.timeColumn}><DateTime date={observation.recorded_at} showElapsed={false} /></td>
+
+              {hasLocationColumn && <td className={styles.locationColumn}>{renderLocation(observation)}</td>}
+            </tr>)}
+          </tbody>
+        </table>
+      </div>
+    </>;
   };
 
   const renderLocation = (observation) => {
@@ -278,11 +295,18 @@ const HistoricalData = ({ subject }) => {
     const abortController = new AbortController();
 
     dispatch(fetchSubjectSources(subject.id, { signal: abortController.signal }))
-      .then((sources) => setSourcesById(new Map(sources.map((source) => [source.id, source]))))
-      .catch(() => {});
+      .then((sources) => {
+        setHasSourcesLoadFailed(false);
+        setSourcesById(new Map(sources.map((source) => [source.id, source])));
+      })
+      .catch((error) => {
+        if (!isCancel(error)) {
+          setHasSourcesLoadFailed(true);
+        }
+      });
 
     return () => abortController.abort();
-  }, [dispatch, subject.id]);
+  }, [dispatch, sourcesRetryCount, subject.id]);
 
   useEffect(() => {
     const abortController = new AbortController();

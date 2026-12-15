@@ -78,6 +78,7 @@
           "down": "Ordenar el histórico de datos de forma ascendente",
           "up": "Ordenar el histórico de datos de forma descendente"
         },
+        "sourcesLoadErrorMessage": "No se pudieron cargar los observadores.",
         "tableCaption": "Observaciones de {{name}}",
         "timeColumnTitle": "Hora",
         "timeLabel": "Hora"

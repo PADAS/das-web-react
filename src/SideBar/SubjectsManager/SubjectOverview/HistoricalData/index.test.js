@@ -198,7 +198,7 @@ describe('SideBar - SubjectsManager - SubjectOverview - HistoricalData', () => {
     expect(getRowCells(1)[2]).toBe('savannah-tracking');
   });
 
-  test('lists the observations without their source when the sources cannot be loaded', async () => {
+  test('lists the observations without their source, and says so, when the sources cannot be loaded', async () => {
     fetchSubjectSources.mockImplementation(() => async () => {
       throw new Error('Network error');
     });
@@ -207,6 +207,22 @@ describe('SideBar - SubjectsManager - SubjectOverview - HistoricalData', () => {
     await findTable();
 
     expect(getRowCells(1)[2]).toBe('-');
+    expect(await screen.findByRole('alert')).toHaveTextContent('The observers couldn\'t be loaded.');
+  });
+
+  test('names the source of each observation when the user tries again after the sources could not be loaded', async () => {
+    fetchSubjectSources.mockImplementationOnce(() => async () => {
+      throw new Error('Network error');
+    });
+    renderHistoricalData();
+
+    await findTable();
+    await userEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+
+    expect(await screen.findAllByRole('cell', { name: 'Savannah Tracking' })).toHaveLength(2);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(fetchSubjectSources).toHaveBeenCalledTimes(2);
+    expect(fetchSubjectObservationsPage).toHaveBeenCalledTimes(1);
   });
 
   test('moves through the pages of observations', async () => {
