@@ -233,9 +233,12 @@ describe('TimeSlider', () => {
   });
 
   test('shows the stop button', async () => {
+    jest.useFakeTimers();
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+
     renderTimeSlider();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Play timeslider' }));
+    await user.click(screen.getByRole('button', { name: 'Play timeslider' }));
 
     const stopButton = screen.getByRole('button', { name: 'Stop timeslider' });
 
@@ -244,10 +247,13 @@ describe('TimeSlider', () => {
   });
 
   test('stops playing when the user clicks the stop button', async () => {
+    jest.useFakeTimers();
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+
     renderTimeSlider();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Play timeslider' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Stop timeslider' }));
+    await user.click(screen.getByRole('button', { name: 'Play timeslider' }));
+    await user.click(screen.getByRole('button', { name: 'Stop timeslider' }));
 
     expect(screen.getByRole('button', { name: 'Play timeslider' })).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Stop timeslider' })).toBeNull();
