@@ -23,7 +23,10 @@
 
   .menu {
     margin: 0;
-    outline: none;
+
+    &:focus-visible {
+      @include focus.ring-inset;
+    }
 
     &:has([aria-current="true"], [role="menuitemcheckbox"], [role="menuitemradio"]) .item .itemBtn {
       padding-left: 1.75rem;

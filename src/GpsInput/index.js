@@ -99,6 +99,9 @@ const GpsInput = ({
   }
 
   const onInputBlur = () => {
+    // The list stays open, so a place left active would show a second focus.
+    setActivePlaceIndex(-1);
+
     if (!isTextSearchOptionChecked) {
       // If the input is blurred and the text search option is not checked, set
       // its value to the value prop again since it should contain the last

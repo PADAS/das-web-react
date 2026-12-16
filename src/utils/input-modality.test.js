@@ -1,9 +1,17 @@
-import { fireEvent } from '../test-utils';
+import { createEvent, fireEvent } from '../test-utils';
 
 import { INPUT_MODALITIES, registerInputModalityTracking } from './input-modality';
 
 describe('utils - input-modality', () => {
   describe('registerInputModalityTracking', () => {
+    const movePointer = (movementX) => {
+      const pointerMoveEvent = createEvent.pointerMove(document.body);
+      Object.defineProperty(pointerMoveEvent, 'movementX', { value: movementX });
+      Object.defineProperty(pointerMoveEvent, 'movementY', { value: 0 });
+
+      fireEvent(document.body, pointerMoveEvent);
+    };
+
     beforeAll(() => {
       registerInputModalityTracking();
     });
@@ -20,9 +28,16 @@ describe('utils - input-modality', () => {
 
     test('marks the pointer as in use once the user moves it', () => {
       fireEvent.keyDown(document.body, { key: 'ArrowDown' });
-      fireEvent.pointerMove(document.body);
+      movePointer(1);
 
       expect(document.documentElement).toHaveAttribute('data-input-modality', INPUT_MODALITIES.POINTER);
+    });
+
+    test('keeps the keyboard in use when the pointer reports a move without any movement', () => {
+      fireEvent.keyDown(document.body, { key: 'ArrowDown' });
+      movePointer(0);
+
+      expect(document.documentElement).toHaveAttribute('data-input-modality', INPUT_MODALITIES.KEYBOARD);
     });
 
     test('marks the pointer as in use once the user presses it', () => {

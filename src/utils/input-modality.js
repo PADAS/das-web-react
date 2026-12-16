@@ -13,5 +13,10 @@ export const registerInputModalityTracking = () => {
 
   document.addEventListener('keydown', () => setInputModality(INPUT_MODALITIES.KEYBOARD), listenerOptions);
   document.addEventListener('pointerdown', () => setInputModality(INPUT_MODALITIES.POINTER), listenerOptions);
-  document.addEventListener('pointermove', () => setInputModality(INPUT_MODALITIES.POINTER), listenerOptions);
+  document.addEventListener('pointermove', (event) => {
+    // Browsers may report a still pointer as moving when the page scrolls.
+    if (event.movementX || event.movementY) {
+      setInputModality(INPUT_MODALITIES.POINTER);
+    }
+  }, listenerOptions);
 };
