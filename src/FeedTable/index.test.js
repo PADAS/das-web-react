@@ -190,7 +190,7 @@ describe('FeedTable', () => {
   test('moves the focus to the grid when asked to as soon as the grid is ready', async () => {
     render(feedTable(COLUMNS, undefined, ROWS, { ref: (table) => table?.focus() }));
 
-    expect(await screen.findByRole('grid', { name: 'Test table' })).toHaveFocus();
+    await waitFor(() => expect(screen.getByRole('grid', { name: 'Test table' })).toHaveFocus());
   });
 
   test('names each checkbox in the app language, a row\'s after its title', async () => {

@@ -354,7 +354,7 @@ describe('SideBar - SubjectsManager - SubjectOverview - Links', () => {
 
     expect(await screen.findByRole('link', { name: 'View event Fence break' })).toBeVisible();
     expect(announce).toHaveBeenCalledWith('Loading more links', { delay: LOADING_ANNOUNCEMENT_DELAY });
-    expect(cancelAnnouncement).toHaveBeenCalled();
+    await waitFor(() => expect(cancelAnnouncement).toHaveBeenCalled());
   });
 
   test('loads the older events when the user tries again after they could not be loaded', async () => {

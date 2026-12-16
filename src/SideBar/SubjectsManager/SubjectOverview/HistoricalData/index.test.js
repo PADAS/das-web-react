@@ -211,7 +211,7 @@ describe('SideBar - SubjectsManager - SubjectOverview - HistoricalData', () => {
 
     expect(getRowCells(1)[2]).toBe('-');
     expect(await screen.findByText('The observers couldn\'t be loaded.')).toBeInTheDocument();
-    expect(announce).toHaveBeenCalledWith('The observers couldn\'t be loaded.');
+    await waitFor(() => expect(announce).toHaveBeenCalledWith('The observers couldn\'t be loaded.'));
   });
 
   test('does not announce that the sources could not be loaded while there is no table to name them in', async () => {
@@ -454,7 +454,8 @@ describe('SideBar - SubjectsManager - SubjectOverview - HistoricalData', () => {
     renderHistoricalData();
 
     expect(await screen.findByText('The historical data couldn\'t be loaded.')).toBeVisible();
-    expect(announce).toHaveBeenCalledWith('The historical data couldn\'t be loaded.', { isAssertive: true });
+    await waitFor(() => expect(announce)
+      .toHaveBeenCalledWith('The historical data couldn\'t be loaded.', { isAssertive: true }));
 
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
 
@@ -487,10 +488,10 @@ describe('SideBar - SubjectsManager - SubjectOverview - HistoricalData', () => {
       .toBeVisible();
     expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Dates' })).not.toBeInTheDocument();
-    expect(announce).toHaveBeenCalledWith(
+    await waitFor(() => expect(announce).toHaveBeenCalledWith(
       'You don\'t have permission to view this subject\'s historical data.',
       { isAssertive: true }
-    );
+    ));
   });
 
   test('lists the observations of a sort that failed once when they load on a later try', async () => {
