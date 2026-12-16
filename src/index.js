@@ -22,6 +22,7 @@ import { Auth0Provider } from '@auth0/auth0-react';
 import { EXTERNAL_SAME_DOMAIN_ROUTES, REACT_APP_GA4_TRACKING_ID, REACT_APP_ROUTE_PREFIX } from './constants';
 import { fetchSystemStatus } from './ducks/system-status';
 import { isSystemConfigLoaded } from './utils/auth';
+import { registerInputModalityTracking } from './utils/input-modality';
 import registerServiceWorker from './registerServiceWorker';
 import { registerStaleBuildRecovery } from './utils/stale-build';
 import { setClientReleaseIdentifier } from './utils/analytics';
@@ -58,6 +59,8 @@ ReactGA4.initialize(REACT_APP_GA4_TRACKING_ID, {
 setClientReleaseIdentifier();
 
 registerStaleBuildRecovery();
+
+registerInputModalityTracking();
 
 // The admin's EULA redirect used the hash route of the old router.
 if (window.location.hash === '#eula') {

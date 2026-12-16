@@ -567,7 +567,7 @@ Function parameters follow the call's own logic, not the alphabet.
 - Nest selectors to mirror the component's own DOM structure; keep media queries at the end of the block they modify.
 - Sizes, spacing and radii in `rem`. `px` is for hairlines only — borders, outlines and shadows.
 - Derive hover, active and disabled shades with the helpers and steps of `_colors.scss`; never introduce a second color.
-- Anything interactive styles `:focus-visible`, not only `:hover`. Never remove the focus outline without drawing another in its place.
+- Anything interactive styles `:focus-visible`, not only `:hover`, with the app's one focus indicator: the mixins of `common/styles/_focus.scss`. Never remove the focus outline without drawing another in its place.
 
 ### Internationalization
 

@@ -7,6 +7,8 @@ import * as controlsVars from '../common/styles/vars/controls.module.scss';
 
 import * as styles from './styles.module.scss';
 
+const CLASS_NAMES = { option: (state) => (state.isFocused ? styles.optionFocused : '') };
+
 const DropdownIndicator = ({ isDisabled, ...restProps }) => <components.DropdownIndicator isDisabled={isDisabled} {...restProps}>
   <div className={ !isDisabled ? styles.caret : styles.disabled } />
 </components.DropdownIndicator>;
@@ -48,6 +50,7 @@ const LegacySelect = ({ styles: customStyles, components, ref, ...rest }) => {
   }), [customStyles]);
 
   return <ReactSelect
+      classNames={CLASS_NAMES}
       components={{ DropdownIndicator, IndicatorsContainer, ...components }}
       ref={ref}
       styles={selectStyles}

@@ -1,3 +1,4 @@
+@use '../../common/styles/focus';
 @use '../../common/styles/layout';
 
 $checkmark-skeleton-height: calc(1.5rem * 84 / 104);
@@ -18,11 +19,6 @@ $checkmark-skeleton-height: calc(1.5rem * 84 / 104);
     border-top-right-radius: 0.25rem;
     padding: 0.25rem 0.375rem;
     white-space: nowrap;
-
-    &:focus-visible {
-      background-color: var(--er-ui-background-selected-background);
-      box-shadow: none;
-    }
 
     &:hover {
       border-bottom: 3px solid var(--er-ui-field-outline);
@@ -55,7 +51,7 @@ $checkmark-skeleton-height: calc(1.5rem * 84 / 104);
     outline: none;
 
     &:focus-visible svg {
-      outline: 2px solid var(--er-ui-cta-primary);
+      @include focus.ring;
     }
 
     svg {
@@ -85,7 +81,7 @@ $checkmark-skeleton-height: calc(1.5rem * 84 / 104);
     width: 1px;
 
     &:focus-visible + .label svg {
-      outline: 2px solid var(--er-ui-cta-primary);
+      @include focus.ring;
     }
   }
 
@@ -331,16 +327,6 @@ $checkmark-skeleton-height: calc(1.5rem * 84 / 104);
 
   @media (min-width: layout.$md-layout-width-min) {
     margin: 0;
-  }
-
-  button {
-    &:focus,
-    &:focus-visible,
-    &:active,
-    &:target,
-    &:hover {
-      outline: -webkit-focus-ring-color auto 1px;
-    }
   }
 }
 

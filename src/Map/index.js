@@ -84,6 +84,7 @@ import CursorGpsDisplay from '../CursorGpsDisplay';
 import RightClickMarkerDropper from '../RightClickMarkerDropper';
 import ReportGeometryDrawer from '../ReportGeometryDrawer';
 import MapLocationSelectionOverview from '../MapLocationSelectionOverview';
+import KeyboardHint from './KeyboardHint';
 
 import './Map.scss';
 import { addMapImage } from '../utils/map';
@@ -765,6 +766,8 @@ const Map = ({ children, inert = false, onMapLoad, socket }) => {
       {isDrawingEventGeometry && <ReportGeometryDrawer />}
 
       {isSelectingEventLocation && <MapLocationSelectionOverview />}
+
+      {!mapIsLocked && <KeyboardHint className='map-keyboard-hint' />}
 
       <div className='map-legends'>
         <div className='compass-wrapper'>

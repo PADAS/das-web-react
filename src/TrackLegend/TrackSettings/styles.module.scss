@@ -34,11 +34,6 @@
       height: 0.875rem;
       margin: 0;
       width: 0.875rem;
-
-      &:focus-visible {
-        outline: 2px solid var(--er-ui-cta-primary);
-        outline-offset: 2px;
-      }
     }
 
     .label {
@@ -58,11 +53,6 @@
       accent-color: var(--er-ui-cta-primary);
       flex: 1;
       min-width: 0;
-
-      &:focus-visible {
-        outline: 2px solid var(--er-ui-cta-primary);
-        outline-offset: 2px;
-      }
 
       &:disabled {
         cursor: default;

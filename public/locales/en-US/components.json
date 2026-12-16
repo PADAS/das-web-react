@@ -558,16 +558,16 @@
     "closeButtonLabel": "Close timeslider",
     "dateRangeButtonLabel": "Change date range",
     "endDateNowSliderLabel": "Now",
+    "playButtonLabel": "Play timeslider",
     "sliderLabel": "Timeslider",
     "speedButtonLabel": "Open playback speed options",
     "speedMenuHeader": "Playback Speed",
     "speedMenuLabel": "Playback speed options",
     "speedMenuOptionLabel": "Set playback speed to {{speed}}",
+    "stopButtonLabel": "Stop timeslider",
     "timeSliderMapControl": {
-      "iconTitle": "Timeslider"
-    },
-    "playButtonLabel": "Play timeslider",
-    "stopButtonLabel": "Stop timeslider"
+      "buttonLabel": "Timeslider"
+    }
   },
   "toastBody": {
     "defaultLinkTitle": "Click here",

@@ -105,6 +105,33 @@
   }
 }
 
+.map-keyboard-hint {
+  left: var(--sidebar-offset, 0);
+  margin-inline: auto;
+  max-width: calc(100% - var(--sidebar-offset, 0px) - 2rem);
+  position: absolute;
+  right: 0;
+  top: 1rem;
+  width: fit-content;
+  z-index: 12;
+}
+
+.map-logo-control {
+  bottom: 0;
+  left: var(--sidebar-offset, 0);
+  position: absolute;
+  transform: translate(-0.25rem, -0.25rem) scale(0.7);
+  z-index: 2;
+
+  .mapboxgl-ctrl-logo {
+    border-radius: 1rem;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: left 0.3s ease-in-out;
+  }
+}
+
 .map-zoom-control {
   bottom: 1.625rem;
   position: absolute;

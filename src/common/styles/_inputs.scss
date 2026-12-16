@@ -1,4 +1,5 @@
 @use 'vars/controls';
+@use 'focus';
 @use 'layout';
 
 
@@ -26,8 +27,7 @@ $boxed-field-trailing-control-size: calc(#{$boxed-field-height} - #{$boxed-field
   }
 
   &:has(input:focus) {
-    border-color: var(--er-ui-cta-primary);
-    outline: 1px solid var(--er-ui-cta-primary);
+    @include focus.field;
   }
 
   #{$control-selector} {
@@ -51,8 +51,11 @@ $boxed-field-trailing-control-size: calc(#{$boxed-field-height} - #{$boxed-field
   background: var(--er-ui-background-primary-background);
   border: 1px solid var(--er-ui-divider-lines);
   border-radius: 0.2rem;
-  outline: none;
   padding: 0.25rem;
+
+  &:focus {
+    @include focus.field;
+  }
 }
 
 @mixin dropdown-caret($size: 0.3rem, $color: var(--er-ui-icons)) {

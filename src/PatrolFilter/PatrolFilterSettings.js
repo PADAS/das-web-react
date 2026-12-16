@@ -1,4 +1,4 @@
-import { memo, useCallback } from 'react';
+import { memo, useCallback, useId } from 'react';
 import { connect } from 'react-redux';
 import OverlayTrigger from 'react-bootstrap/OverlayTrigger';
 import Tooltip from 'react-bootstrap/Tooltip';
@@ -14,6 +14,8 @@ const PatrolFilterSettings = (props) => {
   const { handleFilterOptionChange, patrolFilter } = props;
   const { filter: { patrols_overlap_daterange } } = patrolFilter;
   const { t } = useTranslation('filters', { keyPrefix: 'patrolFiltersSettings' });
+
+  const dateRangeMatchName = useId();
 
   const startInfo = props => (
     <Tooltip {...props}>
@@ -39,11 +41,12 @@ const PatrolFilterSettings = (props) => {
           <OverlayTrigger placement="top" overlay={startInfo} delay={{ show: 1000 }}>
             <span className={styles.settingsInputContainer}>
               <input
-                type="radio"
-                id="start_dates"
-                value="start_dates"
                 checked={!patrols_overlap_daterange}
+                id="start_dates"
+                name={dateRangeMatchName}
                 onChange={handleOptionClick}
+                type="radio"
+                value="start_dates"
               />
               <label htmlFor="start_dates">
                 {t('byStartDateLabel')}
@@ -55,11 +58,12 @@ const PatrolFilterSettings = (props) => {
           <OverlayTrigger placement="top" overlay={overlapInfo} delay={{ show: 1000 }}>
             <span className={styles.settingsInputContainer}>
               <input
-                type="radio"
-                id="overlap_dates"
-                value="overlap_dates"
                 checked={patrols_overlap_daterange}
+                id="overlap_dates"
+                name={dateRangeMatchName}
                 onChange={handleOptionClick}
+                type="radio"
+                value="overlap_dates"
               />
               <label htmlFor="overlap_dates">
                 {t('byRangeDateLabel')}

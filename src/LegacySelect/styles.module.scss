@@ -1,3 +1,4 @@
+@use '../common/styles/focus';
 @use '../common/styles/inputs';
 
 .indicatorsContainer {
@@ -12,4 +13,10 @@
 
 .disabled {
   display: none;
+}
+
+.optionFocused {
+  @include focus.while-keyboard {
+    @include focus.ring-inset;
+  }
 }

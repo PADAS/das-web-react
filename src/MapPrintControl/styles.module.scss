@@ -1,4 +1,5 @@
 @use '../common/styles/buttons';
+@use '../common/styles/inputs';
 
 .wrapper {
   position: relative;
@@ -27,6 +28,10 @@
 
     * {
       width: 100%;
+    }
+
+    input {
+      @include inputs.default-text-input;
     }
   }
 

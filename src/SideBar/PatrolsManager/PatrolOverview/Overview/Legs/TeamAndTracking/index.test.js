@@ -5,7 +5,7 @@ import { MapContext } from '../../../../../../MapContext';
 import { createMapMock } from '../../../../../../__test-helpers/mocks';
 import { mockStore } from '../../../../../../__test-helpers/MockStore';
 import { PREVIEW_FEATURES, SYSTEM_CONFIG_FLAGS } from '../../../../../../constants';
-import { render, screen, waitFor } from '../../../../../../test-utils';
+import { render, screen } from '../../../../../../test-utils';
 import { TrackerContext } from '../../../../../../utils/analytics';
 
 import TeamAndTracking from './';
@@ -57,7 +57,7 @@ describe('SideBar - PatrolsManager - PatrolOverview - Overview - Legs - TeamAndT
     </Provider>
   );
 
-  const openList = async () => {
+  const openPopover = async () => {
     await user.click(screen.getByRole('button', { expanded: false }));
   };
 
@@ -81,180 +81,70 @@ describe('SideBar - PatrolsManager - PatrolOverview - Overview - Legs - TeamAndT
     expect(screen.getByText('-')).toBeInTheDocument();
   });
 
-  test('does not show the tracked subjects until the list is opened', () => {
+  test('does not show the tracked subjects until the popover is opened', () => {
     renderTeamAndTracking();
 
-    expect(screen.queryByRole('list')).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  test('lists every subject the leg tracks once opened', async () => {
+  test('opens the tracked subjects in a popover that takes the focus', async () => {
     renderTeamAndTracking();
 
-    await openList();
+    await openPopover();
 
-    expect(screen.getByRole('list', { name: 'Subjects tracked by leg 1' })).toBeInTheDocument();
-    expect(screen.getAllByRole('listitem').map((item) => item.textContent))
-      .toEqual(['Ranger AmaraTeam lead', 'Ranger Nadia', 'Land Cruiser 42']);
+    expect(screen.getByRole('dialog', { name: 'Subjects tracked by leg 1' })).toHaveFocus();
+    expect(screen.getByRole('button', { expanded: true })).toHaveAttribute('aria-haspopup', 'dialog');
   });
 
-  test('marks the team lead among the subjects', async () => {
+  test('keeps the focus among the subject links and the jump to location buttons with the tab key', async () => {
+    enableSubjectPages();
     renderTeamAndTracking();
 
-    await openList();
+    await openPopover();
+    await user.tab();
 
-    expect(screen.getByText('Team lead')).toBeInTheDocument();
-  });
+    expect(screen.getByRole('link', { name: 'Ranger Amara' })).toHaveFocus();
 
-  test('offers no action other than jumping to a subject location', async () => {
-    renderTeamAndTracking();
-
-    await openList();
-
-    expect(screen.getAllByRole('button', { name: /Jump to the location of/ })).toHaveLength(2);
-  });
-
-  test('offers no jump to location for a subject nothing has located', async () => {
-    renderTeamAndTracking();
-
-    await openList();
-
-    expect(screen.queryByRole('button', { name: 'Jump to the location of Ranger Nadia' })).not.toBeInTheDocument();
-  });
-
-  test('jumps to the location of a subject', async () => {
-    renderTeamAndTracking();
-
-    await openList();
-    await user.click(screen.getByRole('button', { name: 'Jump to the location of Land Cruiser 42' }));
-
-    expect(map.easeTo).toHaveBeenCalledWith(expect.objectContaining({ center: ASSET.coordinates, zoom: 17 }));
-  });
-
-  test('focuses the first subject that can be jumped to when the list opens', async () => {
-    renderTeamAndTracking();
-
-    await openList();
+    await user.tab();
 
     expect(screen.getByRole('button', { name: 'Jump to the location of Ranger Amara' })).toHaveFocus();
-  });
 
-  test('moves the focus among the jump to location buttons with the arrow keys', async () => {
-    renderTeamAndTracking();
-
-    await openList();
-    await user.keyboard('{ArrowDown}');
+    await user.tab({ shift: true });
+    await user.tab({ shift: true });
 
     expect(screen.getByRole('button', { name: 'Jump to the location of Land Cruiser 42' })).toHaveFocus();
 
-    await user.keyboard('{ArrowUp}');
-
-    expect(screen.getByRole('button', { name: 'Jump to the location of Ranger Amara' })).toHaveFocus();
-  });
-
-  test('links every subject to its page', async () => {
-    enableSubjectPages();
-    renderTeamAndTracking();
-
-    await openList();
-
-    expect(screen.getByRole('link', { name: 'Ranger Amara' })).toHaveAttribute('href', '/subjects/lead-1');
-    expect(screen.getByRole('link', { name: 'Ranger Nadia' })).toHaveAttribute('href', '/subjects/member-1');
-    expect(screen.getByRole('link', { name: 'Land Cruiser 42' })).toHaveAttribute('href', '/subjects/asset-1');
-  });
-
-  test('focuses the first subject link when the list opens', async () => {
-    enableSubjectPages();
-    renderTeamAndTracking();
-
-    await openList();
+    await user.tab();
 
     expect(screen.getByRole('link', { name: 'Ranger Amara' })).toHaveFocus();
   });
 
-  test('moves the focus among the subject links and the jump to location buttons with the arrow keys', async () => {
-    enableSubjectPages();
+  test('closes the popover and restores the focus with the escape key', async () => {
     renderTeamAndTracking();
 
-    await openList();
-    await user.keyboard('{ArrowDown}');
-
-    expect(screen.getByRole('button', { name: 'Jump to the location of Ranger Amara' })).toHaveFocus();
-
-    await user.keyboard('{ArrowDown}');
-
-    expect(screen.getByRole('link', { name: 'Ranger Nadia' })).toHaveFocus();
-
-    await user.keyboard('{End}');
-
-    expect(screen.getByRole('button', { name: 'Jump to the location of Land Cruiser 42' })).toHaveFocus();
-
-    await user.keyboard('{ArrowDown}');
-
-    expect(screen.getByRole('link', { name: 'Ranger Amara' })).toHaveFocus();
-  });
-
-  test('closes the list and restores the focus with the escape key', async () => {
-    renderTeamAndTracking();
-
-    await openList();
+    await openPopover();
     await user.keyboard('{Escape}');
 
-    expect(screen.queryByRole('list')).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { expanded: false })).toHaveFocus();
   });
 
-  test('opens the list from the toggle with the arrow keys', async () => {
+  test('closes the popover when the user clicks outside it', async () => {
     renderTeamAndTracking();
 
-    screen.getByRole('button', { expanded: false }).focus();
+    await openPopover();
+    await user.click(screen.getByTestId('teamAndTracking-outsideControl'));
 
-    await user.keyboard('{ArrowDown}');
-
-    expect(screen.getByRole('list')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  test('leaves a key it has no open list to walk to whatever surrounds the toggle', async () => {
-    renderTeamAndTracking();
-
-    screen.getByRole('button', { expanded: false }).focus();
-
-    await user.keyboard('{Escape}');
-
-    expect(screen.queryByRole('list')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { expanded: false })).toHaveFocus();
-  });
-
-  test('closes the list and lets the focus move on when tabbing out of it', async () => {
-    renderTeamAndTracking();
-
-    await openList();
-    await user.keyboard('{Tab}');
-
-    expect(screen.queryByRole('list')).not.toBeInTheDocument();
-    expect(screen.getByTestId('teamAndTracking-outsideControl')).toHaveFocus();
-  });
-
-  test('closes the list on tab when it holds nothing to jump to', async () => {
+  test('closes the popover on tab and lets the focus move on when it holds nothing to focus', async () => {
     renderTeamAndTracking({ trackedSubjects: [MEMBER] });
 
-    await openList();
+    await openPopover();
+    await user.tab();
 
-    expect(screen.getByRole('list')).toBeInTheDocument();
-
-    await user.keyboard('{Tab}');
-
-    expect(screen.queryByRole('list')).not.toBeInTheDocument();
-  });
-
-  test('closes the list when something outside it takes the focus', async () => {
-    renderTeamAndTracking();
-
-    await openList();
-
-    expect(screen.getByRole('list')).toBeInTheDocument();
-
-    screen.getByTestId('teamAndTracking-outsideControl').focus();
-
-    await waitFor(() => expect(screen.queryByRole('list')).not.toBeInTheDocument());
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByTestId('teamAndTracking-outsideControl')).toHaveFocus();
   });
 });

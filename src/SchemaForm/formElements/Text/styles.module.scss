@@ -1,4 +1,5 @@
 @use '../../../common/styles/colors';
+@use '../../../common/styles/focus';
 
 .text {
   .label {
@@ -33,8 +34,7 @@
     }
 
     &:focus-within {
-      border: 1px solid var(--er-ui-cta-primary);
-      outline: 1px solid var(--er-ui-cta-primary);
+      @include focus.field;
     }
 
     .shortTextInput {
@@ -70,11 +70,14 @@
       align-items: center;
       color: var(--er-ui-cta-primary);
       display: flex;
-      outline: none;
       padding: 0.5rem;
 
       &:focus, &:hover {
         color: var(--bs-link-hover-color);
+      }
+
+      &:focus-visible {
+        @include focus.ring-inset;
       }
     }
   }

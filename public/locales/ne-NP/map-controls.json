@@ -16,6 +16,11 @@
         "logoAlt": "{{logoName}} लोगो",
         "defaultMapLayerName": "अर्थरेन्जरको भूभाग नक्सा"
     },
+    "map": {
+        "keyboardHint": {
+            "message": "नक्सा सार्न किबोर्डका एरो कीहरू, र जुम गर्न + वा − प्रयोग गर्नुहोस्"
+        }
+    },
     "mapDrawingTools": {
         "addPointLabel": "नयाँ बिन्दु थप्न क्लिक गर्नुहोस् । पुरा गर्नका लागि ‘enter’ वा ‘return’ थिच्नुहोस् ।",
         "areaLabel": "क्षेत्रफल: {{area}}",

@@ -1,6 +1,6 @@
 import userEvent from '@testing-library/user-event';
 
-import { createEvent, fireEvent, render, screen, within } from '../test-utils';
+import { createEvent, fireEvent, render, screen, waitFor, within } from '../test-utils';
 
 import Menu, { FOCUS_INTENTS } from './';
 
@@ -66,7 +66,9 @@ describe('Menu', () => {
 
     rerender(buildMenu({ anchor: screen.getByRole('button', { name: 'Elsewhere' }), placement: 'bottom-end' }));
 
-    expect((await screen.findByRole('menu')).parentElement).toHaveAttribute('data-popper-placement', 'bottom-end');
+    const menu = await screen.findByRole('menu');
+
+    await waitFor(() => expect(menu.parentElement).toHaveAttribute('data-popper-placement', 'bottom-end'));
   });
 
   test('focuses the menu, but none of its options, by default', async () => {

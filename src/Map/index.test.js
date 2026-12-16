@@ -237,6 +237,7 @@ describe('Map', () => {
         mapLocationSelection: {},
         modals: { modals: [] },
         showMapNames: {},
+        sideBar: { isNavigationMenuExpanded: false },
         simplifyMapDataOnZoom: {},
         subjectTrackState: { pinned: [], visible: [] },
         systemConfig: {

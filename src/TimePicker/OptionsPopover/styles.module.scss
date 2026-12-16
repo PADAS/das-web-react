@@ -1,3 +1,4 @@
+@use '../../common/styles/focus';
 @use '../../common/styles/inputs';
 
 .optionsPopover {
@@ -26,6 +27,8 @@
       padding: 0.5rem;
 
       &.selected {
+        @include focus.ring-inset;
+
         background-color: var(--er-ui-background-selected-background);
       }
 

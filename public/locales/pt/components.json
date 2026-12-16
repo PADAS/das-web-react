@@ -553,16 +553,16 @@
     "closeButtonLabel": "Fechar deslizador de tempo",
     "dateRangeButtonLabel": "Alterar intervalo de datas",
     "endDateNowSliderLabel": "Agora",
+    "playButtonLabel": "Reproduzir deslizador de tempo",
     "sliderLabel": "Deslizador de tempo",
     "speedButtonLabel": "Abrir opções de velocidade de reprodução",
     "speedMenuHeader": "Velocidade de Reprodução",
     "speedMenuLabel": "Opções de velocidade de reprodução",
     "speedMenuOptionLabel": "Definir a velocidade de reprodução para {{speed}}",
+    "stopButtonLabel": "Parar deslizador de tempo",
     "timeSliderMapControl": {
-      "iconTitle": "Deslizador de tempo"
-    },
-    "playButtonLabel": "Reproduzir deslizador de tempo",
-    "stopButtonLabel": "Parar deslizador de tempo"
+      "buttonLabel": "Deslizador de tempo"
+    }
   },
   "viewSubjectLink": {
     "linkLabel": "Ver {{name}}",

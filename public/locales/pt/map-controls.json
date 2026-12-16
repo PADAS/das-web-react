@@ -16,6 +16,11 @@
         "logoAlt": "{{logoName}} logo",
         "defaultMapLayerName": "Mapa do terreno EarthRanger"
     },
+    "map": {
+        "keyboardHint": {
+            "message": "Use as setas do teclado para mover o mapa, e + ou − para ajustar o zoom"
+        }
+    },
     "mapDrawingTools": {
         "addPointLabel": "Clique para adicionar um ponto. Pressione \"Enter\" ou \"Voltar\" para completar.",
         "areaLabel": "Área: {{area}}",

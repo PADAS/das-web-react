@@ -297,9 +297,11 @@
         "scheduledIndicator": "Imepangwa",
         "startAndEndColumnHeader": "Mwanzo na mwisho",
         "teamAndTracking": {
-          "jumpToLocationButtonLabel": "Ruka kwenye eneo la {{subject}}",
-          "listLabel": "Wahusika wanaofuatiliwa na kipande {{number}}",
-          "teamLeadIndicator": "Kiongozi wa timu",
+          "subjectsPopover": {
+            "jumpToLocationButtonLabel": "Ruka kwenye eneo la {{subject}}",
+            "popoverLabel": "Wahusika wanaofuatiliwa na kipande {{number}}",
+            "teamLeadIndicator": "Kiongozi wa timu"
+          },
           "toggleButtonLabel": "{{subject}} +{{extraSubjects}}",
           "toggleButtonTitle": "Onyesha wahusika wanaofuatiliwa na kipande {{number}}"
         },

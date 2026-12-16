@@ -344,7 +344,7 @@ describe('SideBar - PatrolsManager - PatrolOverview - Overview - Legs', () => {
     const [, legOneRow] = getRows();
     await userEvent.click(within(legOneRow).getByRole('button', { expanded: false }));
 
-    expect(screen.getByRole('list', { name: 'Subjects tracked by leg 1' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Subjects tracked by leg 1' })).toBeInTheDocument();
     expect(navigate).not.toHaveBeenCalled();
   });
 

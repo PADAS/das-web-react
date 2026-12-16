@@ -130,6 +130,15 @@ describe('TrackLegend - TrackSettings', () => {
     expect(setTrackLengthOrigin).toHaveBeenCalledWith(TRACK_LENGTH_ORIGINS.EVENT_FILTER);
   });
 
+  test('groups the track length origins, so Tab stops once and the arrow keys move between them', () => {
+    renderTrackSettings();
+
+    const [eventFilterRadio, customLengthRadio] = screen.getAllByRole('radio');
+
+    expect(eventFilterRadio).toHaveAttribute('name');
+    expect(customLengthRadio).toHaveAttribute('name', eventFilterRadio.getAttribute('name'));
+  });
+
   test('changes the track length origin to a custom length', async () => {
     store.view.trackSettings.origin = TRACK_LENGTH_ORIGINS.EVENT_FILTER;
     renderTrackSettings();

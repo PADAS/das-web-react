@@ -436,6 +436,25 @@ describe('GpsInput', () => {
     expect(guadalajaraOption).not.toHaveClass('active');
   });
 
+  test('lets go of the active place once the input loses focus', async () => {
+    renderGpsInput({ showTextSearchOption: true });
+
+    await userEvent.click(screen.getByRole('radio', { name: 'Search by name' }));
+    const gpsInput = screen.getByRole('combobox', { name: 'Search location by name' });
+    await userEvent.type(gpsInput, 'mexico');
+
+    await waitFor(() => {
+      expect(screen.getByRole('option', { name: 'Mexico City - Mexico' })).toBeVisible();
+    });
+
+    await userEvent.keyboard('[ArrowDown]');
+    await userEvent.tab();
+
+    expect(gpsInput).not.toHaveFocus();
+    expect(gpsInput).not.toHaveAttribute('aria-activedescendant');
+    expect(screen.getByRole('option', { name: 'Mexico City - Mexico' })).not.toHaveClass('active');
+  });
+
   test('selects an option from the list of places by focusing it and pressing enter', async () => {
     renderGpsInput({ showTextSearchOption: true });
 
