@@ -13,6 +13,8 @@ const createLiveRegion = (role) => {
 
   liveRegion.className = 'sr-only';
   liveRegion.setAttribute('role', role);
+  // Both roles are atomic by default, which reads every message still shown.
+  liveRegion.setAttribute('aria-atomic', 'false');
 
   return liveRegion;
 };
@@ -55,11 +57,8 @@ export const unregisterLiveRegions = () => {
   assertiveLiveRegion?.remove();
 };
 
-// Reads a translated status to screen readers without moving focus: a settled
-// outcome, never each keystroke, nor what loads with the page. Assertive is
-// only for an error that stops the user's task. Each message is read on its
-// own, so a caller that announces again cancels its previous message, as an
-// effect's cleanup does; a loading message is cancelled once loaded.
+// Each message is read on its own, so a caller cancels its last one, as an
+// effect's cleanup does. Assertive is only for an error that stops the task.
 export const announce = (message, { delay = ANNOUNCEMENT_DELAY, isAssertive = false } = {}) => {
   let cancelAnnouncement = () => {};
 

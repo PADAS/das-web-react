@@ -53,6 +53,11 @@ describe('utils - announcer', () => {
       expect(screen.getByRole('alert')).toHaveClass('sr-only');
     });
 
+    test('reads only the message added, not every other message still in its live region', () => {
+      expect(screen.getByRole('status')).toHaveAttribute('aria-atomic', 'false');
+      expect(screen.getByRole('alert')).toHaveAttribute('aria-atomic', 'false');
+    });
+
     test('moves the live regions into a dialog once it opens', async () => {
       const dialog = openDialog();
 

@@ -10,7 +10,7 @@ import { generateWeeksAgoDate } from '../../../../utils/datetime';
 import { GPS_FORMATS } from '../../../../utils/location';
 import i18n from '../../../../i18nForTests';
 import { mockStore } from '../../../../__test-helpers/MockStore';
-import { render, screen, within } from '../../../../test-utils';
+import { render, screen, waitFor, within } from '../../../../test-utils';
 import { SORT_DIRECTION } from '../../../../constants';
 import { TrackerContext } from '../../../../utils/analytics';
 
@@ -212,6 +212,34 @@ describe('SideBar - SubjectsManager - SubjectOverview - HistoricalData', () => {
     expect(getRowCells(1)[2]).toBe('-');
     expect(await screen.findByText('The observers couldn\'t be loaded.')).toBeInTheDocument();
     expect(announce).toHaveBeenCalledWith('The observers couldn\'t be loaded.');
+  });
+
+  test('does not announce that the sources could not be loaded while there is no table to name them in', async () => {
+    fetchSubjectSources.mockImplementation(() => async () => {
+      throw new Error('Network error');
+    });
+    observations = [];
+    renderHistoricalData();
+
+    expect(await screen.findByText('This subject has no observations yet.')).toBeVisible();
+    await waitFor(() => expect(fetchSubjectSources).toHaveBeenCalled());
+    expect(screen.queryByText('The observers couldn\'t be loaded.')).not.toBeInTheDocument();
+    expect(announce).not.toHaveBeenCalledWith('The observers couldn\'t be loaded.');
+  });
+
+  test('withdraws the announcement that the sources could not be loaded once the user tries again', async () => {
+    const cancelAnnouncement = jest.fn();
+    announce.mockImplementation((message) => message === 'The observers couldn\'t be loaded.'
+      ? cancelAnnouncement
+      : jest.fn());
+    fetchSubjectSources.mockImplementationOnce(() => async () => {
+      throw new Error('Network error');
+    });
+    renderHistoricalData();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+
+    expect(cancelAnnouncement).toHaveBeenCalled();
   });
 
   test('names the source of each observation when the user tries again after the sources could not be loaded', async () => {
@@ -430,6 +458,22 @@ describe('SideBar - SubjectsManager - SubjectOverview - HistoricalData', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
 
+    expect(await findTable()).toBeVisible();
+  });
+
+  test('withdraws the announcement that the observations could not be loaded once the user tries again', async () => {
+    const cancelAnnouncement = jest.fn();
+    announce.mockImplementation((message) => message === 'The historical data couldn\'t be loaded.'
+      ? cancelAnnouncement
+      : jest.fn());
+    fetchSubjectObservationsPage.mockImplementationOnce(() => async () => {
+      throw new Error('Network error');
+    });
+    renderHistoricalData();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+
+    expect(cancelAnnouncement).toHaveBeenCalled();
     expect(await findTable()).toBeVisible();
   });
 

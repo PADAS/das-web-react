@@ -16,20 +16,29 @@ describe('MessageList - MessageListSkeleton', () => {
   test('stands in for a summary with a row per message', () => {
     renderMessageListSkeleton({ type: MESSAGE_LIST_TYPES.SUMMARY });
 
-    expect(screen.getByTestId('messageListSkeleton').querySelectorAll('.hasImage')).toHaveLength(5);
+    expect(screen.getAllByTestId('messageListSkeleton-message')).toHaveLength(5);
   });
 
   test('stands in for a thread with groups of bubbles from alternating senders', () => {
     renderMessageListSkeleton();
 
-    expect(screen.getByTestId('messageListSkeleton').querySelectorAll('.bubble')).toHaveLength(6);
-    expect(screen.getByTestId('messageListSkeleton').querySelectorAll('.outgoingMessage')).toHaveLength(2);
+    const senderGroups = screen.getAllByTestId('messageListSkeleton-senderGroup');
+
+    expect(screen.getAllByTestId('messageListSkeleton-bubble')).toHaveLength(6);
+    expect(senderGroups).toHaveLength(4);
+    expect(senderGroups[0]).not.toHaveClass('outgoingMessage');
+    expect(senderGroups[1]).toHaveClass('outgoingMessage');
+    expect(senderGroups[2]).not.toHaveClass('outgoingMessage');
+    expect(senderGroups[3]).toHaveClass('outgoingMessage');
   });
 
   test('puts the date dividers below their groups in a reverse thread', () => {
     renderMessageListSkeleton({ isReverse: true });
 
+    const dividers = screen.getAllByTestId('messageListSkeleton-divider');
+
     expect(screen.getByTestId('messageListSkeleton')).toHaveClass('reverse');
-    expect(screen.getByTestId('messageListSkeleton').querySelectorAll('.dividerTitle.reverse')).toHaveLength(4);
+    expect(dividers).toHaveLength(4);
+    dividers.forEach((divider) => expect(divider).toHaveClass('reverse'));
   });
 });

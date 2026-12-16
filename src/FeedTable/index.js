@@ -407,17 +407,16 @@ const FeedTable = ({
     writeStored(storageKey('hiddenColumns', tableKey), nextHiddenColumns);
   };
 
-  // The grid never focuses its cells, so it takes the focus itself.
-  useImperativeHandle(ref, () => ({
+  // The grid never focuses its cells, so it takes the focus itself, offered
+  // only once ready, since AG Grid renders it after its first commit.
+  useImperativeHandle(ref, () => gridApi ? {
     focus: () => {
-      const grid = gridElement?.querySelector('[role="grid"]');
+      const grid = gridElement.querySelector('[role="grid"]');
 
-      if (grid) {
-        grid.tabIndex = -1;
-        grid.focus();
-      }
+      grid.tabIndex = -1;
+      grid.focus();
     },
-  }), [gridElement]);
+  } : null, [gridApi, gridElement]);
 
   useEffect(() => {
     gridApi?.setGridAriaProperty('label', ariaLabel ?? null);

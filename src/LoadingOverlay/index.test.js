@@ -1,3 +1,4 @@
+import i18n from '../i18nForTests';
 import { announce, LOADING_ANNOUNCEMENT_DELAY } from '../utils/announcer';
 import { render, screen } from '../test-utils';
 
@@ -34,6 +35,17 @@ describe('LoadingOverlay', () => {
     renderLoadingOverlay();
 
     expect(announce).toHaveBeenCalledWith('Loading', { delay: LOADING_ANNOUNCEMENT_DELAY });
+  });
+
+  test('announces a default message before the translations load', () => {
+    const componentsTranslations = i18n.getResourceBundle('en-US', 'components');
+    i18n.removeResourceBundle('en-US', 'components');
+
+    renderLoadingOverlay();
+
+    expect(announce).toHaveBeenCalledWith('Loading', { delay: LOADING_ANNOUNCEMENT_DELAY });
+
+    i18n.addResourceBundle('en-US', 'components', componentsTranslations);
   });
 
   test('gives the spinner a text alternative when the caller gives no message', () => {

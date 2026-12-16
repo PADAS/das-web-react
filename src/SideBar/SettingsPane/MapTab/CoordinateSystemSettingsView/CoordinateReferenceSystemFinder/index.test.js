@@ -38,11 +38,12 @@ describe('SideBar - SettingsPane - MapTab - CoordinateSystemSettingsView - Coord
   test('shows a page of skeleton rows in the results table while loading the supported CRS', async () => {
     renderCoordinateReferenceSystemFinder();
 
-    expect(screen.getAllByTestId('crsFinder-skeletonRow')).toHaveLength(10);
+    expect(screen.getAllByTestId('coordinateReferenceSystemFinder-skeletonRow')).toHaveLength(10);
     expect(screen.getByText('Loading coordinate reference systems')).toBeInTheDocument();
     expect(announce).toHaveBeenCalledWith('Loading coordinate reference systems', expect.any(Object));
 
-    await waitFor(() => expect(screen.queryByTestId('crsFinder-skeletonRow')).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByTestId('coordinateReferenceSystemFinder-skeletonRow'))
+      .not.toBeInTheDocument());
   });
 
   test('shows the CRS results in the table once the supported CRS are loaded', async () => {

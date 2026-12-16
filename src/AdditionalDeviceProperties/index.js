@@ -67,8 +67,8 @@ const AdditionalDeviceProperties = ({
     >
       {additionalPropsShouldBeToggleable && <Skeleton className={styles.toggleAdditionalPropsSkeleton} />}
 
-      {showAdditionalProps && <ul className={styles.additionalProperties}>
-        {properties.map((_, index) => <li key={index}>
+      {showAdditionalProps && <ul aria-hidden="true" className={styles.additionalProperties}>
+        {properties.map((_, index) => <li data-testid="additionalDeviceProperties-skeletonRow" key={index}>
           <Skeleton
             className={styles.text}
             style={{ width: LABEL_SKELETON_WIDTHS[index % LABEL_SKELETON_WIDTHS.length] }}

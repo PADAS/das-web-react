@@ -152,14 +152,23 @@ describe('AdditionalDeviceProperties', () => {
     test('shows a skeleton row for each property it expects', () => {
       renderProperties({ deviceStatusProperties: deviceStatusProperties.slice(0, 2), isLoading: true });
 
-      expect(screen.getByTestId('additionalDeviceProperties-skeleton').querySelectorAll('li')).toHaveLength(2);
+      expect(screen.getAllByTestId('additionalDeviceProperties-skeletonRow')).toHaveLength(2);
       expect(screen.queryByText('Battery')).not.toBeInTheDocument();
+    });
+
+    test('hides the skeleton rows from assistive technologies, leaving only what is loading', () => {
+      window.localStorage.setItem(STORAGE_KEY, 'true');
+
+      renderProperties({ isLoading: true });
+
+      expect(screen.queryByRole('list')).not.toBeInTheDocument();
+      expect(screen.getByText('Loading the details')).toBeInTheDocument();
     });
 
     test('shows only the skeleton of the toggle while more properties than fit stay collapsed', () => {
       renderProperties({ isLoading: true });
 
-      expect(screen.getByTestId('additionalDeviceProperties-skeleton').querySelectorAll('li')).toHaveLength(0);
+      expect(screen.queryByTestId('additionalDeviceProperties-skeletonRow')).not.toBeInTheDocument();
       expect(screen.queryByRole('button')).not.toBeInTheDocument();
     });
 
@@ -168,7 +177,7 @@ describe('AdditionalDeviceProperties', () => {
 
       renderProperties({ isLoading: true });
 
-      expect(screen.getByTestId('additionalDeviceProperties-skeleton').querySelectorAll('li')).toHaveLength(3);
+      expect(screen.getAllByTestId('additionalDeviceProperties-skeletonRow')).toHaveLength(3);
     });
 
     test('renders nothing while expecting no properties', () => {

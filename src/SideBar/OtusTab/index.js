@@ -309,7 +309,8 @@ const OtusTab = ({ isActive, onFocusInputRequestEnd, onReply, shouldFocusInput =
         </button>
       </div>}
 
-      {isLoading && <DetailViewLoader className={styles.loader} label={t('loadingMessage')}>
+      {/* The panel stays mounted once opened, but is hidden while inactive. */}
+      {isActive && isLoading && <DetailViewLoader className={styles.loader} label={t('loadingMessage')}>
         <OtusTabSkeleton />
       </DetailViewLoader>}
 

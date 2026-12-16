@@ -1147,6 +1147,30 @@ describe('SideBar - EventsManager - EventOverview - ReportDetailView', () => {
     expect(screen.getByText('Error saving event.')).toBeVisible();
   });
 
+  test('removes the error messages once a later save succeeds', async () => {
+    executeSaveActionsMock = jest.fn()
+      .mockRejectedValueOnce()
+      .mockResolvedValue([{ data: { data: { id: 'saved' } } }]);
+    executeSaveActions.mockImplementation(executeSaveActionsMock);
+
+    renderWithWrapper(
+      <ReportDetailView
+            isNewReport
+            newReportTypeId="6c90e5f5-ae8e-4e7f-a8dd-26e5d2909a74"
+            reportId="456"
+          />
+    );
+
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Event title' }), '2');
+    await userEvent.tab();
+    await userEvent.click(await screen.findByText('Save'));
+    await screen.findByText('Error saving event.');
+    await userEvent.click(screen.getByText('Save'));
+
+    await waitFor(() => expect(screen.queryByText('Error saving event.')).not.toBeInTheDocument());
+    expect(executeSaveActions).toHaveBeenCalledTimes(2);
+  });
+
   test('shows a human-readable error message for an HTTP error response when saving fails', async () => {
     const tooManyRequestsError = { request: {}, response: { status: 429 } };
 

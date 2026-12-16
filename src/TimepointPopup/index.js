@@ -41,52 +41,54 @@ const TimepointPopup = ({ data }) => {
   const isLoadingDeviceStatusProperties = canMatchObservation && !deviceStatusProperties;
 
   useEffect(() => {
-    if (!canMatchObservation) return undefined;
-
     let ignore = false;
 
-    (async () => {
-      try {
-        const { results } = await dispatch(fetchObservationsForSubject({
-          subject_id: subjectId,
-          since: new Date(targetTime - OBSERVATION_QUERY_WINDOW_MS).toISOString(),
-          until: new Date(targetTime + OBSERVATION_QUERY_WINDOW_MS).toISOString(),
-          page_size: 100,
-        }));
+    if (canMatchObservation) {
+      (async () => {
+        try {
+          const { results } = await dispatch(fetchObservationsForSubject({
+            subject_id: subjectId,
+            since: new Date(targetTime - OBSERVATION_QUERY_WINDOW_MS).toISOString(),
+            until: new Date(targetTime + OBSERVATION_QUERY_WINDOW_MS).toISOString(),
+            page_size: 100,
+          }));
 
-        if (ignore) return;
+          if (!ignore) {
+            // An unparseable `recorded_at` measures as NaN, which would hold the
+            // nearest slot, since it compares false against every distance.
+            const candidates = (results ?? [])
+              .map((observation) => ({
+                distance: Math.abs(new Date(observation.recorded_at).getTime() - targetTime),
+                observation,
+              }))
+              .filter(({ distance }) => !Number.isNaN(distance));
 
-        // An unparseable `recorded_at` measures as NaN, which compares false against every
-        // distance and would otherwise hold the nearest slot against real candidates.
-        const candidates = (results ?? [])
-          .map((observation) => ({
-            distance: Math.abs(new Date(observation.recorded_at).getTime() - targetTime),
-            observation,
-          }))
-          .filter(({ distance }) => !Number.isNaN(distance));
+            const nearest = candidates.reduce(
+              (closest, candidate) => !closest || candidate.distance < closest.distance ? candidate : closest,
+              null
+            );
 
-        const nearest = candidates.reduce(
-          (closest, candidate) => !closest || candidate.distance < closest.distance ? candidate : closest,
-          null
-        );
+            // Observations equally close to the point give no basis to pick one.
+            const isAmbiguous = !!nearest
+              && candidates.filter(({ distance }) => distance === nearest.distance).length > 1;
 
-        // Observations equally close to the point give no basis to pick one of them.
-        const isAmbiguous = !!nearest
-          && candidates.filter(({ distance }) => distance === nearest.distance).length > 1;
+            const matchedObservation = !!nearest && !isAmbiguous && nearest.distance <= MATCH_TOLERANCE_MS
+              ? nearest.observation
+              : undefined;
 
-        const matchedObservation = !!nearest && !isAmbiguous && nearest.distance <= MATCH_TOLERANCE_MS
-          ? nearest.observation
-          : undefined;
+            setDeviceStatusProperties(
+              matchedObservation?.device_status_properties ?? EMPTY_DEVICE_STATUS_PROPERTIES
+            );
+          }
+        } catch (error) {
+          if (!ignore && !isCancel(error)) {
+            console.warn('error fetching observation for track timepoint', error);
 
-        setDeviceStatusProperties(matchedObservation?.device_status_properties ?? EMPTY_DEVICE_STATUS_PROPERTIES);
-      } catch (error) {
-        if (ignore || isCancel(error)) return;
-
-        console.warn('error fetching observation for track timepoint', error);
-
-        setDeviceStatusProperties(EMPTY_DEVICE_STATUS_PROPERTIES);
-      }
-    })();
+            setDeviceStatusProperties(EMPTY_DEVICE_STATUS_PROPERTIES);
+          }
+        }
+      })();
+    }
 
     return () => {
       ignore = true;

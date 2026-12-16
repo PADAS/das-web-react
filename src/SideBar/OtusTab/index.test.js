@@ -2,6 +2,7 @@ import { Provider } from 'react-redux';
 import userEvent from '@testing-library/user-event';
 
 import { act, fireEvent, render, screen } from '../../test-utils';
+import { announce } from '../../utils/announcer';
 import { ATLAS_TOOL_NAMES, ATLAS_TOOLS_VERSION } from '../../AtlasTools/utils/constants';
 import { clearAuth } from '../../ducks/auth';
 import {
@@ -227,6 +228,16 @@ describe('SideBar - OtusTab', () => {
     fireEvent.load(getFrame());
 
     expect(screen.queryByText('Loading Atlas…')).not.toBeInTheDocument();
+  });
+
+  test('withdraws the announcement of the frame loading once the user leaves the tab', () => {
+    const cancelAnnouncement = jest.fn();
+    announce.mockReturnValue(cancelAnnouncement);
+    const { rerender } = renderOtusTab();
+
+    rerender(otusTabTree({ isActive: false }));
+
+    expect(cancelAnnouncement).toHaveBeenCalled();
   });
 
   test('shows the loading message again when the url changes', () => {

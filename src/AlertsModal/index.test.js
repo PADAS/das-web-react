@@ -12,7 +12,8 @@ describe('AlertsModal', () => {
   test('frames the alerts page', () => {
     renderAlertsModal();
 
-    expect(screen.getByTitle('Configure your EarthRanger alerts')).toHaveAttribute('src', expect.stringMatching(/\/alerts$/));
+    expect(screen.getByTitle('Configure your EarthRanger alerts'))
+      .toHaveAttribute('src', expect.stringMatching(/\/alerts$/));
   });
 
   test('shows the daily alerts limit while the alerts page loads', () => {

@@ -130,13 +130,13 @@ const SubjectHistoricalDataModal = ({ subjectId, subjectIsStatic, title }) => {
 
   const [activePage, setActivePage] = useState(1);
   const [hasLoadFailed, setHasLoadFailed] = useState(false);
-  const [loading, setLoadState] = useState(true);
-  // Unknown until the first page loads.
-  const [observationsCount, setObservationsCount] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
   // The subject's latest readings are the likely columns until a page loads.
   const [observationProperties, setObservationProperties] = useState(
     () => getObservationUniqProperties(subject ? [buildObservationFromSubject(subject)] : [])
   );
+  // Unknown until the first page loads.
+  const [observationsCount, setObservationsCount] = useState(null);
   const [retryCount, setRetryCount] = useState(0);
   const [subjectObservations, setSubjectObservations] = useState([]);
 
@@ -156,7 +156,7 @@ const SubjectHistoricalDataModal = ({ subjectId, subjectIsStatic, title }) => {
     // Updating state from this effect is intended.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setHasLoadFailed(false);
-    setLoadState(true);
+    setIsLoading(true);
 
     dispatch(fetchObservationsForSubject({
       subject_id: subjectId,
@@ -168,14 +168,14 @@ const SubjectHistoricalDataModal = ({ subjectId, subjectIsStatic, title }) => {
       .then((data) => {
         setSubjectObservations(data.results);
         setObservationsCount(data.count);
-        setLoadState(false);
+        setIsLoading(false);
         setObservationProperties(getObservationUniqProperties(data.results));
       })
       .catch((error) => {
         if (!isCancel(error)) {
           console.warn('Failed to fetch the historical data of the subject', error);
           setHasLoadFailed(true);
-          setLoadState(false);
+          setIsLoading(false);
         }
       });
 
@@ -185,14 +185,14 @@ const SubjectHistoricalDataModal = ({ subjectId, subjectIsStatic, title }) => {
   useEffect(() => {
     // The retry button leaves while the page loads, so once it loads the focus
     // moves to what replaced it, unless the user moved it meanwhile.
-    if (isRetryingRef.current && !loading) {
+    if (isRetryingRef.current && !isLoading) {
       isRetryingRef.current = false;
 
       if (!document.activeElement?.matches(FOCUSABLE_SELECTOR)) {
         (retryButtonRef.current ?? tableRef.current)?.focus();
       }
     }
-  }, [loading]);
+  }, [isLoading]);
 
   useEffect(() => {
     if (lastProcessedPositionDate.current === subjectLastPositionDate) {
@@ -221,11 +221,12 @@ const SubjectHistoricalDataModal = ({ subjectId, subjectIsStatic, title }) => {
     }
 
     setSubjectObservations((current) => [newObservation, ...current].slice(0, ITEMS_PER_PAGE));
-    setObservationsCount((count) => count + 1);
+    // A first page still loading counts it on its own.
+    setObservationsCount((count) => count === null ? count : count + 1);
     setObservationProperties((current) => current.length ? current : getObservationUniqProperties([newObservation]));
   }, [subject, subjectLastPositionDate, activePage, subjectObservations]);
 
-  const isFirstPageLoading = loading && observationsCount === null;
+  const isFirstPageLoading = isLoading && observationsCount === null;
   const pagesCount = Math.ceil(observationsCount / ITEMS_PER_PAGE);
   const pageItemNumbers = getPageItemNumbers(pagesCount, activePage);
 
@@ -235,7 +236,7 @@ const SubjectHistoricalDataModal = ({ subjectId, subjectIsStatic, title }) => {
     </Modal.Header>
 
     <Modal.Body className={styles.modalBody}>
-      {loading && <LoadingStatus label={t('loadingLabel')} />}
+      {isLoading && <LoadingStatus label={t('loadingLabel')} />}
 
       {hasLoadFailed ? <div className={styles.loadError}>
         <ErrorMessage message={t('loadErrorMessage')} />
@@ -254,7 +255,7 @@ const SubjectHistoricalDataModal = ({ subjectId, subjectIsStatic, title }) => {
           </tr>
         </thead>
 
-        {loading
+        {isLoading
           ? <ObservationRowsSkeleton
             observationProperties={observationProperties}
             rowCount={isFirstPageLoading
@@ -272,7 +273,10 @@ const SubjectHistoricalDataModal = ({ subjectId, subjectIsStatic, title }) => {
           </tbody>}
       </Table>}
 
-      {isFirstPageLoading && <Skeleton className={styles.paginationSkeleton} />}
+      {isFirstPageLoading && <Skeleton
+        className={styles.paginationSkeleton}
+        data-testid="subjectHistoricalDataModal-paginationSkeleton"
+      />}
 
       {observationsCount > ITEMS_PER_PAGE && <Pagination>
         <Pagination.First disabled={activePage === 1} onClick={() => setActivePage(1)} />

@@ -2,8 +2,7 @@ import { useEffect, useRef } from 'react';
 
 import { announce } from '../../utils/announcer';
 
-// Reads the message when the count rises. While inactive, such as before the
-// count loads or while its feature is off, the next count it gets is not read.
+// The first count once active, such as once loaded, is a baseline, not read.
 const useCountAnnouncement = (count, message, { isActive = true } = {}) => {
   const lastCountRef = useRef(isActive ? count : null);
 

@@ -14,6 +14,7 @@ const NAME_WIDTHS = ['4em', '5.5em', '3.5em', '5em', '4.5em'];
 
 const renderDivider = (isReverse) => <div
   className={`${messageListStyles.dividerTitle} ${isReverse ? messageListStyles.reverse : ''}`}
+  data-testid="messageListSkeleton-divider"
 >
   <span>
     {/* The divider styles its span as a label on a line with no height. */}
@@ -21,7 +22,11 @@ const renderDivider = (isReverse) => <div
   </span>
 </div>;
 
-const renderSummaryMessage = (index) => <li className={messageListStyles.hasImage} key={index}>
+const renderSummaryMessage = (index) => <li
+  className={messageListStyles.hasImage}
+  data-testid="messageListSkeleton-message"
+  key={index}
+>
   <div className={messageListStyles.senderDetails}>
     <Skeleton className={styles.summaryIcon} />
 
@@ -69,7 +74,10 @@ const MessageListSkeleton = ({
           {!isReverse && renderDivider(false)}
 
           <ul>
-            <li className={groupIndex % 2 ? `${messageListStyles.outgoingMessage} ${styles.outgoing}` : ''}>
+            <li
+              className={groupIndex % 2 ? `${messageListStyles.outgoingMessage} ${styles.outgoing}` : ''}
+              data-testid="messageListSkeleton-senderGroup"
+            >
               <div className={messageListStyles.senderDetails}>
                 <Skeleton className={styles.threadIcon} />
 
@@ -80,7 +88,10 @@ const MessageListSkeleton = ({
               </div>
 
               <ul>
-                {Array.from({ length: bubbleCount }, (_, index) => <li key={index}>
+                {Array.from({ length: bubbleCount }, (_, index) => <li
+                  data-testid="messageListSkeleton-bubble"
+                  key={index}
+                >
                   <Skeleton className={styles.bubble} />
                 </li>)}
               </ul>

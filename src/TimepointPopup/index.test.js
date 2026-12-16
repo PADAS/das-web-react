@@ -343,7 +343,7 @@ describe('TimepointPopup', () => {
 
       renderPopupWithSubject(SUBJECT_WITH_READINGS);
 
-      expect(screen.getByTestId('additionalDeviceProperties-skeleton').querySelectorAll('li')).toHaveLength(3);
+      expect(screen.getAllByTestId('additionalDeviceProperties-skeletonRow')).toHaveLength(3);
 
       expect(await screen.findByTestId('additional-props')).toHaveTextContent('Favorite Color');
       expect(screen.queryByTestId('additionalDeviceProperties-skeleton')).not.toBeInTheDocument();

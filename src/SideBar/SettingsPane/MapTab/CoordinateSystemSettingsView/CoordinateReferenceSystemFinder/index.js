@@ -149,7 +149,7 @@ const CoordinateReferenceSystemFinder = () => {
         {supportedCRS === null && Array.from({ length: MAX_FILTERED_CRS_RESULTS }, (_, index) => <tr
           aria-hidden="true"
           className={styles.skeletonRow}
-          data-testid="crsFinder-skeletonRow"
+          data-testid="coordinateReferenceSystemFinder-skeletonRow"
           key={index}
         >
           <td>

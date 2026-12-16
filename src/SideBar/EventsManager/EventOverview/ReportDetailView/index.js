@@ -330,6 +330,8 @@ const ReportDetailView = ({
   const onClearErrors = useCallback(() => setSaveError(null), []);
 
   const onSaveSuccess = useCallback((reportToSubmit, redirectTo) => async (results) => {
+    setSaveError(null);
+
     await onSaveSuccessCallback?.(results);
 
     if (isAddedReport) {

@@ -1,4 +1,4 @@
-import { act, createRef } from 'react';
+import { act } from 'react';
 import { getGridApi, ModuleRegistry, ValidationModule } from 'ag-grid-community';
 import userEvent from '@testing-library/user-event';
 
@@ -187,11 +187,8 @@ describe('FeedTable', () => {
     expect(await screen.findByRole('grid', { name: 'Test table' })).toBeInTheDocument();
   });
 
-  test('moves the focus to the grid when asked to', async () => {
-    const tableRef = createRef();
-    await renderFeedTable(COLUMNS, undefined, ROWS, { ref: tableRef });
-
-    act(() => tableRef.current.focus());
+  test('moves the focus to the grid when asked to as soon as the grid is ready', async () => {
+    render(feedTable(COLUMNS, undefined, ROWS, { ref: (table) => table?.focus() }));
 
     expect(await screen.findByRole('grid', { name: 'Test table' })).toHaveFocus();
   });

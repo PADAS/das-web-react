@@ -110,7 +110,7 @@ const EventsFeed = ({ eventsFeed }) => {
         focusTarget?.focus();
       }
 
-      // The table's code can arrive after its rows, so the focus waits for it.
+      // The table can be ready after its rows, so the focus waits for it.
       isRetryingRef.current = !hasUserMovedFocus && !focusTarget;
     }
   }, [eventsFeed.loadingEventFeed, eventsTable, isTableView, scrollRef]);

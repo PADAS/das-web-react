@@ -106,6 +106,8 @@ const HistoricalData = ({ subject }) => {
   // A page stays shown until the next one loads, so the table keeps its place.
   const isLoading = !hasLoadFailed && observationsPage?.requestKey !== requestKey;
   const observations = observationsPage?.observations ?? null;
+  // The observers' error shows above a table only.
+  const isSourcesLoadErrorShown = hasSourcesLoadFailed && !hasLoadFailed && !!observations?.length;
   const pageCount = Math.max(Math.ceil((observationsPage?.count ?? 0) / SUBJECT_OBSERVATIONS_PAGE_SIZE), 1);
   const hasLocationColumn = !subjectIsStatic(subject);
   // Each reading gets a column, the subject's latest first so they hold their
@@ -201,7 +203,7 @@ const HistoricalData = ({ subject }) => {
     }
 
     return <>
-      {hasSourcesLoadFailed && <div className={styles.sourcesLoadError}>
+      {isSourcesLoadErrorShown && <div className={styles.sourcesLoadError}>
         <p className={styles.sourcesLoadErrorMessage}>{t('sourcesLoadErrorMessage')}</p>
 
         <button className={styles.retryButton} onClick={onRetryLoadSources} type="button">
@@ -281,8 +283,8 @@ const HistoricalData = ({ subject }) => {
   </button>;
 
   // Its message replaces the table, so it stops the user's task.
-  const announceLoadFailure = useEffectEvent((status) => announce(
-    t(status === FORBIDDEN_STATUS ? 'noPermissionMessage' : 'loadErrorMessage'),
+  const announceLoadFailure = useEffectEvent(() => announce(
+    t(isLoadForbidden ? 'noPermissionMessage' : 'loadErrorMessage'),
     { isAssertive: true }
   ));
 
@@ -311,7 +313,6 @@ const HistoricalData = ({ subject }) => {
       .catch((error) => {
         if (!isCancel(error)) {
           setHasSourcesLoadFailed(true);
-          announceSourcesLoadFailure();
         }
       });
 
@@ -350,12 +351,18 @@ const HistoricalData = ({ subject }) => {
       .catch((error) => {
         if (!isCancel(error)) {
           setLoadFailure({ requestKey, status: error.response?.status });
-          announceLoadFailure(error.response?.status);
         }
       });
 
     return () => abortController.abort();
   }, [dateRange.lower, dateRange.upper, dispatch, page, requestKey, sortDirection, subject.id]);
+
+  useEffect(() => hasLoadFailed ? announceLoadFailure() : undefined, [hasLoadFailed, isLoadForbidden]);
+
+  useEffect(
+    () => isSourcesLoadErrorShown ? announceSourcesLoadFailure() : undefined,
+    [isSourcesLoadErrorShown]
+  );
 
   return <div className={styles.historicalData} ref={scrollContainerRef}>
     <div className={styles.section}>

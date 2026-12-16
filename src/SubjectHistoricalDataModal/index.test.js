@@ -93,6 +93,7 @@ describe('SubjectHistoricalDataModal', () => {
       </Provider>);
 
       expect(screen.getAllByTestId('observationRowsSkeleton-row')).toHaveLength(ITEMS_PER_PAGE);
+      expect(screen.getByTestId('subjectHistoricalDataModal-paginationSkeleton')).toBeInTheDocument();
       expect(screen.getByText('Loading the historical data')).toBeInTheDocument();
       expect(screen.queryByRole('list')).not.toBeInTheDocument();
       expect(announce).toHaveBeenCalledWith('Loading the historical data', expect.any(Object));
@@ -370,6 +371,25 @@ describe('SubjectHistoricalDataModal', () => {
         expect(rows.length).toBe(ITEMS_PER_PAGE);
         expect(within(rows[0]).getByText('777 km')).toBeInTheDocument();
       });
+    });
+
+    test('keeps the full skeleton when a new observation arrives while the first page loads', () => {
+      fetchObservationsForSubject.mockImplementation(() => () => new Promise(() => {}));
+      const dynamicStore = mutableStore(store);
+
+      render(<Provider store={dynamicStore}>
+        <SubjectHistoricalDataModal subjectId="fake-id" title="Historical data" />
+      </Provider>);
+
+      act(() => {
+        dynamicStore.setState({
+          ...store,
+          data: { ...store.data, subjectStore: updatedSubjectStore('2026-06-30T01:00:00.000Z', 777) },
+        });
+      });
+
+      expect(screen.getAllByTestId('observationRowsSkeleton-row')).toHaveLength(ITEMS_PER_PAGE);
+      expect(screen.getByTestId('subjectHistoricalDataModal-paginationSkeleton')).toBeInTheDocument();
     });
 
     test('updates the existing row in place without bumping the count when the observation instant matches', async () => {

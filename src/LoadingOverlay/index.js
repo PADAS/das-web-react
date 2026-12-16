@@ -23,7 +23,8 @@ const LoadingOverlay = ({
 
   const messageId = useId();
 
-  const displayedMessage = message || t('defaultMessage');
+  // It shows while the app boots, before the translations may have loaded.
+  const displayedMessage = message || t('defaultMessage', { defaultValue: 'Loading' });
   // Controls described by the message already read it, and must stay usable.
   const hasDescribedControls = typeof children === 'function';
   // A decorative overlay's caller reports the loading on its own.
