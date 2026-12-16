@@ -22,6 +22,7 @@
     "coolOffTypeUnavailable": "Available in {{timeRemaining}}",
     "formSubmitted": "Successfully Submitted",
     "invalidCommunityUrl": "Invalid Community URL",
+    "loadingLabel": "Loading event types",
     "searchPlaceholder": "Search event types..."
   },
   "checkMark": {
@@ -228,10 +229,10 @@
       "yesterday": "yesterday"
     },
     "messageSummaryList": {
-      "loadingEmptyMessage": "Loading messages..."
+      "loadingLabel": "Loading messages"
     },
     "paramFedMessageList": {
-      "loadingEmptyMessage": "Loading messages..."
+      "loadingLabel": "Loading messages"
     },
     "senderDetails": {
       "radioIconTitle": "Radio icon for {{subjectName}}"
@@ -464,6 +465,7 @@
             "emptyStateMessage": "Adjust your search to find what you are looking for.",
             "emptyStateMessageTitle": "No results found.",
             "instructions": "Search additional coordinate reference systems",
+            "loadingLabel": "Loading coordinate reference systems",
             "readMoreLessButton": {
               "less": "Read less",
               "more": "Read more"

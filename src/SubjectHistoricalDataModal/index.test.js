@@ -2,6 +2,7 @@ import { Provider } from 'react-redux';
 import { within } from '@testing-library/dom';
 import userEvent from '@testing-library/user-event';
 
+import { announce } from '../utils/announcer';
 import { fetchObservationsForSubject } from '../ducks/observations';
 
 import { mockStore } from '../__test-helpers/MockStore';
@@ -79,6 +80,68 @@ describe('SubjectHistoricalDataModal', () => {
       page_size: ITEMS_PER_PAGE,
       subject_id: 'fake-id',
       sort_by: SORT_BY,
+    });
+  });
+
+  describe('loading', () => {
+    test('shows a full page of skeleton rows and a pagination skeleton while the first page loads', () => {
+      fetchObservationsForSubject.mockImplementation(() => () => new Promise(() => {}));
+
+      render(<Provider store={mockStore(store)}>
+        <SubjectHistoricalDataModal subjectId="fake-id" title="Historical data" />
+      </Provider>);
+
+      expect(screen.getAllByTestId('observationRowsSkeleton-row')).toHaveLength(ITEMS_PER_PAGE);
+      expect(screen.getByText('Loading the historical data')).toBeInTheDocument();
+      expect(screen.queryByRole('list')).not.toBeInTheDocument();
+      expect(announce).toHaveBeenCalledWith('Loading the historical data', expect.any(Object));
+    });
+
+    test('shows the latest readings of the subject as columns while the first page loads', () => {
+      fetchObservationsForSubject.mockImplementation(() => () => new Promise(() => {}));
+
+      render(<Provider store={mockStore(store)}>
+        <SubjectHistoricalDataModal subjectId="fake-id" title="Historical data" />
+      </Provider>);
+
+      expect(screen.getByRole('columnheader', { name: 'Speed' })).toBeInTheDocument();
+    });
+
+    test('shows only the date and location columns while loading a subject it does not hold', () => {
+      fetchObservationsForSubject.mockImplementation(() => () => new Promise(() => {}));
+
+      render(<Provider store={mockStore(store)}>
+        <SubjectHistoricalDataModal subjectId="other-id" title="Historical data" />
+      </Provider>);
+
+      const columnHeaders = screen.getAllByRole('columnheader');
+      expect(columnHeaders).toHaveLength(2);
+      expect(columnHeaders[0]).toHaveTextContent('Date');
+      expect(columnHeaders[1]).toHaveTextContent('Location');
+    });
+
+    test('replaces the skeleton rows with the observations once they load', async () => {
+      render(<Provider store={mockStore(store)}>
+        <SubjectHistoricalDataModal subjectId="fake-id" title="Historical data" />
+      </Provider>);
+
+      expect(await screen.findByRole('columnheader', { name: 'Speed' })).toBeInTheDocument();
+      expect(screen.queryByTestId('observationRowsSkeleton')).not.toBeInTheDocument();
+      expect(screen.queryByText('Loading the historical data')).not.toBeInTheDocument();
+    });
+
+    test('shows skeleton rows under the loaded columns while the next page loads', async () => {
+      render(<Provider store={mockStore(store)}>
+        <SubjectHistoricalDataModal subjectId="fake-id" title="Historical data" />
+      </Provider>);
+
+      const pageLink = await screen.findByRole('button', { name: '2' });
+      fetchObservationsForSubject.mockImplementation(() => () => new Promise(() => {}));
+      await userEvent.click(pageLink);
+
+      expect(screen.getAllByTestId('observationRowsSkeleton-row')).toHaveLength(16 - ITEMS_PER_PAGE);
+      expect(screen.getByRole('columnheader', { name: 'Speed' })).toBeInTheDocument();
+      expect(screen.getByRole('list')).toBeInTheDocument();
     });
   });
 
@@ -461,6 +524,8 @@ describe('SubjectHistoricalDataModal', () => {
       render(<Provider store={dynamicStore}>
         <SubjectHistoricalDataModal title='Historical data' subjectId='fake-id' subjectIsStatic fetchObservationsForSubject/>
       </Provider>);
+
+      await waitFor(() => expect(screen.queryByTestId('observationRowsSkeleton')).not.toBeInTheDocument());
 
       act(() => {
         dynamicStore.setState({

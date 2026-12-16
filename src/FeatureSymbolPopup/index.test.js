@@ -9,6 +9,7 @@ import { FEATURE_API_URL, featureStoreReducer, fetchFeature } from '../ducks/fea
 import { GPS_FORMATS } from '../utils/location';
 import { hidePopup } from '../ducks/popup';
 import { act, render, screen, waitFor, within } from '../test-utils';
+import { announce } from '../utils/announcer';
 
 import AddItemButton from '../AddItemButton';
 
@@ -125,7 +126,7 @@ describe('FeatureSymbolPopup', () => {
   test('shows the geometry type icon before the feature has loaded', async () => {
     renderFeatureSymbolPopup({ geometryType: 'Polygon', properties: FEATURE_PROPERTIES });
 
-    expect(screen.getByRole('status')).toHaveTextContent('Loading attributes…');
+    expect(screen.getByTestId('featureSymbolPopup-attributesSkeleton')).toBeInTheDocument();
     expect(within(screen.getByRole('heading', { name: 'Water Point' })).getByTestId('featureGeometryIcon-polygonIcon'))
       .toBeInTheDocument();
 
@@ -159,16 +160,27 @@ describe('FeatureSymbolPopup', () => {
     expect(hidePopup).toHaveBeenCalledTimes(1);
   });
 
-  test('shows a loading status while the attributes load', async () => {
+  test('shows a skeleton of the attributes while they load', async () => {
     featureHandler = () => HttpResponse.json(buildFeatureResponse({ status: 'Open' }));
 
     renderFeatureSymbolPopup({ properties: FEATURE_PROPERTIES });
 
-    expect(screen.getByRole('status')).toHaveTextContent('Loading attributes…');
+    expect(screen.getByTestId('featureSymbolPopup-attributesSkeleton')).toBeInTheDocument();
+    expect(screen.getByText('Loading attributes…')).toBeInTheDocument();
+    expect(announce).toHaveBeenCalledWith('Loading attributes…', expect.any(Object));
 
     expect(await screen.findByRole('region', { name: 'Feature attributes' })).toBeVisible();
-    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    expect(screen.queryByTestId('featureSymbolPopup-attributesSkeleton')).not.toBeInTheDocument();
     expect(requestedFeatureIds).toEqual([FEATURE_ID]);
+  });
+
+  test('leaves no room for attributes once a feature without any loads', async () => {
+    renderFeatureSymbolPopup({ properties: FEATURE_PROPERTIES });
+
+    await waitForFeatureResponse();
+
+    expect(screen.queryByTestId('featureSymbolPopup-attributesSkeleton')).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Feature attributes' })).not.toBeInTheDocument();
   });
 
   test('shows the attributes of a feature opened before at once while it refreshes them', async () => {
@@ -368,7 +380,7 @@ describe('FeatureSymbolPopup', () => {
     expect(screen.getByTestId('addItemButton-button')).toBeInTheDocument();
   });
 
-  test('announces the loading and the failure in the same live region', async () => {
+  test('replaces the skeleton with the failure in a live region present from the start', async () => {
     jest.spyOn(console, 'warn').mockImplementation(() => {});
     featureHandler = () => new HttpResponse(null, { status: 500 });
 
@@ -376,12 +388,11 @@ describe('FeatureSymbolPopup', () => {
 
     const status = screen.getByRole('status');
 
-    expect(status).toHaveTextContent('Loading attributes…');
-
     await screen.findByText('Could not load the feature\'s attributes.');
 
     expect(screen.getByRole('status')).toBe(status);
     expect(status).toHaveTextContent('Could not load the feature\'s attributes.');
+    expect(screen.queryByTestId('featureSymbolPopup-attributesSkeleton')).not.toBeInTheDocument();
   });
 
   test('requests the attributes again when a feature that failed to load is opened again', async () => {

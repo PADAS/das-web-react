@@ -27,6 +27,7 @@
     "coolOffTypeUnavailable": "Disponible dans {{timeRemaining}}",
     "formSubmitted": "Envoyé avec succès",
     "invalidCommunityUrl": "URL de communauté non valide",
+    "loadingLabel": "Chargement des types d'événement",
     "searchPlaceholder": "Rechercher des types d'événement..."
   },
   "datePicker": {
@@ -223,10 +224,10 @@
       "yesterday": "hier"
     },
     "messageSummaryList": {
-      "loadingEmptyMessage": "Chargement des messages..."
+      "loadingLabel": "Chargement des messages"
     },
     "paramFedMessageList": {
-      "loadingEmptyMessage": "Chargement des messages..."
+      "loadingLabel": "Chargement des messages"
     },
     "senderDetails": {
       "radioIconTitle": "Icône de radio pour {{subjectName}}"
@@ -459,6 +460,7 @@
             "emptyStateMessage": "Ajustez votre recherche pour trouver ce que vous cherchez.",
             "emptyStateMessageTitle": "Aucun résultat trouvé.",
             "instructions": "Rechercher d'autres systèmes de référence de coordonnées",
+            "loadingLabel": "Chargement des systèmes de référence de coordonnées",
             "readMoreLessButton": {
               "less": "Lire moins",
               "more": "Lire plus"

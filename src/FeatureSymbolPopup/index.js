@@ -1,6 +1,5 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import isPlainObject from 'lodash/isPlainObject';
-import MoonLoader from 'react-spinners/MoonLoader';
 import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 
@@ -12,10 +11,16 @@ import { selectStoredFeature } from '../selectors/features';
 import AddItemButton from '../AddItemButton';
 import FeatureGeometryIcon from '../FeatureGeometryIcon';
 import GpsFormatToggle from '../GpsFormatToggle';
+import LoadingStatus from '../LoadingStatus';
+import Skeleton from '../Skeleton';
 
 import * as styles from './styles.module.scss';
 
-const ATTRIBUTES_LOADER_SIZE = 24;
+const ATTRIBUTE_SKELETONS = [
+  { keyWidth: '2.75rem', valueWidth: '4.5rem' },
+  { keyWidth: '4rem', valueWidth: '3.25rem' },
+  { keyWidth: '3.25rem', valueWidth: '5.5rem' },
+];
 const EMPTY_ATTRIBUTES = {};
 const NO_VALUE_PLACEHOLDER = '—';
 
@@ -48,6 +53,8 @@ const FeatureSymbolPopup = ({ data, id }) => {
   );
   const featureId = data.properties.id;
   const hasStoredAttributes = storedFeature?.attributes !== undefined;
+  // Before the request starts too, so the popup never opens without its rows.
+  const isLoadingAttributes = !!featureId && !hasStoredAttributes && !storedFeature?.hasError;
 
   const onComplete = useCallback(() => dispatch(hidePopup(id)), [dispatch, id]);
 
@@ -106,13 +113,24 @@ const FeatureSymbolPopup = ({ data, id }) => {
       </dl>
     </div>}
 
+    {isLoadingAttributes && <LoadingStatus className={styles.attributes} label={t('attributesLoadingLabel')}>
+      <div
+        aria-hidden="true"
+        className={`${styles.attributesList} ${styles.attributesSkeleton}`}
+        data-testid="featureSymbolPopup-attributesSkeleton"
+      >
+        {ATTRIBUTE_SKELETONS.map((attributeSkeleton) => <div
+          className={styles.attribute}
+          key={attributeSkeleton.keyWidth}
+        >
+          <Skeleton className={styles.attributeText} style={{ width: attributeSkeleton.keyWidth }} />
+
+          <Skeleton className={styles.attributeText} style={{ width: attributeSkeleton.valueWidth }} />
+        </div>)}
+      </div>
+    </LoadingStatus>}
+
     <div role="status">
-      {!!storedFeature?.isLoading && !hasStoredAttributes && <div className={styles.attributesLoader}>
-        <MoonLoader aria-hidden color="var(--er-ui-cta-primary)" size={ATTRIBUTES_LOADER_SIZE} />
-
-        <span className="sr-only">{t('attributesLoadingLabel')}</span>
-      </div>}
-
       {!!storedFeature?.hasError && !hasStoredAttributes && <p className={styles.attributesError}>
         {t('attributesErrorMessage')}
       </p>}

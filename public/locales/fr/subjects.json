@@ -3,6 +3,7 @@
     "historicalDataModalTitle": "Données Historiques: {{subjectName}}"
   },
   "subjectHistoricalDataModal": {
+    "loadingLabel": "Chargement des données historiques",
     "observationRow": {
       "noDataLabel": "Aucune donnée",
       "observationOutsideBboxTooltipButtonLabel": "Plus d’informations sur le format de l’emplacement",

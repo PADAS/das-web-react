@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { isCancel } from 'axios';
-import { useDispatch } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 
 import { fetchObservationsForSubject } from '../ducks/observations';
+import { getDeviceStatusPropertiesForSubject } from '../utils/subjects';
 import { MAP_INTERACTION_CATEGORY } from '../utils/analytics';
 
 import AddItemButton from '../AddItemButton';
@@ -14,6 +15,8 @@ import SubjectLink from '../SubjectLink';
 import TimeAgo from '../TimeAgo';
 
 import * as styles from './styles.module.scss';
+
+const EMPTY_DEVICE_STATUS_PROPERTIES = [];
 
 // Track times serialize as UTC and `recorded_at` with the tenant's offset, so the same
 // instant differs as a string; a zero-width since==until query also returns nothing. The
@@ -26,16 +29,19 @@ const TimepointPopup = ({ data }) => {
   const dispatch = useDispatch();
   const { t } = useTranslation('map-popups', { keyPrefix: 'timepointPopup' });
 
+  const subject = useSelector((state) => state.data.subjectStore[data.properties.id]);
+
+  // Unknown until the observation at the timepoint is matched.
+  const [deviceStatusProperties, setDeviceStatusProperties] = useState(null);
+
   const subjectId = data.properties.id;
   const time = data.properties.time;
-
-  const [deviceStatusProperties, setDeviceStatusProperties] = useState([]);
+  const targetTime = time ? new Date(time).getTime() : NaN;
+  const canMatchObservation = !!subjectId && !Number.isNaN(targetTime);
+  const isLoadingDeviceStatusProperties = canMatchObservation && !deviceStatusProperties;
 
   useEffect(() => {
-    if (!subjectId || !time) return undefined;
-
-    const targetTime = new Date(time).getTime();
-    if (Number.isNaN(targetTime)) return undefined;
+    if (!canMatchObservation) return undefined;
 
     let ignore = false;
 
@@ -72,20 +78,20 @@ const TimepointPopup = ({ data }) => {
           ? nearest.observation
           : undefined;
 
-        setDeviceStatusProperties(matchedObservation?.device_status_properties ?? []);
+        setDeviceStatusProperties(matchedObservation?.device_status_properties ?? EMPTY_DEVICE_STATUS_PROPERTIES);
       } catch (error) {
         if (ignore || isCancel(error)) return;
 
         console.warn('error fetching observation for track timepoint', error);
 
-        setDeviceStatusProperties([]);
+        setDeviceStatusProperties(EMPTY_DEVICE_STATUS_PROPERTIES);
       }
     })();
 
     return () => {
       ignore = true;
     };
-  }, [dispatch, subjectId, time]);
+  }, [canMatchObservation, dispatch, subjectId, targetTime]);
 
   return <>
     <div className={styles.header}>
@@ -127,7 +133,11 @@ const TimepointPopup = ({ data }) => {
 
     <AdditionalDeviceProperties
       className={styles.additionalProperties}
-      deviceStatusProperties={deviceStatusProperties}
+      // The subject's latest readings tell how many the timepoint likely has.
+      deviceStatusProperties={isLoadingDeviceStatusProperties
+        ? getDeviceStatusPropertiesForSubject(subject)
+        : deviceStatusProperties ?? EMPTY_DEVICE_STATUS_PROPERTIES}
+      isLoading={isLoadingDeviceStatusProperties}
     />
   </>;
 };

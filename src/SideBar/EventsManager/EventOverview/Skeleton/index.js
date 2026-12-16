@@ -60,7 +60,10 @@ const EventOverviewSkeleton = ({
         <div className={headerStyles.titleBarMain}>
           <Skeleton className={styles.iconTile} />
 
-          <Skeleton className={styles.serialNumber} />
+          {!isCommunity && <Skeleton
+            className={styles.serialNumber}
+            data-testid="eventOverviewSkeleton-serialNumber"
+          />}
 
           <div className={`${headerStyles.titleStack} ${styles.titleRow}`}>
             <Skeleton className={styles.title} />

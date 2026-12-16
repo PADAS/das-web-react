@@ -139,4 +139,35 @@ describe('AdditionalDeviceProperties', () => {
     expect(document.getElementById(toggleButton.getAttribute('aria-controls')))
       .toBe(screen.getByRole('list'));
   });
+
+  describe('while loading', () => {
+    test('shows a skeleton row for each property it expects', () => {
+      renderProperties({ deviceStatusProperties: deviceStatusProperties.slice(0, 2), isLoading: true });
+
+      expect(screen.getByTestId('additionalDeviceProperties-skeleton')).toHaveAttribute('aria-hidden', 'true');
+      expect(screen.getByTestId('additionalDeviceProperties-skeleton').querySelectorAll('li')).toHaveLength(2);
+      expect(screen.queryByText('Battery')).not.toBeInTheDocument();
+    });
+
+    test('shows only the skeleton of the toggle while more properties than fit stay collapsed', () => {
+      renderProperties({ isLoading: true });
+
+      expect(screen.getByTestId('additionalDeviceProperties-skeleton').querySelectorAll('li')).toHaveLength(0);
+      expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    });
+
+    test('shows the skeleton rows under the toggle while more properties than fit stay expanded', () => {
+      window.localStorage.setItem(STORAGE_KEY, 'true');
+
+      renderProperties({ isLoading: true });
+
+      expect(screen.getByTestId('additionalDeviceProperties-skeleton').querySelectorAll('li')).toHaveLength(3);
+    });
+
+    test('renders nothing while expecting no properties', () => {
+      const { container } = renderProperties({ deviceStatusProperties: [], isLoading: true });
+
+      expect(container).toBeEmptyDOMElement();
+    });
+  });
 });

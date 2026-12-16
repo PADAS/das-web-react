@@ -109,6 +109,33 @@
       }
     }
   }
+
+  .skeletonRow {
+    pointer-events: none;
+
+    .text {
+      height: 0.875rem;
+      margin-block: 0.2188rem;
+
+      &.code {
+        width: 2rem;
+      }
+
+      &.nameEnd {
+        width: 45%;
+      }
+    }
+
+    .nameLines {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .addButtonSkeleton {
+      margin-inline: auto;
+      width: 2.5625rem;
+    }
+  }
 }
 
 .crsFinderMessage {

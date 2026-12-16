@@ -3,15 +3,21 @@ import { useTranslation } from 'react-i18next';
 
 import useLocalStorage from '../hooks/useLocalStorage';
 
+import Skeleton from '../Skeleton';
+
 import * as styles from './styles.module.scss';
 
 const STORAGE_KEY = 'showSubjectDetailsByDefault';
+const LABEL_SKELETON_WIDTHS = ['3rem', '2.5rem', '3.75rem', '2.25rem'];
 const NO_VALUE_PLACEHOLDER = '—';
 const TOGGLEABLE_PROPERTY_COUNT = 2;
+const VALUE_SKELETON_WIDTHS = ['4rem', '2.25rem', '3.25rem', '2.75rem', '3.75rem'];
 
+// While loading, the given properties only stand in for how many will load.
 const AdditionalDeviceProperties = ({
   className = '',
   deviceStatusProperties = [],
+  isLoading = false,
   isStaticSubject = false,
   isTimeSliderActive = false,
 }) => {
@@ -51,6 +57,30 @@ const AdditionalDeviceProperties = ({
   };
 
   if (!hasAdditionalDeviceProps) return null;
+
+  if (isLoading) {
+    return <div
+      aria-hidden="true"
+      className={`${className} ${styles.skeleton}`}
+      data-testid="additionalDeviceProperties-skeleton"
+    >
+      {additionalPropsShouldBeToggleable && <Skeleton className={styles.toggleAdditionalPropsSkeleton} />}
+
+      {showAdditionalProps && <ul className={styles.additionalProperties}>
+        {properties.map((_, index) => <li key={index}>
+          <Skeleton
+            className={styles.text}
+            style={{ width: LABEL_SKELETON_WIDTHS[index % LABEL_SKELETON_WIDTHS.length] }}
+          />
+
+          <Skeleton
+            className={styles.text}
+            style={{ width: VALUE_SKELETON_WIDTHS[index % VALUE_SKELETON_WIDTHS.length] }}
+          />
+        </li>)}
+      </ul>}
+    </div>;
+  }
 
   return <div className={className}>
     {additionalPropsShouldBeToggleable && <button

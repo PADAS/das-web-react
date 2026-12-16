@@ -284,6 +284,9 @@ export const isTrackFetchNeeded = (state, id, dateRange = calcTrackFetchDateRang
 };
 
 const trackFetchState = {};
+
+export const getPendingTrackRequest = (subjectId) => trackFetchState[subjectId]?.request ?? null;
+
 export const fetchTracksIfNecessary = (ids, config) => {
   const optionalDateBoundaries = config?.optionalDateBoundaries;
   const state = store.getState();

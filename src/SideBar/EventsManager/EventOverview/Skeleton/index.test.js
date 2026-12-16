@@ -28,6 +28,18 @@ describe('SideBar - EventsManager - EventOverview - Skeleton', () => {
     expect(screen.getByRole('link', { name: 'Close sidebar' })).toHaveAttribute('href', '/');
   });
 
+  test('draws the serial number', () => {
+    render(<EventOverviewSkeleton />);
+
+    expect(screen.getByTestId('eventOverviewSkeleton-serialNumber')).toBeInTheDocument();
+  });
+
+  test('leaves out the serial number of a community event, which is always new', () => {
+    render(<EventOverviewSkeleton isCommunity />);
+
+    expect(screen.queryByTestId('eventOverviewSkeleton-serialNumber')).not.toBeInTheDocument();
+  });
+
   test('draws the section links', () => {
     render(<EventOverviewSkeleton />);
 

@@ -32,6 +32,7 @@
     "coolOffTypeUnavailable": "Itapatikana baada ya {{timeRemaining}}",
     "formSubmitted": "Imetumwa kwa mafanikio",
     "invalidCommunityUrl": "URL ya jumuiya si sahihi",
+    "loadingLabel": "Inapakia aina za matukio",
     "searchPlaceholder": "Tafuta aina za matukio..."
   },
   "datePicker": {
@@ -228,10 +229,10 @@
       "yesterday": "jana"
     },
     "messageSummaryList": {
-      "loadingEmptyMessage": "Ujumbe unapakia..."
+      "loadingLabel": "Inapakia ujumbe"
     },
     "paramFedMessageList": {
-      "loadingEmptyMessage": "Ujumbe unapakia..."
+      "loadingLabel": "Inapakia ujumbe"
     },
     "senderDetails": {
       "radioIconTitle": "Alama ya redio kwa {{subjectName}}"
@@ -460,10 +461,11 @@
           "coordinateReferenceSystemFinder": {
             "addCrsButton": "Ongeza",
             "addCrsButtonLabel": "Ongeza EPSG:{{epsgCode}} {{name}} kwenye chaguzi za kielelezo cha muundo wa GPS",
-            "addedMaximumSystemsMessage": "Umeongeza mifumo 6 ya marejeleo ya kuratibu. Futa angalau 1 kabla ya kuongeza mingine.",
+            "addedMaximumSystemsMessage": "Umeongeza mifumo 6 ya marejeleo ya viwianishi. Futa angalau 1 kabla ya kuongeza mingine.",
             "emptyStateMessage": "Rekebisha utafutaji wako ili kupata kile unachotafuta.",
             "emptyStateMessageTitle": "Hakuna matokeo yaliyopatikana.",
-            "instructions": "Tafuta mifumo mingine ya marejeleo ya uratibu",
+            "instructions": "Tafuta mifumo mingine ya marejeleo ya viwianishi",
+            "loadingLabel": "Inapakia mifumo ya marejeleo ya viwianishi",
             "readMoreLessButton": {
               "less": "Soma kidogo",
               "more": "Soma zaidi"
@@ -473,13 +475,13 @@
               "more": "Onyesha maelezo kamili ya eneo kwa EPSG:{{epsgCode}} {{name}}"
             },
             "resultsTableAreaHeaderCell": "Eneo",
-            "resultsTableCaption": "Orodha ya matokeo ya utafutaji wa mifumo ya marejeleo ya uratibu",
+            "resultsTableCaption": "Orodha ya matokeo ya utafutaji wa mifumo ya marejeleo ya viwianishi",
             "resultsTableCodeHeaderCell": "Msimbo",
             "resultsTableNameHeaderCell": "Jina",
             "showingMaximumFilteredResultsMessage": "Inaonyesha matokeo 10 ya juu. Jaribu kuboresha utafutaji wako ili kupunguza orodha."
           },
           "coordinateRepresentationsSelector": {
-            "addedMaximumSystemsMessage": "Umeongeza mifumo 6 ya marejeleo ya kuratibu. Futa angalau 1 kabla ya kuongeza mingine.",
+            "addedMaximumSystemsMessage": "Umeongeza mifumo 6 ya marejeleo ya viwianishi. Futa angalau 1 kabla ya kuongeza mingine.",
             "deleteCrsOptionButtonLabel": "Futa {{coordinateReferenceSystemName}} kutoka kwenye chaguzi",
             "gpsFormatOptionExample": "Mfano: {{example}}",
             "gpsFormatOptionLabel": {
@@ -489,11 +491,11 @@
               "utm": "UTM Mercator ya Mlalo Ulimwenguni",
               "mgrs": "MGRS Mfumo wa Marejeleo wa Gridi ya Kijeshi"
             },
-            "instructions": "Chagua hadi mifumo 4 ya uratibu kuonyeshwa kwenye tovuti yote. Chaguo zitaonyeshwa kwa mpangilio wa alfabeti.",
+            "instructions": "Chagua hadi mifumo 4 ya viwianishi kuonyeshwa kwenye tovuti yote. Chaguo zitaonyeshwa kwa mpangilio wa alfabeti.",
             "legend": "Kichagua muundo wa GPS",
             "maximumOptionsSelectedMessage": "Umechagua chaguzi 4 kati ya 4. Tafadhali ondoa angalau chaguo 1 kabla ya kuchagua nyingine."
           },
-          "title": "Mifumo ya uratibu"
+          "title": "Mifumo ya viwianishi"
         },
         "mainMapSettingsView": {
           "displayFieldSet": {
@@ -512,9 +514,9 @@
             "3DMapTerrainCheckboxLabel": "Mazingira ya ramani ya 3D",
             "legend": "Jumla",
             "lockMapCheckboxLabel": "Funga ramani",
-            "openCoordinateSystemSettingsButton": "Mifumo ya uratibu",
+            "openCoordinateSystemSettingsButton": "Mifumo ya viwianishi",
             "openCoordinateSystemSettingsButtonDetails": "{{selectedCoordinateRepresentationsCount}} vimechaguliwa",
-            "openCoordinateSystemSettingsButtonLabel": "Fungua mipangilio ya mifumo ya uratibu",
+            "openCoordinateSystemSettingsButtonLabel": "Fungua mipangilio ya mifumo ya viwianishi",
             "simplifyMapDataOnZoomCheckboxLabel": "Rahisisha data ya ramani kwenye kuongeza kupunguza"
           },
           "mapMarkersFieldSet": {

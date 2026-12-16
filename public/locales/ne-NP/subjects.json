@@ -3,6 +3,7 @@
         "historicalDataModalTitle": "ऐतिहासिक डाटा: {{subjectName}}"
     },
     "subjectHistoricalDataModal": {
+        "loadingLabel": "ऐतिहासिक डाटा लोड हुँदै",
         "observationRow": {
             "noDataLabel": "कुनै डाटा छैन",
             "observationOutsideBboxTooltipButtonLabel": "स्थान ढाँचाबारे थप जानकारी",

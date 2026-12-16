@@ -27,6 +27,7 @@
     "coolOffTypeUnavailable": "{{timeRemaining}} पछि उपलब्ध हुनेछ",
     "formSubmitted": "सफलताका साथ पेश गरियो",
     "invalidCommunityUrl": "अमान्य समुदाय URL",
+    "loadingLabel": "घटनाका प्रकारहरु लोड हुँदै",
     "searchPlaceholder": "घटनाका प्रकारहरु खोज्नुहोस्..."
   },
   "datePicker": {
@@ -223,10 +224,10 @@
       "yesterday": "हिजो"
     },
     "messageSummaryList": {
-      "loadingEmptyMessage": "सन्देशहरु लोड हुँदैछन्…"
+      "loadingLabel": "सन्देशहरु लोड हुँदै"
     },
     "paramFedMessageList": {
-      "loadingEmptyMessage": "सन्देशहरु लोड हुँदैछन्…"
+      "loadingLabel": "सन्देशहरु लोड हुँदै"
     },
     "senderDetails": {
       "radioIconTitle": "{{subjectName}}का लागि रेडियो आइकन"
@@ -458,7 +459,8 @@
             "addedMaximumSystemsMessage": "तपाईंले ६ निर्देशांक सन्दर्भ प्रणाली थप्नुभयो। अरू थप्नुअघि कम्तिमा १ मेटाउनुहोस्।",
             "emptyStateMessage": "तपाईं खोजिरहनुभएको कुरा फेला पार्नको लागि आफ्नो खोज समायोजन गर्नुहोस्।",
             "emptyStateMessageTitle": "कुनै परिणाम फेला परेन।",
-            "instructions": "थप समन्वय सन्दर्भ प्रणालीहरू खोज्नुहोस्",
+            "instructions": "थप निर्देशांक सन्दर्भ प्रणालीहरू खोज्नुहोस्",
+            "loadingLabel": "निर्देशांक सन्दर्भ प्रणालीहरू लोड हुँदै",
             "readMoreLessButton": {
               "less": "कम पढ्नुहोस्",
               "more": "थप पढ्नुहोस्"
@@ -468,7 +470,7 @@
               "more": "EPSG:{{epsgCode}} {{name}} को विस्तृत क्षेत्र विवरण देखाउनुहोस्"
             },
             "resultsTableAreaHeaderCell": "क्षेत्र",
-            "resultsTableCaption": "समन्वय सन्दर्भ प्रणाली खोज परिणामहरूको सूची",
+            "resultsTableCaption": "निर्देशांक सन्दर्भ प्रणाली खोज परिणामहरूको सूची",
             "resultsTableCodeHeaderCell": "कोड",
             "resultsTableNameHeaderCell": "नाम",
             "showingMaximumFilteredResultsMessage": "शीर्ष १० परिणामहरू देखाउँदै। सूची संकुचित गर्न आफ्नो खोज परिष्कृत गर्नुहोस्।"
@@ -484,11 +486,11 @@
               "utm": "UTM युनिभर्सल ट्रान्सभर्स मर्केटर",
               "mgrs": "MGRS सैनिक ग्रिड सन्दर्भ प्रणाली"
             },
-            "instructions": "साइटभरि देखाउनका लागि अधिकतम ४ वटा समन्वय प्रणालीहरू छान्नुहोस्। विकल्पहरू वर्णानुक्रम अनुसार देखाइनेछन्।",
+            "instructions": "साइटभरि देखाउनका लागि अधिकतम ४ वटा निर्देशांक प्रणालीहरू छान्नुहोस्। विकल्पहरू वर्णानुक्रम अनुसार देखाइनेछन्।",
             "legend": "GPS ढाँचा चयनकर्ता",
             "maximumOptionsSelectedMessage": "तपाईंले ४ मध्ये ४ विकल्पहरू चयन गर्नुभएको छ। अरू चयन गर्नुभन्दा पहिले कम्तीमा १ विकल्प हटाउनुहोस्।"
           },
-          "title": "समन्वय प्रणालीहरू"
+          "title": "निर्देशांक प्रणालीहरू"
         },
         "mainMapSettingsView": {
           "displayFieldSet": {
@@ -507,9 +509,9 @@
             "3DMapTerrainCheckboxLabel": "३डी नक्शा भूभाग",
             "legend": "सामान्य",
             "lockMapCheckboxLabel": "नक्सा लक गर्नुहोस्",
-            "openCoordinateSystemSettingsButton": "समन्वय प्रणालीहरू",
+            "openCoordinateSystemSettingsButton": "निर्देशांक प्रणालीहरू",
             "openCoordinateSystemSettingsButtonDetails": "{{selectedCoordinateRepresentationsCount}} चयन गरियो",
-            "openCoordinateSystemSettingsButtonLabel": "समन्वय प्रणालीहरूको सेटिङ खोल्नुहोस्",
+            "openCoordinateSystemSettingsButtonLabel": "निर्देशांक प्रणालीहरूको सेटिङ खोल्नुहोस्",
             "simplifyMapDataOnZoomCheckboxLabel": "नक्साका डाटालाई जुममा सरलीकरण गर्नुहोस्"
           },
           "mapMarkersFieldSet": {

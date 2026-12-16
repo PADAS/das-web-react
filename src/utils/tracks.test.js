@@ -13,6 +13,7 @@ import {
   fetchTracksIfNecessary,
   fixAntimeridianCrossing,
   findTimeEnvelopeIndices,
+  getPendingTrackRequest,
   getTimeOfDayPeriodBasedOnTime,
   trackHasDataWithinTimeRange,
   trackLengthWithinTimeRange,
@@ -860,6 +861,17 @@ describe('utils - tracks', () => {
         TRACKS_API_URL('subject-1'),
         expect.objectContaining({ params: { since: EVENT_FILTER_LOWER } }),
       );
+    });
+
+    test('exposes the pending request of a subject until it settles', async () => {
+      fetchTracksIfNecessary(['subject-1']);
+
+      expect(getPendingTrackRequest('subject-1')).toBeInstanceOf(Promise);
+      expect(getPendingTrackRequest('subject-2')).toBeNull();
+
+      await releaseAllRequests();
+
+      expect(getPendingTrackRequest('subject-1')).toBeNull();
     });
 
     test('bounds the request by the event filter end date while the time slider is active', async () => {

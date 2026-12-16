@@ -15,7 +15,9 @@ import useStringifyCoordinates from '../hooks/useStringifyCoordinates';
 
 import DateTime from '../DateTime';
 import IconTooltip from '../IconTooltip';
-import LoadingOverlay from '../LoadingOverlay';
+import LoadingStatus from '../LoadingStatus';
+import ObservationRowsSkeleton from './ObservationRowsSkeleton';
+import Skeleton from '../Skeleton';
 
 import * as styles from './styles.module.scss';
 
@@ -121,8 +123,12 @@ const SubjectHistoricalDataModal = ({ subjectId, subjectIsStatic, title }) => {
 
   const [activePage, setActivePage] = useState(1);
   const [loading, setLoadState] = useState(true);
-  const [observationsCount, setObservationsCount] = useState(1);
-  const [observationProperties, setObservationProperties] = useState([]);
+  // Unknown until the first page loads.
+  const [observationsCount, setObservationsCount] = useState(null);
+  // The subject's latest readings are the likely columns until a page loads.
+  const [observationProperties, setObservationProperties] = useState(
+    () => getObservationUniqProperties(subject ? [buildObservationFromSubject(subject)] : [])
+  );
   const [subjectObservations, setSubjectObservations] = useState([]);
 
   const subjectLastPositionDate = subject?.last_position_date;
@@ -179,6 +185,7 @@ const SubjectHistoricalDataModal = ({ subjectId, subjectIsStatic, title }) => {
     setObservationProperties((current) => current.length ? current : getObservationUniqProperties([newObservation]));
   }, [subject, subjectLastPositionDate, activePage, subjectObservations]);
 
+  const isFirstPageLoading = loading && observationsCount === null;
   const pagesCount = Math.ceil(observationsCount / ITEMS_PER_PAGE);
   const pageItemNumbers = getPageItemNumbers(pagesCount, activePage);
 
@@ -188,7 +195,7 @@ const SubjectHistoricalDataModal = ({ subjectId, subjectIsStatic, title }) => {
     </Modal.Header>
 
     <Modal.Body className={styles.modalBody}>
-      {loading && <LoadingOverlay />}
+      {loading && <LoadingStatus label={t('loadingLabel')} />}
 
       <Table bordered hover responsive size="sm">
         <thead>
@@ -201,15 +208,25 @@ const SubjectHistoricalDataModal = ({ subjectId, subjectIsStatic, title }) => {
           </tr>
         </thead>
 
-        <tbody>
-          {subjectObservations.map((observation) => <ObservationRow
-            key={observation.id}
-            observation={observation}
+        {loading
+          ? <ObservationRowsSkeleton
             observationProperties={observationProperties}
+            rowCount={isFirstPageLoading
+              ? ITEMS_PER_PAGE
+              : Math.min(ITEMS_PER_PAGE, observationsCount - (activePage - 1) * ITEMS_PER_PAGE)}
             subjectIsStatic={subjectIsStatic}
-          />)}
-        </tbody>
+          />
+          : <tbody>
+            {subjectObservations.map((observation) => <ObservationRow
+              key={observation.id}
+              observation={observation}
+              observationProperties={observationProperties}
+              subjectIsStatic={subjectIsStatic}
+            />)}
+          </tbody>}
       </Table>
+
+      {isFirstPageLoading && <Skeleton className={styles.paginationSkeleton} />}
 
       {observationsCount > ITEMS_PER_PAGE && <Pagination>
         <Pagination.First disabled={activePage === 1} onClick={() => setActivePage(1)} />

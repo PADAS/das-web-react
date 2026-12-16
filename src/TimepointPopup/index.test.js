@@ -57,6 +57,11 @@ const matchingObservation = {
   ],
 };
 
+const SUBJECT_WITH_READINGS = {
+  device_status_properties: matchingObservation.device_status_properties,
+  id: SUBJECT_ID,
+};
+
 const observationResponse = (results) => HttpResponse.json({ data: { count: results.length, results } });
 
 let observationsHandler;
@@ -73,6 +78,7 @@ const state = {
     eventCategories,
     eventTypes,
     patrolTypes: [],
+    subjectStore: {},
   },
   view: {
     coordinateReferenceSystems: {
@@ -323,5 +329,44 @@ describe('TimepointPopup', () => {
 
     await userEvent.click(toggleButton);
     expect(window.localStorage.getItem('showSubjectDetailsByDefault')).toBe('false');
+  });
+
+  describe('while the observation loads', () => {
+    const renderPopupWithSubject = (subject) => render(<Provider
+      store={mockStore({ ...state, data: { ...state.data, subjectStore: { [SUBJECT_ID]: subject } } })}
+    >
+      <TimepointPopup data={timepointData} />
+    </Provider>);
+
+    test('shows a skeleton of the readings as many as the subject reports now', async () => {
+      window.localStorage.setItem('showSubjectDetailsByDefault', 'true');
+
+      renderPopupWithSubject(SUBJECT_WITH_READINGS);
+
+      expect(screen.getByTestId('additionalDeviceProperties-skeleton').querySelectorAll('li')).toHaveLength(3);
+
+      expect(await screen.findByTestId('additional-props')).toHaveTextContent('Favorite Color');
+      expect(screen.queryByTestId('additionalDeviceProperties-skeleton')).not.toBeInTheDocument();
+    });
+
+    test('shows no skeleton for a subject that reports no readings', async () => {
+      renderPopupWithSubject({ id: SUBJECT_ID });
+
+      expect(screen.queryByTestId('additionalDeviceProperties-skeleton')).not.toBeInTheDocument();
+
+      expect(await screen.findByTestId('additional-props-toggle-btn')).toBeInTheDocument();
+    });
+
+    test('removes the skeleton when the request fails', async () => {
+      jest.spyOn(console, 'warn').mockImplementation(() => {});
+      observationsHandler = () => new HttpResponse(null, { status: 500 });
+
+      renderPopupWithSubject(SUBJECT_WITH_READINGS);
+
+      await waitFor(() => {
+        expect(screen.queryByTestId('additionalDeviceProperties-skeleton')).not.toBeInTheDocument();
+      });
+      expect(screen.queryByTestId('additional-props-toggle-btn')).not.toBeInTheDocument();
+    });
   });
 });

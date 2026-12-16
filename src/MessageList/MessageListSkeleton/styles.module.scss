@@ -1,0 +1,78 @@
+.messageListSkeleton {
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+
+  &.reverse {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+  }
+
+  // The divider styles each span in it as its label, and its line has no
+  // height, so this restores the bar and adds no height either.
+  .dividerDate {
+    background-color: var(--er-ui-divider-lines);
+    display: inline-block;
+    height: 1em;
+    margin-block: -0.5em;
+    padding: 0;
+    vertical-align: top;
+    width: 7em;
+  }
+
+  .summaryIcon {
+    height: 2em;
+    margin-right: 0.5em;
+    width: 1.25em;
+  }
+
+  .summaryName {
+    height: 1em;
+  }
+
+  .summaryText {
+    height: 1em;
+    margin-block: 0.0938em;
+  }
+
+  .time {
+    align-items: flex-end;
+    display: flex;
+    flex-direction: column;
+
+    .date {
+      height: 0.75rem;
+      margin-block: 0.0625rem;
+      width: 5.25rem;
+    }
+
+    .timeAgo {
+      height: 0.75rem;
+      margin-block: 0.0625rem;
+      width: 2.75rem;
+    }
+  }
+
+  .threadIcon {
+    height: 1.5em;
+    margin-right: 0.5em;
+    width: 1.5em;
+  }
+
+  .threadName {
+    height: 1em;
+  }
+
+  .bubble {
+    border-radius: 1em;
+    flex: 1;
+    height: calc(1em + 1.7578rem + 2px);
+    margin-right: 0.5rem;
+  }
+
+  .outgoing .bubble {
+    margin-left: 0.5rem;
+    margin-right: 0;
+  }
+}

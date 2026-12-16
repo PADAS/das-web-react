@@ -1,7 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Button from 'react-bootstrap/Button';
 import Modal from 'react-bootstrap/Modal';
-import MoonLoader from 'react-spinners/MoonLoader';
 import { Slide, ToastContainer } from 'react-toastify';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate, useParams } from 'react-router';
@@ -25,8 +24,10 @@ import { fetchEventTypes } from '../ducks/event-types';
 import { SidebarScrollProvider } from '../SidebarScrollContext';
 import { uuid } from '../utils/string';
 
+import CommunityPageSkeleton from './Skeleton';
 import EarthRangerLogo from '../EarthRangerLogo';
 import EventOverview from '../SideBar/EventsManager/EventOverview';
+import EventOverviewSkeleton from '../SideBar/EventsManager/EventOverview/Skeleton';
 import SearchBar from '../SearchBar';
 import TypesList from '../AddItemButton/AddItemModal/TypesList';
 
@@ -281,18 +282,16 @@ const CommunityPage = () => {
   let content;
   if (isUnauthorized) {
     content = (
-      <div className={styles.loadingView}>
+      <div className={styles.invalidUrlView}>
         <EarthRangerLogo className={styles.earthRangerLogo} type="vertical" />
 
         <span className={styles.loadingError}>{t('invalidCommunityUrl')}</span>
       </div>
     );
+  } else if (isLoading && !eventTypeValue) {
+    content = <CommunityPageSkeleton />;
   } else if (isLoading || isRedirectingToOnlyType) {
-    content = (
-      <div className={styles.loadingView}>
-        <MoonLoader color="var(--er-ui-cta-primary)" size={50} />
-      </div>
-    );
+    content = <EventOverviewSkeleton hidePriority hideReportedBy isCommunity />;
   } else if (selectedType && isInCoolOff) {
     content = (
       <div className={styles.communityPage}>

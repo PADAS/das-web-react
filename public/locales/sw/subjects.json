@@ -3,6 +3,7 @@
     "historicalDataModalTitle": "Data za Zamani: {{subjectName}}"
   },
   "subjectHistoricalDataModal": {
+    "loadingLabel": "Inapakia data za zamani",
     "observationRow": {
       "noDataLabel": "Hakuna data",
       "observationOutsideBboxTooltipButtonLabel": "Maelezo zaidi kuhusu umbizo la eneo",
