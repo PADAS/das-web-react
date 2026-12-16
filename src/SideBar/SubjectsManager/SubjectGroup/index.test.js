@@ -179,7 +179,7 @@ describe('SideBar - SubjectsManager - SubjectGroup', () => {
     state.data.subjectGroupsStatus.isLoaded = false;
     renderSubjectGroup();
 
-    expect(screen.getByRole('status')).toHaveTextContent('Loading the subject group');
+    expect(screen.getByText('Loading the subject group')).toBeInTheDocument();
     expect(screen.getByTestId('subjectGroup-location')).toHaveTextContent('/subjects/groups/rangers');
   });
 
@@ -197,7 +197,7 @@ describe('SideBar - SubjectsManager - SubjectGroup', () => {
     state.data.subjectTypes = { error: null, isLoaded: false, types: [] };
     renderSubjectGroup();
 
-    expect(screen.getByRole('status')).toHaveTextContent('Loading the subject group');
+    expect(screen.getByText('Loading the subject group')).toBeInTheDocument();
     expect(screen.queryByText('There are no subjects in this group.')).not.toBeInTheDocument();
   });
 
@@ -244,7 +244,7 @@ describe('SideBar - SubjectsManager - SubjectGroup', () => {
     renderSubjectGroup();
 
     expect(screen.getByRole('heading', { level: 2, name: 'Rangers' })).toBeVisible();
-    expect(screen.getByRole('status')).toHaveTextContent('Loading the subject group');
+    expect(screen.getByText('Loading the subject group')).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 
@@ -252,14 +252,14 @@ describe('SideBar - SubjectsManager - SubjectGroup', () => {
     state.data.subjectSubtypeSchemas.jeep = { isLoading: true };
     renderSubjectGroup();
 
-    expect(screen.getByRole('status')).toHaveClass('body loading');
+    expect(screen.getByText('Loading the subject group').parentElement).toHaveClass('body loading');
   });
 
   test('shows a loader in place of its tables until it requests the schemas of its subtypes', () => {
     delete state.data.subjectSubtypeSchemas.jeep;
     renderSubjectGroup();
 
-    expect(screen.getByRole('status')).toHaveTextContent('Loading the subject group');
+    expect(screen.getByText('Loading the subject group')).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 
@@ -271,7 +271,7 @@ describe('SideBar - SubjectsManager - SubjectGroup', () => {
     rerender(buildSubjectGroupTree());
 
     expect(screen.getAllByRole('table')).toHaveLength(2);
-    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.queryByText('Loading the subject group')).not.toBeInTheDocument();
     expect(screen.getByRole('checkbox', { name: 'Show Ranger 1 on the map' })).toHaveFocus();
   });
 
@@ -282,7 +282,7 @@ describe('SideBar - SubjectsManager - SubjectGroup', () => {
 
     await userEvent.click(screen.getByRole('rowheader', { name: 'Convoy' }));
 
-    expect(screen.getByRole('status')).toHaveTextContent('Loading the subject group');
+    expect(screen.getByText('Loading the subject group')).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 
@@ -291,7 +291,7 @@ describe('SideBar - SubjectsManager - SubjectGroup', () => {
 
     expect(within(screen.getByRole('table', { name: 'North' })).getByRole('rowheader', { name: 'Truck 1' }))
       .toBeInTheDocument();
-    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.queryByText('Loading the subject group')).not.toBeInTheDocument();
   });
 
   test('leads back to the Subjects tab', () => {

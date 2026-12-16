@@ -7,6 +7,7 @@ import { mockStore } from '../__test-helpers/MockStore';
 import mockNewsData from '../__test-helpers/fixtures/news';
 import { NEWS_API_URL } from '../ducks/news';
 import { act, render, screen, waitFor, within } from '../test-utils';
+import { announce } from '../utils/announcer';
 
 import SocketProvider, { mockedSocket } from '../__test-helpers/MockSocketContext';
 
@@ -85,7 +86,7 @@ describe('NotificationMenu', () => {
 
     await screen.findByRole('button', { name: `Notifications, ${UNREAD_NEWS_COUNT} unread` });
 
-    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    expect(announce).not.toHaveBeenCalled();
   });
 
   test('announces the unread count when an announcement arrives over the socket', async () => {
@@ -96,7 +97,7 @@ describe('NotificationMenu', () => {
       data: { additional: {}, id: 'new-announcement', read: false, title: 'Fresh news' },
     }));
 
-    expect(screen.getByRole('status')).toHaveTextContent(`Notifications, ${UNREAD_NEWS_COUNT + 1} unread`);
+    expect(announce).toHaveBeenCalledWith(`Notifications, ${UNREAD_NEWS_COUNT + 1} unread`);
   });
 
   test('names the toggle without a count when every notification is read', async () => {

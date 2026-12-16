@@ -86,14 +86,14 @@
             "historicalDataTabTitle": "ऐतिहासिक डाटा",
             "links": {
                 "eventLinkRow": {
-                  "collapseClosedButtonLabel": "{{title}} विस्तार गर्नुहोस्",
-                  "collapseOpenButtonLabel": "{{title}} बन्द गर्नुहोस्",
-                  "loadErrorMessage": "घटना लोड गर्न सकिएन।",
-                  "loadingLabel": "{{title}} लोड हुँदैछ",
-                  "openButtonLabel": "घटना {{title}} हेर्नुहोस्",
-                  "reportedByLabel": "द्वारा रिपार्ट गरिएको",
-                  "retryButtonLabel": "फेरी प्रयास गर्नुहोस्",
-                  "serialNumberLabel": "घटना नम्बर"
+                    "collapseClosedButtonLabel": "{{title}} विस्तार गर्नुहोस्",
+                    "collapseOpenButtonLabel": "{{title}} बन्द गर्नुहोस्",
+                    "loadErrorMessage": "घटना लोड गर्न सकिएन।",
+                    "loadingLabel": "{{title}} लोड हुँदैछ",
+                    "openButtonLabel": "घटना {{title}} हेर्नुहोस्",
+                    "reportedByLabel": "द्वारा रिपार्ट गरिएको",
+                    "retryButtonLabel": "फेरी प्रयास गर्नुहोस्",
+                    "serialNumberLabel": "घटना नम्बर"
                 },
                 "listLabel": "{{name}} सँग जोडिएका घटना र गस्तीहरू",
                 "loadErrorMessage": "लिकंहरु लोड गर्न सकिएन।",

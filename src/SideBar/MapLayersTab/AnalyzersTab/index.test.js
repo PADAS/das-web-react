@@ -54,7 +54,7 @@ describe('SideBar - MapLayersTab - AnalyzersTab', () => {
   test('shows a loading skeleton until the analyzers have loaded', () => {
     renderAnalyzersTab({ isLoaded: false });
 
-    expect(screen.getByRole('status')).toHaveTextContent('Loading analyzers');
+    expect(screen.getByText('Loading analyzers')).toBeInTheDocument();
     expect(screen.getByTestId('analyzersTabSkeleton')).toBeInTheDocument();
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
   });
@@ -62,7 +62,7 @@ describe('SideBar - MapLayersTab - AnalyzersTab', () => {
   test('keeps listing the stored analyzers while they load again', () => {
     renderAnalyzersTab({ analyzers: [analyzerFixture('a', 'Alpha')], isLoaded: false });
 
-    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.queryByText('Loading analyzers')).not.toBeInTheDocument();
     expect(screen.getByText('Alpha')).toBeVisible();
   });
 

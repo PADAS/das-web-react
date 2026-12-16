@@ -1,5 +1,4 @@
-import { memo, useState } from 'react';
-import Accordion from 'react-bootstrap/Accordion';
+import { memo, useId, useState } from 'react';
 import Alert from 'react-bootstrap/Alert';
 import { useTranslation } from 'react-i18next';
 
@@ -8,27 +7,33 @@ import * as styles from './styles.module.scss';
 const ErrorMessages = ({ errorData, onClose, title }) => {
   const { t } = useTranslation('reports', { keyPrefix: 'errorMessages' });
 
-  const [isDetailsOpen, setIsDetailsOpen] = useState(false);
+  const errorListId = useId();
 
-  return <Alert className={styles.alert} data-testid="errors-alert" dismissible={true} onClose={onClose}>
-    <Accordion onSelect={() => setIsDetailsOpen(!isDetailsOpen)}>
-      <span>{title}</span>
+  const [isErrorListShown, setIsErrorListShown] = useState(false);
 
-      <Accordion.Header
-        className={styles.alertLink}
-        eventKey="1"
-      >
-        {t(`accordionHeaderButton.${isDetailsOpen ? 'open' : 'closed'}`)}
-      </Accordion.Header>
+  return <Alert
+    className={styles.alert}
+    closeLabel={t('closeButtonLabel')}
+    dismissible
+    onClose={onClose}
+  >
+    <p className={styles.title}>{title}</p>
 
-      <Accordion.Body aria-expanded="false" className={styles.alertList} eventKey="1" role="menuitem">
-        <ul>
-          {errorData.map((item) => <li data-testid="error-message" key={`${item.label} ${item.message}`}>
-            <strong>{item.label}</strong>{item.message && <span>: {item.message}</span>}
-          </li>)}
-        </ul>
-      </Accordion.Body>
-    </Accordion>
+    <button
+      aria-controls={errorListId}
+      aria-expanded={isErrorListShown}
+      className={styles.detailsButton}
+      onClick={() => setIsErrorListShown(!isErrorListShown)}
+      type="button"
+    >
+      {t(isErrorListShown ? 'hideDetailsButtonLabel' : 'showDetailsButtonLabel')}
+    </button>
+
+    <ul className={styles.errorList} hidden={!isErrorListShown} id={errorListId}>
+      {errorData.map((error) => <li key={`${error.label} ${error.message}`}>
+        <strong>{error.label}</strong>{error.message && <span>: {error.message}</span>}
+      </li>)}
+    </ul>
   </Alert>;
 };
 

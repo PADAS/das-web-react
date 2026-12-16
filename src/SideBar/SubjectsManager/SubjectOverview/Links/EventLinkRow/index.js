@@ -15,6 +15,7 @@ import useReport from '../../../../../hooks/useReport';
 
 import EventIcon from '../../../../../EventIcon';
 import LinkRow from '../LinkRow';
+import LoadingStatus from '../../../../../LoadingStatus';
 import ReportFormSummary from '../../../../../ReportFormSummary';
 import ReportFormSummarySkeleton from '../../../../../ReportFormSummary/Skeleton';
 
@@ -66,11 +67,9 @@ const EventLinkRow = ({ event }) => {
       </div>;
     }
 
-    return <div role="status">
+    return <LoadingStatus label={t('loadingLabel', { title: displayTitle })}>
       <ReportFormSummarySkeleton aria-hidden="true" />
-
-      <span className="sr-only">{t('loadingLabel', { title: displayTitle })}</span>
-    </div>;
+    </LoadingStatus>;
   };
 
   // The list holds only what a row shows, so the summary loads on first open.

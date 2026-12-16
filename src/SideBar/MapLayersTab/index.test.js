@@ -96,7 +96,7 @@ describe('SideBar - MapLayersTab', () => {
 
     await userEvent.click(screen.getByRole('tab', { name: 'Features' }));
 
-    expect(screen.getByRole('status')).toHaveTextContent('Loading features');
+    expect(screen.getByText('Loading features')).toBeInTheDocument();
     expect(screen.getByTestId('featuresTabSkeleton')).toBeInTheDocument();
     expect(screen.queryByRole('checkbox', { name: 'Show all features' })).not.toBeInTheDocument();
   });
@@ -106,7 +106,7 @@ describe('SideBar - MapLayersTab', () => {
 
     await userEvent.click(screen.getByRole('tab', { name: 'Features' }));
 
-    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.queryByText('Loading features')).not.toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(screen.getByRole('checkbox', { name: 'Show all features' })).toBeInTheDocument();
   });
@@ -117,7 +117,7 @@ describe('SideBar - MapLayersTab', () => {
 
     await userEvent.click(screen.getByRole('tab', { name: 'Features' }));
 
-    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.queryByText('Loading features')).not.toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent("The features couldn't be loaded.");
     expect(screen.getByRole('checkbox', { name: 'Show all features' })).toBeInTheDocument();
   });

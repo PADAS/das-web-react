@@ -221,12 +221,12 @@ describe('SideBar - OtusTab', () => {
   test('shows a loading message until the frame has loaded', () => {
     renderOtusTab();
 
-    expect(screen.getByRole('status')).toHaveTextContent('Loading Atlas…');
+    expect(screen.getByText('Loading Atlas…')).toBeInTheDocument();
     expect(screen.getByTestId('otusTabSkeleton')).toBeInTheDocument();
 
     fireEvent.load(getFrame());
 
-    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.queryByText('Loading Atlas…')).not.toBeInTheDocument();
   });
 
   test('shows the loading message again when the url changes', () => {
@@ -235,7 +235,7 @@ describe('SideBar - OtusTab', () => {
 
     rerender(otusTabTree({ url: 'https://otus.example.com/other' }));
 
-    expect(screen.getByRole('status')).toBeVisible();
+    expect(screen.getByText('Loading Atlas…')).toBeInTheDocument();
   });
 
   test('shows the header before the frame has been loaded', () => {
@@ -1012,7 +1012,7 @@ describe('SideBar - OtusTab', () => {
 
       expect(screen.queryByRole('alert')).toBeNull();
       expect(getFrame()).toHaveAttribute('src', 'https://otus.example.com/?embed=1&titlebar=0');
-      expect(screen.getByRole('status')).toHaveTextContent('Loading Atlas…');
+      expect(screen.getByText('Loading Atlas…')).toBeInTheDocument();
     });
 
     test('shows the recent button as not pressed once the user reloads the frame', async () => {

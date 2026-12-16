@@ -87,7 +87,7 @@ describe('SideBar - SubjectsManager - SubjectOverview - Links', () => {
     fetchSubjectLedPatrols.mockImplementation(() => () => new Promise(() => {}));
     renderLinks();
 
-    expect(screen.getByRole('status')).toHaveTextContent('Loading the links');
+    expect(screen.getByText('Loading the links')).toBeInTheDocument();
     await waitFor(() => expect(fetchSubjectReportedEvents).toHaveBeenCalled());
     expect(screen.queryByRole('list')).not.toBeInTheDocument();
   });
@@ -96,7 +96,7 @@ describe('SideBar - SubjectsManager - SubjectOverview - Links', () => {
     fetchSubjectLedPatrols.mockImplementation(() => () => new Promise(() => {}));
     renderLinks();
 
-    expect(within(screen.getByRole('status')).getByTestId('linksSkeleton')).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.getByTestId('linksSkeleton')).toHaveAttribute('aria-hidden', 'true');
     await waitFor(() => expect(fetchSubjectReportedEvents).toHaveBeenCalled());
   });
 
@@ -157,7 +157,7 @@ describe('SideBar - SubjectsManager - SubjectOverview - Links', () => {
     await findLinkList();
 
     expect(getOpenLinkLabels()).toEqual(['View event Snare', 'View patrol Foot patrol', 'View event Carcass']);
-    expect(screen.getByRole('status')).toHaveTextContent('Loading more links');
+    expect(screen.getByText('Loading more links')).toBeInTheDocument();
   });
 
   test('loads the older events, with the patrols among them, once the user scrolls to the end', async () => {

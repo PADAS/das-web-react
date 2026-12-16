@@ -25,11 +25,13 @@ import { OUTSIDE_BBOX, stringifyCoordinates } from '../../../../utils/location';
 import { selectCoordinatesRepresentation } from '../../../../selectors/location';
 import { selectSourceProviderNamesByKey } from '../../../../selectors/observations';
 import { TrackerContext } from '../../../../utils/analytics';
+import { announce } from '../../../../utils/announcer';
 
 import DateRangePopover from '../../../../DateRangePopover';
 import DateTime from '../../../../DateTime';
 import HistoricalDataSkeleton from './Skeleton';
 import IconTooltip from '../../../../IconTooltip';
+import LoadingStatus from '../../../../LoadingStatus';
 
 import * as styles from './styles.module.scss';
 
@@ -185,11 +187,9 @@ const HistoricalData = ({ subject }) => {
     }
 
     if (!observations) {
-      return <div role="status">
+      return <LoadingStatus label={t('loadingLabel')}>
         <HistoricalDataSkeleton aria-hidden="true" hasLocationColumn={hasLocationColumn} />
-
-        <span className="sr-only">{t('loadingLabel')}</span>
-      </div>;
+      </LoadingStatus>;
     }
 
     if (!observations.length) {
@@ -202,7 +202,7 @@ const HistoricalData = ({ subject }) => {
 
     return <>
       {hasSourcesLoadFailed && <div className={styles.sourcesLoadError}>
-        <p className={styles.sourcesLoadErrorMessage} role="alert">{t('sourcesLoadErrorMessage')}</p>
+        <p className={styles.sourcesLoadErrorMessage}>{t('sourcesLoadErrorMessage')}</p>
 
         <button className={styles.retryButton} onClick={onRetryLoadSources} type="button">
           {t('retryButtonLabel')}
@@ -302,11 +302,13 @@ const HistoricalData = ({ subject }) => {
       .catch((error) => {
         if (!isCancel(error)) {
           setHasSourcesLoadFailed(true);
+          // Only the observers' names are missing, so the table stays usable.
+          announce(t('sourcesLoadErrorMessage'));
         }
       });
 
     return () => abortController.abort();
-  }, [dispatch, sourcesRetryCount, subject.id]);
+  }, [dispatch, sourcesRetryCount, subject.id, t]);
 
   useEffect(() => {
     const abortController = new AbortController();
@@ -340,11 +342,16 @@ const HistoricalData = ({ subject }) => {
       .catch((error) => {
         if (!isCancel(error)) {
           setLoadFailure({ requestKey, status: error.response?.status });
+          // Its message replaces the table, so it stops the user's task.
+          announce(
+            t(error.response?.status === FORBIDDEN_STATUS ? 'noPermissionMessage' : 'loadErrorMessage'),
+            { isAssertive: true }
+          );
         }
       });
 
     return () => abortController.abort();
-  }, [dateRange.lower, dateRange.upper, dispatch, page, requestKey, sortDirection, subject.id]);
+  }, [dateRange.lower, dateRange.upper, dispatch, page, requestKey, sortDirection, subject.id, t]);
 
   return <div className={styles.historicalData} ref={scrollContainerRef}>
     <div className={styles.section}>

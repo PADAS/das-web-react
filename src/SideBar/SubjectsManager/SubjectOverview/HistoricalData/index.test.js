@@ -10,6 +10,7 @@ import { mockStore } from '../../../../__test-helpers/MockStore';
 import { render, screen, within } from '../../../../test-utils';
 import { SORT_DIRECTION } from '../../../../constants';
 import { TrackerContext } from '../../../../utils/analytics';
+import { announce } from '../../../../utils/announcer';
 
 import HistoricalData from './';
 
@@ -89,14 +90,14 @@ describe('SideBar - SubjectsManager - SubjectOverview - HistoricalData', () => {
     fetchSubjectObservationsPage.mockImplementation(() => () => new Promise(() => {}));
     renderHistoricalData();
 
-    expect(screen.getByRole('status')).toHaveTextContent('Loading the historical data');
+    expect(screen.getByText('Loading the historical data')).toBeInTheDocument();
   });
 
   test('shows a skeleton of the table while the observations load', () => {
     fetchSubjectObservationsPage.mockImplementation(() => () => new Promise(() => {}));
     renderHistoricalData();
 
-    expect(within(screen.getByRole('status')).getByTestId('historicalDataSkeleton'))
+    expect(screen.getByTestId('historicalDataSkeleton'))
       .toHaveAttribute('aria-hidden', 'true');
   });
 
@@ -207,7 +208,8 @@ describe('SideBar - SubjectsManager - SubjectOverview - HistoricalData', () => {
     await findTable();
 
     expect(getRowCells(1)[2]).toBe('-');
-    expect(await screen.findByRole('alert')).toHaveTextContent('The observers couldn\'t be loaded.');
+    expect(await screen.findByText('The observers couldn\'t be loaded.')).toBeInTheDocument();
+    expect(announce).toHaveBeenCalledWith('The observers couldn\'t be loaded.');
   });
 
   test('names the source of each observation when the user tries again after the sources could not be loaded', async () => {
@@ -220,7 +222,7 @@ describe('SideBar - SubjectsManager - SubjectOverview - HistoricalData', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Try again' }));
 
     expect(await screen.findAllByRole('cell', { name: 'Savannah Tracking' })).toHaveLength(2);
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.queryByText('The observers couldn\'t be loaded.')).not.toBeInTheDocument();
     expect(fetchSubjectSources).toHaveBeenCalledTimes(2);
     expect(fetchSubjectObservationsPage).toHaveBeenCalledTimes(1);
   });
@@ -411,6 +413,7 @@ describe('SideBar - SubjectsManager - SubjectOverview - HistoricalData', () => {
     renderHistoricalData();
 
     expect(await screen.findByText('The historical data couldn\'t be loaded.')).toBeVisible();
+    expect(announce).toHaveBeenCalledWith('The historical data couldn\'t be loaded.', { isAssertive: true });
 
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
 
@@ -427,6 +430,10 @@ describe('SideBar - SubjectsManager - SubjectOverview - HistoricalData', () => {
       .toBeVisible();
     expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Dates' })).not.toBeInTheDocument();
+    expect(announce).toHaveBeenCalledWith(
+      'You don\'t have permission to view this subject\'s historical data.',
+      { isAssertive: true }
+    );
   });
 
   test('lists the observations of a sort that failed once when they load on a later try', async () => {

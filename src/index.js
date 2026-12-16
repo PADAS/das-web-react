@@ -23,6 +23,7 @@ import { EXTERNAL_SAME_DOMAIN_ROUTES, REACT_APP_GA4_TRACKING_ID, REACT_APP_ROUTE
 import { fetchSystemStatus } from './ducks/system-status';
 import { isSystemConfigLoaded } from './utils/auth';
 import { registerInputModalityTracking } from './utils/input-modality';
+import { registerLiveRegions } from './utils/announcer';
 import registerServiceWorker from './registerServiceWorker';
 import { registerStaleBuildRecovery } from './utils/stale-build';
 import { setClientReleaseIdentifier } from './utils/analytics';
@@ -61,6 +62,8 @@ setClientReleaseIdentifier();
 registerStaleBuildRecovery();
 
 registerInputModalityTracking();
+
+registerLiveRegions();
 
 // The admin's EULA redirect used the hash route of the old router.
 if (window.location.hash === '#eula') {

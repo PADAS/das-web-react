@@ -572,7 +572,7 @@ describe('SideBar - EventsManager - EventOverview - ReportDetailView', () => {
     document.querySelector('form').noValidate = true;
     await userEvent.click(await screen.findByText('Save'));
 
-    expect(await screen.findAllByTestId('error-message')).not.toHaveLength(0);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Error saving event.');
     expect(generateSaveActionsForReportLikeObject).not.toHaveBeenCalled();
   });
 

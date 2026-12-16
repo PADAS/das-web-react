@@ -107,7 +107,7 @@ describe('SideBar - SubjectsManager - SubjectOverview', () => {
   test('shows a loader until the subject loads', () => {
     renderSubjectOverview('unknown');
 
-    expect(screen.getByRole('status')).toHaveTextContent('Loading the subject');
+    expect(screen.getByText('Loading the subject')).toBeInTheDocument();
     expect(fetchSubject).toHaveBeenCalledWith('unknown');
   });
 
@@ -179,7 +179,7 @@ describe('SideBar - SubjectsManager - SubjectOverview', () => {
 
     await userEvent.click(screen.getByRole('tab', { name: 'Links' }));
 
-    expect(screen.getByRole('status')).toHaveTextContent('Loading the links');
+    expect(screen.getByText('Loading the links')).toBeInTheDocument();
     expect(fetchSubjectReportedEvents).toHaveBeenCalledWith('najin', expect.anything());
     expect(track).toHaveBeenCalledWith('Click a tab in subject overview', 'links');
   });

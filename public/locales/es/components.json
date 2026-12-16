@@ -51,6 +51,9 @@
     "offlineToastMessage": "ER está desconectado y podría no funcionar correctamente. Por favor, revise su conexión.",
     "reconnectionToastMessage": "¡En línea!"
   },
+  "earthRangerIconLoadingOverlay": {
+    "loadingMessage": "Cargando EarthRanger…"
+  },
   "earthRangerLogo": {
     "title": "Logo de EarthRanger"
   },
@@ -59,8 +62,8 @@
   },
   "errorMessage": {
     "defaultMessage": "Ha ocurrido un error",
-    "hideDetailsButton": "Ocultar Detalles",
-    "showDetailsButton": "Mostrar Detalles"
+    "hideDetailsButtonLabel": "Ocultar detalles",
+    "showDetailsButtonLabel": "Ver detalles"
   },
   "featureTip": {
     "card": {
@@ -170,6 +173,9 @@
     "textSearchDescription": "Busca una ubicación en el mapa por nombre",
     "textSearchLabel": "Buscar ubicación por nombre",
     "textSearchPlaceholder": "Buscar ubicación"
+  },
+  "loadingOverlay": {
+    "defaultMessage": "Cargando…"
   },
   "locationJumpButton": {
     "title": "Ir a está ubicación"
@@ -561,8 +567,8 @@
   "toastBody": {
     "defaultLinkTitle": "Haga clic aquí",
     "defaultMessage": "Ha ocurrido un error",
-    "hideDetailsButton": "Ocultar Detalles",
-    "showDetailsButton": "Mostrar Detalles"
+    "hideDetailsButton": "Ocultar detalles",
+    "showDetailsButton": "Ver detalles"
   },
   "viewSubjectLink": {
     "linkLabel": "Ver {{name}}",

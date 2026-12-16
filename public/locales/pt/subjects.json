@@ -86,14 +86,14 @@
             "historicalDataTabTitle": "Histórico de dados",
             "links": {
                 "eventLinkRow": {
-                  "collapseClosedButtonLabel": "Expandir {{title}}",
-                  "collapseOpenButtonLabel": "Minimizar {{title}}",
-                  "loadErrorMessage": "Não foi possível carregar o evento.",
-                  "loadingLabel": "Carregando {{title}}",
-                  "openButtonLabel": "Ver evento {{title}}",
-                  "reportedByLabel": "Reportado por",
-                  "retryButtonLabel": "Tentar novamente",
-                  "serialNumberLabel": "Número do evento"
+                    "collapseClosedButtonLabel": "Expandir {{title}}",
+                    "collapseOpenButtonLabel": "Minimizar {{title}}",
+                    "loadErrorMessage": "Não foi possível carregar o evento.",
+                    "loadingLabel": "Carregando {{title}}",
+                    "openButtonLabel": "Ver evento {{title}}",
+                    "reportedByLabel": "Reportado por",
+                    "retryButtonLabel": "Tentar novamente",
+                    "serialNumberLabel": "Número do evento"
                 },
                 "listLabel": "Eventos e patrulhas vinculados a {{name}}",
                 "loadErrorMessage": "Não foi possível carregar os links.",

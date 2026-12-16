@@ -1,9 +1,8 @@
 {
   "errorMessages": {
-    "accordionHeaderButton": {
-      "closed": "Ona maelezo",
-      "open": "Ficha maelezo"
-    }
+    "closeButtonLabel": "Funga",
+    "hideDetailsButtonLabel": "Ficha maelezo",
+    "showDetailsButtonLabel": "Angalia maelezo"
   },
   "eventIcon": {
     "collectionTitle": "Ukusanyaji"

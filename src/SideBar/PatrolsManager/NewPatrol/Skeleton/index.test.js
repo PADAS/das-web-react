@@ -6,7 +6,7 @@ describe('SideBar - PatrolsManager - NewPatrol - Skeleton', () => {
   test('announces that the patrol data is loading', () => {
     render(<NewPatrolSkeleton />);
 
-    expect(screen.getByRole('status')).toHaveTextContent('Loading patrol data');
+    expect(screen.getByText('Loading patrol data')).toBeInTheDocument();
   });
 
   test('shows the breadcrumb and state of a new patrol', () => {

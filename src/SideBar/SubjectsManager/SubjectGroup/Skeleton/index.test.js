@@ -6,7 +6,7 @@ describe('SideBar - SubjectsManager - SubjectGroup - Skeleton', () => {
   test('announces that the subject group is loading', () => {
     render(<SubjectGroupSkeleton />);
 
-    expect(screen.getByRole('status')).toHaveTextContent('Loading the subject group');
+    expect(screen.getByText('Loading the subject group')).toBeInTheDocument();
   });
 
   test('links back to the subjects from the breadcrumb', () => {
@@ -25,6 +25,6 @@ describe('SideBar - SubjectsManager - SubjectGroup - Skeleton', () => {
   test('clips the table of the subject group rather than scrolling it', () => {
     render(<SubjectGroupSkeleton />);
 
-    expect(screen.getByRole('status')).toHaveClass('body loading');
+    expect(screen.getByText('Loading the subject group').parentElement).toHaveClass('body loading');
   });
 });

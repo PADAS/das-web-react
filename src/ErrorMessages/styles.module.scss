@@ -4,7 +4,7 @@
 .alert {
   @include animations.fade-in;
 
-  padding: 0.5rem 0.5rem 0 !important;
+  padding: 0.5rem 0.5rem 1rem !important;
   border-radius: 0 !important;
   background-color: colors.with-opacity(var(--er-ui-status-bg-error-bg), 95%);
   box-shadow: colors.with-opacity(var(--er-greyscale-0), 45%) 0 1.5rem 1.2rem -1.2rem;
@@ -14,34 +14,22 @@
   width: 100%;
   z-index: 5;
 
-  span {
-    margin-bottom: 1rem;
-  }
-
-  ul {
+  .title {
     margin: 0;
   }
-}
 
-.alertLink {
-  padding-bottom: 1rem;
-
-  [class*="accordion-button"] {
-    display: inline;
-    color: var(--er-ui-status-error-destructive) !important;
-    padding: 0;
-    padding-top: 0.22rem !important;
-    text-decoration: underline !important;
-    background: transparent;
-    
-    &:hover {
-      color: var(--er-ui-status-error-destructive) !important;
-    }
+  .detailsButton {
+    background: none;
+    border: none;
+    color: inherit;
+    font: inherit;
+    padding: 0.22rem 0 0;
+    text-decoration: underline;
   }
-}
 
-.alertList {
-  max-height: 10rem;
-  overflow: hidden;
-  overflow-y: scroll;
+  .errorList {
+    margin: 1rem 0 0;
+    max-height: 10rem;
+    overflow-y: auto;
+  }
 }

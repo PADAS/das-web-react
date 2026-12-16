@@ -6,7 +6,7 @@ describe('SideBar - SubjectsManager - SubjectOverview - Skeleton', () => {
   test('announces that the subject is loading', () => {
     render(<SubjectOverviewSkeleton />);
 
-    expect(screen.getByRole('status')).toHaveTextContent('Loading the subject');
+    expect(screen.getByText('Loading the subject')).toBeInTheDocument();
   });
 
   test('links back to the subjects from the breadcrumb', () => {

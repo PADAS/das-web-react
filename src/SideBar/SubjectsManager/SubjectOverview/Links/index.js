@@ -20,6 +20,7 @@ import { usePatrolsPermissions } from '../../../../hooks/usePermissions';
 
 import EventLinkRow from './EventLinkRow';
 import LinksSkeleton from './Skeleton';
+import LoadingStatus from '../../../../LoadingStatus';
 import PatrolLinkRow from './PatrolLinkRow';
 import SearchBar from '../../../../SearchBar';
 
@@ -181,11 +182,9 @@ const Links = ({ subject }) => {
     }
 
     if (isLoading) {
-      return <div role="status">
+      return <LoadingStatus label={t('loadingLabel')}>
         <LinksSkeleton aria-hidden="true" />
-
-        <span className="sr-only">{t('loadingLabel')}</span>
-      </div>;
+      </LoadingStatus>;
     }
 
     if (!links.length) {
@@ -218,7 +217,7 @@ const Links = ({ subject }) => {
         : <li className={styles.loader} key="loading-more-links">
           <MoonLoader aria-hidden color="var(--er-ui-cta-primary)" size={LOADING_SPINNER_SIZE} />
 
-          <span className="sr-only" role="status">{t('loadingMoreLabel')}</span>
+          <span className="sr-only">{t('loadingMoreLabel')}</span>
         </li>)}
     </InfiniteScroll>;
   };

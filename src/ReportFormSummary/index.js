@@ -7,6 +7,7 @@ import { selectEventSchema } from '../selectors/event-schemas';
 import { selectEventTypeByValue } from '../selectors/event-types';
 import useReport from '../hooks/useReport';
 
+import LoadingStatus from '../LoadingStatus';
 import ReportFormSummarySkeleton from './Skeleton';
 import SchemaFormSummary from '../SchemaFormSummary';
 import SubjectLink from '../SubjectLink';
@@ -35,11 +36,9 @@ const EventFormSummary = ({ report }) => {
   }, [dispatch, isLoadingSchema, report.event_type, report.id]);
 
   if (isLoadingSchema) {
-    return <div role="status">
+    return <LoadingStatus label={t('loadingLabel', { title: displayTitle })}>
       <ReportFormSummarySkeleton aria-hidden="true" />
-
-      <span className="sr-only">{t('loadingLabel', { title: displayTitle })}</span>
-    </div>;
+    </LoadingStatus>;
   }
 
   return <div className={styles.reportFormSummary}>

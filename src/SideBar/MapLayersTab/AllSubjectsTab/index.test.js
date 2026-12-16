@@ -179,7 +179,7 @@ describe('SideBar - MapLayersTab - AllSubjectsTab', () => {
     store.data.subjectsStatus = { error: null, isLoaded: false, isLoading: true };
     renderAllSubjectsTab();
 
-    expect(screen.getByRole('status')).toHaveTextContent('Loading subjects');
+    expect(screen.getByText('Loading subjects')).toBeInTheDocument();
     expect(screen.getByTestId('allSubjectsTabSkeleton')).toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
@@ -188,7 +188,7 @@ describe('SideBar - MapLayersTab - AllSubjectsTab', () => {
     store.data.subjectsStatus = { error: new Error('Network Error'), isLoaded: true, isLoading: false };
     renderAllSubjectsTab();
 
-    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.queryByText('Loading subjects')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Heatmap off' })).toBeInTheDocument();
   });
 

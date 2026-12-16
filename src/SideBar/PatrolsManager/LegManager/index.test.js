@@ -77,7 +77,7 @@ describe('SideBar - PatrolsManager - LegManager', () => {
 
     renderLegManager();
 
-    expect(screen.getByRole('status')).toHaveTextContent('Loading patrol data');
+    expect(screen.getByText('Loading patrol data')).toBeInTheDocument();
   });
 
   test('shows the New Leg skeleton while it loads a new leg', () => {
@@ -114,7 +114,7 @@ describe('SideBar - PatrolsManager - LegManager', () => {
 
     renderLegManager();
 
-    expect(screen.getByRole('status')).toHaveTextContent('Loading patrol data');
+    expect(screen.getByText('Loading patrol data')).toBeInTheDocument();
 
     resolveFetchPatrol();
 
@@ -142,7 +142,7 @@ describe('SideBar - PatrolsManager - LegManager', () => {
 
     renderLegManager();
 
-    expect(screen.getByRole('status')).toHaveTextContent('Loading patrol data');
+    expect(screen.getByText('Loading patrol data')).toBeInTheDocument();
   });
 
   test('shows the leg even when the rosters could not be fetched, so one failure does not blank it', async () => {
@@ -178,7 +178,7 @@ describe('SideBar - PatrolsManager - LegManager', () => {
 
     await userEvent.click(screen.getByRole('link', { name: 'Go to the other patrol' }));
 
-    expect(screen.getByRole('status')).toHaveTextContent('Loading patrol data');
+    expect(screen.getByText('Loading patrol data')).toBeInTheDocument();
     expect(screen.getByTestId('test-location')).toHaveTextContent(`/patrols/${otherPatrolId}/legs/new`);
   });
 

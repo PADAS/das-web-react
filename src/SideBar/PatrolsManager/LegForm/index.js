@@ -13,6 +13,7 @@ import getStaticFieldErrors from './utils/getStaticFieldErrors';
 import { selectIsPatrolTrackShown } from '../../../selectors/patrols';
 
 import FormFieldsSkeleton from '../../FormFieldsSkeleton';
+import LoadingStatus from '../../../LoadingStatus';
 import PatrolTypeField from './PatrolTypeField';
 import SchemaForm from '../../../SchemaForm';
 import StaticFields from './StaticFields';
@@ -172,11 +173,12 @@ const LegForm = ({
 
     {!isPause && (!defaultPatrolSegmentTypeSchemaState || !!defaultPatrolSegmentTypeSchemaState.isLoading)
       && <div className={styles.section}>
-        <div data-testid="legForm-universalFieldsSchemaLoader" role="status">
+        <LoadingStatus
+          data-testid="legForm-universalFieldsSchemaLoader"
+          label={t('universalFieldsSchemaLoadingLabel')}
+        >
           <FormFieldsSkeleton />
-
-          <span className="sr-only">{t('universalFieldsSchemaLoadingLabel')}</span>
-        </div>
+        </LoadingStatus>
       </div>}
 
     {!isPause && !!defaultPatrolSegmentTypeSchemaState?.error && <div className={styles.section}>
@@ -191,11 +193,12 @@ const LegForm = ({
         ref={patrolTypeFieldRef}
       />
 
-      {!!patrolTypeSchemaState?.isLoading && <div data-testid="legForm-patrolTypeSchemaLoader" role="status">
+      {!!patrolTypeSchemaState?.isLoading && <LoadingStatus
+        data-testid="legForm-patrolTypeSchemaLoader"
+        label={t('patrolTypeSchemaLoadingLabel')}
+      >
         <FormFieldsSkeleton />
-
-        <span className="sr-only">{t('patrolTypeSchemaLoadingLabel')}</span>
-      </div>}
+      </LoadingStatus>}
 
       {!!patrolTypeSchemaState?.error && <p className={styles.schemaErrorMessage} role="alert">
         {t('patrolTypeSchemaErrorMessage')}

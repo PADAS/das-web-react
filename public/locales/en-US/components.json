@@ -56,6 +56,9 @@
     "offlineToastMessage": "You are currently offline. EarthRanger may not function as expected. Please check your network connection.",
     "reconnectionToastMessage": "Back online!"
   },
+  "earthRangerIconLoadingOverlay": {
+    "loadingMessage": "Loading EarthRanger…"
+  },
   "earthRangerLogo": {
     "title": "EarthRanger Logo"
   },
@@ -63,9 +66,9 @@
     "reloadButton": "Reload"
   },
   "errorMessage": {
-    "defaultMessage": "An error has occured",
-    "hideDetailsButton": "Hide Details",
-    "showDetailsButton": "See Details"
+    "defaultMessage": "An error has occurred",
+    "hideDetailsButtonLabel": "Hide details",
+    "showDetailsButtonLabel": "See details"
   },
   "featureTip": {
     "card": {
@@ -175,6 +178,9 @@
     "textSearchDescription": "Search for a location on the map by name",
     "textSearchLabel": "Search location by name",
     "textSearchPlaceholder": "Search Location"
+  },
+  "loadingOverlay": {
+    "defaultMessage": "Loading…"
   },
   "locationJumpButton": {
     "title": "Jump to this location"
@@ -572,8 +578,8 @@
   "toastBody": {
     "defaultLinkTitle": "Click here",
     "defaultMessage": "An error has occurred",
-    "hideDetailsButton": "Hide Details",
-    "showDetailsButton": "See Details"
+    "hideDetailsButton": "Hide details",
+    "showDetailsButton": "See details"
   },
   "viewSubjectLink": {
     "linkLabel": "View {{name}}",

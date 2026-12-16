@@ -51,6 +51,9 @@
     "offlineToastMessage": "Você está desconectado. EarthRanger pode não funcionar conforme esperado. Por favor, verifique sua conexão.",
     "reconnectionToastMessage": "Conectado novamente!"
   },
+  "earthRangerIconLoadingOverlay": {
+    "loadingMessage": "Carregando EarthRanger…"
+  },
   "earthRangerLogo": {
     "title": "Logo da EarthRanger"
   },
@@ -59,8 +62,8 @@
   },
   "errorMessage": {
     "defaultMessage": "Ocorreu um erro",
-    "hideDetailsButton": "Ocultar detalhes",
-    "showDetailsButton": "Mostrar detalhes"
+    "hideDetailsButtonLabel": "Ocultar detalhes",
+    "showDetailsButtonLabel": "Mostrar detalhes"
   },
   "featureTip": {
     "card": {
@@ -170,6 +173,9 @@
     "textSearchDescription": "Pesquise uma localização no mapa pelo nome",
     "textSearchLabel": "Pesquisar localização por nome",
     "textSearchPlaceholder": "Pesquisar localização"
+  },
+  "loadingOverlay": {
+    "defaultMessage": "Carregando…"
   },
   "locationJumpButton": {
     "title": "Ir para esta localização"

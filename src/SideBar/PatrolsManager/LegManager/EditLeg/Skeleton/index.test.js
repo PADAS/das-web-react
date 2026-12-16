@@ -12,7 +12,7 @@ describe('SideBar - PatrolsManager - LegManager - EditLeg - Skeleton', () => {
   test('announces that the patrol data is loading', () => {
     renderEditLegSkeleton();
 
-    expect(screen.getByRole('status')).toHaveTextContent('Loading patrol data');
+    expect(screen.getByText('Loading patrol data')).toBeInTheDocument();
   });
 
   test('draws the patrol title and leg crumbs after the patrols one', () => {

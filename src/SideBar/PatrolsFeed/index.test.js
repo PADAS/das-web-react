@@ -68,7 +68,7 @@ describe('SideBar - PatrolsFeed', () => {
 
     renderPatrolsFeed();
 
-    expect(screen.getByRole('status')).toHaveTextContent('Loading patrol data');
+    expect(screen.getByText('Loading patrol data')).toBeInTheDocument();
     expect(screen.getByTestId('feedTableSkeleton')).toBeInTheDocument();
     expect(await screen.findByTestId('patrolsTable')).toBeInTheDocument();
     expect(screen.queryByTestId('feedTableSkeleton')).not.toBeInTheDocument();

@@ -14,9 +14,9 @@ import {
   updateUnreadMessagesCount,
 } from '../ducks/messaging';
 import MessageContext from '../InReach/context';
+import useCountAnnouncement from '../hooks/useCountAnnouncement';
 
 import Badge from '../Badge';
-import CountAnnouncer from '../CountAnnouncer';
 import MessagesModal from '../MessagesModal';
 import SleepDetector from '../SleepDetector';
 import StateManagedSocketConsumer from '../StateManagedSocketConsumer';
@@ -44,6 +44,12 @@ const MessageMenu = () => {
 
   const canShowMessageMenu = !!messageContext.state.results.length
     || subjects.some((subject) => !!subject?.messaging?.length);
+
+  useCountAnnouncement(
+    unreadMessagesCount,
+    t('unreadToggleLabel', { count: unreadMessagesCount }),
+    { isActive: canShowMessageMenu && hasCheckedUnreadMessages }
+  );
 
   const checkForUnreadMessages = useCallback(async () => {
     try {
@@ -101,12 +107,6 @@ const MessageMenu = () => {
 
       {!!unreadMessagesCount && <Badge aria-hidden="true" className={styles.badge} count={unreadMessagesCount} />}
     </Dropdown.Toggle>
-
-    <CountAnnouncer
-      count={unreadMessagesCount}
-      isLoaded={hasCheckedUnreadMessages}
-      message={t('unreadToggleLabel', { count: unreadMessagesCount })}
-    />
 
     <Dropdown.Menu onClick={onMenuClick}>
       <MessagesModal onSelectSubject={setSelectedSubject} selectedSubject={selectedSubject} />

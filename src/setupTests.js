@@ -38,6 +38,14 @@ jest.doMock('./withSocketConnection', () => ({
   default: MockSocketContext,
 }));
 
+// Its live regions sit in document.body, outside each test's container, so
+// tests assert on the announce calls instead.
+jest.doMock('./utils/announcer', () => ({
+  ...jest.requireActual('./utils/announcer'),
+  announce: jest.fn(),
+  registerLiveRegions: jest.fn(),
+}));
+
 global.console = {
   log: console.log,
   error: jest.fn(),

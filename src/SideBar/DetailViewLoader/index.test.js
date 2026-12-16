@@ -1,3 +1,4 @@
+import { announce, LOADING_ANNOUNCEMENT_DELAY } from '../../utils/announcer';
 import { render, screen } from '../../test-utils';
 
 import DetailViewLoader from './';
@@ -6,7 +7,8 @@ describe('SideBar - DetailViewLoader', () => {
   test('announces what is loading', () => {
     render(<DetailViewLoader label="Loading event data" />);
 
-    expect(screen.getByRole('status')).toHaveTextContent('Loading event data');
+    expect(announce).toHaveBeenCalledWith('Loading event data', { delay: LOADING_ANNOUNCEMENT_DELAY });
+    expect(screen.getByText('Loading event data')).toHaveClass('sr-only');
   });
 
   test('shows the skeleton it is given', () => {
@@ -25,6 +27,6 @@ describe('SideBar - DetailViewLoader', () => {
   test('passes other props to its element', () => {
     render(<DetailViewLoader data-testid="detailViewLoader-wrapper" label="Loading event data" />);
 
-    expect(screen.getByTestId('detailViewLoader-wrapper')).toHaveAttribute('role', 'status');
+    expect(screen.getByTestId('detailViewLoader-wrapper')).toHaveTextContent('Loading event data');
   });
 });

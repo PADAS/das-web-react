@@ -56,6 +56,9 @@
     "offlineToastMessage": "Kwa sasa hauko mtandaoni. EarthRanger inaweza isiweze kufanya kazi kama ilivyotarajiwa. Tafadhali angalia uunganisho wako wa mtandao.",
     "reconnectionToastMessage": "Rudi mtandaoni!"
   },
+  "earthRangerIconLoadingOverlay": {
+    "loadingMessage": "Inapakia EarthRanger…"
+  },
   "earthRangerLogo": {
     "title": "Alama ya EarthRanger"
   },
@@ -64,8 +67,8 @@
   },
   "errorMessage": {
     "defaultMessage": "Kumekuwa na kosa",
-    "hideDetailsButton": "Ficha Maelezo",
-    "showDetailsButton": "Angalia Maelezo"
+    "hideDetailsButtonLabel": "Ficha maelezo",
+    "showDetailsButtonLabel": "Angalia maelezo"
   },
   "featureTip": {
     "card": {
@@ -175,6 +178,9 @@
     "textSearchDescription": "Tafuta eneo kwenye ramani kwa jina",
     "textSearchLabel": "Tafuta eneo kwa jina",
     "textSearchPlaceholder": "Tafuta eneo"
+  },
+  "loadingOverlay": {
+    "defaultMessage": "Inapakia…"
   },
   "locationJumpButton": {
     "title": "Ruka hadi eneo hili"
@@ -572,8 +578,8 @@
   "toastBody": {
     "defaultLinkTitle": "Bonyeza hapa",
     "defaultMessage": "Kumekuwa na kosa",
-    "hideDetailsButton": "Ficha Maelezo",
-    "showDetailsButton": "Angalia Maelezo"
+    "hideDetailsButton": "Ficha maelezo",
+    "showDetailsButton": "Angalia maelezo"
   },
   "viewSubjectLink": {
     "linkLabel": "Angalia {{name}}",

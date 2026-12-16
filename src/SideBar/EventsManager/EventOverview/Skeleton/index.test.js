@@ -6,7 +6,7 @@ describe('SideBar - EventsManager - EventOverview - Skeleton', () => {
   test('announces that the event data is loading', () => {
     render(<EventOverviewSkeleton />);
 
-    expect(screen.getByRole('status')).toHaveTextContent('Loading event data');
+    expect(screen.getByText('Loading event data')).toBeInTheDocument();
   });
 
   test('links back to the events feed', () => {

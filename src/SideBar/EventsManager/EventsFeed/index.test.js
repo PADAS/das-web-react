@@ -218,14 +218,14 @@ describe('SideBar - EventsManager - EventsFeed', () => {
   test('shows a loading status while the feed is loading', () => {
     renderEventsFeed({ loadingEventFeed: true });
 
-    expect(screen.getByRole('status')).toHaveTextContent('Loading events');
+    expect(screen.getByText('Loading events')).toBeInTheDocument();
     expect(screen.queryByRole('list', { name: 'Event list' })).toBeNull();
   });
 
   test('shows skeleton event rows while the feed is loading', () => {
     renderEventsFeed({ loadingEventFeed: true });
 
-    expect(within(screen.getByRole('status')).getByTestId('eventListSkeleton')).toBeInTheDocument();
+    expect(screen.getByTestId('eventListSkeleton')).toBeInTheDocument();
   });
 
   test('shows an error message when the feed could not be loaded', () => {
@@ -233,14 +233,14 @@ describe('SideBar - EventsManager - EventsFeed', () => {
 
     expect(screen.getByText('Could not load events. Please try again.')).toBeVisible();
     expect(screen.queryByRole('list', { name: 'Event list' })).toBeNull();
-    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.queryByText('Loading events')).not.toBeInTheDocument();
   });
 
   test('shows the error message instead of the loading status when both are set', () => {
     renderEventsFeed({ events: { ...eventsFeed.events, error: 'Network error' }, loadingEventFeed: true });
 
     expect(screen.getByText('Could not load events. Please try again.')).toBeVisible();
-    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.queryByText('Loading events')).not.toBeInTheDocument();
   });
 
   test('reloads the feed without arguments when the user clicks the try again button', async () => {
@@ -309,7 +309,7 @@ describe('SideBar - EventsManager - EventsFeed', () => {
   test('shows a loading more spinner when there is a next page', () => {
     renderEventsFeed({ events: { ...eventsFeed.events, next: 'https://example.com/events?page=2' } });
 
-    expect(screen.getByRole('status')).toHaveTextContent('Loading more events');
+    expect(screen.getByText('Loading more events')).toBeInTheDocument();
   });
 
   test('loads the next page once the list is scrolled to its end', () => {
@@ -339,7 +339,7 @@ describe('SideBar - EventsManager - EventsFeed', () => {
   test('does not show a loading more spinner without a next page', () => {
     renderEventsFeed();
 
-    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.queryByText('Loading more events')).not.toBeInTheDocument();
   });
 
   describe('linking', () => {

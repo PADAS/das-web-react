@@ -18,6 +18,7 @@ import useReport from '../../../hooks/useReport';
 
 import EventIcon from '../../../EventIcon';
 import Link from '../../../Link';
+import LoadingStatus from '../../../LoadingStatus';
 import ReportFormSummary from '../../../ReportFormSummary';
 import ReportFormSummarySkeleton from '../../../ReportFormSummary/Skeleton';
 
@@ -181,11 +182,9 @@ const ContainedReportListItem = ({
         <div className={activitySectionStyles.collapseContent}>
           {isEventFullyLoaded
             ? <ReportFormSummary report={eventFromEventStore} />
-            : <div role="status">
+            : <LoadingStatus label={t('loadingLabel', { title: displayTitle })}>
               <ReportFormSummarySkeleton aria-hidden="true" />
-
-              <span className="sr-only">{t('loadingLabel', { title: displayTitle })}</span>
-            </div>}
+            </LoadingStatus>}
         </div>
 
         {isEventFullyLoaded && canRemove && <div className={styles.footer}>

@@ -190,7 +190,7 @@ describe('SideBar - PatrolsManager - PatrolOverview', () => {
   test('shows a loader if the patrol is not in the store', async () => {
     await renderPatrolOverview(patrolWithoutLeader.id);
 
-    expect(screen.getByRole('status')).toHaveTextContent('Loading patrol data');
+    expect(screen.getByText('Loading patrol data')).toBeInTheDocument();
     expect(screen.queryByTestId('patrolOverview-title')).not.toBeInTheDocument();
   });
 
@@ -247,7 +247,7 @@ describe('SideBar - PatrolsManager - PatrolOverview', () => {
       await userEvent.click(screen.getByRole('button', { name: 'Open fetched patrol' }));
 
       expect(fetchPatrol).not.toHaveBeenCalled();
-      expect(screen.queryByRole('status')).not.toBeInTheDocument();
+      expect(screen.queryByText('Loading patrol data')).not.toBeInTheDocument();
       expect(screen.getByTestId('patrolOverview-title')).toBeInTheDocument();
     });
 
@@ -294,7 +294,7 @@ describe('SideBar - PatrolsManager - PatrolOverview', () => {
       await userEvent.click(screen.getByRole('button', { name: 'Open fetched patrol' }));
       await act(async () => resolveFirstPatrol({ data: { data: patrolWithoutLeader } }));
 
-      expect(screen.queryByRole('status')).not.toBeInTheDocument();
+      expect(screen.queryByText('Loading patrol data')).not.toBeInTheDocument();
       expect(screen.getByTestId('patrolOverview-title')).toBeInTheDocument();
     });
   });
@@ -305,7 +305,7 @@ describe('SideBar - PatrolsManager - PatrolOverview', () => {
 
     await renderPatrolOverview(patrolWithoutLeader.id);
 
-    expect(screen.getByRole('status')).toHaveTextContent('Loading patrol data');
+    expect(screen.getByText('Loading patrol data')).toBeInTheDocument();
     expect(screen.queryByTestId('patrolOverview-title')).not.toBeInTheDocument();
   });
 

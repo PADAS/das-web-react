@@ -1,9 +1,8 @@
 {
   "errorMessages": {
-    "accordionHeaderButton": {
-      "closed": "विवरण हेर्नुहोस्",
-      "open": "विवरण लुकाउनुहोस्"
-    }
+    "closeButtonLabel": "बन्द गर्नुहोस्",
+    "hideDetailsButtonLabel": "विवरण लुकाउनुहोस्",
+    "showDetailsButtonLabel": "विवरण हेर्नुहोस्"
   },
   "eventIcon": {
     "collectionTitle": "सकंलन"

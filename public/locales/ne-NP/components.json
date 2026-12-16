@@ -51,6 +51,9 @@
     "offlineToastMessage": "हाल तपाईं अफलाईन हुनुहुन्छ । त्यसकारण अर्थरेन्जर अपेक्षा गरिए अनुसार नचल्न सक्छ । कृपया तपाईंको नेटवर्क जाँच गर्नुहोस् ।",
     "reconnectionToastMessage": "पुनः अनलाईन !"
   },
+  "earthRangerIconLoadingOverlay": {
+    "loadingMessage": "EarthRanger लोड हुँदैछ…"
+  },
   "earthRangerLogo": {
     "title": "अर्थरेन्जरको लोगो"
   },
@@ -58,9 +61,9 @@
     "reloadButton": "फेरी लोड गर्नुहोस्"
   },
   "errorMessage": {
-    "defaultMessage": "केही त्रुटी भएको छ",
-    "hideDetailsButton": "विवरणहरु लुकाउनुहोस्",
-    "showDetailsButton": "विवरणहरु हेर्नुहोस्"
+    "defaultMessage": "केही त्रुटि भएको छ",
+    "hideDetailsButtonLabel": "विवरण लुकाउनुहोस्",
+    "showDetailsButtonLabel": "विवरण हेर्नुहोस्"
   },
   "featureTip": {
     "card": {
@@ -170,6 +173,9 @@
     "textSearchDescription": "नाम प्रयोग गरेर नक्सामा स्थान खोज्नुहोस्",
     "textSearchLabel": "नामद्वारा स्थान खोज्नुहोस्",
     "textSearchPlaceholder": "स्थान खोज्नुहोस्"
+  },
+  "loadingOverlay": {
+    "defaultMessage": "लोड हुँदैछ…"
   },
   "locationJumpButton": {
     "title": "यो स्थानमा जानुहोस्"
@@ -541,7 +547,7 @@
     "defaultLinkTitle": "यहाँ क्लिक गर्नुहोस्",
     "defaultMessage": "केही त्रुटि भएको छ",
     "hideDetailsButton": "विवरण लुकाउनुहोस्",
-    "showDetailsButton": "विवरण देखाउनुहोस्"
+    "showDetailsButton": "विवरण हेर्नुहोस्"
   },
   "timePicker": {
     "hourInputLabel": "घण्टा",
