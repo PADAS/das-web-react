@@ -58,7 +58,7 @@
     "reconnectionToastMessage": "Rudi mtandaoni!"
   },
   "earthRangerIconLoadingOverlay": {
-    "loadingMessage": "Inapakia EarthRanger…"
+    "loadingMessage": "Inapakia EarthRanger"
   },
   "earthRangerLogo": {
     "title": "Alama ya EarthRanger"
@@ -181,7 +181,7 @@
     "textSearchPlaceholder": "Tafuta eneo"
   },
   "loadingOverlay": {
-    "defaultMessage": "Inapakia…"
+    "defaultMessage": "Inapakia"
   },
   "locationJumpButton": {
     "title": "Ruka hadi eneo hili"

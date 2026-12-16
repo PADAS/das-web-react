@@ -1,4 +1,4 @@
-import { lazy, memo, Suspense, useContext, useMemo, useRef, useState } from 'react';
+import { lazy, memo, Suspense, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import InfiniteScroll from 'react-infinite-scroller';
 import MoonLoader from 'react-spinners/MoonLoader';
 import { useDispatch, useSelector } from 'react-redux';
@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { calcTimePropForSortConfig, sortEventsBySortConfig } from '../../../utils/event-filter';
 import { fetchNextEventFeedPage } from '../../../ducks/events';
 import { selectEventLinkPermissions } from '../../../selectors/event-links';
-import { TAB_KEYS } from '../../../constants';
+import { FOCUSABLE_SELECTOR, TAB_KEYS } from '../../../constants';
 import useEventLinking from '../../../hooks/useEventLinking';
 
 import DelayedUnmount from '../../../DelayedUnmount';
@@ -52,6 +52,8 @@ const EventsFeed = ({ eventsFeed }) => {
   const { scrollRef } = useContext(SidebarScrollContext);
 
   const emptyStateMessageRef = useRef(null);
+  const isRetryingRef = useRef(false);
+  const retryButtonRef = useRef(null);
 
   const { isTableView } = useFeedTableView();
   const isListReturning = useIsListReturning(isTableView);
@@ -87,6 +89,23 @@ const EventsFeed = ({ eventsFeed }) => {
     }
   };
 
+  const onRetryButtonClick = () => {
+    isRetryingRef.current = true;
+    eventsFeed.loadFeedEvents();
+  };
+
+  useEffect(() => {
+    // The retry button leaves with the error, so once the feed loads the focus
+    // moves to what replaced it, unless the user moved it meanwhile.
+    if (isRetryingRef.current && !eventsFeed.loadingEventFeed) {
+      isRetryingRef.current = false;
+
+      if (!document.activeElement?.matches(FOCUSABLE_SELECTOR)) {
+        (retryButtonRef.current ?? scrollRef.current?.querySelector('ul') ?? emptyStateMessageRef.current)?.focus();
+      }
+    }
+  }, [eventsFeed.loadingEventFeed, scrollRef]);
+
   return <ErrorBoundary>
     <div className={`${styles.eventsFeed} ${isTableView ? styles.tableView : ''} ${
       isListReturning ? styles.listReturning : ''
@@ -98,7 +117,7 @@ const EventsFeed = ({ eventsFeed }) => {
       {!!eventsFeed.events.error && <div className={styles.errorState}>
         <ErrorMessage details={eventsFeed.events.error} message={t('fetchErrorMessage')} />
 
-        <button className={styles.retryButton} onClick={() => eventsFeed.loadFeedEvents()} type="button">
+        <button className={styles.retryButton} onClick={onRetryButtonClick} ref={retryButtonRef} type="button">
           {t('retryButton')}
         </button>
       </div>}

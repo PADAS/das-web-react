@@ -1,4 +1,5 @@
 import i18n from '../i18nForTests';
+import { announce, LOADING_ANNOUNCEMENT_DELAY } from '../utils/announcer';
 import { render, screen } from '../test-utils';
 
 import EarthRangerIconLoadingOverlay from './';
@@ -7,7 +8,8 @@ describe('EarthRangerIconLoadingOverlay', () => {
   test('tells screen reader users that the app is loading', () => {
     render(<EarthRangerIconLoadingOverlay />);
 
-    expect(screen.getByRole('status')).toHaveTextContent('Loading EarthRanger…');
+    expect(screen.getByText('Loading EarthRanger')).toHaveClass('sr-only');
+    expect(announce).toHaveBeenCalledWith('Loading EarthRanger', { delay: LOADING_ANNOUNCEMENT_DELAY });
   });
 
   test('tells screen reader users that the app is loading before the translations load', () => {
@@ -16,7 +18,7 @@ describe('EarthRangerIconLoadingOverlay', () => {
 
     render(<EarthRangerIconLoadingOverlay />);
 
-    expect(screen.getByRole('status')).toHaveTextContent('Loading EarthRanger…');
+    expect(announce).toHaveBeenCalledWith('Loading EarthRanger', { delay: LOADING_ANNOUNCEMENT_DELAY });
 
     i18n.addResourceBundle('en-US', 'components', componentsTranslations);
   });

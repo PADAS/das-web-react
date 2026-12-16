@@ -1,5 +1,6 @@
 import userEvent from '@testing-library/user-event';
 
+import { announce } from '../utils/announcer';
 import { render, screen, within } from '../test-utils';
 
 import ErrorMessages from './';
@@ -21,10 +22,35 @@ describe('ErrorMessages', () => {
     {...props}
   />);
 
-  test('shows the title in an alert', () => {
+  test('shows the title', () => {
     renderErrorMessages();
 
-    expect(screen.getByRole('alert')).toHaveTextContent('Error saving event.');
+    expect(screen.getByText('Error saving event.')).toBeVisible();
+  });
+
+  test('announces the title assertively', () => {
+    renderErrorMessages();
+
+    expect(announce).toHaveBeenCalledTimes(1);
+    expect(announce).toHaveBeenCalledWith('Error saving event.', { isAssertive: true });
+  });
+
+  test('announces the title again when the errors of a new failure arrive', () => {
+    const { rerender } = renderErrorMessages();
+
+    rerender(<ErrorMessages errorData={[...errorData]} onClose={onClose} title="Error saving event." />);
+
+    expect(announce).toHaveBeenCalledTimes(2);
+  });
+
+  test('does not announce anything when the user toggles the details', async () => {
+    renderErrorMessages();
+
+    await userEvent.click(screen.getByRole('button', { name: 'See details' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Hide details' }));
+
+    expect(announce).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   test('hides the list of errors until the user asks for it', () => {

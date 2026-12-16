@@ -53,7 +53,7 @@
     "reconnectionToastMessage": "Conectado novamente!"
   },
   "earthRangerIconLoadingOverlay": {
-    "loadingMessage": "Carregando EarthRanger…"
+    "loadingMessage": "Carregando EarthRanger"
   },
   "earthRangerLogo": {
     "title": "Logo da EarthRanger"
@@ -176,7 +176,7 @@
     "textSearchPlaceholder": "Pesquisar localização"
   },
   "loadingOverlay": {
-    "defaultMessage": "Carregando…"
+    "defaultMessage": "Carregando"
   },
   "locationJumpButton": {
     "title": "Ir para esta localização"

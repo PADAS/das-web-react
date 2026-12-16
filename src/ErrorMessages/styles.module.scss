@@ -1,35 +1,49 @@
 @use '../common/styles/animations';
+@use '../common/styles/buttons';
 @use '../common/styles/colors';
 
-.alert {
+.errorMessages {
   @include animations.fade-in;
 
-  padding: 0.5rem 0.5rem 1rem !important;
-  border-radius: 0 !important;
+  align-items: flex-start;
   background-color: colors.with-opacity(var(--er-ui-status-bg-error-bg), 95%);
   box-shadow: colors.with-opacity(var(--er-greyscale-0), 45%) 0 1.5rem 1.2rem -1.2rem;
   color: var(--er-ui-status-error-destructive);
+  display: flex;
   font-weight: 500;
-  position: absolute !important;
+  gap: 0.5rem;
+  padding: 0.5rem 0.5rem 1rem;
+  position: absolute;
   width: 100%;
   z-index: 5;
 
-  .title {
-    margin: 0;
+  .content {
+    flex-grow: 1;
+    min-width: 0;
+
+    .title {
+      margin: 0;
+    }
+
+    .detailsButton {
+      background: none;
+      border: none;
+      color: inherit;
+      font: inherit;
+      padding: 0.22rem 0 0;
+      text-decoration: underline;
+    }
+
+    .errorList {
+      margin: 1rem 0 0;
+      max-height: 10rem;
+      overflow-y: auto;
+    }
   }
 
-  .detailsButton {
-    background: none;
-    border: none;
-    color: inherit;
-    font: inherit;
-    padding: 0.22rem 0 0;
-    text-decoration: underline;
-  }
+  .closeButton {
+    @include buttons.icon-button;
 
-  .errorList {
-    margin: 1rem 0 0;
-    max-height: 10rem;
-    overflow-y: auto;
+    flex-shrink: 0;
   }
 }

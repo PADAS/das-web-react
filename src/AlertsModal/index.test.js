@@ -24,6 +24,6 @@ describe('AlertsModal', () => {
   test('does not show a loader of its own while the alerts page loads', () => {
     renderAlertsModal();
 
-    expect(screen.queryByText('Loading…')).not.toBeInTheDocument();
+    expect(screen.queryByText('Loading')).not.toBeInTheDocument();
   });
 });

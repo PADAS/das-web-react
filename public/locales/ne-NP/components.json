@@ -53,7 +53,7 @@
     "reconnectionToastMessage": "पुनः अनलाईन !"
   },
   "earthRangerIconLoadingOverlay": {
-    "loadingMessage": "EarthRanger लोड हुँदैछ…"
+    "loadingMessage": "EarthRanger लोड हुँदैछ"
   },
   "earthRangerLogo": {
     "title": "अर्थरेन्जरको लोगो"
@@ -176,7 +176,7 @@
     "textSearchPlaceholder": "स्थान खोज्नुहोस्"
   },
   "loadingOverlay": {
-    "defaultMessage": "लोड हुँदैछ…"
+    "defaultMessage": "लोड हुँदैछ"
   },
   "locationJumpButton": {
     "title": "यो स्थानमा जानुहोस्"

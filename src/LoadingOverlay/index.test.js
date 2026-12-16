@@ -33,13 +33,13 @@ describe('LoadingOverlay', () => {
   test('announces a default message when the caller gives none', () => {
     renderLoadingOverlay();
 
-    expect(announce).toHaveBeenCalledWith('Loading…', { delay: LOADING_ANNOUNCEMENT_DELAY });
+    expect(announce).toHaveBeenCalledWith('Loading', { delay: LOADING_ANNOUNCEMENT_DELAY });
   });
 
   test('gives the spinner a text alternative when the caller gives no message', () => {
     renderLoadingOverlay();
 
-    expect(screen.getByText('Loading…')).toHaveClass('sr-only');
+    expect(screen.getByText('Loading')).toHaveClass('sr-only');
   });
 
   test('announces a new message given while it shows', () => {

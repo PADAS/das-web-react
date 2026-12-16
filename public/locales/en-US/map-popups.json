@@ -18,7 +18,7 @@
   },
   "featureSymbolPopup": {
     "attributesErrorMessage": "Could not load the feature's attributes.",
-    "attributesLoadingLabel": "Loading attributes…",
+    "attributesLoadingLabel": "Loading attributes",
     "attributesRegionLabel": "Feature attributes",
     "falseValueLabel": "No",
     "trueValueLabel": "Yes"

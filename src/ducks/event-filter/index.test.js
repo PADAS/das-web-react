@@ -85,5 +85,16 @@ describe('Ducks - Event filter', () => {
       expect(INITIAL_FILTER_STATE.filter.date_range).toEqual({ lower, upper: null });
       expect(store.getActions()).toEqual([]);
     });
+
+    test('does not update the filter when it already has the new default date range', () => {
+      const lower = generateDaysAgoDate(5).toISOString();
+      INITIAL_FILTER_STATE.filter.date_range.lower = lower;
+      INITIAL_FILTER_STATE.filter.date_range.upper = null;
+      const store = generateStore({ lower, upper: null });
+
+      store.dispatch(setDefaultDateRange(lower, null));
+
+      expect(store.getActions()).toEqual([]);
+    });
   });
 });

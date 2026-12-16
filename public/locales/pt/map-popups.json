@@ -18,7 +18,7 @@
     },
     "featureSymbolPopup": {
         "attributesErrorMessage": "Não foi possível carregar os atributos do elemento.",
-        "attributesLoadingLabel": "Carregando atributos…",
+        "attributesLoadingLabel": "Carregando atributos",
         "attributesRegionLabel": "Atributos do elemento",
         "falseValueLabel": "Não",
         "trueValueLabel": "Sim"

@@ -18,7 +18,7 @@
   },
   "featureSymbolPopup": {
     "attributesErrorMessage": "Imeshindwa kupakia sifa za kipengele.",
-    "attributesLoadingLabel": "Inapakia sifa…",
+    "attributesLoadingLabel": "Inapakia sifa",
     "attributesRegionLabel": "Sifa za kipengele",
     "falseValueLabel": "Hapana",
     "trueValueLabel": "Ndiyo"

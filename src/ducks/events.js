@@ -1,4 +1,5 @@
 import axios, { CancelToken, isCancel } from 'axios';
+import omit from 'lodash/omit';
 import union from 'lodash/union';
 import without from 'lodash/without';
 import xor from 'lodash/xor';
@@ -73,7 +74,7 @@ const ADD_EVENT_NOTE_ERROR = 'ADD_EVENT_NOTE_ERROR';
 
 export const EVENT_FEED_NAME = 'EVENT_FEED';
 
-const FEED_FETCH_START = 'FEED_FETCH_START';
+export const FEED_FETCH_START = 'FEED_FETCH_START';
 export const FEED_FETCH_SUCCESS = 'FEED_FETCH_SUCCESS';
 export const FEED_FETCH_NEXT_PAGE_SUCCESS = 'FEED_FETCH_NEXT_PAGE_SUCCESS';
 export const FEED_FETCH_ERROR = 'FEED_FETCH_ERROR';
@@ -827,6 +828,11 @@ const namedFeedReducer = (name, reducer = state => state) => globallyResettableR
   }
 
   if (name !== action.name) return state;
+
+  // The error belongs to the last request, so a retry shows the feed loading.
+  if (type === FEED_FETCH_START && state.error) {
+    return omit(state, 'error');
+  }
 
   if (type === FEED_FETCH_SUCCESS
 

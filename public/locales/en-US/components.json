@@ -58,7 +58,7 @@
     "reconnectionToastMessage": "Back online!"
   },
   "earthRangerIconLoadingOverlay": {
-    "loadingMessage": "Loading EarthRanger…"
+    "loadingMessage": "Loading EarthRanger"
   },
   "earthRangerLogo": {
     "title": "EarthRanger Logo"
@@ -181,7 +181,7 @@
     "textSearchPlaceholder": "Search Location"
   },
   "loadingOverlay": {
-    "defaultMessage": "Loading…"
+    "defaultMessage": "Loading"
   },
   "locationJumpButton": {
     "title": "Jump to this location"

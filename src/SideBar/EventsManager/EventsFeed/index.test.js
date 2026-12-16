@@ -252,6 +252,27 @@ describe('SideBar - EventsManager - EventsFeed', () => {
     expect(eventsFeed.loadFeedEvents).toHaveBeenCalledWith();
   });
 
+  test('moves the focus to the try again button when the retry fails too', async () => {
+    const failedEvents = { ...eventsFeed.events, error: 'Network error' };
+    const { rerenderEventsFeed } = renderEventsFeed({ events: failedEvents });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    rerenderEventsFeed({ events: { ...failedEvents, error: undefined }, loadingEventFeed: true });
+    rerenderEventsFeed({ events: failedEvents });
+
+    expect(screen.getByRole('button', { name: 'Try again' })).toHaveFocus();
+  });
+
+  test('moves the focus to the event list once the retry loads the feed', async () => {
+    const { rerenderEventsFeed } = renderEventsFeed({ events: { ...eventsFeed.events, error: 'Network error' } });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    rerenderEventsFeed({ loadingEventFeed: true });
+    rerenderEventsFeed();
+
+    expect(screen.getByRole('list', { name: 'Event list' })).toHaveFocus();
+  });
+
   test('shows an empty state when there are no events', () => {
     renderEventsFeed({ events: { ...eventsFeed.events, count: 0, results: [] } });
 

@@ -166,8 +166,8 @@ describe('FeatureSymbolPopup', () => {
     renderFeatureSymbolPopup({ properties: FEATURE_PROPERTIES });
 
     expect(screen.getByTestId('featureSymbolPopup-attributesSkeleton')).toBeInTheDocument();
-    expect(screen.getByText('Loading attributes…')).toBeInTheDocument();
-    expect(announce).toHaveBeenCalledWith('Loading attributes…', expect.any(Object));
+    expect(screen.getByText('Loading attributes')).toBeInTheDocument();
+    expect(announce).toHaveBeenCalledWith('Loading attributes', expect.any(Object));
 
     expect(await screen.findByRole('region', { name: 'Feature attributes' })).toBeVisible();
     expect(screen.queryByTestId('featureSymbolPopup-attributesSkeleton')).not.toBeInTheDocument();
