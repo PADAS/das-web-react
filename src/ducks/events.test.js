@@ -22,6 +22,7 @@ import {
   eventStoreReducer,
   FEED_FETCH_ERROR,
   FEED_FETCH_NEXT_PAGE_SUCCESS,
+  FEED_FETCH_START,
   FEED_FETCH_SUCCESS,
   fetchEventFeed,
   fetchIncidentLinkTargets,
@@ -1027,6 +1028,20 @@ describe('eventFeedReducer', () => {
     });
 
     expect(nextState.results).toEqual(['event-1']);
+  });
+
+  test('keeps the error of the last request until a new one succeeds', () => {
+    const state = { ...INITIAL_EVENT_FEED_STATE, error: 'Internal server error (500).', results: ['event-1'] };
+
+    const startedState = eventFeedReducer(state, { name: EVENT_FEED_NAME, type: FEED_FETCH_START });
+    const succeededState = eventFeedReducer(startedState, {
+      name: EVENT_FEED_NAME,
+      payload: { isExcludingContained: false, next: null, results: [{ id: 'event-2' }] },
+      type: FEED_FETCH_SUCCESS,
+    });
+
+    expect(startedState.error).toBe('Internal server error (500).');
+    expect(succeededState.error).toBeUndefined();
   });
 
   test('adds an event to the feed once', () => {

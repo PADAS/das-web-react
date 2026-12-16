@@ -3,11 +3,14 @@
         "historicalDataModalTitle": "ऐतिहासिक डाटा: {{subjectName}}"
     },
     "subjectHistoricalDataModal": {
+        "loadErrorMessage": "ऐतिहासिक डाटा लोड गर्न सकिएन।",
+        "loadingLabel": "ऐतिहासिक डाटा लोड हुँदै",
         "observationRow": {
             "noDataLabel": "कुनै डाटा छैन",
             "observationOutsideBboxTooltipButtonLabel": "स्थान ढाँचाबारे थप जानकारी",
             "observationOutsideBboxTooltipTitle": "स्थान DEG ढाँचामा देखाइएको छ। EPSG:{{epsgCode}} {{crsName}} यो स्थानमा समर्थित छैन।"
         },
+        "retryButtonLabel": "फेरी प्रयास गर्नुहोस्",
         "tableDateHeader": "मिति",
         "tableLocationHeader": "स्थान"
     },
@@ -23,6 +26,7 @@
             "more": "बढी विवरण >"
         },
         "dateTimeSuffix": "अघि",
+        "detailsLoadingLabel": "विवरण लोड हुँदै",
         "micActivityHeader": "माइक गतिविधि",
         "noHistoricalDataSpan": "कुनै ऐतिहासिक डाटा छैन",
         "subjectIconAlt": "{{name}}का लागि विषयगत आइकन"
@@ -86,14 +90,14 @@
             "historicalDataTabTitle": "ऐतिहासिक डाटा",
             "links": {
                 "eventLinkRow": {
-                  "collapseClosedButtonLabel": "{{title}} विस्तार गर्नुहोस्",
-                  "collapseOpenButtonLabel": "{{title}} बन्द गर्नुहोस्",
-                  "loadErrorMessage": "घटना लोड गर्न सकिएन।",
-                  "loadingLabel": "{{title}} लोड हुँदैछ",
-                  "openButtonLabel": "घटना {{title}} हेर्नुहोस्",
-                  "reportedByLabel": "द्वारा रिपार्ट गरिएको",
-                  "retryButtonLabel": "फेरी प्रयास गर्नुहोस्",
-                  "serialNumberLabel": "घटना नम्बर"
+                    "collapseClosedButtonLabel": "{{title}} विस्तार गर्नुहोस्",
+                    "collapseOpenButtonLabel": "{{title}} बन्द गर्नुहोस्",
+                    "loadErrorMessage": "घटना लोड गर्न सकिएन।",
+                    "loadingLabel": "{{title}} लोड हुँदैछ",
+                    "openButtonLabel": "घटना {{title}} हेर्नुहोस्",
+                    "reportedByLabel": "द्वारा रिपार्ट गरिएको",
+                    "retryButtonLabel": "फेरी प्रयास गर्नुहोस्",
+                    "serialNumberLabel": "घटना नम्बर"
                 },
                 "listLabel": "{{name}} सँग जोडिएका घटना र गस्तीहरू",
                 "loadErrorMessage": "लिकंहरु लोड गर्न सकिएन।",

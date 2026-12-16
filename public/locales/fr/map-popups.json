@@ -18,7 +18,7 @@
   },
   "featureSymbolPopup": {
     "attributesErrorMessage": "Impossible de charger les attributs de l'entité.",
-    "attributesLoadingLabel": "Chargement des attributs…",
+    "attributesLoadingLabel": "Chargement des attributs",
     "attributesRegionLabel": "Attributs de l'entité",
     "falseValueLabel": "Non",
     "trueValueLabel": "Oui"

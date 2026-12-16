@@ -6,6 +6,7 @@ import { allSubjects } from '../selectors/subjects';
 import { fetchAllMessages, fetchUnreadMessagesCount } from '../ducks/messaging';
 import { mockStore } from '../__test-helpers/MockStore';
 import { act, render, screen, waitFor } from '../test-utils';
+import { announce } from '../utils/announcer';
 import SocketProvider, { mockedSocket } from '../__test-helpers/MockSocketContext';
 
 import MessageMenu from './MessageMenu';
@@ -57,7 +58,7 @@ describe('MessageMenu', () => {
 
     await screen.findByRole('button', { name: 'Messages, 2 unread' });
 
-    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    expect(announce).not.toHaveBeenCalled();
   });
 
   test('announces the unread count when a new message raises it', async () => {
@@ -67,7 +68,7 @@ describe('MessageMenu', () => {
     fetchUnreadMessagesCount.mockImplementation(() => Promise.resolve({ data: { data: { count: 3 } } }));
     act(() => mockedSocket.socketClient.emit('radio_message', { mid: 5 }));
 
-    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Messages, 3 unread'));
+    await waitFor(() => expect(announce).toHaveBeenCalledWith('Messages, 3 unread'));
   });
 
   test('closes once a link in it, such as a subject link, is followed', async () => {

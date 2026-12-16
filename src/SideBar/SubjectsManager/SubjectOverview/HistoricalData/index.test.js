@@ -1,13 +1,16 @@
+import { act } from 'react';
 import { Provider } from 'react-redux';
 import userEvent from '@testing-library/user-event';
 
+import { announce } from '../../../../utils/announcer';
 import { epsg5367 } from '../../../../__test-helpers/fixtures/location';
 import { fetchSourceProviders, fetchSubjectObservationsPage } from '../../../../ducks/observations';
 import { fetchSubjectSources } from '../../../../ducks/subjects';
 import { generateWeeksAgoDate } from '../../../../utils/datetime';
 import { GPS_FORMATS } from '../../../../utils/location';
+import i18n from '../../../../i18nForTests';
 import { mockStore } from '../../../../__test-helpers/MockStore';
-import { render, screen, within } from '../../../../test-utils';
+import { render, screen, waitFor, within } from '../../../../test-utils';
 import { SORT_DIRECTION } from '../../../../constants';
 import { TrackerContext } from '../../../../utils/analytics';
 
@@ -89,14 +92,14 @@ describe('SideBar - SubjectsManager - SubjectOverview - HistoricalData', () => {
     fetchSubjectObservationsPage.mockImplementation(() => () => new Promise(() => {}));
     renderHistoricalData();
 
-    expect(screen.getByRole('status')).toHaveTextContent('Loading the historical data');
+    expect(screen.getByText('Loading the historical data')).toBeInTheDocument();
   });
 
   test('shows a skeleton of the table while the observations load', () => {
     fetchSubjectObservationsPage.mockImplementation(() => () => new Promise(() => {}));
     renderHistoricalData();
 
-    expect(within(screen.getByRole('status')).getByTestId('historicalDataSkeleton'))
+    expect(screen.getByTestId('historicalDataSkeleton'))
       .toHaveAttribute('aria-hidden', 'true');
   });
 
@@ -207,7 +210,36 @@ describe('SideBar - SubjectsManager - SubjectOverview - HistoricalData', () => {
     await findTable();
 
     expect(getRowCells(1)[2]).toBe('-');
-    expect(await screen.findByRole('alert')).toHaveTextContent('The observers couldn\'t be loaded.');
+    expect(await screen.findByText('The observers couldn\'t be loaded.')).toBeInTheDocument();
+    await waitFor(() => expect(announce).toHaveBeenCalledWith('The observers couldn\'t be loaded.'));
+  });
+
+  test('does not announce that the sources could not be loaded while there is no table to name them in', async () => {
+    fetchSubjectSources.mockImplementation(() => async () => {
+      throw new Error('Network error');
+    });
+    observations = [];
+    renderHistoricalData();
+
+    expect(await screen.findByText('This subject has no observations yet.')).toBeVisible();
+    await waitFor(() => expect(fetchSubjectSources).toHaveBeenCalled());
+    expect(screen.queryByText('The observers couldn\'t be loaded.')).not.toBeInTheDocument();
+    expect(announce).not.toHaveBeenCalledWith('The observers couldn\'t be loaded.');
+  });
+
+  test('withdraws the announcement that the sources could not be loaded once the user tries again', async () => {
+    const cancelAnnouncement = jest.fn();
+    announce.mockImplementation((message) => message === 'The observers couldn\'t be loaded.'
+      ? cancelAnnouncement
+      : jest.fn());
+    fetchSubjectSources.mockImplementationOnce(() => async () => {
+      throw new Error('Network error');
+    });
+    renderHistoricalData();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+
+    expect(cancelAnnouncement).toHaveBeenCalled();
   });
 
   test('names the source of each observation when the user tries again after the sources could not be loaded', async () => {
@@ -220,7 +252,7 @@ describe('SideBar - SubjectsManager - SubjectOverview - HistoricalData', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Try again' }));
 
     expect(await screen.findAllByRole('cell', { name: 'Savannah Tracking' })).toHaveLength(2);
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.queryByText('The observers couldn\'t be loaded.')).not.toBeInTheDocument();
     expect(fetchSubjectSources).toHaveBeenCalledTimes(2);
     expect(fetchSubjectObservationsPage).toHaveBeenCalledTimes(1);
   });
@@ -404,6 +436,17 @@ describe('SideBar - SubjectsManager - SubjectOverview - HistoricalData', () => {
     expect(screen.queryByRole('navigation', { name: 'Historical data pages' })).not.toBeInTheDocument();
   });
 
+  test('does not load the observations or their sources again when the language changes', async () => {
+    renderHistoricalData();
+    await findTable();
+
+    await act(async () => { await i18n.changeLanguage('es'); });
+    await act(async () => { await i18n.changeLanguage('en-US'); });
+
+    expect(fetchSubjectObservationsPage).toHaveBeenCalledTimes(1);
+    expect(fetchSubjectSources).toHaveBeenCalledTimes(1);
+  });
+
   test('lets the user try again when the observations could not be loaded', async () => {
     fetchSubjectObservationsPage.mockImplementationOnce(() => async () => {
       throw new Error('Network error');
@@ -411,9 +454,27 @@ describe('SideBar - SubjectsManager - SubjectOverview - HistoricalData', () => {
     renderHistoricalData();
 
     expect(await screen.findByText('The historical data couldn\'t be loaded.')).toBeVisible();
+    await waitFor(() => expect(announce)
+      .toHaveBeenCalledWith('The historical data couldn\'t be loaded.', { isAssertive: true }));
 
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
 
+    expect(await findTable()).toBeVisible();
+  });
+
+  test('withdraws the announcement that the observations could not be loaded once the user tries again', async () => {
+    const cancelAnnouncement = jest.fn();
+    announce.mockImplementation((message) => message === 'The historical data couldn\'t be loaded.'
+      ? cancelAnnouncement
+      : jest.fn());
+    fetchSubjectObservationsPage.mockImplementationOnce(() => async () => {
+      throw new Error('Network error');
+    });
+    renderHistoricalData();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+
+    expect(cancelAnnouncement).toHaveBeenCalled();
     expect(await findTable()).toBeVisible();
   });
 
@@ -427,6 +488,10 @@ describe('SideBar - SubjectsManager - SubjectOverview - HistoricalData', () => {
       .toBeVisible();
     expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Dates' })).not.toBeInTheDocument();
+    await waitFor(() => expect(announce).toHaveBeenCalledWith(
+      'You don\'t have permission to view this subject\'s historical data.',
+      { isAssertive: true }
+    ));
   });
 
   test('lists the observations of a sort that failed once when they load on a later try', async () => {

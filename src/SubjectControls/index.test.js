@@ -1,17 +1,20 @@
+import { Provider } from 'react-redux';
 import userEvent from '@testing-library/user-event';
 
-import { fetchTracksIfNecessary } from '../utils/tracks';
-import { subjectIsStatic } from '../utils/subjects';
-
-import mockSubjectData from '../__test-helpers/fixtures/subjects';
-
-import { Provider } from 'react-redux';
-import { mockStore } from '../__test-helpers/MockStore';
 import { addModal } from '../ducks/modals';
+import { announce } from '../utils/announcer';
+import { fetchTracksIfNecessary } from '../utils/tracks';
+import { mockStore } from '../__test-helpers/MockStore';
+import mockSubjectData from '../__test-helpers/fixtures/subjects';
 import { render, screen } from '../test-utils';
+import { subjectIsStatic } from '../utils/subjects';
 
 import SubjectControls from './';
 
+jest.mock('../utils/announcer', () => ({
+  ...jest.requireActual('../utils/announcer'),
+  announce: jest.fn(),
+}));
 jest.mock('../utils/tracks', () => ({
   ...jest.requireActual('../utils/tracks'),
   fetchTracksIfNecessary: jest.fn(),
@@ -104,6 +107,15 @@ describe('SubjectControls', () => {
 
       expect(screen.getByRole('button', { name: 'Heatmap off' })).toHaveAttribute('aria-busy', 'true');
       expect(screen.getByRole('button', { name: 'Tracks off' })).not.toHaveAttribute('aria-busy');
+    });
+
+    test('leaves the loading of the subject tracks to the busy state of its button', async () => {
+      renderSubjectControls();
+
+      await userEvent.click(screen.getByRole('button', { name: 'Tracks off' }));
+
+      expect(screen.getByRole('button', { name: 'Tracks off' })).toHaveAttribute('aria-busy', 'true');
+      expect(announce).not.toHaveBeenCalled();
     });
   });
 });

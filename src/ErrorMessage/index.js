@@ -1,34 +1,39 @@
-import { memo, useState } from 'react';
-import Button from 'react-bootstrap/Button';
+import { memo, useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+
+import { announce } from '../utils/announcer';
 
 import * as styles from './styles.module.scss';
 
-const ErrorMessage = ({ details = '', message = null, className = '' }) => {
+const ErrorMessage = ({ className = '', details = '', message = null, ...otherProps }) => {
   const { t } = useTranslation('components', { keyPrefix: 'errorMessage' });
 
-  const [detailsShown, showDetails] = useState(false);
+  const detailsId = useId();
 
-  const toggleShowDetails = (event) => {
-    event.preventDefault();
-    event.stopPropagation();
+  const [isDetailsShown, setIsDetailsShown] = useState(false);
 
-    showDetails(!detailsShown);
-  };
+  const displayedMessage = message || t('defaultMessage');
 
-  return <>
-    <h6 className={`${styles.header} ${className}`}>
-      {message || t('defaultMessage')} {details && <Button
+  // It replaces the content that failed without moving focus.
+  useEffect(() => announce(displayedMessage, { isAssertive: true }), [displayedMessage]);
+
+  return <div className={`${styles.errorMessage} ${className}`} {...otherProps}>
+    <p className={styles.message}>
+      {displayedMessage}
+
+      {!!details && <button
+        aria-controls={detailsId}
+        aria-expanded={isDetailsShown}
         className={styles.detailsButton}
-        onClick={toggleShowDetails}
-        variant='link'
+        onClick={() => setIsDetailsShown(!isDetailsShown)}
+        type="button"
       >
-        {t(detailsShown ? 'hideDetailsButton' : 'showDetailsButton')}
-      </Button>}
-    </h6>
+        {t(isDetailsShown ? 'hideDetailsButtonLabel' : 'showDetailsButtonLabel')}
+      </button>}
+    </p>
 
-    {details && detailsShown && <div className={styles.details}>{details}</div>}
-  </>;
+    {!!details && <div className={styles.details} hidden={!isDetailsShown} id={detailsId}>{details}</div>}
+  </div>;
 };
 
 export default memo(ErrorMessage);

@@ -37,6 +37,7 @@ import { selectOtusUnreadThreadCount } from '../selectors/otus';
 import { selectUpdatedEventCount } from '../selectors/updated-events';
 import { setIsNavigationMenuExpanded } from '../ducks/side-bar';
 import { SocketContext } from '../withSocketConnection';
+import useCountAnnouncement from '../hooks/useCountAnnouncement';
 import useFeedTableView, { useTableViewLink } from '../FeedTable/useFeedTableView';
 import { useMatchMedia, usePreviewFeature } from '../hooks';
 import useNavigate from '../hooks/useNavigate';
@@ -45,7 +46,6 @@ import useReportsFeed from './useReportsFeed';
 
 import AddItemButton from '../AddItemButton';
 import Badge from '../Badge';
-import CountAnnouncer from '../CountAnnouncer';
 import EarthRangerLogo from '../EarthRangerLogo';
 import FeatureTip from '../FeatureTip';
 import Link from '../Link';
@@ -146,6 +146,17 @@ const SideBar = () => {
   // Only the signed-in status request says whether the Otus tab is on.
   const otusStillResolving = !otusUrl && !userConfigLoaded;
   const subjectsTabStillResolving = !shouldShowSubjectsTab && !userConfigLoaded;
+
+  useCountAnnouncement(
+    updatedEventCount,
+    t('eventsLinkWithUpdatesLabel', { count: updatedEventCount }),
+    { isActive: !!eventsEnabled }
+  );
+  useCountAnnouncement(
+    otusUnreadThreadCount,
+    t('otusLinkWithUnreadLabel', { count: otusUnreadThreadCount }),
+    { isActive: shouldShowOtusTab }
+  );
 
   const enabledTabKeys = useMemo(() => ({
     ...TAB_KEYS,
@@ -361,240 +372,227 @@ const SideBar = () => {
     </Link>
   </li>;
 
-  return <>
-    {/* Outside the sidebar, as hidden or inert content announces nothing. */}
-    {eventsEnabled && <CountAnnouncer
-      count={updatedEventCount}
-      message={t('eventsLinkWithUpdatesLabel', { count: updatedEventCount })}
-    />}
+  return <div className={`${styles.sideBar} ${isSideBarShown ? '' : styles.hidden}`} inert={!isSideBarShown}>
+    <div
+      className={`${styles.navigationMenu} ${isNavigationMenuExpanded ? styles.expanded : ''}`}
+      id={NAVIGATION_MENU_ID}
+      onKeyDown={onNavigationMenuKeyDown}
+      // Keeps focus inside when clicked, so Escape still reaches the menu.
+      tabIndex={-1}
+    >
+      {isMediumLayoutOrLarger
+        ? <div className={styles.menuButtonBar}>
+          <NavigationMenuButton className={styles.menuButton} iconClassName={styles.menuButtonIcon} />
+        </div>
+        : <div className={styles.navigationMenuHeader}>
+          <button
+            aria-label={t('navigationMenuCloseButtonLabel')}
+            className={styles.navigationMenuCloseButton}
+            onClick={collapseNavigationMenu}
+            ref={navigationMenuCloseButtonRef}
+            title={t('navigationMenuCloseButtonLabel')}
+            type="button"
+          >
+            <CrossIcon aria-hidden="true" className={styles.navigationMenuCloseButtonIcon} />
+          </button>
 
-    {shouldShowOtusTab && <CountAnnouncer
-      count={otusUnreadThreadCount}
-      message={t('otusLinkWithUnreadLabel', { count: otusUnreadThreadCount })}
-    />}
+          <EarthRangerLogo className={styles.navigationMenuLogo} />
+        </div>}
 
-    <div className={`${styles.sideBar} ${isSideBarShown ? '' : styles.hidden}`} inert={!isSideBarShown}>
-      <div
-        className={`${styles.navigationMenu} ${isNavigationMenuExpanded ? styles.expanded : ''}`}
-        id={NAVIGATION_MENU_ID}
-        onKeyDown={onNavigationMenuKeyDown}
-        // Keeps focus inside when clicked, so Escape still reaches the menu.
-        tabIndex={-1}
-      >
-        {isMediumLayoutOrLarger
-          ? <div className={styles.menuButtonBar}>
-            <NavigationMenuButton className={styles.menuButton} iconClassName={styles.menuButtonIcon} />
-          </div>
-          : <div className={styles.navigationMenuHeader}>
-            <button
-              aria-label={t('navigationMenuCloseButtonLabel')}
-              className={styles.navigationMenuCloseButton}
-              onClick={collapseNavigationMenu}
-              ref={navigationMenuCloseButtonRef}
-              title={t('navigationMenuCloseButtonLabel')}
-              type="button"
-            >
-              <CrossIcon aria-hidden="true" className={styles.navigationMenuCloseButtonIcon} />
-            </button>
-
-            <EarthRangerLogo className={styles.navigationMenuLogo} />
-          </div>}
-
-        <div className={styles.navigationMenuBody} ref={navigationMenuBodyRef}>
-          <nav aria-label={t('navigationLabel')}>
-            <ul className={styles.tabLinks}>
-              {eventsEnabled && renderTabLink(TAB_KEYS.EVENTS, DocumentIcon, t('eventsLink'), {
-                ariaLabel: updatedEventCount
-                  ? t('eventsLinkWithUpdatesLabel', { count: updatedEventCount })
-                  : undefined,
-                children: <>
-                  {!!updatedEventCount && <Badge
-                    aria-hidden="true"
-                    className={styles.badge}
-                    count={updatedEventCount}
-                  />}
-
-                  <SoundNotificationsPlayer />
-                </>,
-              })}
-
-              {canReadPatrols && renderTabLink(TAB_KEYS.PATROLS, PatrolIcon, t('patrolsLink'))}
-
-              {shouldShowSubjectsTab && renderTabLink(TAB_KEYS.SUBJECTS, SubjectsIcon, t('subjectsLink'))}
-
-              {hasGear && renderTabLink(TAB_KEYS.GEAR, MarkerFeedIcon, t('gearLink'))}
-
-              {shouldShowLayersTab && renderTabLink(TAB_KEYS.LAYERS, LayersIcon, t('layersLink'))}
-
-              {shouldShowOtusTab && renderTabLink(TAB_KEYS.OTUS, OtusIcon, t('otusLink'), {
-                ariaLabel: otusUnreadThreadCount
-                  ? t('otusLinkWithUnreadLabel', { count: otusUnreadThreadCount })
-                  : undefined,
-                children: !!otusUnreadThreadCount && <Badge
+      <div className={styles.navigationMenuBody} ref={navigationMenuBodyRef}>
+        <nav aria-label={t('navigationLabel')}>
+          <ul className={styles.tabLinks}>
+            {eventsEnabled && renderTabLink(TAB_KEYS.EVENTS, DocumentIcon, t('eventsLink'), {
+              ariaLabel: updatedEventCount
+                ? t('eventsLinkWithUpdatesLabel', { count: updatedEventCount })
+                : undefined,
+              children: <>
+                {!!updatedEventCount && <Badge
                   aria-hidden="true"
                   className={styles.badge}
-                  count={otusUnreadThreadCount}
-                />,
-                id: otusLinkId,
-                // On small layouts the menu covers Atlas, so the link shows it.
-                onClick: isOtusTabActive && isMediumLayoutOrLarger ? onActiveOtusLinkClick : undefined,
-              })}
+                  count={updatedEventCount}
+                />}
 
-              {renderTabLink(TAB_KEYS.SETTINGS, GearIcon, t('settingsLink'))}
-            </ul>
-          </nav>
+                <SoundNotificationsPlayer />
+              </>,
+            })}
 
-          <GlobalMenu className={styles.globalMenu} inert={!isNavigationMenuExpanded} />
-        </div>
+            {canReadPatrols && renderTabLink(TAB_KEYS.PATROLS, PatrolIcon, t('patrolsLink'))}
+
+            {shouldShowSubjectsTab && renderTabLink(TAB_KEYS.SUBJECTS, SubjectsIcon, t('subjectsLink'))}
+
+            {hasGear && renderTabLink(TAB_KEYS.GEAR, MarkerFeedIcon, t('gearLink'))}
+
+            {shouldShowLayersTab && renderTabLink(TAB_KEYS.LAYERS, LayersIcon, t('layersLink'))}
+
+            {shouldShowOtusTab && renderTabLink(TAB_KEYS.OTUS, OtusIcon, t('otusLink'), {
+              ariaLabel: otusUnreadThreadCount
+                ? t('otusLinkWithUnreadLabel', { count: otusUnreadThreadCount })
+                : undefined,
+              children: !!otusUnreadThreadCount && <Badge
+                aria-hidden="true"
+                className={styles.badge}
+                count={otusUnreadThreadCount}
+              />,
+              id: otusLinkId,
+              // On small layouts the menu covers Atlas, so the link shows it.
+              onClick: isOtusTabActive && isMediumLayoutOrLarger ? onActiveOtusLinkClick : undefined,
+            })}
+
+            {renderTabLink(TAB_KEYS.SETTINGS, GearIcon, t('settingsLink'))}
+          </ul>
+        </nav>
+
+        <GlobalMenu className={styles.globalMenu} inert={!isNavigationMenuExpanded} />
       </div>
+    </div>
 
-      {/* Outside the menu, whose overflow would clip it. */}
-      {shouldShowOtusTab && !isOtusTipSeen && <div ref={setOtusTipContainer} />}
+    {/* Outside the menu, whose overflow would clip it. */}
+    {shouldShowOtusTab && !isOtusTipSeen && <div ref={setOtusTipContainer} />}
 
-      {!!otusTipContainer && !isOtusTipSeen && <FeatureTip
-        container={otusTipContainer}
-        doneButtonLabel={t('otusTip.tryItButtonLabel')}
-        hasPointer={isMediumLayoutOrLarger}
-        onClose={markOtusTipSeen}
-        onDone={openOtusFromTip}
-        placement="right-start"
-        show={shouldShowOtusTip}
-        steps={[{
-          badge: t('otusTip.badgeLabel'),
-          badgePlacement: 'inline',
-          body: t('otusTip.bodyMessage'),
-          media: <OtusTipAnimation
-            agentMessage={t('otusTip.animationAgentMessage')}
-            label={t('otusTip.animationLabel')}
-            userMessage={t('otusTip.animationUserMessage')}
-          />,
-          onMediaClick: openOtusFromTip,
-          title: t('otusTip.title'),
-        }]}
-        target={isMediumLayoutOrLarger ? getOtusLink : getNavigationMenuButton}
-      />}
+    {!!otusTipContainer && !isOtusTipSeen && <FeatureTip
+      container={otusTipContainer}
+      doneButtonLabel={t('otusTip.tryItButtonLabel')}
+      hasPointer={isMediumLayoutOrLarger}
+      onClose={markOtusTipSeen}
+      onDone={openOtusFromTip}
+      placement="right-start"
+      show={shouldShowOtusTip}
+      steps={[{
+        badge: t('otusTip.badgeLabel'),
+        badgePlacement: 'inline',
+        body: t('otusTip.bodyMessage'),
+        media: <OtusTipAnimation
+          agentMessage={t('otusTip.animationAgentMessage')}
+          label={t('otusTip.animationLabel')}
+          userMessage={t('otusTip.animationUserMessage')}
+        />,
+        onMediaClick: openOtusFromTip,
+        title: t('otusTip.title'),
+      }]}
+      target={isMediumLayoutOrLarger ? getOtusLink : getNavigationMenuButton}
+    />}
 
+    <div
+      className={`${styles.tabsContainer} ${isSideBarOpen ? 'open' : ''} ${isSideBarClosing ? styles.closing : ''}`}
+      inert={isNavigationMenuExpanded && !isMediumLayoutOrLarger}
+    >
       <div
-        className={`${styles.tabsContainer} ${isSideBarOpen ? 'open' : ''} ${isSideBarClosing ? styles.closing : ''}`}
-        inert={isNavigationMenuExpanded && !isMediumLayoutOrLarger}
+        aria-label={isSideBarOpen ? t('panelLabel') : undefined}
+        className={`${styles.tab} ${isSideBarOpen ? 'open' : ''}`}
+        data-testid="sideBar-tab"
+        id={SIDEBAR_PANEL_ID}
+        inert={isSideBarClosing}
+        onTransitionEnd={onTabTransitionEnd}
+        role={isSideBarOpen ? 'region' : undefined}
+        tabIndex={-1}
       >
-        <div
-          aria-label={isSideBarOpen ? t('panelLabel') : undefined}
-          className={`${styles.tab} ${isSideBarOpen ? 'open' : ''}`}
-          data-testid="sideBar-tab"
-          id={SIDEBAR_PANEL_ID}
-          inert={isSideBarClosing}
-          onTransitionEnd={onTabTransitionEnd}
-          role={isSideBarOpen ? 'region' : undefined}
-          tabIndex={-1}
-        >
-          <div className={styles.printLogo}>
-            <EarthRangerLogo alt="" type="horizontal" />
+        <div className={styles.printLogo}>
+          <EarthRangerLogo alt="" type="horizontal" />
+        </div>
+
+        {(isSideBarOpen || isSideBarClosing) && !shouldHideDefaultHeader && <div className={styles.header}>
+          <div className={styles.title}>
+            {(displayedTab === TAB_KEYS.EVENTS || displayedTab === TAB_KEYS.PATROLS) && <div>
+              {getCurrentIdFromURL(displayedPathname)
+                ? <button
+                  aria-label={t('backButtonLabel')}
+                  className={styles.backButton}
+                  data-testid="sideBar-backDetailViewButton"
+                  onClick={onBackButtonClick}
+                  title={t('backButtonTitle')}
+                  type="button"
+                >
+                  <ArrowLeftIcon aria-hidden="true" className={styles.backButtonIcon} />
+                </button>
+                : <AddItemButton
+                  analyticsMetadata={{ category: FEED_CATEGORY, location: 'Feed' }}
+                  aria-label={t(displayedTab === TAB_KEYS.EVENTS ? 'addEventButtonLabel' : 'addPatrolButtonLabel')}
+                  className={styles.addReport}
+                  hideAddPatrolTab={displayedTab === TAB_KEYS.EVENTS}
+                  hideAddEventTab={displayedTab === TAB_KEYS.PATROLS}
+                  showLabel={false}
+                  title={t(displayedTab === TAB_KEYS.EVENTS ? 'addEventButtonTitle' : 'addPatrolButtonTitle')}
+                  variant="secondary"
+                />}
+            </div>}
+
+            <h3 data-sidebar-panel-title id={SIDEBAR_PANEL_TITLE_ID} tabIndex={-1}>{t(`${displayedTab}Link`)}</h3>
           </div>
 
-          {(isSideBarOpen || isSideBarClosing) && !shouldHideDefaultHeader && <div className={styles.header}>
-            <div className={styles.title}>
-              {(displayedTab === TAB_KEYS.EVENTS || displayedTab === TAB_KEYS.PATROLS) && <div>
-                {getCurrentIdFromURL(displayedPathname)
-                  ? <button
-                    aria-label={t('backButtonLabel')}
-                    className={styles.backButton}
-                    data-testid="sideBar-backDetailViewButton"
-                    onClick={onBackButtonClick}
-                    title={t('backButtonTitle')}
-                    type="button"
-                  >
-                    <ArrowLeftIcon aria-hidden="true" className={styles.backButtonIcon} />
-                  </button>
-                  : <AddItemButton
-                    analyticsMetadata={{ category: FEED_CATEGORY, location: 'Feed' }}
-                    aria-label={t(displayedTab === TAB_KEYS.EVENTS ? 'addEventButtonLabel' : 'addPatrolButtonLabel')}
-                    className={styles.addReport}
-                    hideAddPatrolTab={displayedTab === TAB_KEYS.EVENTS}
-                    hideAddEventTab={displayedTab === TAB_KEYS.PATROLS}
-                    showLabel={false}
-                    title={t(displayedTab === TAB_KEYS.EVENTS ? 'addEventButtonTitle' : 'addPatrolButtonTitle')}
-                    variant="secondary"
-                  />}
-              </div>}
+          <div className={styles.headerActions}>
+            {isFeedDisplayed && canShowTableView && <button
+              aria-label={t(isTableView ? 'showListButtonLabel' : 'showTableButtonLabel')}
+              className={`${styles.tableViewButton} ${isTableView ? styles.active : ''}`}
+              data-testid="sideBar-tableViewButton"
+              onClick={toggleTableView}
+              title={t(isTableView ? 'showListButtonLabel' : 'showTableButtonLabel')}
+              type="button"
+            >
+              {isTableView
+                ? <BulletListIcon aria-hidden="true" className={styles.tableViewButtonIcon} />
+                : <TableIcon aria-hidden="true" className={styles.tableViewButtonIcon} />}
+            </button>}
 
-              <h3 data-sidebar-panel-title id={SIDEBAR_PANEL_TITLE_ID} tabIndex={-1}>{t(`${displayedTab}Link`)}</h3>
-            </div>
+            <Link
+              aria-label={t('closeButtonLabel')}
+              className={styles.closeButton}
+              title={t('closeButtonLabel')}
+              to="/"
+            >
+              <CrossIcon aria-hidden="true" className={styles.closeButtonIcon} />
+            </Link>
+          </div>
+        </div>}
 
-            <div className={styles.headerActions}>
-              {isFeedDisplayed && canShowTableView && <button
-                aria-label={t(isTableView ? 'showListButtonLabel' : 'showTableButtonLabel')}
-                className={`${styles.tableViewButton} ${isTableView ? styles.active : ''}`}
-                data-testid="sideBar-tableViewButton"
-                onClick={toggleTableView}
-                title={t(isTableView ? 'showListButtonLabel' : 'showTableButtonLabel')}
-                type="button"
-              >
-                {isTableView
-                  ? <BulletListIcon aria-hidden="true" className={styles.tableViewButtonIcon} />
-                  : <TableIcon aria-hidden="true" className={styles.tableViewButtonIcon} />}
-              </button>}
+        <div className={`${styles.tabBody} ${shouldHideDefaultHeader ? styles.noHeader : ''}`}>
+          {/* Outside the routes so a tab switch keeps the frame mounted. */}
+          {shouldShowOtusTab && <OtusTab
+            isActive={displayedTab === TAB_KEYS.OTUS}
+            onFocusInputRequestEnd={onFocusOtusInputRequestEnd}
+            onReply={onOtusReply}
+            shouldFocusInput={shouldFocusOtusInput}
+            url={otusUrl}
+          />}
 
-              <Link
-                aria-label={t('closeButtonLabel')}
-                className={styles.closeButton}
-                title={t('closeButtonLabel')}
-                to="/"
-              >
-                <CrossIcon aria-hidden="true" className={styles.closeButtonIcon} />
-              </Link>
-            </div>
-          </div>}
+          <Routes location={tabLocation ?? location}>
+            {/* Gets rid of warning */}
+            <Route path="/" element={null} />
 
-          <div className={`${styles.tabBody} ${shouldHideDefaultHeader ? styles.noHeader : ''}`}>
-            {/* Outside the routes so a tab switch keeps the frame mounted. */}
-            {shouldShowOtusTab && <OtusTab
-              isActive={displayedTab === TAB_KEYS.OTUS}
-              onFocusInputRequestEnd={onFocusOtusInputRequestEnd}
-              onReply={onOtusReply}
-              shouldFocusInput={shouldFocusOtusInput}
-              url={otusUrl}
+            {eventsEnabled && <Route
+              element={<EventsManager eventsFeed={eventsFeed} />}
+              path={`${TAB_KEYS.EVENTS}/*`}
             />}
 
-            <Routes location={tabLocation ?? location}>
-              {/* Gets rid of warning */}
-              <Route path="/" element={null} />
+            {/* Legacy patrol routes */}
+            {canReadPatrols && !patrolSchemasEnabled && <Route path={TAB_KEYS.PATROLS}>
+              <Route index element={<PatrolsFeed />} />
 
-              {eventsEnabled && <Route
-                element={<EventsManager eventsFeed={eventsFeed} />}
-                path={`${TAB_KEYS.EVENTS}/*`}
-              />}
+              <Route path=":id/*" element={<PatrolDetailView />} />
+            </Route>}
 
-              {/* Legacy patrol routes */}
-              {canReadPatrols && !patrolSchemasEnabled && <Route path={TAB_KEYS.PATROLS}>
-                <Route index element={<PatrolsFeed />} />
+            {/* New patrol routes */}
+            {canReadPatrols && patrolSchemasEnabled && <Route
+              element={<PatrolsManager />}
+              path={`${TAB_KEYS.PATROLS}/*`}
+            />}
 
-                <Route path=":id/*" element={<PatrolDetailView />} />
-              </Route>}
+            {shouldShowSubjectsTab && <Route element={<SubjectsManager />} path={`${TAB_KEYS.SUBJECTS}/*`} />}
 
-              {/* New patrol routes */}
-              {canReadPatrols && patrolSchemasEnabled && <Route
-                element={<PatrolsManager />}
-                path={`${TAB_KEYS.PATROLS}/*`}
-              />}
+            {hasGear && <Route path={TAB_KEYS.GEAR} element={<div className={styles.gearRouteBody}>
+              <GearTab />
+            </div>} />}
 
-              {shouldShowSubjectsTab && <Route element={<SubjectsManager />} path={`${TAB_KEYS.SUBJECTS}/*`} />}
+            {shouldShowLayersTab && <Route path={TAB_KEYS.LAYERS} element={<MapLayersTab />} />}
 
-              {hasGear && <Route path={TAB_KEYS.GEAR} element={<div className={styles.gearRouteBody}>
-                <GearTab />
-              </div>} />}
+            {shouldShowOtusTab && <Route path={TAB_KEYS.OTUS} element={null} />}
 
-              {shouldShowLayersTab && <Route path={TAB_KEYS.LAYERS} element={<MapLayersTab />} />}
-
-              {shouldShowOtusTab && <Route path={TAB_KEYS.OTUS} element={null} />}
-
-              <Route path={TAB_KEYS.SETTINGS} element={<SettingsPane />} />
-            </Routes>
-          </div>
+            <Route path={TAB_KEYS.SETTINGS} element={<SettingsPane />} />
+          </Routes>
         </div>
       </div>
     </div>
-  </>;
+  </div>;
 };
 
 export default memo(SideBar);

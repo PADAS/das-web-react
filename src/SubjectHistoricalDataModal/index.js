@@ -1,5 +1,6 @@
 import { memo, useEffect, useId, useRef, useState } from 'react';
 import flatten from 'lodash/flatten';
+import { isCancel } from 'axios';
 import Modal from 'react-bootstrap/Modal';
 import startCase from 'lodash/startCase';
 import Pagination from 'react-bootstrap/Pagination';
@@ -9,13 +10,17 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 
 import { fetchObservationsForSubject } from '../ducks/observations';
+import { FOCUSABLE_SELECTOR } from '../constants';
 import { getDeviceStatusPropertiesForSubject } from '../utils/subjects';
 import { selectCoordinatesRepresentation } from '../selectors/location';
 import useStringifyCoordinates from '../hooks/useStringifyCoordinates';
 
 import DateTime from '../DateTime';
+import ErrorMessage from '../ErrorMessage';
 import IconTooltip from '../IconTooltip';
-import LoadingOverlay from '../LoadingOverlay';
+import LoadingStatus from '../LoadingStatus';
+import ObservationRowsSkeleton from './ObservationRowsSkeleton';
+import Skeleton from '../Skeleton';
 
 import * as styles from './styles.module.scss';
 
@@ -119,20 +124,39 @@ const SubjectHistoricalDataModal = ({ subjectId, subjectIsStatic, title }) => {
 
   const subject = useSelector((state) => state.data?.subjectStore?.[subjectId]);
 
+  const isRetryingRef = useRef(false);
+  const retryButtonRef = useRef(null);
+  const tableRef = useRef(null);
+
   const [activePage, setActivePage] = useState(1);
-  const [loading, setLoadState] = useState(true);
-  const [observationsCount, setObservationsCount] = useState(1);
-  const [observationProperties, setObservationProperties] = useState([]);
+  const [hasLoadFailed, setHasLoadFailed] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  // The subject's latest readings are the likely columns until a page loads.
+  const [observationProperties, setObservationProperties] = useState(
+    () => getObservationUniqProperties(subject ? [buildObservationFromSubject(subject)] : [])
+  );
+  // Unknown until the first page loads.
+  const [observationsCount, setObservationsCount] = useState(null);
+  const [retryCount, setRetryCount] = useState(0);
   const [subjectObservations, setSubjectObservations] = useState([]);
 
   const subjectLastPositionDate = subject?.last_position_date;
 
   const lastProcessedPositionDate = useRef(subjectLastPositionDate);
 
+  const onRetryButtonClick = () => {
+    isRetryingRef.current = true;
+    setRetryCount(retryCount + 1);
+  };
+
   useEffect(() => {
+    // A newer page's request replaces this one, even if this one answers last.
+    const abortController = new AbortController();
+
     // Updating state from this effect is intended.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setLoadState(true);
+    setHasLoadFailed(false);
+    setIsLoading(true);
 
     dispatch(fetchObservationsForSubject({
       subject_id: subjectId,
@@ -140,13 +164,35 @@ const SubjectHistoricalDataModal = ({ subjectId, subjectIsStatic, title }) => {
       page: activePage,
       page_size: ITEMS_PER_PAGE,
       sort_by: SORT_BY,
-    })).then((data) => {
-      setSubjectObservations(data.results);
-      setObservationsCount(data.count);
-      setLoadState(false);
-      setObservationProperties(getObservationUniqProperties(data.results));
-    });
-  }, [activePage, dispatch, subjectId]);
+    }, { signal: abortController.signal }))
+      .then((data) => {
+        setSubjectObservations(data.results);
+        setObservationsCount(data.count);
+        setIsLoading(false);
+        setObservationProperties(getObservationUniqProperties(data.results));
+      })
+      .catch((error) => {
+        if (!isCancel(error)) {
+          console.warn('Failed to fetch the historical data of the subject', error);
+          setHasLoadFailed(true);
+          setIsLoading(false);
+        }
+      });
+
+    return () => abortController.abort();
+  }, [activePage, dispatch, retryCount, subjectId]);
+
+  useEffect(() => {
+    // The retry button leaves while the page loads, so once it loads the focus
+    // moves to what replaced it, unless the user moved it meanwhile.
+    if (isRetryingRef.current && !isLoading) {
+      isRetryingRef.current = false;
+
+      if (!document.activeElement?.matches(FOCUSABLE_SELECTOR)) {
+        (retryButtonRef.current ?? tableRef.current)?.focus();
+      }
+    }
+  }, [isLoading]);
 
   useEffect(() => {
     if (lastProcessedPositionDate.current === subjectLastPositionDate) {
@@ -175,10 +221,12 @@ const SubjectHistoricalDataModal = ({ subjectId, subjectIsStatic, title }) => {
     }
 
     setSubjectObservations((current) => [newObservation, ...current].slice(0, ITEMS_PER_PAGE));
-    setObservationsCount((count) => count + 1);
+    // A first page still loading counts it on its own.
+    setObservationsCount((count) => count === null ? count : count + 1);
     setObservationProperties((current) => current.length ? current : getObservationUniqProperties([newObservation]));
   }, [subject, subjectLastPositionDate, activePage, subjectObservations]);
 
+  const isFirstPageLoading = isLoading && observationsCount === null;
   const pagesCount = Math.ceil(observationsCount / ITEMS_PER_PAGE);
   const pageItemNumbers = getPageItemNumbers(pagesCount, activePage);
 
@@ -188,9 +236,15 @@ const SubjectHistoricalDataModal = ({ subjectId, subjectIsStatic, title }) => {
     </Modal.Header>
 
     <Modal.Body className={styles.modalBody}>
-      {loading && <LoadingOverlay />}
+      {isLoading && <LoadingStatus label={t('loadingLabel')} />}
 
-      <Table bordered hover responsive size="sm">
+      {hasLoadFailed ? <div className={styles.loadError}>
+        <ErrorMessage message={t('loadErrorMessage')} />
+
+        <button className={styles.retryButton} onClick={onRetryButtonClick} ref={retryButtonRef} type="button">
+          {t('retryButtonLabel')}
+        </button>
+      </div> : <Table bordered hover ref={tableRef} responsive size="sm" tabIndex={-1}>
         <thead>
           <tr>
             <th>{t('tableDateHeader')}</th>
@@ -201,15 +255,28 @@ const SubjectHistoricalDataModal = ({ subjectId, subjectIsStatic, title }) => {
           </tr>
         </thead>
 
-        <tbody>
-          {subjectObservations.map((observation) => <ObservationRow
-            key={observation.id}
-            observation={observation}
+        {isLoading
+          ? <ObservationRowsSkeleton
             observationProperties={observationProperties}
+            rowCount={isFirstPageLoading
+              ? ITEMS_PER_PAGE
+              : Math.min(ITEMS_PER_PAGE, observationsCount - (activePage - 1) * ITEMS_PER_PAGE)}
             subjectIsStatic={subjectIsStatic}
-          />)}
-        </tbody>
-      </Table>
+          />
+          : <tbody>
+            {subjectObservations.map((observation) => <ObservationRow
+              key={observation.id}
+              observation={observation}
+              observationProperties={observationProperties}
+              subjectIsStatic={subjectIsStatic}
+            />)}
+          </tbody>}
+      </Table>}
+
+      {isFirstPageLoading && <Skeleton
+        className={styles.paginationSkeleton}
+        data-testid="subjectHistoricalDataModal-paginationSkeleton"
+      />}
 
       {observationsCount > ITEMS_PER_PAGE && <Pagination>
         <Pagination.First disabled={activePage === 1} onClick={() => setActivePage(1)} />

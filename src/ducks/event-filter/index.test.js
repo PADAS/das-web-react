@@ -76,6 +76,17 @@ describe('Ducks - Event filter', () => {
       ]);
     });
 
+    test('moves a filter that still holds the default date range itself to the new default', () => {
+      const lower = generateDaysAgoDate(9).toISOString();
+      const store = mockStore({ data: { eventFilter: eventFilterReducer(undefined, {}) } });
+
+      store.dispatch(setDefaultDateRange(lower, null));
+
+      expect(store.getActions()).toEqual([
+        { payload: { filter: { date_range: { lower, upper: null } } }, type: UPDATE_EVENT_FILTER },
+      ]);
+    });
+
     test('updates the default date range but keeps a custom date range in the filter', () => {
       const lower = generateDaysAgoDate(7).toISOString();
       const store = generateStore({ lower: '2026-01-01T00:00:00.000Z', upper: null });
@@ -83,6 +94,17 @@ describe('Ducks - Event filter', () => {
       store.dispatch(setDefaultDateRange(lower, null));
 
       expect(INITIAL_FILTER_STATE.filter.date_range).toEqual({ lower, upper: null });
+      expect(store.getActions()).toEqual([]);
+    });
+
+    test('does not update the filter when it already has the new default date range', () => {
+      const lower = generateDaysAgoDate(5).toISOString();
+      INITIAL_FILTER_STATE.filter.date_range.lower = lower;
+      INITIAL_FILTER_STATE.filter.date_range.upper = null;
+      const store = generateStore({ lower, upper: null });
+
+      store.dispatch(setDefaultDateRange(lower, null));
+
       expect(store.getActions()).toEqual([]);
     });
   });

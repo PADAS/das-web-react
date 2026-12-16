@@ -1,0 +1,28 @@
+.observationRowsSkeleton {
+  pointer-events: none;
+
+  .dateTime {
+    display: flex;
+    flex-direction: column;
+
+    .date {
+      height: 0.75rem;
+      margin-block: 0.0625rem;
+      width: 5.375rem;
+    }
+
+    .timeAgo {
+      height: 0.75rem;
+      margin-block: 0.0625rem;
+    }
+  }
+
+  .text {
+    height: 0.87rem;
+    margin-block: 0.2175rem;
+
+    &.location {
+      width: 9.5rem;
+    }
+  }
+}

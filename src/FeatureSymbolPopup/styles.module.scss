@@ -58,10 +58,13 @@
   }
 }
 
-.attributesLoader {
-  display: flex;
-  justify-content: center;
-  margin-top: 0.5rem;
+.attributesSkeleton {
+  pointer-events: none;
+
+  .attributeText {
+    height: 0.75rem;
+    margin-block: 0.25rem;
+  }
 }
 
 .attributesError {

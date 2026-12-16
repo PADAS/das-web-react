@@ -10,7 +10,7 @@ import { eventSchemas, snareSchemaV2 } from '../__test-helpers/fixtures/event-sc
 import { Provider } from 'react-redux';
 import { mockStore } from '../__test-helpers/MockStore';
 import { eventTypes } from '../__test-helpers/fixtures/event-types';
-import { render, screen, within } from '../test-utils';
+import { render, screen } from '../test-utils';
 
 const server = setupServer(
   http.get(
@@ -67,8 +67,8 @@ describe('ReportFormSummary', () => {
     store.data.eventSchemas = {};
     renderReportFormSummary();
 
-    expect(within(screen.getByRole('status')).getByTestId('reportFormSummarySkeleton')).toBeVisible();
-    expect(screen.getByRole('status')).toHaveTextContent('Loading Light');
+    expect(screen.getByTestId('reportFormSummarySkeleton')).toBeVisible();
+    expect(screen.getByText('Loading Light')).toBeInTheDocument();
   });
 
   test('shows the summary without its form fields when the user cannot read its event type', () => {
@@ -77,7 +77,7 @@ describe('ReportFormSummary', () => {
       report: { ...mockedReport, event_type: 'unreadable_rep', reported_by: { name: 'Ranger' } },
     });
 
-    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.queryByText('Loading Light')).not.toBeInTheDocument();
     expect(screen.getByText('Ranger')).toBeInTheDocument();
   });
 

@@ -1,5 +1,4 @@
 import { useEffect, useId, useMemo, useState } from 'react';
-import MoonLoader from 'react-spinners/MoonLoader';
 import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 
@@ -9,13 +8,16 @@ import {
   setStoredCoordinateReferenceSystems,
 } from '../../../../../ducks/coordinate-reference-systems';
 
+import LoadingStatus from '../../../../../LoadingStatus';
 import SearchBar from '../../../../../SearchBar';
+import Skeleton from '../../../../../Skeleton';
 
 import * as styles from './styles.module.scss';
 
-const LOADER_SIZE = 30;
+const AREA_SKELETON_WIDTHS = ['75%', '60%', '90%', '65%', '85%'];
 const MAX_FILTERED_CRS_AREA_LENGTH = 60;
 const MAX_FILTERED_CRS_RESULTS = 10;
+const NAME_SKELETON_WIDTHS = ['85%', '75%', '90%', '80%', '70%'];
 
 const AreaTD = ({ area, epsgCode, name }) => {
   const { t } = useTranslation('components', {
@@ -106,6 +108,8 @@ const CoordinateReferenceSystemFinder = () => {
   }, []);
 
   return <div>
+    {supportedCRS === null && <LoadingStatus label={t('loadingLabel')} />}
+
     <label className={styles.instructions} htmlFor="crs-finder-search">
       {t('instructions')}
     </label>
@@ -141,14 +145,39 @@ const CoordinateReferenceSystemFinder = () => {
       </thead>
 
       <tbody>
-        {/* If the supported CRS are not yet loaded, show a spinner. */}
-        {supportedCRS === null && <tr>
-          <td colSpan="100%">
-            <div style={{ display: 'flex', justifyContent: 'center', padding: '1rem' }}>
-              <MoonLoader data-testid="moonLoader" size={LOADER_SIZE} />
+        {/* An empty search lists the first systems: a full page stands in. */}
+        {supportedCRS === null && Array.from({ length: MAX_FILTERED_CRS_RESULTS }, (_, index) => <tr
+          aria-hidden="true"
+          className={styles.skeletonRow}
+          data-testid="coordinateReferenceSystemFinder-skeletonRow"
+          key={index}
+        >
+          <td>
+            <Skeleton className={`${styles.text} ${styles.code}`} />
+          </td>
+
+          <td>
+            <div className={styles.nameLines}>
+              <Skeleton
+                className={styles.text}
+                style={{ width: NAME_SKELETON_WIDTHS[index % NAME_SKELETON_WIDTHS.length] }}
+              />
+
+              <Skeleton className={`${styles.text} ${styles.nameEnd}`} />
             </div>
           </td>
-        </tr>}
+
+          <td className={styles.areaCell}>
+            <Skeleton
+              className={styles.text}
+              style={{ width: AREA_SKELETON_WIDTHS[index % AREA_SKELETON_WIDTHS.length] }}
+            />
+          </td>
+
+          <td>
+            <Skeleton className={styles.addButtonSkeleton} shape="block" />
+          </td>
+        </tr>)}
 
         {/* If the supported CRS are loaded and the current search text has
         results, show them. */}

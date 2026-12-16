@@ -6,6 +6,6 @@ describe('SideBar - PatrolsManager - DetailViewLoader', () => {
   test('announces that the patrol data is loading', () => {
     render(<DetailViewLoader />);
 
-    expect(screen.getByRole('status')).toHaveTextContent('Loading patrol data');
+    expect(screen.getByText('Loading patrol data')).toBeInTheDocument();
   });
 });

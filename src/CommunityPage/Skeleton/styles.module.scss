@@ -1,0 +1,33 @@
+.communityPageSkeleton {
+  pointer-events: none;
+
+  .content {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .heading {
+    height: 1.25rem;
+    margin-block: 0.125rem 1.125rem;
+    width: 8rem;
+  }
+
+  .type {
+    align-items: center;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .typeIcon {
+    height: 1.666rem;
+    margin-bottom: 0.25rem;
+    width: 1.666rem;
+  }
+
+  .typeLabel {
+    height: 0.8rem;
+    margin-block: 0.0688rem;
+  }
+}

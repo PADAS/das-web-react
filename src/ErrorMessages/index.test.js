@@ -1,90 +1,116 @@
 import userEvent from '@testing-library/user-event';
 
-import ErrorMessages from './';
+import { announce } from '../utils/announcer';
 import { render, screen, within } from '../test-utils';
 
-const ERROR_DATA = [{
-  'name': 'required',
-  'property': '.reportnationalpark_enum',
-  'message': 'is a required property',
-  'stack': '.reportnationalpark_enum is a required property',
-  'linearProperty': [
-    'reportnationalpark_enum'
-  ],
-  'label': 'National Park'
-},
-{
-  'name': 'required',
-  'property': '.reportinternal',
-  'message': 'is a required property',
-  'stack': '.reportinternal is a required property',
-  'linearProperty': [
-    'reportinternal'
-  ],
-  'label': 'TEST FieldSet Checkbox Enum from definition'
-},
-{
-  'name': 'required',
-  'property': '.blackRhinos',
-  'message': 'is a required property',
-  'stack': '.blackRhinos is a required property',
-  'linearProperty': [
-    'blackRhinos'
-  ],
-  'label': 'checkbox TEST with query'
-}];
-const clearErrors = jest.fn();
+import ErrorMessages from './';
 
-test('rendering without crashing', () => {
-  expect(() => render(<ErrorMessages errorData={ERROR_DATA} onClose={clearErrors} title="Error saving report." />)).not.toThrow();
-});
-
-describe('Error messages', () => {
+describe('ErrorMessages', () => {
+  let errorData, onClose;
   beforeEach(() => {
-    render(<ErrorMessages errorData={ERROR_DATA} onClose={clearErrors} title="Error saving report." />);
+    errorData = [
+      { label: 'National Park', message: 'is a required property' },
+      { label: 'Black rhinos', message: '' },
+    ];
+    onClose = jest.fn();
   });
 
-  afterEach(() => {
-    clearErrors.mockClear();
+  const renderErrorMessages = (props = {}) => render(<ErrorMessages
+    errorData={errorData}
+    onClose={onClose}
+    title="Error saving event."
+    {...props}
+  />);
+
+  test('shows the title', () => {
+    renderErrorMessages();
+
+    expect(screen.getByText('Error saving event.')).toBeVisible();
   });
 
+  test('announces the title assertively', () => {
+    renderErrorMessages();
 
-  test('it should format the errors with the label of the form field followed by the error message', () => {
-    const sortOptionsContainer = screen.queryAllByTestId('error-message');
-
-    // example: "National Park: is a required property"
-    expect(sortOptionsContainer[0].textContent).toEqual(`${ERROR_DATA[0].label}: ${ERROR_DATA[0].message}`);
-    expect(sortOptionsContainer[1].textContent).toEqual(`${ERROR_DATA[1].label}: ${ERROR_DATA[1].message}`);
-    expect(sortOptionsContainer[2].textContent).toEqual(`${ERROR_DATA[2].label}: ${ERROR_DATA[2].message}`);
+    expect(announce).toHaveBeenCalledTimes(1);
+    expect(announce).toHaveBeenCalledWith('Error saving event.', { isAssertive: true });
   });
 
-  test('The errors list should be hidden, but displayed only if the user clicks on see details', async () => {
-    const detailsButton = await screen.findByText('See details');
+  test('announces the title again when the errors of a new failure arrive', () => {
+    const { rerender } = renderErrorMessages();
 
-    expect(detailsButton).toBeDefined();
+    rerender(<ErrorMessages errorData={[...errorData]} onClose={onClose} title="Error saving event." />);
 
-    await userEvent.click(detailsButton);
-
-    expect(await screen.findByText('Hide details')).toBeDefined();
-    expect(await screen.queryByText('See details')).toBeNull();
+    expect(announce).toHaveBeenCalledTimes(2);
   });
 
-  test('clicking on close icon should dismiss the alert', async () => {
-    const errorAlert = screen.getByTestId('errors-alert');
-    const closeButton = within(errorAlert).getAllByRole('button');
+  test('withdraws the announcement of a failure a new one replaces', () => {
+    const cancelAnnouncement = jest.fn();
+    announce.mockReturnValue(cancelAnnouncement);
+    const { rerender } = renderErrorMessages();
 
-    await userEvent.click(closeButton[0]);
+    rerender(<ErrorMessages errorData={[...errorData]} onClose={onClose} title="Error saving event." />);
 
-    expect(clearErrors).toHaveBeenCalledTimes(1);
+    expect(cancelAnnouncement).toHaveBeenCalledTimes(1);
   });
 
-  test('should change the details copy if the list of errors is expanded', async () => {
-    const detailsButton = await screen.getByText('See details', { selector: 'button' });
-    expect(detailsButton).toBeDefined();
+  test('does not announce anything when the user toggles the details', async () => {
+    renderErrorMessages();
 
-    await userEvent.click(detailsButton);
+    await userEvent.click(screen.getByRole('button', { name: 'See details' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Hide details' }));
 
-    const expandedDetailsButton = await screen.getByText('Hide details', { selector: 'button' });
-    expect(expandedDetailsButton).toBeDefined();
+    expect(announce).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  test('hides the list of errors until the user asks for it', () => {
+    renderErrorMessages();
+
+    expect(screen.getByRole('button', { name: 'See details' })).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('list')).not.toBeInTheDocument();
+  });
+
+  test('shows each error with its field label when the user presses the details button', async () => {
+    renderErrorMessages();
+
+    await userEvent.click(screen.getByRole('button', { name: 'See details' }));
+
+    const errors = within(screen.getByRole('list')).getAllByRole('listitem');
+    expect(errors[0]).toHaveTextContent('National Park: is a required property');
+    expect(errors[1]).toHaveTextContent(/^Black rhinos$/);
+  });
+
+  test('exposes the list of errors as expanded once shown', async () => {
+    renderErrorMessages();
+
+    await userEvent.click(screen.getByRole('button', { name: 'See details' }));
+
+    expect(screen.getByRole('button', { name: 'Hide details' })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: 'Hide details' }))
+      .toHaveAttribute('aria-controls', screen.getByRole('list').id);
+  });
+
+  test('hides the list of errors again when the user presses the details button twice', async () => {
+    renderErrorMessages();
+
+    await userEvent.click(screen.getByRole('button', { name: 'See details' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Hide details' }));
+
+    expect(screen.queryByRole('list')).not.toBeInTheDocument();
+  });
+
+  test('adds no heading and no menu item to the page', () => {
+    renderErrorMessages();
+
+    expect(screen.queryByRole('heading')).not.toBeInTheDocument();
+    expect(screen.queryByRole('menuitem')).not.toBeInTheDocument();
+  });
+
+  test('closes when the user presses the close button', async () => {
+    renderErrorMessages();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }));
+
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

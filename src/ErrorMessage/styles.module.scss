@@ -1,21 +1,28 @@
 @use '../common/styles/colors';
+@use '../common/styles/vars/fonts';
 
-.header {
-  align-items: center;
-  display: flex;
-  line-height: normal;
-}
-
-button.detailsButton {
-  color: var(--er-ui-text-primary-text-reversed);
-  text-decoration: underline;
-
-  &:hover, &:active, &:visited {
-    color: var(--er-ui-text-primary-text-reversed);
+.errorMessage {
+  .message {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    font-size: fonts.$font-size-h6;
+    gap: 0 0.25rem;
+    line-height: normal;
+    margin: 0 0 0.25rem;
   }
-}
 
-.details {
-  border-top: 1px solid colors.with-opacity(var(--er-ui-background-primary-background), 50%);
-  padding: 0.5rem 0;
+  .detailsButton {
+    background: none;
+    border: none;
+    color: inherit;
+    font: inherit;
+    padding: 0;
+    text-decoration: underline;
+  }
+
+  .details {
+    border-top: 1px solid colors.with-opacity(var(--er-ui-background-primary-background), 50%);
+    padding: 0.5rem 0;
+  }
 }

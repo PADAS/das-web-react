@@ -1,4 +1,14 @@
-import { memo, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import {
+  memo,
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -13,14 +23,15 @@ import {
 import { extractSubjectFromMessage } from '../utils/messaging';
 import { SocketContext } from '../withSocketConnection';
 
-import LoadingOverlay from '../LoadingOverlay';
+import LoadingStatus from '../LoadingStatus';
 import MessageList from './';
+import MessageListSkeleton from './MessageListSkeleton';
 
 import * as styles from './styles.module.scss';
 
 const FETCH_MESSAGES_SINCE_PARAMETER = 2000;
 
-const ParamFedMessageList = ({ isReverse = false, params = null, ...restProps }) => {
+const ParamFedMessageList = ({ className = '', isReverse = false, params = null, ...restProps }) => {
   const { t } = useTranslation('components', { keyPrefix: 'messageList.paramFedMessageList' });
 
   const socket = useContext(SocketContext);
@@ -29,7 +40,7 @@ const ParamFedMessageList = ({ isReverse = false, params = null, ...restProps })
   const isInit = useRef(false);
   const scrollPositionTimeout = useRef(null);
 
-  const [loading, setLoadState] = useState(false);
+  const [isLoading, setIsLoading] = useState(!!params);
   const [state, dispatch] = useReducer(messageListReducer, INITIAL_MESSAGE_LIST_STATE);
 
   const messages = useMemo(() => isReverse
@@ -61,16 +72,14 @@ const ParamFedMessageList = ({ isReverse = false, params = null, ...restProps })
       window.clearTimeout(scrollPositionTimeout.current);
       // Updating state from this effect is intended.
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setLoadState(true);
+      setIsLoading(true);
       isInit.current = false;
       fetchMessages({ since: FETCH_MESSAGES_SINCE_PARAMETER, ...params }, true)
         .then((response) => dispatch(fetchMessagesSuccess(response.data.data, true)))
-        .finally(() => {
-          scrollPositionTimeout.current = window.setTimeout(() => setListScrollPosition(), 200);
-          setLoadState(false);
-        });
+        .catch((error) => console.warn('error fetching the messages of a subject', { error }))
+        .finally(() => setIsLoading(false));
     }
-  }, [params, dispatch, setListScrollPosition]);
+  }, [params, dispatch]);
 
   useEffect(() => {
     const handleRealtimeMessage = ({ data: msg }) => {
@@ -85,6 +94,13 @@ const ParamFedMessageList = ({ isReverse = false, params = null, ...restProps })
     return () => socket.off('radio_message', fnRef);
   }, [dispatch, isReverse, params, setListScrollPosition, socket]);
 
+  // Before the loaded list paints, so it never shows the wrong end first.
+  useLayoutEffect(() => {
+    if (!isLoading) {
+      setListScrollPosition();
+    }
+  }, [isLoading, setListScrollPosition]);
+
   useEffect(() => {
     if (unreads.length) {
       bulkReadMessages(unreads.map(({ id }) => id));
@@ -92,15 +108,19 @@ const ParamFedMessageList = ({ isReverse = false, params = null, ...restProps })
   }, [unreads]);
 
   return <div className={styles.scrollContainer} ref={containerRef}>
-    <MessageList
-      containerRef={containerRef}
-      emptyMessage={loading ? <LoadingOverlay message={t('loadingEmptyMessage')} /> : undefined}
-      hasMore={!!state.next}
-      isReverse={isReverse}
-      messages={messages}
-      onScroll={onScroll}
-      {...restProps}
-    />
+    {isLoading && !messages.length
+      ? <LoadingStatus className={styles.loader} label={t('loadingLabel')}>
+        <MessageListSkeleton className={className} isReverse={isReverse} />
+      </LoadingStatus>
+      : <MessageList
+        className={className}
+        containerRef={containerRef}
+        hasMore={!!state.next}
+        isReverse={isReverse}
+        messages={messages}
+        onScroll={onScroll}
+        {...restProps}
+      />}
   </div>;
 };
 

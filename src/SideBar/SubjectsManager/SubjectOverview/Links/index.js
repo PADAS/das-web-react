@@ -20,6 +20,7 @@ import { usePatrolsPermissions } from '../../../../hooks/usePermissions';
 
 import EventLinkRow from './EventLinkRow';
 import LinksSkeleton from './Skeleton';
+import LoadingStatus from '../../../../LoadingStatus';
 import PatrolLinkRow from './PatrolLinkRow';
 import SearchBar from '../../../../SearchBar';
 
@@ -80,6 +81,7 @@ const Links = ({ subject }) => {
   const hasLoadFailed = eventsFailureRequestKey === eventsRequestKey
     || patrolsFailureRequestKey === patrolsRequestKey;
   const hasLoadMoreEventsFailed = !!currentEventsPage?.hasLoadMoreFailed;
+  const isLoadingMoreEvents = !!currentEventsPage?.isLoadingMore;
   const patrols = canReadPatrols ? currentPatrolsResult?.patrols : EMPTY_PATROLS;
   const isLoading = !hasLoadFailed && (!events || !patrols);
 
@@ -120,6 +122,7 @@ const Links = ({ subject }) => {
     if (!isLoadingMoreEventsRef.current && eventsNextPageUrl) {
       isLoadingMoreEventsRef.current = true;
       loadMoreEventsAbortControllerRef.current = new AbortController();
+      setEventsPage((currentEventsPage) => ({ ...currentEventsPage, isLoadingMore: true }));
 
       try {
         const eventsResponse = await dispatch(fetchSubjectReportedEvents(subject.id, {
@@ -137,12 +140,17 @@ const Links = ({ subject }) => {
               ...currentEventsPage.events,
               ...eventsResponse.results.filter((event) => !loadedEventIds.has(event.id)),
             ],
+            isLoadingMore: false,
             nextPageUrl: eventsResponse.next,
           };
         });
       } catch (error) {
         if (!isCancel(error)) {
-          setEventsPage((currentEventsPage) => ({ ...currentEventsPage, hasLoadMoreFailed: true }));
+          setEventsPage((currentEventsPage) => ({
+            ...currentEventsPage,
+            hasLoadMoreFailed: true,
+            isLoadingMore: false,
+          }));
         }
       } finally {
         isLoadingMoreEventsRef.current = false;
@@ -181,11 +189,9 @@ const Links = ({ subject }) => {
     }
 
     if (isLoading) {
-      return <div role="status">
+      return <LoadingStatus label={t('loadingLabel')}>
         <LinksSkeleton aria-hidden="true" />
-
-        <span className="sr-only">{t('loadingLabel')}</span>
-      </div>;
+      </LoadingStatus>;
     }
 
     if (!links.length) {
@@ -218,7 +224,10 @@ const Links = ({ subject }) => {
         : <li className={styles.loader} key="loading-more-links">
           <MoonLoader aria-hidden color="var(--er-ui-cta-primary)" size={LOADING_SPINNER_SIZE} />
 
-          <span className="sr-only" role="status">{t('loadingMoreLabel')}</span>
+          {/* The row stays while more exist; only a page under way is announced. */}
+          {isLoadingMoreEvents
+            ? <LoadingStatus label={t('loadingMoreLabel')} />
+            : <span className="sr-only">{t('loadingMoreLabel')}</span>}
         </li>)}
     </InfiniteScroll>;
   };

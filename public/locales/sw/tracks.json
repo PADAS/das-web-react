@@ -68,6 +68,7 @@
   },
   "trackLength": {
     "length": "{{length}} kilomita",
+    "loadingLabel": "Inapakia urefu wa mzunguko",
     "title": "Urefu wa Mzunguko"
   }
 }

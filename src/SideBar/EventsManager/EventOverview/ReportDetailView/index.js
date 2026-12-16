@@ -55,7 +55,6 @@ import QuickLinks from '../../../../QuickLinks';
 
 import * as styles from './styles.module.scss';
 
-const CLEAR_ERRORS_TIMEOUT = 7000;
 const FETCH_EVENT_DEBOUNCE_TIME = 300;
 const QUICK_LINKS_SCROLL_TOP_OFFSET = 20;
 const EVENT_DETAILS_KEY = 'event_details';
@@ -331,6 +330,8 @@ const ReportDetailView = ({
   const onClearErrors = useCallback(() => setSaveError(null), []);
 
   const onSaveSuccess = useCallback((reportToSubmit, redirectTo) => async (results) => {
+    setSaveError(null);
+
     await onSaveSuccessCallback?.(results);
 
     if (isAddedReport) {
@@ -363,8 +364,7 @@ const ReportDetailView = ({
   const onSaveError = useCallback((e) => {
     setSaveError(generateErrorListForApiResponseDetails(e, t));
     onSaveErrorCallback?.(e);
-    setTimeout(onClearErrors, CLEAR_ERRORS_TIMEOUT);
-  }, [onClearErrors, onSaveErrorCallback, t]);
+  }, [onSaveErrorCallback, t]);
 
   const onSaveReport = useCallback((redirectToAfterSave, shouldFetchAfterSave = !isAddedReport && !isCommunity) => {
     if (isSaving) {

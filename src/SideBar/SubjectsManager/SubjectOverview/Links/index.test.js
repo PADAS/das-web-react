@@ -1,6 +1,7 @@
 import { Provider } from 'react-redux';
 import userEvent from '@testing-library/user-event';
 
+import { announce, LOADING_ANNOUNCEMENT_DELAY } from '../../../../utils/announcer';
 import { fetchSubjectLedPatrols } from '../../../../ducks/patrols';
 import { fetchSubjectReportedEvents } from '../../../../ducks/events';
 import { mockStore } from '../../../../__test-helpers/MockStore';
@@ -87,7 +88,7 @@ describe('SideBar - SubjectsManager - SubjectOverview - Links', () => {
     fetchSubjectLedPatrols.mockImplementation(() => () => new Promise(() => {}));
     renderLinks();
 
-    expect(screen.getByRole('status')).toHaveTextContent('Loading the links');
+    expect(screen.getByText('Loading the links')).toBeInTheDocument();
     await waitFor(() => expect(fetchSubjectReportedEvents).toHaveBeenCalled());
     expect(screen.queryByRole('list')).not.toBeInTheDocument();
   });
@@ -96,7 +97,7 @@ describe('SideBar - SubjectsManager - SubjectOverview - Links', () => {
     fetchSubjectLedPatrols.mockImplementation(() => () => new Promise(() => {}));
     renderLinks();
 
-    expect(within(screen.getByRole('status')).getByTestId('linksSkeleton')).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.getByTestId('linksSkeleton')).toHaveAttribute('aria-hidden', 'true');
     await waitFor(() => expect(fetchSubjectReportedEvents).toHaveBeenCalled());
   });
 
@@ -157,7 +158,7 @@ describe('SideBar - SubjectsManager - SubjectOverview - Links', () => {
     await findLinkList();
 
     expect(getOpenLinkLabels()).toEqual(['View event Snare', 'View patrol Foot patrol', 'View event Carcass']);
-    expect(screen.getByRole('status')).toHaveTextContent('Loading more links');
+    expect(screen.getByText('Loading more links')).toBeInTheDocument();
   });
 
   test('loads the older events, with the patrols among them, once the user scrolls to the end', async () => {
@@ -319,6 +320,41 @@ describe('SideBar - SubjectsManager - SubjectOverview - Links', () => {
     expect(getOpenLinkLabels()).toEqual(['View event Snare', 'View patrol Foot patrol', 'View event Carcass']);
     expect(screen.getByRole('button', { name: 'Try again' })).toBeVisible();
     expect(fetchSubjectReportedEvents).toHaveBeenCalledTimes(2);
+  });
+
+  test('announces the older events loading once the user tries again after they could not be loaded', async () => {
+    jest.spyOn(HTMLElement.prototype, 'offsetParent', 'get').mockImplementation(function () {
+      return this.parentNode;
+    });
+    fetchSubjectReportedEvents.mockImplementation((_, { nextPageUrl }) => async () => {
+      if (nextPageUrl) {
+        throw new Error('Network error');
+      }
+      return { next: NEXT_PAGE_URL, results: events };
+    });
+    renderLinks();
+    const retryButton = await screen.findByRole('button', { name: 'Try again' });
+    fetchSubjectReportedEvents.mockImplementation(() => () => new Promise(() => {}));
+
+    await userEvent.click(retryButton);
+
+    expect(announce).toHaveBeenCalledWith('Loading more links', { delay: LOADING_ANNOUNCEMENT_DELAY });
+  });
+
+  test('withdraws the announcement of the older events loading once they load', async () => {
+    const cancelAnnouncement = jest.fn();
+    announce.mockReturnValue(cancelAnnouncement);
+    jest.spyOn(HTMLElement.prototype, 'offsetParent', 'get').mockImplementation(function () {
+      return this.parentNode;
+    });
+    fetchSubjectReportedEvents.mockImplementation((_, { nextPageUrl }) => async () => (nextPageUrl
+      ? { next: NEXT_PAGE_URL, results: [makeEvent('Fence break', '2026-08-01T10:00:00Z')] }
+      : { next: NEXT_PAGE_URL, results: events }));
+    renderLinks();
+
+    expect(await screen.findByRole('link', { name: 'View event Fence break' })).toBeVisible();
+    expect(announce).toHaveBeenCalledWith('Loading more links', { delay: LOADING_ANNOUNCEMENT_DELAY });
+    await waitFor(() => expect(cancelAnnouncement).toHaveBeenCalled());
   });
 
   test('loads the older events when the user tries again after they could not be loaded', async () => {

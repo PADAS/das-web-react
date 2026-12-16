@@ -100,8 +100,8 @@ describe('SideBar - PatrolsManager - PatrolsFeed', () => {
 
     renderPatrolsFeed();
 
-    expect(screen.getByRole('status')).toHaveTextContent('Loading patrol data');
-    expect(within(screen.getByRole('status')).getByTestId('patrolListSkeleton')).toBeInTheDocument();
+    expect(screen.getByText('Loading patrol data')).toBeInTheDocument();
+    expect(screen.getByTestId('patrolListSkeleton')).toBeInTheDocument();
     expect(await screen.findByText('No patrols to display.')).toBeInTheDocument();
   });
 

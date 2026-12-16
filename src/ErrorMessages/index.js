@@ -1,35 +1,54 @@
-import { memo, useState } from 'react';
-import Accordion from 'react-bootstrap/Accordion';
-import Alert from 'react-bootstrap/Alert';
+import { memo, useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+
+import { ReactComponent as CrossIcon } from '../common/images/icons/cross.svg';
+
+import { announce } from '../utils/announcer';
 
 import * as styles from './styles.module.scss';
 
 const ErrorMessages = ({ errorData, onClose, title }) => {
   const { t } = useTranslation('reports', { keyPrefix: 'errorMessages' });
 
-  const [isDetailsOpen, setIsDetailsOpen] = useState(false);
+  const errorListId = useId();
 
-  return <Alert className={styles.alert} data-testid="errors-alert" dismissible={true} onClose={onClose}>
-    <Accordion onSelect={() => setIsDetailsOpen(!isDetailsOpen)}>
-      <span>{title}</span>
+  const [isErrorListShown, setIsErrorListShown] = useState(false);
 
-      <Accordion.Header
-        className={styles.alertLink}
-        eventKey="1"
+  // Each failure brings new errorData. A live region here would read it all
+  // again each time the details toggle changes.
+  useEffect(() => announce(title, { isAssertive: true }), [errorData, title]);
+
+  return <div className={styles.errorMessages}>
+    <div className={styles.content}>
+      <p className={styles.title}>{title}</p>
+
+      <button
+        aria-controls={errorListId}
+        aria-expanded={isErrorListShown}
+        className={styles.detailsButton}
+        onClick={() => setIsErrorListShown(!isErrorListShown)}
+        type="button"
       >
-        {t(`accordionHeaderButton.${isDetailsOpen ? 'open' : 'closed'}`)}
-      </Accordion.Header>
+        {t(isErrorListShown ? 'hideDetailsButtonLabel' : 'showDetailsButtonLabel')}
+      </button>
 
-      <Accordion.Body aria-expanded="false" className={styles.alertList} eventKey="1" role="menuitem">
-        <ul>
-          {errorData.map((item) => <li data-testid="error-message" key={`${item.label} ${item.message}`}>
-            <strong>{item.label}</strong>{item.message && <span>: {item.message}</span>}
-          </li>)}
-        </ul>
-      </Accordion.Body>
-    </Accordion>
-  </Alert>;
+      <ul className={styles.errorList} hidden={!isErrorListShown} id={errorListId}>
+        {errorData.map((error) => <li key={`${error.label} ${error.message}`}>
+          <strong>{error.label}</strong>{error.message && <span>: {error.message}</span>}
+        </li>)}
+      </ul>
+    </div>
+
+    <button
+      aria-label={t('closeButtonLabel')}
+      className={styles.closeButton}
+      onClick={onClose}
+      title={t('closeButtonLabel')}
+      type="button"
+    >
+      <CrossIcon aria-hidden="true" />
+    </button>
+  </div>;
 };
 
 export default memo(ErrorMessages);

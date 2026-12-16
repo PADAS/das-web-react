@@ -148,7 +148,7 @@ describe('SideBar - MapLayersTab - SubjectsTab', () => {
       data: { ...store.data, subjectGroups: [], subjectGroupsStatus: { error: null, isLoaded: false } },
     });
 
-    expect(screen.getByRole('status')).toHaveTextContent('Loading subjects');
+    expect(screen.getByText('Loading subjects')).toBeInTheDocument();
     expect(screen.getByTestId('subjectsTabSkeleton')).toBeInTheDocument();
     expect(screen.queryByRole('heading')).not.toBeInTheDocument();
   });
@@ -162,7 +162,7 @@ describe('SideBar - MapLayersTab - SubjectsTab', () => {
       },
     });
 
-    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.queryByText('Loading subjects')).not.toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent("The subjects couldn't be loaded.");
   });
 

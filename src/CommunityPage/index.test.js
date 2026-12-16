@@ -6,6 +6,7 @@ import userEvent from '@testing-library/user-event';
 import { eventTypes } from '../__test-helpers/fixtures/event-types';
 import { mockStore } from '../__test-helpers/MockStore';
 import { act, render, screen, waitFor } from '../test-utils';
+import { announce } from '../utils/announcer';
 import CommunityPage from './';
 import EventOverview from '../SideBar/EventsManager/EventOverview';
 import { fetchCommunityInfo } from '../ducks/community';
@@ -109,6 +110,50 @@ describe('CommunityPage', () => {
     jest.restoreAllMocks();
     jest.useRealTimers();
     window.localStorage.clear();
+  });
+
+  describe('loading', () => {
+    beforeEach(() => {
+      fetchCommunityInfo.mockReturnValue(() => new Promise(() => {}));
+    });
+
+    test('shows a skeleton of the type list while the community loads', () => {
+      renderPage();
+
+      expect(screen.getByTestId('communityPageSkeleton')).toBeInTheDocument();
+      expect(screen.getAllByTestId('communityPageSkeleton-type')).toHaveLength(4);
+      expect(screen.getByText('Loading event types')).toBeInTheDocument();
+      expect(announce).toHaveBeenCalledWith('Loading event types', expect.any(Object));
+      expect(screen.queryByTestId(`categoryList-button-${TYPE_A.id}`)).not.toBeInTheDocument();
+    });
+
+    test('shows a skeleton of the event form while the community of a type link loads', () => {
+      useParams.mockReturnValue({ value: COMMUNITY_VALUE, '*': TYPE_A.value });
+
+      renderPage();
+
+      expect(screen.getByTestId('eventOverviewSkeleton')).toBeInTheDocument();
+      expect(screen.queryByTestId('communityPageSkeleton')).not.toBeInTheDocument();
+      expect(EventOverview).not.toHaveBeenCalled();
+    });
+
+    test('replaces the skeleton with the type list once the community loads', async () => {
+      fetchCommunityInfo.mockReturnValue(() => Promise.resolve({ name: 'Test Community' }));
+
+      renderPage();
+
+      expect(await screen.findByTestId(`categoryList-button-${TYPE_A.id}`)).toBeInTheDocument();
+      expect(screen.queryByTestId('communityPageSkeleton')).not.toBeInTheDocument();
+    });
+
+    test('shows a skeleton of the event form while redirecting to the only type', async () => {
+      fetchCommunityInfo.mockReturnValue(() => Promise.resolve({ name: 'Test Community' }));
+
+      renderPage([TYPE_A]);
+
+      await waitFor(() => expect(navigate).toHaveBeenCalled());
+      expect(screen.getByTestId('eventOverviewSkeleton')).toBeInTheDocument();
+    });
   });
 
   describe('type selection view', () => {

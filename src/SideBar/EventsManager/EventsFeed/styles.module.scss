@@ -25,20 +25,6 @@
     justify-content: center;
     padding: 1rem;
 
-    h6 {
-      align-items: center;
-      display: flex;
-      margin: 0;
-      min-height: 2.25rem;
-
-      + div {
-        font-size: 0.875rem;
-        font-style: italic;
-        padding: 0 1rem;
-        width: 100%;
-      }
-    }
-
     .retryButton {
       @include buttons.chip-text-button;
     }

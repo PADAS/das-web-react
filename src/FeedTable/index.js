@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useId, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { AgGridReact } from 'ag-grid-react';
 import {
   CellStyleModule,
@@ -30,6 +30,7 @@ import useMenuToggle from '../hooks/useMenuToggle';
 
 import FeedTableSkeleton from './FeedTableSkeleton';
 import HeaderCell from './HeaderCell';
+import LoadingStatus from '../LoadingStatus';
 import Menu from '../Menu';
 import TitleCell from './TitleCell';
 
@@ -236,7 +237,7 @@ export const LoadingOverlay = ({ api, isLoadingRows }) => {
   }, [api]);
 
   return isLoadingRows
-    ? <div className={styles.loadingOverlay} role="status">
+    ? <LoadingStatus className={styles.loadingOverlay} label={t('loadingLabel')}>
       <FeedTableSkeleton
         columns={api.getAllDisplayedColumns().map((column) => ({
           isSelectable: feedTable.isSelectable,
@@ -247,9 +248,7 @@ export const LoadingOverlay = ({ api, isLoadingRows }) => {
         ref={skeletonRef}
         style={{ marginLeft: calcSkeletonMarginLeft(api) }}
       />
-
-      <span className="sr-only">{t('loadingLabel')}</span>
-    </div>
+    </LoadingStatus>
     : <MoonLoader className={styles.exportLoader} size={EXPORT_LOADER_SIZE} />;
 };
 
@@ -268,6 +267,7 @@ const FeedTable = ({
   onLoadMore,
   onOpenRow,
   onSortChanged,
+  ref,
   renderBulkActions,
   rowData,
   statusMessage,
@@ -406,6 +406,17 @@ const FeedTable = ({
     setHiddenColumns(nextHiddenColumns);
     writeStored(storageKey('hiddenColumns', tableKey), nextHiddenColumns);
   };
+
+  // The grid never focuses its cells, so it takes the focus itself, offered
+  // only once ready, since AG Grid renders it after its first commit.
+  useImperativeHandle(ref, () => gridApi ? {
+    focus: () => {
+      const grid = gridElement.querySelector('[role="grid"]');
+
+      grid.tabIndex = -1;
+      grid.focus();
+    },
+  } : null, [gridApi, gridElement]);
 
   useEffect(() => {
     gridApi?.setGridAriaProperty('label', ariaLabel ?? null);

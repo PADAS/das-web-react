@@ -108,7 +108,7 @@ describe('SideBar - SubjectsManager - SubjectsTab', () => {
     state.data.subjectGroupsStatus.isLoaded = false;
     renderSubjectsTab();
 
-    expect(screen.getByRole('status')).toHaveTextContent('Loading subjects');
+    expect(screen.getByText('Loading subjects')).toBeInTheDocument();
     expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
   });
 
@@ -116,7 +116,7 @@ describe('SideBar - SubjectsManager - SubjectsTab', () => {
     state.data.subjectGroupsStatus.isLoaded = false;
     renderSubjectsTab();
 
-    expect(within(screen.getByRole('status')).getByTestId('subjectsTabSkeleton')).toBeInTheDocument();
+    expect(screen.getByTestId('subjectsTabSkeleton')).toBeInTheDocument();
     expect(screen.queryByRole('search')).not.toBeInTheDocument();
   });
 
@@ -149,7 +149,7 @@ describe('SideBar - SubjectsManager - SubjectsTab', () => {
     state.data.subjectsStatus.isLoaded = false;
     renderSubjectsTab();
 
-    expect(screen.getByRole('status')).toHaveTextContent('Loading subjects');
+    expect(screen.getByText('Loading subjects')).toBeInTheDocument();
   });
 
   test('fetches every subject the user can see once', () => {
@@ -211,7 +211,7 @@ describe('SideBar - SubjectsManager - SubjectsTab', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
 
-    expect(screen.getByRole('status')).toHaveTextContent('Loading subjects');
+    expect(screen.getByText('Loading subjects')).toBeInTheDocument();
 
     resolveFetchSubjects();
 

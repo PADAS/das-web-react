@@ -27,6 +27,7 @@
     "coolOffTypeUnavailable": "Disponible dans {{timeRemaining}}",
     "formSubmitted": "Envoyé avec succès",
     "invalidCommunityUrl": "URL de communauté non valide",
+    "loadingLabel": "Chargement des types d'événement",
     "searchPlaceholder": "Rechercher des types d'événement..."
   },
   "datePicker": {
@@ -51,6 +52,9 @@
     "offlineToastMessage": "Vous êtes actuellement hors ligne. EarthRanger risque de mal fonctionner. Veuillez vérifier votre connexion internet.",
     "reconnectionToastMessage": "De retour en ligne!"
   },
+  "earthRangerIconLoadingOverlay": {
+    "loadingMessage": "Chargement d'EarthRanger"
+  },
   "earthRangerLogo": {
     "title": "Logo EarthRanger"
   },
@@ -59,8 +63,8 @@
   },
   "errorMessage": {
     "defaultMessage": "Une erreur s'est produite",
-    "hideDetailsButton": "Masquer les Détails",
-    "showDetailsButton": "Afficher les Détails"
+    "hideDetailsButtonLabel": "Masquer les détails",
+    "showDetailsButtonLabel": "Afficher les détails"
   },
   "featureTip": {
     "card": {
@@ -171,6 +175,9 @@
     "textSearchLabel": "Rechercher un lieu par nom",
     "textSearchPlaceholder": "Rechercher un lieu"
   },
+  "loadingOverlay": {
+    "defaultMessage": "Chargement"
+  },
   "locationJumpButton": {
     "title": "Naviguer à la position suivante"
   },
@@ -217,10 +224,10 @@
       "yesterday": "hier"
     },
     "messageSummaryList": {
-      "loadingEmptyMessage": "Chargement des messages..."
+      "loadingLabel": "Chargement des messages"
     },
     "paramFedMessageList": {
-      "loadingEmptyMessage": "Chargement des messages..."
+      "loadingLabel": "Chargement des messages"
     },
     "senderDetails": {
       "radioIconTitle": "Icône de radio pour {{subjectName}}"
@@ -453,6 +460,7 @@
             "emptyStateMessage": "Ajustez votre recherche pour trouver ce que vous cherchez.",
             "emptyStateMessageTitle": "Aucun résultat trouvé.",
             "instructions": "Rechercher d'autres systèmes de référence de coordonnées",
+            "loadingLabel": "Chargement des systèmes de référence de coordonnées",
             "readMoreLessButton": {
               "less": "Lire moins",
               "more": "Lire plus"
@@ -561,8 +569,8 @@
   "toastBody": {
     "defaultLinkTitle": "Cliquez ici  ",
     "defaultMessage": "Une erreur s'est produite",
-    "hideDetailsButton": "Masquer les Détails",
-    "showDetailsButton": "Afficher les Détails"
+    "hideDetailsButton": "Masquer les détails",
+    "showDetailsButton": "Afficher les détails"
   },
   "viewSubjectLink": {
     "linkLabel": "Voir {{name}}",

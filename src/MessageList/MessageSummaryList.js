@@ -1,20 +1,16 @@
-import { memo, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import MoonLoader from 'react-spinners/MoonLoader';
+import { memo, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { extractSubjectFromMessage } from '../utils/messaging';
-import {
-  fetchAllMessages,
-  fetchMessagesNextPage,
-  fetchMessagesSuccess,
-  updateMessageFromRealtime,
-} from '../ducks/messaging';
+import { fetchAllMessages, fetchMessagesSuccess, updateMessageFromRealtime } from '../ducks/messaging';
 import MessageContext from '../InReach/context';
 import { SENDER_DETAIL_STYLES } from './SenderDetails';
 import { SocketContext } from '../withSocketConnection';
 import WithMessageContext from '../InReach';
 
+import LoadingStatus from '../LoadingStatus';
 import MessageList, { MESSAGE_LIST_TYPES } from './';
+import MessageListSkeleton from './MessageListSkeleton';
 
 import * as styles from './styles.module.scss';
 
@@ -25,15 +21,14 @@ const MessageSummaryList = (props) => {
   const { state, dispatch } = useContext(MessageContext);
 
   const containerRef = useRef(null);
-  const loadStateTimeoutRef = useRef(null);
 
-  const [loading, setLoadState] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
 
   const mostRecentMessagesPerSubject = useMemo(() => state.results.reduce((accumulator, message) => {
     const subjectId = extractSubjectFromMessage(message)?.id;
 
     const itemIndex = accumulator.findIndex((item) => extractSubjectFromMessage(item)?.id === subjectId);
-    if (!itemIndex > -1) {
+    if (itemIndex === -1) {
       return [...accumulator, message];
     } else {
       const messageIsNewerThanExistingEntry = (new Date(message.message_time) - new Date(accumulator[itemIndex].message_time)) > 0;
@@ -44,16 +39,6 @@ const MessageSummaryList = (props) => {
     }
   }, []), [state.results]);
 
-  const loadMoreMessages = useCallback(() => {
-    setLoadState(true);
-    clearTimeout(loadStateTimeoutRef.current);
-    fetchMessagesNextPage(state.next)
-      .then((response) => dispatch(fetchMessagesSuccess(response.data.data)))
-      .finally(() => {
-        loadStateTimeoutRef.current = setTimeout(() => setLoadState(false), 150);
-      });
-  }, [dispatch, state.next]);
-
   useEffect(() => {
     const handleRealtimeMessage = ({ data }) => dispatch(updateMessageFromRealtime(data));
 
@@ -63,29 +48,21 @@ const MessageSummaryList = (props) => {
   }, [dispatch, socket]);
 
   useEffect(() => {
-    // Updating state from this effect is intended.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setLoadState(true);
     fetchAllMessages({ page_size: 100, recent_message: 1 })
       .then((results) => dispatch(fetchMessagesSuccess({ results })))
       .catch((error) => console.warn('error fetching messages', { error }))
-      .finally(() => {
-        loadStateTimeoutRef.current = setTimeout(() => setLoadState(false), 150);
-      });
+      .finally(() => setIsLoading(false));
   }, [dispatch]);
 
   return <div ref={containerRef} className={styles.scrollContainer}>
-    {loading
-      ? <div className={styles.loaderWrapper}>
-        <MoonLoader color="var(--er-ui-cta-primary)" />
-      </div>
+    {isLoading
+      ? <LoadingStatus className={styles.loader} label={t('loadingLabel')}>
+        <MessageListSkeleton type={MESSAGE_LIST_TYPES.SUMMARY} />
+      </LoadingStatus>
       : <MessageList
         className={styles.summaryList}
         containerRef={containerRef}
-        emptyMessage={loading ? t('loadingEmptyMessage') : undefined}
-        hasMore={!!state.next}
         messages={mostRecentMessagesPerSubject}
-        onScroll={loadMoreMessages}
         senderDetailStyle={SENDER_DETAIL_STYLES.SUBJECT}
         type={MESSAGE_LIST_TYPES.SUMMARY}
         {...props}

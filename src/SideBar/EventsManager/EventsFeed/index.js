@@ -1,4 +1,4 @@
-import { lazy, memo, Suspense, useContext, useMemo, useRef, useState } from 'react';
+import { lazy, memo, Suspense, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import InfiniteScroll from 'react-infinite-scroller';
 import MoonLoader from 'react-spinners/MoonLoader';
 import { useDispatch, useSelector } from 'react-redux';
@@ -6,8 +6,8 @@ import { useTranslation } from 'react-i18next';
 
 import { calcTimePropForSortConfig, sortEventsBySortConfig } from '../../../utils/event-filter';
 import { fetchNextEventFeedPage } from '../../../ducks/events';
+import { FOCUSABLE_SELECTOR, TAB_KEYS } from '../../../constants';
 import { selectEventLinkPermissions } from '../../../selectors/event-links';
-import { TAB_KEYS } from '../../../constants';
 import useEventLinking from '../../../hooks/useEventLinking';
 
 import DelayedUnmount from '../../../DelayedUnmount';
@@ -52,10 +52,13 @@ const EventsFeed = ({ eventsFeed }) => {
   const { scrollRef } = useContext(SidebarScrollContext);
 
   const emptyStateMessageRef = useRef(null);
+  const isRetryingRef = useRef(false);
+  const retryButtonRef = useRef(null);
 
   const { isTableView } = useFeedTableView();
   const isListReturning = useIsListReturning(isTableView);
 
+  const [eventsTable, setEventsTable] = useState(null);
   const [tableToolbarContainer, setTableToolbarContainer] = useState(null);
 
   const feedEvents = eventsFeed.events.results ?? EMPTY_EVENTS;
@@ -71,6 +74,9 @@ const EventsFeed = ({ eventsFeed }) => {
   ), [eventsFeed.feedSort, eventsFeed.shouldExcludeContained, feedEvents]);
 
   const hasMoreEvents = events.length > 0 && !!eventsFeed.events.next;
+  // The error stays until a request succeeds: a load, such as a retry's,
+  // replaces it while it runs, and a silent refresh leaves it.
+  const isErrorShown = !!eventsFeed.events.error && !eventsFeed.loadingEventFeed;
 
   // Adding to an incident can drop the row the modal opened from, which would
   // take the focus. InfiniteScroll keeps the node of its list to itself.
@@ -87,6 +93,28 @@ const EventsFeed = ({ eventsFeed }) => {
     }
   };
 
+  const onRetryButtonClick = () => {
+    isRetryingRef.current = true;
+    eventsFeed.loadFeedEvents();
+  };
+
+  useEffect(() => {
+    // The retry button leaves with the error, so once the feed loads the focus
+    // moves to what replaced it, unless the user moved it meanwhile.
+    if (isRetryingRef.current && !eventsFeed.loadingEventFeed) {
+      const hasUserMovedFocus = !!document.activeElement?.matches(FOCUSABLE_SELECTOR);
+      const focusTarget = retryButtonRef.current
+        ?? (isTableView ? eventsTable : scrollRef.current?.querySelector('ul') ?? emptyStateMessageRef.current);
+
+      if (!hasUserMovedFocus) {
+        focusTarget?.focus();
+      }
+
+      // The table can be ready after its rows, so the focus waits for it.
+      isRetryingRef.current = !hasUserMovedFocus && !focusTarget;
+    }
+  }, [eventsFeed.loadingEventFeed, eventsTable, isTableView, scrollRef]);
+
   return <ErrorBoundary>
     <div className={`${styles.eventsFeed} ${isTableView ? styles.tableView : ''} ${
       isListReturning ? styles.listReturning : ''
@@ -95,31 +123,36 @@ const EventsFeed = ({ eventsFeed }) => {
         <SortControls isTableView={isTableView} />
       </EventFilter>
 
-      {!!eventsFeed.events.error && <div className={styles.errorState}>
+      {isErrorShown && <div className={styles.errorState}>
         <ErrorMessage details={eventsFeed.events.error} message={t('fetchErrorMessage')} />
 
-        <button className={styles.retryButton} onClick={() => eventsFeed.loadFeedEvents()} type="button">
+        <button className={styles.retryButton} onClick={onRetryButtonClick} ref={retryButtonRef} type="button">
           {t('retryButton')}
         </button>
       </div>}
 
-      {!eventsFeed.events.error && isTableView && <Suspense fallback={<DetailViewLoader
+      {!isErrorShown && isTableView && <Suspense fallback={<DetailViewLoader
         className={styles.loader}
         label={t('loadingLabel')}
       >
         <FeedTableSkeleton />
       </DetailViewLoader>}>
-        <EventsTable events={events} eventsFeed={eventsFeed} toolbarContainer={tableToolbarContainer} />
+        <EventsTable
+          events={events}
+          eventsFeed={eventsFeed}
+          ref={setEventsTable}
+          toolbarContainer={tableToolbarContainer}
+        />
       </Suspense>}
 
-      {!eventsFeed.events.error && !isTableView && eventsFeed.loadingEventFeed && <DetailViewLoader
+      {!isTableView && eventsFeed.loadingEventFeed && <DetailViewLoader
         className={styles.loader}
         label={t('loadingLabel')}
       >
         <EventListSkeleton />
       </DetailViewLoader>}
 
-      {!eventsFeed.events.error && !isTableView && !eventsFeed.loadingEventFeed && events.length === 0 && <p
+      {!isErrorShown && !isTableView && !eventsFeed.loadingEventFeed && events.length === 0 && <p
         className={styles.emptyStateMessage}
         ref={emptyStateMessageRef}
         tabIndex={-1}
@@ -127,7 +160,7 @@ const EventsFeed = ({ eventsFeed }) => {
         {t('emptyStateMessage')}
       </p>}
 
-      {!eventsFeed.events.error && !isTableView && !eventsFeed.loadingEventFeed && events.length > 0 && <ScrollRestoration
+      {!isErrorShown && !isTableView && !eventsFeed.loadingEventFeed && events.length > 0 && <ScrollRestoration
         className={styles.eventListScrollContainer}
         namespace={TAB_KEYS.EVENTS}
       >
@@ -152,11 +185,9 @@ const EventsFeed = ({ eventsFeed }) => {
           />)}
 
           {hasMoreEvents && <li className={styles.loadingMoreItem} key="loading-more-events">
-            <div role="status">
-              <MoonLoader aria-hidden color="var(--er-ui-cta-primary)" size={LOADING_MORE_SPINNER_SIZE} />
+            <MoonLoader aria-hidden color="var(--er-ui-cta-primary)" size={LOADING_MORE_SPINNER_SIZE} />
 
-              <span className="sr-only">{t('loadingMoreLabel')}</span>
-            </div>
+            <span className="sr-only">{t('loadingMoreLabel')}</span>
           </li>}
         </InfiniteScroll>
       </ScrollRestoration>}

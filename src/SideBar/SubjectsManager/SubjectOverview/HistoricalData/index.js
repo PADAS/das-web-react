@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useEffectEvent, useId, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { isCancel } from 'axios';
 import Overlay from 'react-bootstrap/Overlay';
@@ -13,6 +13,7 @@ import { ReactComponent as ChevronRightIcon } from '../../../../common/images/ic
 import { ReactComponent as DoubleChevronLeftIcon } from '../../../../common/images/icons/double-chevron-left.svg';
 import { ReactComponent as DoubleChevronRightIcon } from '../../../../common/images/icons/double-chevron-right.svg';
 
+import { announce } from '../../../../utils/announcer';
 import { calcDisplayNameForSubject, subjectIsStatic } from '../../../../utils/subjects';
 import { EMPTY_VALUE, POPOVER_POPPER_CONFIG, SORT_DIRECTION } from '../../../../constants';
 import {
@@ -30,6 +31,7 @@ import DateRangePopover from '../../../../DateRangePopover';
 import DateTime from '../../../../DateTime';
 import HistoricalDataSkeleton from './Skeleton';
 import IconTooltip from '../../../../IconTooltip';
+import LoadingStatus from '../../../../LoadingStatus';
 
 import * as styles from './styles.module.scss';
 
@@ -104,6 +106,8 @@ const HistoricalData = ({ subject }) => {
   // A page stays shown until the next one loads, so the table keeps its place.
   const isLoading = !hasLoadFailed && observationsPage?.requestKey !== requestKey;
   const observations = observationsPage?.observations ?? null;
+  // The observers' error shows above a table only.
+  const isSourcesLoadErrorShown = hasSourcesLoadFailed && !hasLoadFailed && !!observations?.length;
   const pageCount = Math.max(Math.ceil((observationsPage?.count ?? 0) / SUBJECT_OBSERVATIONS_PAGE_SIZE), 1);
   const hasLocationColumn = !subjectIsStatic(subject);
   // Each reading gets a column, the subject's latest first so they hold their
@@ -185,11 +189,9 @@ const HistoricalData = ({ subject }) => {
     }
 
     if (!observations) {
-      return <div role="status">
+      return <LoadingStatus label={t('loadingLabel')}>
         <HistoricalDataSkeleton aria-hidden="true" hasLocationColumn={hasLocationColumn} />
-
-        <span className="sr-only">{t('loadingLabel')}</span>
-      </div>;
+      </LoadingStatus>;
     }
 
     if (!observations.length) {
@@ -201,8 +203,8 @@ const HistoricalData = ({ subject }) => {
     }
 
     return <>
-      {hasSourcesLoadFailed && <div className={styles.sourcesLoadError}>
-        <p className={styles.sourcesLoadErrorMessage} role="alert">{t('sourcesLoadErrorMessage')}</p>
+      {isSourcesLoadErrorShown && <div className={styles.sourcesLoadError}>
+        <p className={styles.sourcesLoadErrorMessage}>{t('sourcesLoadErrorMessage')}</p>
 
         <button className={styles.retryButton} onClick={onRetryLoadSources} type="button">
           {t('retryButtonLabel')}
@@ -280,6 +282,15 @@ const HistoricalData = ({ subject }) => {
     <Icon aria-hidden="true" />
   </button>;
 
+  // Its message replaces the table, so it stops the user's task.
+  const announceLoadFailure = useEffectEvent(() => announce(
+    t(isLoadForbidden ? 'noPermissionMessage' : 'loadErrorMessage'),
+    { isAssertive: true }
+  ));
+
+  // Only the observers' names are missing, so the table stays usable.
+  const announceSourcesLoadFailure = useEffectEvent(() => announce(t('sourcesLoadErrorMessage')));
+
   // Without the providers, the table names each by its key.
   useEffect(() => {
     const abortController = new AbortController();
@@ -345,6 +356,13 @@ const HistoricalData = ({ subject }) => {
 
     return () => abortController.abort();
   }, [dateRange.lower, dateRange.upper, dispatch, page, requestKey, sortDirection, subject.id]);
+
+  useEffect(() => hasLoadFailed ? announceLoadFailure() : undefined, [hasLoadFailed, isLoadForbidden]);
+
+  useEffect(
+    () => isSourcesLoadErrorShown ? announceSourcesLoadFailure() : undefined,
+    [isSourcesLoadErrorShown]
+  );
 
   return <div className={styles.historicalData} ref={scrollContainerRef}>
     <div className={styles.section}>

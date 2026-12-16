@@ -3,11 +3,14 @@
     "historicalDataModalTitle": "Données Historiques: {{subjectName}}"
   },
   "subjectHistoricalDataModal": {
+    "loadErrorMessage": "Les données historiques n'ont pas pu être chargées.",
+    "loadingLabel": "Chargement des données historiques",
     "observationRow": {
       "noDataLabel": "Aucune donnée",
       "observationOutsideBboxTooltipButtonLabel": "Plus d’informations sur le format de l’emplacement",
       "observationOutsideBboxTooltipTitle": "L’emplacement est affiché au format DEG. EPSG:{{epsgCode}} {{crsName}} n’est pas pris en charge à cet emplacement."
     },
+    "retryButtonLabel": "Réessayez",
     "tableDateHeader": "Date",
     "tableLocationHeader": "Position"
   },
@@ -23,6 +26,7 @@
       "more": "Plus de détails >"
     },
     "dateTimeSuffix": "auparavant",
+    "detailsLoadingLabel": "Chargement des détails",
     "micActivityHeader": "Activité du microphone",
     "noHistoricalDataSpan": "Aucune donnée historique",
     "subjectIconAlt": "Icône de l'appareil {{name}}"

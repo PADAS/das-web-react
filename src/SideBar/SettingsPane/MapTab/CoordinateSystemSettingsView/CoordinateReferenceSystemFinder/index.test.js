@@ -1,6 +1,7 @@
 import userEvent from '@testing-library/user-event';
 import { Provider } from 'react-redux';
 
+import { announce } from '../../../../../utils/announcer';
 import { render, screen, waitFor, within } from '../../../../../test-utils';
 import { epsg2154, epsg2946, epsg32633, epsg32719, epsg3857, epsg5367 } from '../../../../../__test-helpers/fixtures/location';
 import { mockStore } from '../../../../../__test-helpers/MockStore';
@@ -34,13 +35,15 @@ describe('SideBar - SettingsPane - MapTab - CoordinateSystemSettingsView - Coord
     </Provider>
   );
 
-  test('shows a loader in the results table while loading the supported CRS', async () => {
+  test('shows a page of skeleton rows in the results table while loading the supported CRS', async () => {
     renderCoordinateReferenceSystemFinder();
 
-    const resultsTable = screen.getByRole('table', { name: 'List of coordinate reference system search results' });
-    const firstResultsRow = within(resultsTable).getAllByRole('row')[1];
+    expect(screen.getAllByTestId('coordinateReferenceSystemFinder-skeletonRow')).toHaveLength(10);
+    expect(screen.getByText('Loading coordinate reference systems')).toBeInTheDocument();
+    expect(announce).toHaveBeenCalledWith('Loading coordinate reference systems', expect.any(Object));
 
-    expect(within(firstResultsRow).getByTestId('moonLoader')).toBeVisible();
+    await waitFor(() => expect(screen.queryByTestId('coordinateReferenceSystemFinder-skeletonRow'))
+      .not.toBeInTheDocument());
   });
 
   test('shows the CRS results in the table once the supported CRS are loaded', async () => {
@@ -48,15 +51,14 @@ describe('SideBar - SettingsPane - MapTab - CoordinateSystemSettingsView - Coord
 
     const resultsTable = screen.getByRole('table', { name: 'List of coordinate reference system search results' });
 
-    expect(within(resultsTable).getAllByRole('row')[1])
-      .not.toHaveTextContent('2001Antigua 1943 / British West Indies GridAntigua island - onshore.Add');
+    expect(within(resultsTable).queryByText('Antigua 1943 / British West Indies Grid')).not.toBeInTheDocument();
 
     await waitFor(() => {
       const resultRows = within(resultsTable).getAllByRole('row');
 
       // The first row is the table header row.
       expect(resultRows).toHaveLength(11);
-      expect(within(resultRows[1]).queryByTestId('moonLoader')).toBeNull();
+      expect(screen.queryByText('Loading coordinate reference systems')).not.toBeInTheDocument();
       expect(resultRows[1])
         .toHaveTextContent('2001Antigua 1943 / British West Indies GridAntigua island - onshore.Add');
     });

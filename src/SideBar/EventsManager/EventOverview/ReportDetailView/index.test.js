@@ -280,6 +280,7 @@ describe('SideBar - EventsManager - EventOverview - ReportDetailView', () => {
 
   afterEach(() => {
     jest.restoreAllMocks();
+    jest.useRealTimers();
   });
 
   test('does not fetch the event schema if it is loaded already', async () => {
@@ -572,7 +573,7 @@ describe('SideBar - EventsManager - EventOverview - ReportDetailView', () => {
     document.querySelector('form').noValidate = true;
     await userEvent.click(await screen.findByText('Save'));
 
-    expect(await screen.findAllByTestId('error-message')).not.toHaveLength(0);
+    expect(await screen.findByText('Error saving event.')).toBeVisible();
     expect(generateSaveActionsForReportLikeObject).not.toHaveBeenCalled();
   });
 
@@ -1122,6 +1123,52 @@ describe('SideBar - EventsManager - EventOverview - ReportDetailView', () => {
     await userEvent.click(saveButton);
 
     expect(await screen.findByText('Error saving event.')).toBeDefined();
+  });
+
+  test('keeps the error messages until the user closes them', async () => {
+    jest.useFakeTimers({ advanceTimers: true });
+    executeSaveActionsMock = jest.fn(() => Promise.reject());
+    executeSaveActions.mockImplementation(executeSaveActionsMock);
+
+    renderWithWrapper(
+      <ReportDetailView
+            isNewReport
+            newReportTypeId="6c90e5f5-ae8e-4e7f-a8dd-26e5d2909a74"
+            reportId="456"
+          />
+    );
+
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Event title' }), '2');
+    await userEvent.tab();
+    await userEvent.click(await screen.findByText('Save'));
+    await screen.findByText('Error saving event.');
+    act(() => jest.advanceTimersByTime(60000));
+
+    expect(screen.getByText('Error saving event.')).toBeVisible();
+  });
+
+  test('removes the error messages once a later save succeeds', async () => {
+    executeSaveActionsMock = jest.fn()
+      .mockRejectedValueOnce()
+      .mockResolvedValue([{ data: { data: { id: 'saved' } } }]);
+    executeSaveActions.mockImplementation(executeSaveActionsMock);
+
+    renderWithWrapper(
+      <ReportDetailView
+            isNewReport
+            newReportTypeId="6c90e5f5-ae8e-4e7f-a8dd-26e5d2909a74"
+            reportId="456"
+          />
+    );
+
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Event title' }), '2');
+    await userEvent.tab();
+    await userEvent.click(await screen.findByText('Save'));
+    await screen.findByText('Error saving event.');
+    await userEvent.click(screen.getByText('Save'));
+
+    await waitFor(() => expect(screen.queryByText('Error saving event.')).not.toBeInTheDocument());
+    expect(executeSaveActions).toHaveBeenCalledTimes(2);
   });
 
   test('shows a human-readable error message for an HTTP error response when saving fails', async () => {

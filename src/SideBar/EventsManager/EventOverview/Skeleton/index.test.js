@@ -6,7 +6,7 @@ describe('SideBar - EventsManager - EventOverview - Skeleton', () => {
   test('announces that the event data is loading', () => {
     render(<EventOverviewSkeleton />);
 
-    expect(screen.getByRole('status')).toHaveTextContent('Loading event data');
+    expect(screen.getByText('Loading event data')).toBeInTheDocument();
   });
 
   test('links back to the events feed', () => {
@@ -26,6 +26,18 @@ describe('SideBar - EventsManager - EventOverview - Skeleton', () => {
     render(<EventOverviewSkeleton />);
 
     expect(screen.getByRole('link', { name: 'Close sidebar' })).toHaveAttribute('href', '/');
+  });
+
+  test('draws the serial number', () => {
+    render(<EventOverviewSkeleton />);
+
+    expect(screen.getByTestId('eventOverviewSkeleton-serialNumber')).toBeInTheDocument();
+  });
+
+  test('leaves out the serial number of a community event, which is always new', () => {
+    render(<EventOverviewSkeleton isCommunity />);
+
+    expect(screen.queryByTestId('eventOverviewSkeleton-serialNumber')).not.toBeInTheDocument();
   });
 
   test('draws the section links', () => {

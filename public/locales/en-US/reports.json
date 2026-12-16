@@ -1,9 +1,8 @@
 {
   "errorMessages": {
-    "accordionHeaderButton": {
-      "closed": "See details",
-      "open": "Hide details"
-    }
+    "closeButtonLabel": "Close",
+    "hideDetailsButtonLabel": "Hide details",
+    "showDetailsButtonLabel": "See details"
   },
   "eventIcon": {
     "collectionTitle": "Collection"

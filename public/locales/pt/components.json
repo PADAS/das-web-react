@@ -27,6 +27,7 @@
     "coolOffTypeUnavailable": "Disponível em {{timeRemaining}}",
     "formSubmitted": "Enviado com sucesso",
     "invalidCommunityUrl": "URL da comunidade inválida",
+    "loadingLabel": "Carregando tipos de evento",
     "searchPlaceholder": "Pesquisar tipos de evento..."
   },
   "datePicker": {
@@ -51,6 +52,9 @@
     "offlineToastMessage": "Você está desconectado. EarthRanger pode não funcionar conforme esperado. Por favor, verifique sua conexão.",
     "reconnectionToastMessage": "Conectado novamente!"
   },
+  "earthRangerIconLoadingOverlay": {
+    "loadingMessage": "Carregando EarthRanger"
+  },
   "earthRangerLogo": {
     "title": "Logo da EarthRanger"
   },
@@ -59,8 +63,8 @@
   },
   "errorMessage": {
     "defaultMessage": "Ocorreu um erro",
-    "hideDetailsButton": "Ocultar detalhes",
-    "showDetailsButton": "Mostrar detalhes"
+    "hideDetailsButtonLabel": "Ocultar detalhes",
+    "showDetailsButtonLabel": "Mostrar detalhes"
   },
   "featureTip": {
     "card": {
@@ -171,6 +175,9 @@
     "textSearchLabel": "Pesquisar localização por nome",
     "textSearchPlaceholder": "Pesquisar localização"
   },
+  "loadingOverlay": {
+    "defaultMessage": "Carregando"
+  },
   "locationJumpButton": {
     "title": "Ir para esta localização"
   },
@@ -217,10 +224,10 @@
       "yesterday": "Ontem"
     },
     "messageSummaryList": {
-      "loadingEmptyMessage": "Carregando mensagens..."
+      "loadingLabel": "Carregando mensagens"
     },
     "paramFedMessageList": {
-      "loadingEmptyMessage": "Carregando mensagens..."
+      "loadingLabel": "Carregando mensagens"
     },
     "senderDetails": {
       "radioIconTitle": "Ícone de rádio para {{subjectName}}"
@@ -453,6 +460,7 @@
             "emptyStateMessage": "Ajuste sua busca para encontrar o que está procurando.",
             "emptyStateMessageTitle": "Nenhum resultado encontrado.",
             "instructions": "Pesquisar sistemas de referência de coordenadas adicionais",
+            "loadingLabel": "Carregando sistemas de referência de coordenadas",
             "readMoreLessButton": {
               "less": "Ler menos",
               "more": "Ler mais"

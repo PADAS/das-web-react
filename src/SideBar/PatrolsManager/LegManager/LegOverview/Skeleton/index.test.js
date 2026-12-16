@@ -6,7 +6,7 @@ describe('SideBar - PatrolsManager - LegManager - LegOverview - Skeleton', () =>
   test('announces that the patrol data is loading', () => {
     render(<LegOverviewSkeleton />);
 
-    expect(screen.getByRole('status')).toHaveTextContent('Loading patrol data');
+    expect(screen.getByText('Loading patrol data')).toBeInTheDocument();
   });
 
   test('links back to the patrols feed', () => {

@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { isCancel } from 'axios';
-import { useDispatch } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 
 import { fetchObservationsForSubject } from '../ducks/observations';
+import { getDeviceStatusPropertiesForSubject } from '../utils/subjects';
 import { MAP_INTERACTION_CATEGORY } from '../utils/analytics';
 
 import AddItemButton from '../AddItemButton';
@@ -14,6 +15,8 @@ import SubjectLink from '../SubjectLink';
 import TimeAgo from '../TimeAgo';
 
 import * as styles from './styles.module.scss';
+
+const EMPTY_DEVICE_STATUS_PROPERTIES = [];
 
 // Track times serialize as UTC and `recorded_at` with the tenant's offset, so the same
 // instant differs as a string; a zero-width since==until query also returns nothing. The
@@ -26,66 +29,71 @@ const TimepointPopup = ({ data }) => {
   const dispatch = useDispatch();
   const { t } = useTranslation('map-popups', { keyPrefix: 'timepointPopup' });
 
+  const subject = useSelector((state) => state.data.subjectStore[data.properties.id]);
+
+  // Unknown until the observation at the timepoint is matched.
+  const [deviceStatusProperties, setDeviceStatusProperties] = useState(null);
+
   const subjectId = data.properties.id;
   const time = data.properties.time;
-
-  const [deviceStatusProperties, setDeviceStatusProperties] = useState([]);
+  const targetTime = time ? new Date(time).getTime() : NaN;
+  const canMatchObservation = !!subjectId && !Number.isNaN(targetTime);
+  const isLoadingDeviceStatusProperties = canMatchObservation && !deviceStatusProperties;
 
   useEffect(() => {
-    if (!subjectId || !time) return undefined;
-
-    const targetTime = new Date(time).getTime();
-    if (Number.isNaN(targetTime)) return undefined;
-
     let ignore = false;
 
-    (async () => {
-      try {
-        const { results } = await dispatch(fetchObservationsForSubject({
-          subject_id: subjectId,
-          since: new Date(targetTime - OBSERVATION_QUERY_WINDOW_MS).toISOString(),
-          until: new Date(targetTime + OBSERVATION_QUERY_WINDOW_MS).toISOString(),
-          page_size: 100,
-        }));
+    if (canMatchObservation) {
+      (async () => {
+        try {
+          const { results } = await dispatch(fetchObservationsForSubject({
+            subject_id: subjectId,
+            since: new Date(targetTime - OBSERVATION_QUERY_WINDOW_MS).toISOString(),
+            until: new Date(targetTime + OBSERVATION_QUERY_WINDOW_MS).toISOString(),
+            page_size: 100,
+          }));
 
-        if (ignore) return;
+          if (!ignore) {
+            // An unparseable `recorded_at` measures as NaN, which would hold the
+            // nearest slot, since it compares false against every distance.
+            const candidates = (results ?? [])
+              .map((observation) => ({
+                distance: Math.abs(new Date(observation.recorded_at).getTime() - targetTime),
+                observation,
+              }))
+              .filter(({ distance }) => !Number.isNaN(distance));
 
-        // An unparseable `recorded_at` measures as NaN, which compares false against every
-        // distance and would otherwise hold the nearest slot against real candidates.
-        const candidates = (results ?? [])
-          .map((observation) => ({
-            distance: Math.abs(new Date(observation.recorded_at).getTime() - targetTime),
-            observation,
-          }))
-          .filter(({ distance }) => !Number.isNaN(distance));
+            const nearest = candidates.reduce(
+              (closest, candidate) => !closest || candidate.distance < closest.distance ? candidate : closest,
+              null
+            );
 
-        const nearest = candidates.reduce(
-          (closest, candidate) => !closest || candidate.distance < closest.distance ? candidate : closest,
-          null
-        );
+            // Observations equally close to the point give no basis to pick one.
+            const isAmbiguous = !!nearest
+              && candidates.filter(({ distance }) => distance === nearest.distance).length > 1;
 
-        // Observations equally close to the point give no basis to pick one of them.
-        const isAmbiguous = !!nearest
-          && candidates.filter(({ distance }) => distance === nearest.distance).length > 1;
+            const matchedObservation = !!nearest && !isAmbiguous && nearest.distance <= MATCH_TOLERANCE_MS
+              ? nearest.observation
+              : undefined;
 
-        const matchedObservation = !!nearest && !isAmbiguous && nearest.distance <= MATCH_TOLERANCE_MS
-          ? nearest.observation
-          : undefined;
+            setDeviceStatusProperties(
+              matchedObservation?.device_status_properties ?? EMPTY_DEVICE_STATUS_PROPERTIES
+            );
+          }
+        } catch (error) {
+          if (!ignore && !isCancel(error)) {
+            console.warn('error fetching observation for track timepoint', error);
 
-        setDeviceStatusProperties(matchedObservation?.device_status_properties ?? []);
-      } catch (error) {
-        if (ignore || isCancel(error)) return;
-
-        console.warn('error fetching observation for track timepoint', error);
-
-        setDeviceStatusProperties([]);
-      }
-    })();
+            setDeviceStatusProperties(EMPTY_DEVICE_STATUS_PROPERTIES);
+          }
+        }
+      })();
+    }
 
     return () => {
       ignore = true;
     };
-  }, [dispatch, subjectId, time]);
+  }, [canMatchObservation, dispatch, subjectId, targetTime]);
 
   return <>
     <div className={styles.header}>
@@ -127,7 +135,11 @@ const TimepointPopup = ({ data }) => {
 
     <AdditionalDeviceProperties
       className={styles.additionalProperties}
-      deviceStatusProperties={deviceStatusProperties}
+      // The subject's latest readings tell how many the timepoint likely has.
+      deviceStatusProperties={isLoadingDeviceStatusProperties
+        ? getDeviceStatusPropertiesForSubject(subject)
+        : deviceStatusProperties ?? EMPTY_DEVICE_STATUS_PROPERTIES}
+      isLoading={isLoadingDeviceStatusProperties}
     />
   </>;
 };

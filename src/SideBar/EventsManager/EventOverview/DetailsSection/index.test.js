@@ -604,7 +604,7 @@ describe('SideBar - EventsManager - EventOverview - DetailsSection', () => {
   test('shows a loader while the schema loads', async () => {
     renderDetailsSection({ eventSchema: null });
 
-    expect(screen.getByRole('status')).toHaveTextContent('Loading the fields of this event type');
+    expect(screen.getByText('Loading the fields of this event type')).toBeInTheDocument();
   });
 
   test('does not show a schema loader for an incident', async () => {

@@ -3,11 +3,14 @@
     "historicalDataModalTitle": "Histórico de datos: {{subjectName}}"
   },
   "subjectHistoricalDataModal": {
+    "loadErrorMessage": "No se pudo cargar el histórico de datos.",
+    "loadingLabel": "Cargando el histórico de datos",
     "observationRow": {
       "noDataLabel": "No hay datos",
       "observationOutsideBboxTooltipButtonLabel": "Más información sobre el formato de ubicación",
       "observationOutsideBboxTooltipTitle": "La ubicación se muestra en formato DEG. EPSG:{{epsgCode}} {{crsName}} no es compatible en esta ubicación."
     },
+    "retryButtonLabel": "Intentar de nuevo",
     "tableDateHeader": "Fecha",
     "tableLocationHeader": "Ubicación"
   },
@@ -23,6 +26,7 @@
       "more": "más detalles >"
     },
     "dateTimeSuffix": "atrás",
+    "detailsLoadingLabel": "Cargando los detalles",
     "micActivityHeader": "Actividad con micrófono",
     "noHistoricalDataSpan": "No hay histórico de datos",
     "subjectIconAlt": "Ícono del sujeto {{name}}"

@@ -219,7 +219,7 @@ describe('SideBar - PatrolsManager - NewPatrol', () => {
 
     renderNewPatrol();
 
-    expect(screen.getByRole('status')).toHaveTextContent('Loading patrol data');
+    expect(screen.getByText('Loading patrol data')).toBeInTheDocument();
   });
 
   test('fetches the patrol types when the store holds none', async () => {

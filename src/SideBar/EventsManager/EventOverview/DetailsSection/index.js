@@ -33,6 +33,7 @@ import AreaPicker from './AreaPicker';
 import DatePicker, { EMPTY_DATE_VALUE } from '../../../../DatePicker';
 import FormFieldsSkeleton from '../../../FormFieldsSkeleton';
 import { GeometryPreview } from './AreaPicker/MenuPopover';
+import LoadingStatus from '../../../../LoadingStatus';
 import LocationPicker from '../../../../LocationPicker';
 import ReporterSelect from '../../../../ReporterSelect';
 import SchemaForm from '../../../../SchemaForm';
@@ -286,11 +287,9 @@ const DetailsSection = ({
       shouldPopulateDefaultData={isNewEvent}
     />}
 
-    {isSchemaLoading && <div className={styles.schemaFormSkeleton} role="status">
+    {isSchemaLoading && <LoadingStatus className={styles.schemaFormSkeleton} label={t('schemaLoadingLabel')}>
       <FormFieldsSkeleton />
-
-      <span className="sr-only">{t('schemaLoadingLabel')}</span>
-    </div>}
+    </LoadingStatus>}
 
     {!!eventSchema?.error && <div className={styles.section}>
       <p className={styles.schemaErrorMessage} role="alert">

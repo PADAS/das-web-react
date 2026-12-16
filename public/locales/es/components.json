@@ -27,6 +27,7 @@
     "coolOffTypeUnavailable": "Disponible en {{timeRemaining}}",
     "formSubmitted": "Enviado correctamente",
     "invalidCommunityUrl": "URL de comunidad no válida",
+    "loadingLabel": "Cargando tipos de evento",
     "searchPlaceholder": "Buscar tipos de evento..."
   },
   "datePicker": {
@@ -51,6 +52,9 @@
     "offlineToastMessage": "ER está desconectado y podría no funcionar correctamente. Por favor, revise su conexión.",
     "reconnectionToastMessage": "¡En línea!"
   },
+  "earthRangerIconLoadingOverlay": {
+    "loadingMessage": "Cargando EarthRanger"
+  },
   "earthRangerLogo": {
     "title": "Logo de EarthRanger"
   },
@@ -59,8 +63,8 @@
   },
   "errorMessage": {
     "defaultMessage": "Ha ocurrido un error",
-    "hideDetailsButton": "Ocultar Detalles",
-    "showDetailsButton": "Mostrar Detalles"
+    "hideDetailsButtonLabel": "Ocultar detalles",
+    "showDetailsButtonLabel": "Ver detalles"
   },
   "featureTip": {
     "card": {
@@ -171,6 +175,9 @@
     "textSearchLabel": "Buscar ubicación por nombre",
     "textSearchPlaceholder": "Buscar ubicación"
   },
+  "loadingOverlay": {
+    "defaultMessage": "Cargando"
+  },
   "locationJumpButton": {
     "title": "Ir a está ubicación"
   },
@@ -217,10 +224,10 @@
       "yesterday": "Ayer"
     },
     "messageSummaryList": {
-      "loadingEmptyMessage": "Cargando mensajes..."
+      "loadingLabel": "Cargando mensajes"
     },
     "paramFedMessageList": {
-      "loadingEmptyMessage": "Cargando mensajes..."
+      "loadingLabel": "Cargando mensajes"
     },
     "senderDetails": {
       "radioIconTitle": "Ícono del radio para {{subjectName}}"
@@ -453,6 +460,7 @@
             "emptyStateMessage": "Ajusta tu búsqueda para encontrar lo que estás buscando.",
             "emptyStateMessageTitle": "No se encontraron resultados.",
             "instructions": "Buscar sistemas de referencia de coordenadas adicionales",
+            "loadingLabel": "Cargando sistemas de referencia de coordenadas",
             "readMoreLessButton": {
               "less": "Leer menos",
               "more": "Leer más"
@@ -561,8 +569,8 @@
   "toastBody": {
     "defaultLinkTitle": "Haga clic aquí",
     "defaultMessage": "Ha ocurrido un error",
-    "hideDetailsButton": "Ocultar Detalles",
-    "showDetailsButton": "Mostrar Detalles"
+    "hideDetailsButton": "Ocultar detalles",
+    "showDetailsButton": "Ver detalles"
   },
   "viewSubjectLink": {
     "linkLabel": "Ver {{name}}",

@@ -16,9 +16,9 @@ const FORBIDDEN_STATUS = 403;
 const FETCH_OBSERVATIONS_FOR_SUBJECT_SUCCESS = 'FETCH_OBSERVATIONS_FOR_SUBJECT_SUCCESS';
 export const FETCH_SOURCE_PROVIDERS_SUCCESS = 'OBSERVATIONS.FETCH_SOURCE_PROVIDERS_SUCCESS';
 
-export const fetchObservationsForSubject = (params = {}) =>
+export const fetchObservationsForSubject = (params = {}, { signal } = {}) =>
   dispatch =>
-    get(OBSERVATIONS_API_URL, { params: params })
+    get(OBSERVATIONS_API_URL, { params, signal })
       .then(({  data: { data } }) => {
         dispatch({
           type: FETCH_OBSERVATIONS_FOR_SUBJECT_SUCCESS,

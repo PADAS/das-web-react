@@ -38,6 +38,7 @@ import { report } from '../__test-helpers/fixtures/reports';
 import { SET_FEED_TABLE_VIEW, setFeedTableView } from '../ducks/feed-table-view';
 import { addOtusUnreadThread, clearOtusUnreadThreads } from '../ducks/otus-unread-threads';
 import { addUpdatedEvent, clearUpdatedEvents } from '../ducks/updated-events';
+import { announce } from '../utils/announcer';
 import { SET_IS_NAVIGATION_MENU_EXPANDED, setIsNavigationMenuExpanded } from '../ducks/side-bar';
 import useNavigate from '../hooks/useNavigate';
 
@@ -379,7 +380,7 @@ describe('SideBar', () => {
     const { rerender } = renderSideBar();
     rerender(sideBarTree(mockStore({ ...store, view: { ...store.view, updatedEvents: { eventIds: ['event-1'] } } })));
 
-    expect(screen.getByText('Events, 1 new or updated', { selector: '[role="status"]' })).toBeInTheDocument();
+    expect(announce).toHaveBeenCalledWith('Events, 1 new or updated');
   });
 
   test('still announces the updated event count while the sidebar is hidden', () => {
@@ -390,8 +391,7 @@ describe('SideBar', () => {
     const { rerender } = renderSideBar();
     rerender(sideBarTree(mockStore({ ...store, view: { ...store.view, updatedEvents: { eventIds: ['event-1'] } } })));
 
-    expect(screen.getByText('Events, 1 new or updated', { selector: '[role="status"]' }).closest('[inert]'))
-      .toBeNull();
+    expect(announce).toHaveBeenCalledWith('Events, 1 new or updated');
   });
 
   test('shows the patrols tab if user has permissions', async () => {
@@ -822,7 +822,7 @@ describe('SideBar', () => {
       view: { ...store.view, otusUnreadThreads: { threadIds: ['thread-1'] } },
     })));
 
-    expect(screen.getByText('Atlas, 1 unread conversation', { selector: '[role="status"]' })).toBeInTheDocument();
+    expect(announce).toHaveBeenCalledWith('Atlas, 1 unread conversation');
   });
 
   test('does not announce the Otus unread count restored with the page', () => {
@@ -833,7 +833,7 @@ describe('SideBar', () => {
 
     renderSideBar();
 
-    expect(screen.queryByText('Atlas, 1 unread conversation', { selector: '[role="status"]' })).toBeNull();
+    expect(announce).not.toHaveBeenCalled();
   });
 
   test('does not navigate home when the user clicks the Events tab link from an event detail view', async () => {

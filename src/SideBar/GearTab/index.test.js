@@ -78,7 +78,7 @@ describe('GearTab', () => {
       </Provider>,
     );
 
-    expect(screen.getByRole('status')).toHaveTextContent('Loading gear…');
+    expect(screen.getByText('Loading gear…')).toBeInTheDocument();
     expect(screen.getByTestId('gearTabSkeleton')).toBeInTheDocument();
   });
 

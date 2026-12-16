@@ -16,7 +16,7 @@ const SubjectControlButton = ({
   ...rest
 }) => {
   return <div className={`${styles.container} ${containerClassName} ${showLabel ? ` ${styles.hasLabel}` : ''}`} onClick={onClick || undefined}>
-    {loading && <LoadingOverlay loaderSize='24' className={styles.loadingOverlay} />}
+    {loading && <LoadingOverlay className={styles.loadingOverlay} isDecorative loaderSize="24" />}
     <button
       aria-busy={loading || undefined}
       className={`${styles.button} ${buttonClassName}`}

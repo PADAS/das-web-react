@@ -22,6 +22,7 @@
     "coolOffTypeUnavailable": "Available in {{timeRemaining}}",
     "formSubmitted": "Successfully Submitted",
     "invalidCommunityUrl": "Invalid Community URL",
+    "loadingLabel": "Loading event types",
     "searchPlaceholder": "Search event types..."
   },
   "checkMark": {
@@ -56,6 +57,9 @@
     "offlineToastMessage": "You are currently offline. EarthRanger may not function as expected. Please check your network connection.",
     "reconnectionToastMessage": "Back online!"
   },
+  "earthRangerIconLoadingOverlay": {
+    "loadingMessage": "Loading EarthRanger"
+  },
   "earthRangerLogo": {
     "title": "EarthRanger Logo"
   },
@@ -63,9 +67,9 @@
     "reloadButton": "Reload"
   },
   "errorMessage": {
-    "defaultMessage": "An error has occured",
-    "hideDetailsButton": "Hide Details",
-    "showDetailsButton": "See Details"
+    "defaultMessage": "An error has occurred",
+    "hideDetailsButtonLabel": "Hide details",
+    "showDetailsButtonLabel": "See details"
   },
   "featureTip": {
     "card": {
@@ -176,6 +180,9 @@
     "textSearchLabel": "Search location by name",
     "textSearchPlaceholder": "Search Location"
   },
+  "loadingOverlay": {
+    "defaultMessage": "Loading"
+  },
   "locationJumpButton": {
     "title": "Jump to this location"
   },
@@ -222,10 +229,10 @@
       "yesterday": "yesterday"
     },
     "messageSummaryList": {
-      "loadingEmptyMessage": "Loading messages..."
+      "loadingLabel": "Loading messages"
     },
     "paramFedMessageList": {
-      "loadingEmptyMessage": "Loading messages..."
+      "loadingLabel": "Loading messages"
     },
     "senderDetails": {
       "radioIconTitle": "Radio icon for {{subjectName}}"
@@ -458,6 +465,7 @@
             "emptyStateMessage": "Adjust your search to find what you are looking for.",
             "emptyStateMessageTitle": "No results found.",
             "instructions": "Search additional coordinate reference systems",
+            "loadingLabel": "Loading coordinate reference systems",
             "readMoreLessButton": {
               "less": "Read less",
               "more": "Read more"
@@ -572,8 +580,8 @@
   "toastBody": {
     "defaultLinkTitle": "Click here",
     "defaultMessage": "An error has occurred",
-    "hideDetailsButton": "Hide Details",
-    "showDetailsButton": "See Details"
+    "hideDetailsButton": "Hide details",
+    "showDetailsButton": "See details"
   },
   "viewSubjectLink": {
     "linkLabel": "View {{name}}",

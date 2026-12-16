@@ -9,9 +9,9 @@ import { fetchNews, readNews } from '../ducks/news';
 import { MAIN_TOOLBAR_CATEGORY, trackEventFactory } from '../utils/analytics';
 import { SocketContext } from '../withSocketConnection';
 import { TOP_BAR_POPOVER_POPPER_CONFIG } from '../constants';
+import useCountAnnouncement from '../hooks/useCountAnnouncement';
 
 import Badge from '../Badge';
-import CountAnnouncer from '../CountAnnouncer';
 import NotificationsPopover from './NotificationsPopover';
 
 import * as styles from './styles.module.scss';
@@ -45,6 +45,12 @@ const NotificationMenu = () => {
 
   const notifications = [...userNotifications, ...(news ?? [])];
   const unreadNotifications = notifications.filter((notification) => !notification.read);
+
+  useCountAnnouncement(
+    unreadNotifications.length,
+    t('unreadToggleLabel', { count: unreadNotifications.length }),
+    { isActive: news !== null || hasNewsFetchError }
+  );
 
   const fetchNewsForMenu = useCallback(async () => {
     setHasNewsFetchError(false);
@@ -134,12 +140,6 @@ const NotificationMenu = () => {
         data-testid="notificationMenu-unreadBadge"
       />}
     </button>
-
-    <CountAnnouncer
-      count={unreadNotifications.length}
-      isLoaded={news !== null || hasNewsFetchError}
-      message={t('unreadToggleLabel', { count: unreadNotifications.length })}
-    />
 
     <Overlay
       placement="bottom-end"
