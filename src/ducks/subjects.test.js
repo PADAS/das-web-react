@@ -17,6 +17,7 @@ import mapSubjectsReducer, {
   fetchMapSubjects,
   fetchSubject,
   fetchSubjectGroups,
+  fetchSubjectSources,
   fetchSubjects,
   INITIAL_MAP_SUBJECT_STATE,
   INITIAL_SUBJECT_GROUPS_STATUS_STATE,
@@ -28,6 +29,7 @@ import mapSubjectsReducer, {
   SUBJECT_API_URL,
   subjectGroupsReducer,
   SUBJECT_GROUPS_API_URL,
+  SUBJECT_SOURCES_API_URL,
   subjectGroupsStatusReducer,
   SUBJECTS_API_URL,
   subjectsStatusReducer,
@@ -752,6 +754,42 @@ describe('fetchSubject thunk', () => {
     await expect(mockStore({}).dispatch(fetchSubject(SUBJECT_A_ID)))
       .rejects.toMatchObject({ response: { status: 404 } });
     expect(console.warn).toHaveBeenCalledWith('error fetching subject', expect.anything());
+  });
+});
+
+describe('fetchSubjectSources thunk', () => {
+  beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+    server.resetHandlers();
+  });
+
+  afterAll(() => server.close());
+
+  test('resolves to the sources of the subject', async () => {
+    const sources = [{ id: 'source-id', manufacturer_id: 'collar-1' }];
+    server.use(http.get(SUBJECT_SOURCES_API_URL(SUBJECT_A_ID), () => HttpResponse.json({ data: sources })));
+
+    await expect(mockStore({}).dispatch(fetchSubjectSources(SUBJECT_A_ID))).resolves.toEqual(sources);
+  });
+
+  test('warns and rejects when the request fails', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    server.use(http.get(SUBJECT_SOURCES_API_URL(SUBJECT_A_ID), () => new HttpResponse(null, { status: 500 })));
+
+    await expect(mockStore({}).dispatch(fetchSubjectSources(SUBJECT_A_ID))).rejects.toThrow();
+    expect(console.warn).toHaveBeenCalledWith('error fetching the sources of a subject', expect.anything());
+  });
+
+  test('rejects without a warning when the request is cancelled', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const abortController = new AbortController();
+    abortController.abort();
+
+    await expect(mockStore({}).dispatch(fetchSubjectSources(SUBJECT_A_ID, { signal: abortController.signal })))
+      .rejects.toThrow();
+    expect(console.warn).not.toHaveBeenCalled();
   });
 });
 

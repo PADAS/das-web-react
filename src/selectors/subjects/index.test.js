@@ -18,6 +18,7 @@ import {
   selectNonGearSubjects,
   selectPinnedTrackSubjectIDSet,
   selectSubjectGroup,
+  selectSubjectGroupSubjectSubtypeValues,
   selectSubjectGroupTables,
   selectSubjectTypesSubjects,
   selectSubjectTypeTrees,
@@ -712,6 +713,20 @@ describe('Selectors - Subjects', () => {
 
       test('finds no subject group the user cannot see', () => {
         expect(selectSubjectGroup(state, 'hidden')).toBeNull();
+      });
+    });
+
+    describe('selectSubjectGroupSubjectSubtypeValues', () => {
+      test('gives the subtype of every subject under the group, at any depth, once', () => {
+        expect(selectSubjectGroupSubjectSubtypeValues(state, 'rangers')).toEqual(['ranger', 'driver']);
+      });
+
+      test('leaves out the subtypes DAS does not list, as they or their types are disabled', () => {
+        expect(selectSubjectGroupSubjectSubtypeValues(state, 'wildlife')).toEqual(['elephant']);
+      });
+
+      test('gives no subtypes for a subject group the user cannot see', () => {
+        expect(selectSubjectGroupSubjectSubtypeValues(state, 'hidden')).toEqual([]);
       });
     });
 

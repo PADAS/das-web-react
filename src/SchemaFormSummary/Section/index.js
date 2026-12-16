@@ -1,6 +1,11 @@
+import { Fragment } from 'react';
+
 import { EMPTY_VALUE } from '../../constants';
 import { FORM_ELEMENT_TYPES, HEADER_ELEMENT_SIZES } from '../../utils/form-schemas/constants';
 import getHumanizedFieldValue from '../../utils/form-schemas/getHumanizedFieldValue';
+import useChoiceListSubject from '../../hooks/useChoiceListSubject';
+
+import SubjectLink from '../../SubjectLink';
 
 import * as styles from './styles.module.scss';
 
@@ -26,6 +31,12 @@ const groupColumnChildren = (columnChildIds, formElements) => {
   return groups;
 };
 
+const ChoiceListSubjectLink = ({ children, subjectId }) => {
+  const subject = useChoiceListSubject(subjectId);
+
+  return <SubjectLink subject={subject}>{children}</SubjectLink>;
+};
+
 const Section = ({
   className = '',
   coordinatesRepresentation,
@@ -34,12 +45,25 @@ const Section = ({
   labelClassName = '',
   section,
 }) => {
-  const renderFieldValue = (field) => getHumanizedFieldValue(
-    field,
-    formData[field.details.value],
-    EMPTY_VALUE,
-    coordinatesRepresentation
-  );
+  const renderFieldValue = (field) => {
+    const value = formData[field.details.value];
+
+    if (field.type === FORM_ELEMENT_TYPES.CHOICE_LIST && field.details.hasSubjectOptions) {
+      // A value can hold empty strings, which name no subject.
+      const subjectIds = [value ?? []].flat().filter((subjectId) => !!subjectId);
+
+      return subjectIds.length > 0
+        ? subjectIds.map((subjectId, index) => <Fragment key={subjectId}>
+          {index > 0 && ', '}
+
+          <ChoiceListSubjectLink subjectId={subjectId}>
+            {field.details.options.find((option) => option.value === subjectId)?.display ?? subjectId}
+          </ChoiceListSubjectLink>
+        </Fragment>)
+        : EMPTY_VALUE;
+    }
+    return getHumanizedFieldValue(field, value, EMPTY_VALUE, coordinatesRepresentation);
+  };
 
   const renderColumn = (columnChildIds) => groupColumnChildren(columnChildIds, formElements).map((group) => {
     if (group.headerId) {

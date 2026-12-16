@@ -67,7 +67,7 @@ const TrackLegend = ({
   const hasTracksList = legendContent.items.length > 1 || hasNestedItems;
 
   const legendTitle = hasSingleItem
-    ? legendContent.items[0].title
+    ? legendContent.items[0].titleElement ?? legendContent.items[0].title
     : `${legendContent.items.length} ${itemsName}`;
 
   const isTimeOfDaySettingsExpanded = expandedMenu === MENUS.TIME_OF_DAY_SETTINGS;

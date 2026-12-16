@@ -23,6 +23,10 @@ export const PATROL_REQUEST_PARAMS = { include_pauses: true };
 
 export const LINK_TARGETS_PAGE_SIZE = 25;
 
+// DAS cannot sort patrols by time, so a subject's come all at once, in pages
+// of the largest size it serves.
+export const SUBJECT_LED_PATROLS_PAGE_SIZE = 4000;
+
 // A planned patrol cannot hold events. No status tells a cancelled patrol that
 // ran from one that never did, so the caller drops the latter.
 const PATROL_LINK_TARGETS_PARAMS = {
@@ -137,6 +141,34 @@ export const fetchPatrolLinkTargets = (searchText, { nextPageUrl = null, signal 
   } catch (error) {
     if (!isCancel(error)) {
       console.warn('Error fetching the patrols an event can be added to', error);
+    }
+
+    throw error;
+  }
+};
+
+export const fetchSubjectLedPatrols = (subjectId, { searchText = '', signal } = {}) => async () => {
+  try {
+    let response = await axios.get(PATROLS_API_URL, {
+      params: {
+        ...PATROL_REQUEST_PARAMS,
+        ...PATROLS_FEED_EXCLUDED_DETAILS_PARAMS,
+        filter: JSON.stringify({ tracked_by: [subjectId], ...(searchText && { text: searchText }) }),
+        page_size: SUBJECT_LED_PATROLS_PAGE_SIZE,
+      },
+      signal,
+    });
+    const ledPatrols = [...response.data.data.results];
+
+    while (response.data.data.next) {
+      response = await axios.get(response.data.data.next, { signal });
+      ledPatrols.push(...response.data.data.results);
+    }
+
+    return ledPatrols;
+  } catch (error) {
+    if (!isCancel(error)) {
+      console.warn('Error fetching the patrols a subject led', error);
     }
 
     throw error;

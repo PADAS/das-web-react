@@ -1,5 +1,4 @@
 import { useCallback, useContext, useEffect, useMemo, useRef } from 'react';
-import Button from 'react-bootstrap/Button';
 import intersection from 'lodash/intersection';
 import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
@@ -18,6 +17,7 @@ import AnalyzersTabSkeleton from './Skeleton';
 import CheckableList from '../../../CheckableList';
 import Checkmark from '../../../Checkmark';
 import DetailViewLoader from '../../DetailViewLoader';
+import LoadError from '../LoadError';
 
 import * as styles from '../styles.module.scss';
 
@@ -129,13 +129,10 @@ const AnalyzersTab = () => {
       </label>
     </div>
 
-    {haveAnalyzersFailed && <div className={styles.errorBanner} role="alert">
-      <p>{analyzers.length ? t('analyzersPartialLoadErrorMessage') : t('analyzersLoadErrorMessage')}</p>
-
-      <Button onClick={onRetry} size="sm" type="button" variant="outline-secondary">
-        {t('analyzersRetryButtonLabel')}
-      </Button>
-    </div>}
+    {haveAnalyzersFailed && <LoadError
+      message={analyzers.length ? t('analyzersPartialLoadErrorMessage') : t('analyzersLoadErrorMessage')}
+      onRetry={onRetry}
+    />}
 
     {analyzers.length > 0 && <CheckableList
       className={`${styles.list} ${styles.itemList} ${styles.compressed}`}

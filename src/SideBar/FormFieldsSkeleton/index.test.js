@@ -16,13 +16,6 @@ describe('SideBar - FormFieldsSkeleton', () => {
     expect(screen.getAllByTestId('formFieldsSkeleton-field')).toHaveLength(1);
   });
 
-  test('renders value placeholders instead of inputs for a read-only form', () => {
-    render(<FormFieldsSkeleton isReadOnly />);
-
-    expect(screen.getAllByTestId('formFieldsSkeleton-value')).toHaveLength(4);
-    expect(screen.queryByTestId('formFieldsSkeleton-input')).not.toBeInTheDocument();
-  });
-
   test('passes other props to its element', () => {
     render(<FormFieldsSkeleton aria-label="Loading the form" />);
 

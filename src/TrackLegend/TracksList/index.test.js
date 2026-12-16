@@ -117,6 +117,24 @@ describe('TrackLegend - TracksList', () => {
     expect(onClearItemTracks).toHaveBeenCalledWith('2');
   });
 
+  test('shows the title element of an item in place of its title', () => {
+    renderTracksList({
+      items: [{
+        icon: <img alt="Item 1 icon" src="icon-1" />,
+        id: '1',
+        title: 'Item 1 title',
+        titleElement: <a href="/item-1">Item 1 title</a>,
+      }, {
+        icon: <img alt="Item 2 icon" src="icon-2" />,
+        id: '2',
+        title: 'Item 2 title',
+      }],
+    });
+
+    expect(screen.getByRole('link', { name: 'Item 1 title' })).toHaveAttribute('href', '/item-1');
+    expect(screen.getByText('Item 2 title')).toBeVisible();
+  });
+
   test('lists nothing for a lone item that is made up of no other tracks', () => {
     renderTracksList({
       items: [{
@@ -195,6 +213,17 @@ describe('TrackLegend - TracksList', () => {
       await userEvent.click(screen.getByLabelText('Close the tracks of Item 1 title'));
 
       expect(screen.getByLabelText('Open the tracks of Item 1 title')).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    test('shows the title element of a track it is made up of in place of its title', () => {
+      renderTracksList({
+        items: [{
+          ...itemWithChildren,
+          children: [{ ...itemWithChildren.children[0], titleElement: <a href="/child-1">Child 1 title</a> }],
+        }],
+      });
+
+      expect(screen.getByRole('link', { name: 'Child 1 title' })).toHaveAttribute('href', '/child-1');
     });
 
     test('shows which of the tracks it is made up of are hidden', () => {

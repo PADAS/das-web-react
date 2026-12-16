@@ -27,4 +27,11 @@ describe('SideBar - PatrolsManager - PatrolOverview - Skeleton', () => {
     expect(screen.getByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('tab', { name: 'History' })).toBeDisabled();
   });
+
+  test('holds the labels of the footer buttons to take their widths', () => {
+    render(<PatrolOverviewSkeleton />);
+
+    expect(screen.getAllByTestId('footerActionButtonSkeleton').map((bar) => bar.textContent))
+      .toEqual(['Note', 'Attachment', 'Event', 'Save']);
+  });
 });

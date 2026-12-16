@@ -1,0 +1,18 @@
+@use '../../../../../common/styles/buttons';
+
+.loadError {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+
+  .loadErrorMessage {
+    color: var(--er-ui-text-primary-text);
+    margin: 0;
+    text-align: center;
+  }
+
+  .retryButton {
+    @include buttons.chip-text-button;
+  }
+}

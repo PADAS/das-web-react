@@ -94,6 +94,22 @@
       height: 100%;
       min-width: 0;
     }
+
+    [class~='ag-cell-value'] {
+      margin-left: -0.25rem;
+      padding-left: 0.25rem;
+    }
+  }
+
+  [class~='ag-overlay-loading-wrapper']:has(.loadingOverlay) {
+    align-items: stretch;
+    background-color: transparent;
+
+    [class~='ag-react-container'] {
+      display: flex;
+      flex: 1;
+      min-width: 0;
+    }
   }
 
   [class~='ag-column-moving'] {
@@ -108,15 +124,17 @@
 }
 
 .loadingOverlay {
-  align-self: stretch;
   display: flex;
+  height: 100%;
+  overflow: hidden;
+  padding-top: calc(#{shared.$header-height} + 1px);
   width: 100%;
 }
 
 .row {
   cursor: pointer;
 
-  &:has(input:hover) {
+  &:has(a[href]:hover, input:hover) {
     --ag-row-hover-color: transparent;
   }
 }

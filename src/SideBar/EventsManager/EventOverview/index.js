@@ -132,6 +132,8 @@ const EventOverview = ({
       reportId={reportId}
       communityInputValue={communityInputValue}
     /> : <EventOverviewSkeleton
+      hidePriority={hidePriority}
+      hideReportedBy={hideReportedBy}
       isCommunity={isCommunity}
       parentCrumbs={isNewReport ? navigationData?.formProps?.parentCrumbs : null}
     />}

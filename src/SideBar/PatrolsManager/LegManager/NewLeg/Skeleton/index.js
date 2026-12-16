@@ -21,6 +21,7 @@ const NewLegSkeleton = ({ patrolId }) => {
       breadcrumbLabel={tHeader('breadcrumbNavLabel')}
       crumbs={[
         { label: t('breadcrumbPatrolsLabel'), to: `/${TAB_KEYS.PATROLS}` },
+        { label: <Skeleton className={styles.crumb} data-testid="newLegSkeleton-patrolCrumb" /> },
         { label: t('breadcrumbNewLegLabel') },
       ]}
       renderTitleBar={() => <>

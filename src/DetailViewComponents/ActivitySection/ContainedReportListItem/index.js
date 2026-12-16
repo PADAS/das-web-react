@@ -19,12 +19,11 @@ import useReport from '../../../hooks/useReport';
 import EventIcon from '../../../EventIcon';
 import Link from '../../../Link';
 import ReportFormSummary from '../../../ReportFormSummary';
+import ReportFormSummarySkeleton from '../../../ReportFormSummary/Skeleton';
 
 import * as activitySectionStyles from '../styles.module.scss';
 import * as styles from './styles.module.scss';
 
-const LOADER_COLOR = 'var(--er-ui-cta-primary)';
-const LOADER_SIZE = 30;
 const REMOVE_LOADER_SIZE = 14;
 
 const CAN_REMOVE_PERMISSION_BY_LINK_TARGET_TYPE = {
@@ -182,12 +181,10 @@ const ContainedReportListItem = ({
         <div className={activitySectionStyles.collapseContent}>
           {isEventFullyLoaded
             ? <ReportFormSummary report={eventFromEventStore} />
-            : <div
-              aria-label={t('loadingLabel', { title: displayTitle })}
-              className={styles.loaderWrapper}
-              role="status"
-            >
-              <MoonLoader color={LOADER_COLOR} size={LOADER_SIZE} />
+            : <div role="status">
+              <ReportFormSummarySkeleton aria-hidden="true" />
+
+              <span className="sr-only">{t('loadingLabel', { title: displayTitle })}</span>
             </div>}
         </div>
 

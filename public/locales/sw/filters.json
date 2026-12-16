@@ -5,6 +5,27 @@
     "emptyStartDateMessage": "{{distanceInWordsDate}} iliyopita",
     "title": "Upeo wa Tarehe"
   },
+  "dateRangePopover": {
+    "anyDateDescription": "Tarehe yoyote",
+    "endDateLabel": "Hadi",
+    "openEndMessage": {
+      "endOfToday": "Mwisho wa leo",
+      "now": "Sasa"
+    },
+    "presetButtons": {
+      "lastSevenDays": "Siku 7 zilizopita",
+      "lastThirtyDays": "Siku 30 zilizopita",
+      "lastThreeMonths": "Miezi 3 iliyopita",
+      "today": "Leo",
+      "yesterday": "Jana"
+    },
+    "presetsGroupLabel": "Upeo wa tarehe uliowekwa awali",
+    "resetButton": "Rudisha",
+    "resetButtonLabel": "Rudisha vichujio vya tarehe",
+    "startDateLabel": "Kutoka",
+    "title": "Upeo wa Tarehe",
+    "untilDateDescription": "Hadi {{date}}"
+  },
   "dateRangeSelector": {
     "endDateLabel": "Hadi:",
     "lastSevenDaysLabel": "Siku 7 zilizopita",
@@ -16,22 +37,6 @@
     "yesterdayLabel": "Jana"
   },
   "eventFilters": {
-    "dateRangePopover": {
-      "emptyEndDateMessage": "Sasa",
-      "endDateLabel": "Hadi",
-      "presetButtons": {
-        "lastSevenDays": "Siku 7 zilizopita",
-        "lastThirtyDays": "Siku 30 zilizopita",
-        "lastThreeMonths": "Miezi 3 iliyopita",
-        "today": "Leo",
-        "yesterday": "Jana"
-      },
-      "presetsGroupLabel": "Upeo wa tarehe uliowekwa awali",
-      "resetButton": "Rudisha",
-      "resetButtonLabel": "Rudisha vichujio vya tarehe",
-      "startDateLabel": "Kutoka",
-      "title": "Upeo wa Tarehe"
-    },
     "datesModifiedButtonLabel": "Tarehe, vichujio vya tarehe vimetumika",
     "datesTitle": "Tarehe",
     "filteredResultsSummary_one": "matokeo {{count}} yaliyochujwa kutoka <dateRange>{{dateRange}}</dateRange>",
@@ -136,22 +141,6 @@
     }
   },
   "patrolFilters": {
-    "dateRangePopover": {
-      "endDateLabel": "Hadi",
-      "endOfTodayMessage": "Mwisho wa leo",
-      "presetButtons": {
-        "lastSevenDays": "Siku 7 zilizopita",
-        "lastThirtyDays": "Siku 30 zilizopita",
-        "lastThreeMonths": "Miezi 3 iliyopita",
-        "today": "Leo",
-        "yesterday": "Jana"
-      },
-      "presetsGroupLabel": "Upeo wa tarehe uliowekwa awali",
-      "resetButton": "Rudisha",
-      "resetButtonLabel": "Rudisha vichujio vya tarehe",
-      "startDateLabel": "Kutoka",
-      "title": "Upeo wa Tarehe"
-    },
     "datesModifiedButtonLabel": "Tarehe, vichujio vya tarehe vimetumika",
     "datesTitle": "Tarehe",
     "filteredResultsSummary_one": "matokeo {{count}} yaliyochujwa kutoka <dateRange>{{dateRange}}</dateRange>",

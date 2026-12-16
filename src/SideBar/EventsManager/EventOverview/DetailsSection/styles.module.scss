@@ -57,6 +57,22 @@
       font-size: 0.875rem;
       margin: 0;
     }
+
+    .reporterField {
+      --view-subject-link-size: #{inputs.$boxed-field-trailing-control-size};
+
+      align-items: center;
+      display: flex;
+
+      > :first-child {
+        flex: 1;
+        min-width: 0;
+      }
+
+      &:has(> a) {
+        @include inputs.boxed-select-with-trailing-button('.reporterSelectControl');
+      }
+    }
   }
 
   .dateTimeFields {
@@ -159,6 +175,12 @@
   flex-direction: column;
   gap: 0.5rem;
   margin-top: 0.5rem;
+}
+
+.schemaFormSkeleton {
+  background-color: var(--er-ui-background-primary-background);
+  margin-top: 0.5rem;
+  padding: 1rem;
 }
 
 .schemaFormSubmitButton {

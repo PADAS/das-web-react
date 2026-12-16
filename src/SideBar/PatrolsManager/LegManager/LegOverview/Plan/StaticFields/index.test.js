@@ -7,6 +7,7 @@ import { GPS_FORMATS } from '../../../../../../utils/location';
 import { MapContext } from '../../../../../../MapContext';
 import { mockStore } from '../../../../../../__test-helpers/MockStore';
 import { multiLegPatrol, patrolTeamAndTrackingOptions } from '../../../../../../__test-helpers/fixtures/patrols';
+import { PREVIEW_FEATURES, SYSTEM_CONFIG_FLAGS } from '../../../../../../constants';
 import { render, screen } from '../../../../../../test-utils';
 
 import StaticFields from './';
@@ -185,6 +186,19 @@ describe('SideBar - PatrolsManager - LegManager - LegOverview - Plan - StaticFie
       .find((item) => item.textContent.includes('Ranger Amara'));
 
     expect(teamLeadEntry).toHaveTextContent('Lead');
+  });
+
+  test('links the team lead, the team members and the assets to their subject pages', () => {
+    store.view.systemConfig = {
+      [SYSTEM_CONFIG_FLAGS.SUBJECTS]: true,
+      previewFeatures: { [PREVIEW_FEATURES.SUBJECT_SCHEMAS]: true },
+    };
+    renderStaticFields();
+
+    expect(screen.getAllByRole('link', { name: 'Ranger Amara' })).toHaveLength(2);
+    expect(screen.getByRole('link', { name: 'Ranger Nadia' })).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Land Cruiser 42' })).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Handheld Radio 07' })).toBeVisible();
   });
 
   test('lists every asset by name alone', () => {

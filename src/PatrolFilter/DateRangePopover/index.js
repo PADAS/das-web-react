@@ -22,7 +22,7 @@ const PATROL_FILTER_BY_DATE_RANGE_OVERLAP = 'overlap_dates';
 
 const DateRangePopover = ({ containerRef, ref, ...rest }) => {
   const dispatch = useDispatch();
-  const { t } = useTranslation('filters', { keyPrefix: 'patrolFilters.dateRangePopover' });
+  const { t } = useTranslation('filters', { keyPrefix: 'dateRangePopover' });
   const patrolFilter = useSelector((state) => state.data.patrolFilter);
 
   const onFilterSettingsOptionChange = useCallback((event) => {

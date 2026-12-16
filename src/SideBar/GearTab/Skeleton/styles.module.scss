@@ -1,0 +1,11 @@
+@use '../../../common/styles/vars/fonts';
+
+.gearName {
+  margin-block: 0.25rem;
+  max-width: 100%;
+}
+
+.manufacturerName {
+  height: fonts.$font-size-h6;
+  width: 5rem;
+}

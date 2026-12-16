@@ -1,8 +1,8 @@
 import { Provider } from 'react-redux';
 import userEvent from '@testing-library/user-event';
 
-import { render, screen, waitFor, within } from '../test-utils';
 import { mockStore } from '../__test-helpers/MockStore';
+import { render, screen, waitFor, within } from '../test-utils';
 import { setIsTimeOfDayColoringActive, TRACK_LENGTH_ORIGINS } from '../ducks/tracks';
 
 import TrackLegend from '.';
@@ -99,6 +99,20 @@ describe('TrackLegend', () => {
 
     expect(within(titleWrapper).getByAltText('Item icon')).toHaveAttribute('src', 'icon');
     expect(titleWrapper).toHaveTextContent('Item title');
+  });
+
+  test('shows the title element of a lone item in place of its title', () => {
+    renderTrackLegend({
+      items: [{
+        icon: <img alt="Item icon" src="icon" />,
+        id: 'id',
+        title: 'Item title',
+        titleElement: <a href="/item">Item title</a>,
+      }],
+    });
+
+    expect(within(screen.getByTestId('trackLegend-titleWrapper')).getByRole('link', { name: 'Item title' }))
+      .toHaveAttribute('href', '/item');
   });
 
   test('names the lone item and still offers its list when it is made up of other tracks', async () => {

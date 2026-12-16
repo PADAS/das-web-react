@@ -11,6 +11,7 @@ import {
 } from '../selectors/tracks';
 import { updateTrackState } from '../ducks/map-ui';
 
+import SubjectLink from '../SubjectLink';
 import TrackLegend from '../TrackLegend';
 
 import * as styles from './styles.module.scss';
@@ -44,7 +45,6 @@ const SubjectTrackLegend = () => {
     return t('description', { pointCount: subjectTracksPointCount, trackTime: trackTimeEnvelopeFormatted });
   }, [subjectTracksTrimmedToTrackTimeEnvelope, t, trackTimeEnvelope.from, trackTimeEnvelope.until]);
 
-  // Build the items array with the description, icon, id and title of each tracked subject.
   const items = useMemo(() => subjectTracksTrimmedToTrackTimeEnvelope.map((subjectTracks) => {
     const [firstTrackFeature] = subjectTracks.track.features;
 
@@ -60,6 +60,7 @@ const SubjectTrackLegend = () => {
       icon: <img alt={t('itemIcon', { title })} className={styles.itemIcon} src={lastPositionImage || image} />,
       id,
       title,
+      titleElement: <SubjectLink subject={subjectStore[id] ?? { id }}>{title}</SubjectLink>,
     };
   }), [subjectStore, subjectTracksTrimmedToTrackTimeEnvelope, t]);
 

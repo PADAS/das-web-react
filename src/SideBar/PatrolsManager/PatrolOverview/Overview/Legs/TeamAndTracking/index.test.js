@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MapContext } from '../../../../../../MapContext';
 import { createMapMock } from '../../../../../../__test-helpers/mocks';
 import { mockStore } from '../../../../../../__test-helpers/MockStore';
+import { PREVIEW_FEATURES, SYSTEM_CONFIG_FLAGS } from '../../../../../../constants';
 import { render, screen, waitFor } from '../../../../../../test-utils';
 import { TrackerContext } from '../../../../../../utils/analytics';
 
@@ -31,15 +32,21 @@ describe('SideBar - PatrolsManager - PatrolOverview - Overview - Legs - TeamAndT
   const map = createMapMock();
   const track = jest.fn();
 
-  let user;
+  let store, user;
   beforeEach(() => {
+    store = { data: {}, view: { sideBar: { isNavigationMenuExpanded: false }, systemConfig: {}, userPreferences: {} } };
     user = userEvent.setup();
   });
 
+  const enableSubjectPages = () => {
+    store.view.systemConfig = {
+      [SYSTEM_CONFIG_FLAGS.SUBJECTS]: true,
+      previewFeatures: { [PREVIEW_FEATURES.SUBJECT_SCHEMAS]: true },
+    };
+  };
+
   const renderTeamAndTracking = (props) => render(
-    <Provider
-      store={mockStore({ data: {}, view: { sideBar: { isNavigationMenuExpanded: false }, userPreferences: {} } })}
-    >
+    <Provider store={mockStore(store)}>
       <MapContext.Provider value={map}>
         <TrackerContext.Provider value={{ track }}>
           <TeamAndTracking legNumber={1} trackedSubjects={[LEAD, MEMBER, ASSET]} {...props} />
@@ -142,6 +149,48 @@ describe('SideBar - PatrolsManager - PatrolOverview - Overview - Legs - TeamAndT
     await user.keyboard('{ArrowUp}');
 
     expect(screen.getByRole('button', { name: 'Jump to the location of Ranger Amara' })).toHaveFocus();
+  });
+
+  test('links every subject to its page', async () => {
+    enableSubjectPages();
+    renderTeamAndTracking();
+
+    await openList();
+
+    expect(screen.getByRole('link', { name: 'Ranger Amara' })).toHaveAttribute('href', '/subjects/lead-1');
+    expect(screen.getByRole('link', { name: 'Ranger Nadia' })).toHaveAttribute('href', '/subjects/member-1');
+    expect(screen.getByRole('link', { name: 'Land Cruiser 42' })).toHaveAttribute('href', '/subjects/asset-1');
+  });
+
+  test('focuses the first subject link when the list opens', async () => {
+    enableSubjectPages();
+    renderTeamAndTracking();
+
+    await openList();
+
+    expect(screen.getByRole('link', { name: 'Ranger Amara' })).toHaveFocus();
+  });
+
+  test('moves the focus among the subject links and the jump to location buttons with the arrow keys', async () => {
+    enableSubjectPages();
+    renderTeamAndTracking();
+
+    await openList();
+    await user.keyboard('{ArrowDown}');
+
+    expect(screen.getByRole('button', { name: 'Jump to the location of Ranger Amara' })).toHaveFocus();
+
+    await user.keyboard('{ArrowDown}');
+
+    expect(screen.getByRole('link', { name: 'Ranger Nadia' })).toHaveFocus();
+
+    await user.keyboard('{End}');
+
+    expect(screen.getByRole('button', { name: 'Jump to the location of Land Cruiser 42' })).toHaveFocus();
+
+    await user.keyboard('{ArrowDown}');
+
+    expect(screen.getByRole('link', { name: 'Ranger Amara' })).toHaveFocus();
   });
 
   test('closes the list and restores the focus with the escape key', async () => {

@@ -147,9 +147,8 @@ $icon-size: 1.5em;
     cursor: pointer;
     transition: background 0.15s linear;
 
-    &:hover {
+    &:hover:not(:has(a[href]:hover)) {
       background: colors.with-opacity(var(--er-ui-cta-primary), 10%);
-      text-decoration: underline;
     }
 
     &:not(:first-child) {
@@ -195,12 +194,4 @@ $icon-size: 1.5em;
 
 .messageSubjectName {
   display: contents;
-
-  &.clickable {
-    cursor: pointer;
-
-    &:hover {
-      text-decoration: underline;
-    }
-  }
 }

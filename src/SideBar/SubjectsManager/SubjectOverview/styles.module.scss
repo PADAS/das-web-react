@@ -1,0 +1,39 @@
+@use '../../shared';
+
+.subjectOverview {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+
+  @include shared.detail-view-width;
+
+  .titleBarMain {
+    @include shared.header-title-bar-main;
+
+    .icon {
+      @include shared.header-icon-tile(('base': transparent, 'font-color': var(--er-ui-icons)));
+
+      &.light {
+        background-color: var(--er-ui-icons);
+      }
+
+      img {
+        object-fit: contain;
+      }
+    }
+
+    .titleStack {
+      @include shared.header-title-stack;
+
+      .title {
+        @include shared.header-title;
+
+        padding: 0 0.125rem;
+      }
+    }
+  }
+
+  .tabsContainer {
+    @include shared.detail-view-tabs;
+  }
+}

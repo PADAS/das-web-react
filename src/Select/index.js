@@ -9,6 +9,8 @@ import { themeReactSelect } from '../utils/colors';
 
 import * as styles from './styles.module.scss';
 
+const EMPTY_CLASS_NAMES = {};
+
 const ClearIndicator = ({ innerProps, ...otherProps }) => <components.ClearIndicator
   innerProps={{ ...innerProps, 'data-testid': 'select-clearIndicator' }}
   {...otherProps}
@@ -92,7 +94,7 @@ const resolveValueFromOptions = (value, options, getOptionValue) => {
 };
 
 const Select = ({
-  classNames: customClassNames,
+  classNames: { control: getCustomControlClassName, ...customClassNames } = EMPTY_CLASS_NAMES,
   components: customComponents,
   options = [],
   renderOptionIcon,
@@ -116,7 +118,8 @@ const Select = ({
   return <ReactSelect
     classNames={{
       clearIndicator: () => styles.cursorPointer,
-      control: (state) => `${styles.control} ${state.isFocused ? styles.controlFocused : ''}`,
+      control: (state) => `${styles.control} ${state.isFocused ? styles.controlFocused : ''} ${
+        getCustomControlClassName?.(state) ?? ''}`,
       dropdownIndicator: () => styles.cursorPointer,
       indicatorsContainer: () => styles.indicatorsContainer,
       input: () => shouldRenderOptionIcon('value') ? styles.inputWithOptionIcon : '',

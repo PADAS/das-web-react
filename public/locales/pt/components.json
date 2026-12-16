@@ -62,6 +62,15 @@
     "hideDetailsButton": "Ocultar detalhes",
     "showDetailsButton": "Mostrar detalhes"
   },
+  "featureTip": {
+    "card": {
+      "backButtonLabel": "Voltar",
+      "closeButtonLabel": "Fechar",
+      "dismissButtonLabel": "Dispensar dica",
+      "nextButtonLabel": "Próximo",
+      "stepCountLabel": "{{current}} de {{total}}"
+    }
+  },
   "feedTable": {
     "clearSelectionButtonLabel": "Limpar",
     "clientSortFinishedMessage": "Ordenado por {{column}}: todas as linhas carregadas",
@@ -393,6 +402,15 @@
       "retryButtonLabel": "Tentar novamente",
       "sessionExpiringMessage": "Sua sessão termina em breve. Conecte-se novamente para usar o Atlas."
     },
+    "otusTip": {
+      "animationAgentMessage": "Estou aqui para ajudar. O que você está analisando hoje?",
+      "animationLabel": "Exemplo de conversa com o Atlas",
+      "animationUserMessage": "Olá, Atlas!",
+      "badgeLabel": "Novo em beta",
+      "bodyMessage": "Faça uma pergunta sobre seus dados do EarthRanger em linguagem simples e receba respostas e gráficos.",
+      "title": "Conheça o Atlas",
+      "tryItButtonLabel": "Experimente"
+    },
     "panelLabel": "Barra lateral",
     "patrolsLink": "Patrulhas",
     "settingsLink": "Preferências",
@@ -513,7 +531,7 @@
     }
   },
   "soundNotificationsPlayer": {
-    "alarmRadioStateToastMessage": "{{subjectName}} precisa de atenção imediata"
+    "alarmRadioStateToastMessage": "<subjectLink>{{subjectName}}</subjectLink> precisa de atenção imediata"
   },
   "textCopyBtn": {
     "buttonLabel": "Copiar para a área de transferência",
@@ -545,5 +563,9 @@
     },
     "playButtonLabel": "Reproduzir deslizador de tempo",
     "stopButtonLabel": "Parar deslizador de tempo"
+  },
+  "viewSubjectLink": {
+    "linkLabel": "Ver {{name}}",
+    "linkTooltip": "Ver indivíduo rastreado"
   }
 }

@@ -3,6 +3,7 @@ import intersection from 'lodash/intersection';
 import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 
+import { fetchFeaturesets } from '../../../ducks/features';
 import { filterFeatures, getUniqueIDsFromFeatures } from '../../../utils/features';
 import { getFeatureLayerListState } from './selectors';
 import { hideFeatures, showFeatures } from '../../../ducks/map-layer-filter';
@@ -15,6 +16,7 @@ import Checkmark from '../../../Checkmark';
 import Content from './Content';
 import DetailViewLoader from '../../DetailViewLoader';
 import FeaturesTabSkeleton from './Skeleton';
+import LoadError from '../LoadError';
 
 import * as styles from '../styles.module.scss';
 
@@ -25,6 +27,7 @@ const FeaturesTab = () => {
   const { t } = useTranslation('layers', { keyPrefix: 'layerList' });
 
   const featureLayerList = useSelector(getFeatureLayerListState);
+  const haveFeatureSetsFailed = useSelector((state) => !!state.data.featureSetsStatus.error);
   const isFeatureSetListLoading = useSelector(selectIsFeatureSetListLoading);
   const mapLayerFilter = useSelector((state) => state.data.mapLayerFilter);
 
@@ -85,6 +88,12 @@ const FeaturesTab = () => {
     }
   };
 
+  const onRetry = () => {
+    mapLayerTracker.track('Retry loading features');
+
+    dispatch(fetchFeaturesets());
+  };
+
   const featureFilterIsMatch = (feature) => mapLayerFilter.text.length === 0
     || feature.name.toLowerCase().includes(mapLayerFilter.text.toLowerCase());
 
@@ -121,6 +130,8 @@ const FeaturesTab = () => {
         {t('allFeaturesCheckboxLabel')}
       </label>
     </div>
+
+    {haveFeatureSetsFailed && <LoadError message={t('featuresLoadErrorMessage')} onRetry={onRetry} />}
 
     {filteredFeatureList.length > 0 && <CheckableList
       className={styles.list}

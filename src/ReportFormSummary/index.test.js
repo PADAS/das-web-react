@@ -3,13 +3,14 @@ import { setupServer } from 'msw/node';
 
 import { EVENT_TYPE_SCHEMA_V1_URL } from '../ducks/event-schemas';
 import { GPS_FORMATS } from '../utils/location';
+import { PREVIEW_FEATURES, SYSTEM_CONFIG_FLAGS } from '../constants';
 import ReportFormSummary from './index';
 import { report as mockedReport } from '../__test-helpers/fixtures/reports';
 import { eventSchemas, snareSchemaV2 } from '../__test-helpers/fixtures/event-schemas';
 import { Provider } from 'react-redux';
 import { mockStore } from '../__test-helpers/MockStore';
 import { eventTypes } from '../__test-helpers/fixtures/event-types';
-import { render, screen } from '../test-utils';
+import { render, screen, within } from '../test-utils';
 
 const server = setupServer(
   http.get(
@@ -62,11 +63,22 @@ describe('ReportFormSummary', () => {
     </Provider>
   );
 
-  test('renders a loader while the schema is being loaded', () => {
+  test('shows a skeleton of the summary while the schema is being loaded', () => {
     store.data.eventSchemas = {};
     renderReportFormSummary();
 
-    expect(screen.getByTestId('reportFormSummary-loader')).toBeVisible();
+    expect(within(screen.getByRole('status')).getByTestId('reportFormSummarySkeleton')).toBeVisible();
+    expect(screen.getByRole('status')).toHaveTextContent('Loading Light');
+  });
+
+  test('shows the summary without its form fields when the user cannot read its event type', () => {
+    store.data.eventSchemas = {};
+    renderReportFormSummary({
+      report: { ...mockedReport, event_type: 'unreadable_rep', reported_by: { name: 'Ranger' } },
+    });
+
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.getByText('Ranger')).toBeInTheDocument();
   });
 
   test('render a form summary for a v1 schema', async () => {
@@ -86,6 +98,22 @@ describe('ReportFormSummary', () => {
     const animals = screen.getByRole('combobox', { name: 'Are Animals Collared' } );
     expect(animals).toHaveValue('0');
     expect(animals).toHaveAttribute('disabled');
+  });
+
+  test('links a reporter that is a subject to its page', () => {
+    store.view.systemConfig = {
+      [SYSTEM_CONFIG_FLAGS.SUBJECTS]: true,
+      previewFeatures: { [PREVIEW_FEATURES.SUBJECT_SCHEMAS]: true },
+    };
+    renderReportFormSummary({
+      report: {
+        ...mockedReport,
+        event_details: {},
+        reported_by: { content_type: 'observations.subject', id: 'ranger-id', name: 'Ranger' },
+      },
+    });
+
+    expect(screen.getByRole('link', { name: 'Ranger' })).toHaveAttribute('href', '/subjects/ranger-id');
   });
 
   test('hides the blank fields of a form summary for a v1 schema', async () => {

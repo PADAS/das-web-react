@@ -17,6 +17,14 @@ describe('SideBar - PatrolsManager - LegManager - NewLeg - Skeleton', () => {
     expect(screen.getByRole('heading', { name: 'New Patrol Leg' })).toBeVisible();
   });
 
+  test('draws the patrol title crumb between the patrols and the new leg', () => {
+    renderNewLegSkeleton();
+
+    expect(screen.getByRole('link', { name: 'Patrols' })).toHaveAttribute('href', '/patrols');
+    expect(screen.getByTestId('newLegSkeleton-patrolCrumb')).toBeInTheDocument();
+    expect(screen.getByText('New Patrol Leg', { selector: '[aria-current="page"]' })).toBeInTheDocument();
+  });
+
   test('draws the serial number and the patrol type the header shows once loaded', () => {
     renderNewLegSkeleton();
 

@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 
 import { calcDisplayNameForSubject, getUniqueSubjectGroupSubjects } from '../../../utils/subjects';
+import { fetchSubjectGroups } from '../../../ducks/subjects';
 import { hideSubjects, showSubjects } from '../../../ducks/map-layer-filter';
 import { MAP_LAYERS_CATEGORY, trackEventFactory } from '../../../utils/analytics';
 import { MapContext } from '../../../MapContext';
@@ -15,6 +16,7 @@ import {
 import CheckableList from '../../../CheckableList';
 import Content from './Content';
 import DetailViewLoader from '../../DetailViewLoader';
+import LoadError from '../LoadError';
 import SubjectListItem from './SubjectListItem';
 import SubjectsTabSkeleton from './Skeleton';
 
@@ -80,6 +82,7 @@ const SubjectsTab = () => {
   const dispatch = useDispatch();
   const { t } = useTranslation('layers', { keyPrefix: 'layerList' });
 
+  const haveSubjectGroupsFailed = useSelector((state) => !!state.data.subjectGroupsStatus.error);
   const isSubjectGroupListLoading = useSelector(selectIsSubjectGroupListLoading);
   const mapLayerFilter = useSelector((state) => state.data.mapLayerFilter);
   const subjectGroups = useSelector(selectHydratedSubjectGroupsWithLastPositionTime);
@@ -178,39 +181,46 @@ const SubjectsTab = () => {
     }
   };
 
+  const onRetry = () => {
+    mapLayerTracker.track('Retry loading subjects');
+
+    dispatch(fetchSubjectGroups());
+  };
+
   if (isSubjectGroupListLoading) {
     return <DetailViewLoader className={styles.loader} label={t('subjectsLoadingLabel')}>
       <SubjectsTabSkeleton isGrouped={mapLayerFilter.grouped} />
     </DetailViewLoader>;
   }
 
-  if (sortedSubjectGroups.length === 0) {
-    return null;
-  }
-  return mapLayerFilter.grouped ? <CheckableList
-    className={styles.list}
-    id="subjectgroups"
-    itemFullyChecked={isSubjectGroupFullyVisible}
-    itemComponent={Content}
-    itemPartiallyChecked={isSubjectGroupPartiallyVisible}
-    itemProps={{
-      hiddenSubjectIDs: mapLayerFilter.hiddenSubjectIDs,
-      listLevel: 0,
-      map,
-      onGroupCheckClick: onSubjectGroupCheckClick,
-      onSubjectCheckClick,
-      subjectFilterEnabled: mapLayerFilter.text.length > 0,
-      subjectIsVisible: isSubjectVisible,
-    }}
-    items={sortedSubjectGroups}
-    onCheckClick={onSubjectGroupCheckClick}
-  /> : <CheckableList
-    className={styles.flatCheckableList}
-    items={sortedSubjectGroups}
-    itemFullyChecked={isSubjectVisible}
-    onCheckClick={onSubjectCheckClick}
-    itemComponent={SubjectListItem}
-  />;
+  return <>
+    {haveSubjectGroupsFailed && <LoadError message={t('subjectsLoadErrorMessage')} onRetry={onRetry} />}
+
+    {sortedSubjectGroups.length > 0 && (mapLayerFilter.grouped ? <CheckableList
+      className={styles.list}
+      id="subjectgroups"
+      itemFullyChecked={isSubjectGroupFullyVisible}
+      itemComponent={Content}
+      itemPartiallyChecked={isSubjectGroupPartiallyVisible}
+      itemProps={{
+        hiddenSubjectIDs: mapLayerFilter.hiddenSubjectIDs,
+        listLevel: 0,
+        map,
+        onGroupCheckClick: onSubjectGroupCheckClick,
+        onSubjectCheckClick,
+        subjectFilterEnabled: mapLayerFilter.text.length > 0,
+        subjectIsVisible: isSubjectVisible,
+      }}
+      items={sortedSubjectGroups}
+      onCheckClick={onSubjectGroupCheckClick}
+    /> : <CheckableList
+      className={styles.flatCheckableList}
+      items={sortedSubjectGroups}
+      itemFullyChecked={isSubjectVisible}
+      onCheckClick={onSubjectCheckClick}
+      itemComponent={SubjectListItem}
+    />)}
+  </>;
 };
 
 export default SubjectsTab;

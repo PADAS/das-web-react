@@ -1,5 +1,4 @@
 import { memo, useEffect } from 'react';
-import MoonLoader from 'react-spinners/MoonLoader';
 import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 
@@ -8,13 +7,12 @@ import { selectEventSchema } from '../selectors/event-schemas';
 import { selectEventTypeByValue } from '../selectors/event-types';
 import useReport from '../hooks/useReport';
 
+import ReportFormSummarySkeleton from './Skeleton';
 import SchemaFormSummary from '../SchemaFormSummary';
+import SubjectLink from '../SubjectLink';
 import V1SchemaFormSummary from './V1SchemaFormSummary';
 
 import * as styles from './styles.module.scss';
-
-const LOADER_COLOR = 'var(--er-ui-cta-primary)';
-const LOADER_SIZE = 30;
 
 const EventFormSummary = ({ report }) => {
   const dispatch = useDispatch();
@@ -25,17 +23,22 @@ const EventFormSummary = ({ report }) => {
     : null);
   const eventType = useSelector((state) => selectEventTypeByValue(state, report.event_type));
 
-  const { eventTypeTitle } = useReport(report);
+  const { displayTitle, eventTypeTitle } = useReport(report);
+
+  // The user may not read an event's type, and then it has no schema to load.
+  const isLoadingSchema = !!eventType && !eventSchema;
 
   useEffect(() => {
-    if (!!eventType && !eventSchema) {
+    if (isLoadingSchema) {
       dispatch(fetchEventTypeSchema(report.event_type, report.id));
     }
-  }, [dispatch, eventSchema, eventType, report.event_type, report.id]);
+  }, [dispatch, isLoadingSchema, report.event_type, report.id]);
 
-  if (!eventSchema) {
-    return <div className={styles.loaderWrapper} data-testid="reportFormSummary-loader">
-      <MoonLoader color={LOADER_COLOR} size={LOADER_SIZE} />
+  if (isLoadingSchema) {
+    return <div role="status">
+      <ReportFormSummarySkeleton aria-hidden="true" />
+
+      <span className="sr-only">{t('loadingLabel', { title: displayTitle })}</span>
     </div>;
   }
 
@@ -50,13 +53,13 @@ const EventFormSummary = ({ report }) => {
       {!!report.reported_by?.name && <div className={styles.nonSchemaField}>
         <dt>{t('reportedByLabel')}</dt>
 
-        <dd>{report.reported_by.name}</dd>
+        <dd><SubjectLink subject={report.reported_by}>{report.reported_by.name}</SubjectLink></dd>
       </div>}
     </dl>
 
-    {eventType.version === 1 && <V1SchemaFormSummary eventSchema={eventSchema} report={report} />}
+    {eventType?.version === 1 && <V1SchemaFormSummary eventSchema={eventSchema} report={report} />}
 
-    {eventType.version === 2 && <SchemaFormSummary
+    {eventType?.version === 2 && <SchemaFormSummary
       formData={report?.event_details ?? {}}
       schema={eventSchema}
       sectionClassName={styles.schemaSection}

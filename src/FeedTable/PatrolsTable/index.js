@@ -14,6 +14,7 @@ import {
   iconIdForPatrolSegment,
 } from '../../utils/patrols';
 import { selectPatrolTrackData } from '../../selectors/patrols';
+import { SERIAL_COLUMN_WIDTH } from '../utils/constants';
 import { setFeedTableClientSort } from '../../ducks/feed-table-sort';
 import { TAB_KEYS } from '../../constants';
 import useFeedTableFullLoad from '../useFeedTableFullLoad';
@@ -22,6 +23,7 @@ import useJumpToLocation from '../../hooks/useJumpToLocation';
 import useNavigate from '../../hooks/useNavigate';
 
 import FeedTable, { formatDateValue, TITLE_COLUMN } from '..';
+import SubjectCell from '../SubjectCell';
 import SvgIcon from '../../SvgIcon';
 
 import * as styles from './styles.module.scss';
@@ -87,7 +89,7 @@ const PatrolsTable = ({ loading, patrols, toolbarContainer }) => {
       headerName: t('serialColumnTitle'),
       minWidth: 80,
       ...sortable('serial_number'),
-      width: 100,
+      width: SERIAL_COLUMN_WIDTH,
     },
     {
       colId: 'patrol_type',
@@ -107,6 +109,8 @@ const PatrolsTable = ({ loading, patrols, toolbarContainer }) => {
       valueGetter: (params) => tPatrolState(calcPatrolState(params.data).key),
     },
     {
+      cellRenderer: SubjectCell,
+      cellRendererParams: { getSubject: (patrol) => governingPatrolSegment(patrol)?.leader },
       colId: 'leader',
       headerName: t('leaderColumnTitle'),
       minWidth: 140,

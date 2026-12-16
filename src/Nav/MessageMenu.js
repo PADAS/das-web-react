@@ -36,6 +36,7 @@ const MessageMenu = () => {
   const messageContext = useContext(MessageContext);
 
   const [hasCheckedUnreadMessages, setHasCheckedUnreadMessages] = useState(false);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [selectedSubject, setSelectedSubject] = useState(null);
 
   const messageDispatch = messageContext.dispatch;
@@ -66,6 +67,18 @@ const MessageMenu = () => {
     }
   }, [messageDispatch]);
 
+  const onToggleMenu = (shouldOpenMenu) => {
+    setIsMenuOpen(shouldOpenMenu);
+    setSelectedSubject(null);
+  };
+
+  // Following a link in the menu, such as a subject's, leaves it behind.
+  const onMenuClick = (event) => {
+    if (event.target.closest('a[href]')) {
+      onToggleMenu(false);
+    }
+  };
+
   useEffect(() => {
     // State is only set once the request settles.
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -76,7 +89,7 @@ const MessageMenu = () => {
     return null;
   }
 
-  return <Dropdown align="end" className={styles.messageMenu} onToggle={() => setSelectedSubject(null)}>
+  return <Dropdown align="end" className={styles.messageMenu} onToggle={onToggleMenu} show={isMenuOpen}>
     <Dropdown.Toggle
       aria-label={unreadMessagesCount ? t('unreadToggleLabel', { count: unreadMessagesCount }) : t('toggleLabel')}
       as="button"
@@ -95,7 +108,7 @@ const MessageMenu = () => {
       message={t('unreadToggleLabel', { count: unreadMessagesCount })}
     />
 
-    <Dropdown.Menu>
+    <Dropdown.Menu onClick={onMenuClick}>
       <MessagesModal onSelectSubject={setSelectedSubject} selectedSubject={selectedSubject} />
     </Dropdown.Menu>
 

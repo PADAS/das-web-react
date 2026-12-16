@@ -1,7 +1,20 @@
 @use '../../../shared';
 
 .editLegSkeleton {
-  @include shared.header-skeleton;
+  @include shared.patrol-header-skeleton;
+
+  .legCrumb {
+    width: 4.375rem;
+  }
+
+  .title {
+    margin: 0.3125rem 0;
+    width: 6.0625rem;
+  }
+
+  .pill {
+    width: 3.6625rem;
+  }
 
   .body {
     overflow-y: auto;

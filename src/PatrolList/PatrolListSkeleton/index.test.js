@@ -1,12 +1,12 @@
 import { render, screen } from '../../test-utils';
 
-import PatrolListSkeleton from './';
+import PatrolListSkeleton, { ROW_COUNT } from './';
 
 describe('PatrolList - PatrolListSkeleton', () => {
-  test('draws a page of patrol list items', () => {
+  test('draws enough patrol list items to fill the tallest screens', () => {
     render(<PatrolListSkeleton />);
 
-    expect(screen.getAllByTestId('patrolListSkeleton-row')).toHaveLength(8);
+    expect(screen.getAllByTestId('patrolListSkeleton-row')).toHaveLength(ROW_COUNT);
   });
 
   test('lays each row out as a feed list item', () => {

@@ -18,6 +18,7 @@ import {
   fetchNextPatrolsFeedPage,
   fetchPatrolLinkTargets,
   fetchPatrolsFeed,
+  fetchSubjectLedPatrols,
   fetchPatrolTeamAndTrackingOptions,
   PATROL_CONFIG_API_URL,
   PATROL_LEADERS_API_URL,
@@ -178,6 +179,64 @@ describe('Ducks - Patrols', () => {
 
       await expect(mockStore({ data: {}, view: {} }).dispatch(fetchPatrolLinkTargets(''))).rejects.toThrow();
       expect(console.warn).toHaveBeenCalled();
+    });
+  });
+
+  describe('fetchSubjectLedPatrols', () => {
+    test('requests the patrols the subject led in pages of the largest size, without their details', async () => {
+      let searchParams;
+      server.use(http.get(PATROLS_API_URL, ({ request }) => {
+        searchParams = new URL(request.url).searchParams;
+
+        return HttpResponse.json({ data: { count: 2, next: null, results: [patrolA, patrolB] } });
+      }));
+
+      const patrols = await mockStore({ data: {}, view: {} }).dispatch(fetchSubjectLedPatrols('subject-id'));
+
+      expect(patrols).toEqual([patrolA, patrolB]);
+      expect(searchParams.get('filter')).toBe(JSON.stringify({ tracked_by: ['subject-id'] }));
+      expect(searchParams.get('include_pauses')).toBe('true');
+      expect(searchParams.get('page_size')).toBe('4000');
+      Object.entries(FEED_EXCLUDED_DETAILS_SEARCH_PARAMS).forEach(([key, value]) => {
+        expect(searchParams.get(key)).toBe(value);
+      });
+    });
+
+    test('follows every page of the patrols the subject led', async () => {
+      server.use(http.get(PATROLS_API_URL, ({ request }) => {
+        const isSecondPage = new URL(request.url).searchParams.get('page') === '2';
+
+        return HttpResponse.json({
+          data: isSecondPage
+            ? { count: 2, next: null, results: [patrolB] }
+            : { count: 2, next: `${PATROLS_API_URL}?page=2`, results: [patrolA] },
+        });
+      }));
+
+      const patrols = await mockStore({ data: {}, view: {} }).dispatch(fetchSubjectLedPatrols('subject-id'));
+
+      expect(patrols).toEqual([patrolA, patrolB]);
+    });
+
+    test('requests the patrols matching the search text', async () => {
+      let searchParams;
+      server.use(http.get(PATROLS_API_URL, ({ request }) => {
+        searchParams = new URL(request.url).searchParams;
+
+        return HttpResponse.json({ data: { count: 0, next: null, results: [] } });
+      }));
+
+      await mockStore({ data: {}, view: {} }).dispatch(fetchSubjectLedPatrols('subject-id', { searchText: 'boat' }));
+
+      expect(searchParams.get('filter')).toBe(JSON.stringify({ tracked_by: ['subject-id'], text: 'boat' }));
+    });
+
+    test('rejects and warns when the request fails', async () => {
+      jest.spyOn(console, 'warn').mockImplementation(() => {});
+      server.use(http.get(PATROLS_API_URL, () => new HttpResponse(null, { status: 500 })));
+
+      await expect(mockStore({ data: {}, view: {} }).dispatch(fetchSubjectLedPatrols('subject-id'))).rejects.toThrow();
+      expect(console.warn).toHaveBeenCalledWith('Error fetching the patrols a subject led', expect.anything());
     });
   });
 

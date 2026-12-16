@@ -129,6 +129,12 @@ describe('LinkEventModal', () => {
     expect(screen.queryByTestId('linkTargetListSkeleton')).not.toBeInTheDocument();
   });
 
+  test('clips the skeleton of the link targets rather than scrolling it', async () => {
+    renderLinkEventModal();
+
+    expect(await screen.findByTestId('linkTargetListSkeleton')).toHaveClass('results loading');
+  });
+
   test('focuses the search box when it opens', async () => {
     renderLinkEventModal();
 

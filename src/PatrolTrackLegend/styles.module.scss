@@ -1,3 +1,5 @@
+@use '../common/styles/links';
+
 .itemIcon {
   fill: var(--er-ui-icons);
 }
@@ -8,4 +10,8 @@
 
 .subjectIcon {
   fill: var(--er-ui-icons);
+}
+
+.patrolLink {
+  @include links.link;
 }

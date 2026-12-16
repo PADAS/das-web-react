@@ -11,6 +11,7 @@ import AdditionalDeviceProperties from '../AdditionalDeviceProperties';
 import DateTime from '../DateTime';
 import GpsFormatToggle from '../GpsFormatToggle';
 import SubjectControls from '../SubjectControls';
+import SubjectLink from '../SubjectLink';
 import TimeAgo from '../TimeAgo';
 import TrackLength from '../TrackLength';
 
@@ -48,8 +49,8 @@ const SubjectPopup = ({ data }) => {
 
   return <>
     <div className={styles.header}>
-      <div>
-        <div className={styles.defaultStatusProperty} data-testid="subject-popup-name">
+      <div className={styles.titleRow}>
+        <div className={styles.title} data-testid="subject-popup-name">
           {properties.default_status_value && <>
             {properties.image && <img
               alt={t('subjectIconAlt', { name: popupTitle })}
@@ -59,7 +60,7 @@ const SubjectPopup = ({ data }) => {
             <span data-testid="header-default-status-property">{properties.default_status_value}</span>
           </>}
 
-          <h6>{popupTitle}</h6>
+          <h6><SubjectLink subject={properties}>{popupTitle}</SubjectLink></h6>
         </div>
 
         <AddItemButton
@@ -78,10 +79,10 @@ const SubjectPopup = ({ data }) => {
         />
       </div>
 
-      {coordProps.time && <div className={styles.dateTimeWrapper}>
-        <DateTime className={styles.dateTimeDetails} date={coordProps.time} showElapsed={false} />
+      {coordProps.time && <div className={styles.dateTimeRow}>
+        <DateTime className={styles.dateTime} date={coordProps.time} showElapsed={false} />
 
-        <span className={styles.dateTimeComma}>, </span>
+        <span>, </span>
 
         <TimeAgo className={styles.timeAgo} date={coordProps.time} suffix={t('dateTimeSuffix')} />
       </div>}

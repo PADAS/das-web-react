@@ -19,7 +19,12 @@ const MessageSummaryListItem = (props) => {
 
   return messageGroup.map((message) => {
     const isOutgoing = message.message_type === 'outbox';
-    const handleClick = () => onClick(message);
+    // The subject link opens the subject page rather than the thread.
+    const handleClick = (event) => {
+      if (!event.target.closest('a[href]')) {
+        onClick(message);
+      }
+    };
     const messageSubject = extractSubjectFromMessage(message);
     const subject = subjectStore[messageSubject.id];
 
