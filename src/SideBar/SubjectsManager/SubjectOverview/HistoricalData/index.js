@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useEffectEvent, useId, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { isCancel } from 'axios';
 import Overlay from 'react-bootstrap/Overlay';
@@ -13,6 +13,7 @@ import { ReactComponent as ChevronRightIcon } from '../../../../common/images/ic
 import { ReactComponent as DoubleChevronLeftIcon } from '../../../../common/images/icons/double-chevron-left.svg';
 import { ReactComponent as DoubleChevronRightIcon } from '../../../../common/images/icons/double-chevron-right.svg';
 
+import { announce } from '../../../../utils/announcer';
 import { calcDisplayNameForSubject, subjectIsStatic } from '../../../../utils/subjects';
 import { EMPTY_VALUE, POPOVER_POPPER_CONFIG, SORT_DIRECTION } from '../../../../constants';
 import {
@@ -25,7 +26,6 @@ import { OUTSIDE_BBOX, stringifyCoordinates } from '../../../../utils/location';
 import { selectCoordinatesRepresentation } from '../../../../selectors/location';
 import { selectSourceProviderNamesByKey } from '../../../../selectors/observations';
 import { TrackerContext } from '../../../../utils/analytics';
-import { announce } from '../../../../utils/announcer';
 
 import DateRangePopover from '../../../../DateRangePopover';
 import DateTime from '../../../../DateTime';
@@ -280,6 +280,15 @@ const HistoricalData = ({ subject }) => {
     <Icon aria-hidden="true" />
   </button>;
 
+  // Its message replaces the table, so it stops the user's task.
+  const announceLoadFailure = useEffectEvent((status) => announce(
+    t(status === FORBIDDEN_STATUS ? 'noPermissionMessage' : 'loadErrorMessage'),
+    { isAssertive: true }
+  ));
+
+  // Only the observers' names are missing, so the table stays usable.
+  const announceSourcesLoadFailure = useEffectEvent(() => announce(t('sourcesLoadErrorMessage')));
+
   // Without the providers, the table names each by its key.
   useEffect(() => {
     const abortController = new AbortController();
@@ -302,13 +311,12 @@ const HistoricalData = ({ subject }) => {
       .catch((error) => {
         if (!isCancel(error)) {
           setHasSourcesLoadFailed(true);
-          // Only the observers' names are missing, so the table stays usable.
-          announce(t('sourcesLoadErrorMessage'));
+          announceSourcesLoadFailure();
         }
       });
 
     return () => abortController.abort();
-  }, [dispatch, sourcesRetryCount, subject.id, t]);
+  }, [dispatch, sourcesRetryCount, subject.id]);
 
   useEffect(() => {
     const abortController = new AbortController();
@@ -342,16 +350,12 @@ const HistoricalData = ({ subject }) => {
       .catch((error) => {
         if (!isCancel(error)) {
           setLoadFailure({ requestKey, status: error.response?.status });
-          // Its message replaces the table, so it stops the user's task.
-          announce(
-            t(error.response?.status === FORBIDDEN_STATUS ? 'noPermissionMessage' : 'loadErrorMessage'),
-            { isAssertive: true }
-          );
+          announceLoadFailure(error.response?.status);
         }
       });
 
     return () => abortController.abort();
-  }, [dateRange.lower, dateRange.upper, dispatch, page, requestKey, sortDirection, subject.id, t]);
+  }, [dateRange.lower, dateRange.upper, dispatch, page, requestKey, sortDirection, subject.id]);
 
   return <div className={styles.historicalData} ref={scrollContainerRef}>
     <div className={styles.section}>

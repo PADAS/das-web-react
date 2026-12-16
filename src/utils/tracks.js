@@ -283,9 +283,19 @@ export const isTrackFetchNeeded = (state, id, dateRange = calcTrackFetchDateRang
   return !trackData || !trackHasDataWithinTimeRange(trackData, dateRange.since, dateRange.until);
 };
 
+const TRACK_REQUEST_LISTENERS = new Set();
+
 const trackFetchState = {};
 
-export const getPendingTrackRequest = (subjectId) => trackFetchState[subjectId]?.request ?? null;
+const notifyTrackRequestListeners = () => TRACK_REQUEST_LISTENERS.forEach((listener) => listener());
+
+export const isTrackRequestPending = (subjectId) => !!trackFetchState[subjectId];
+
+export const subscribeToTrackRequests = (listener) => {
+  TRACK_REQUEST_LISTENERS.add(listener);
+
+  return () => TRACK_REQUEST_LISTENERS.delete(listener);
+};
 
 export const fetchTracksIfNecessary = (ids, config) => {
   const optionalDateBoundaries = config?.optionalDateBoundaries;
@@ -304,6 +314,7 @@ export const fetchTracksIfNecessary = (ids, config) => {
         .finally(() => {
           if (trackFetchState[id]?.cancelToken === cancelToken) {
             delete trackFetchState[id];
+            notifyTrackRequestListeners();
           }
         });
 
@@ -312,6 +323,7 @@ export const fetchTracksIfNecessary = (ids, config) => {
         dateRange,
         request,
       };
+      notifyTrackRequestListeners();
 
       return request;
     };

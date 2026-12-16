@@ -13,8 +13,9 @@ import {
   fetchTracksIfNecessary,
   fixAntimeridianCrossing,
   findTimeEnvelopeIndices,
-  getPendingTrackRequest,
   getTimeOfDayPeriodBasedOnTime,
+  isTrackRequestPending,
+  subscribeToTrackRequests,
   trackHasDataWithinTimeRange,
   trackLengthWithinTimeRange,
 } from './tracks';
@@ -863,15 +864,30 @@ describe('utils - tracks', () => {
       );
     });
 
-    test('exposes the pending request of a subject until it settles', async () => {
+    test('tells whether the track of a subject is loading until its request settles', async () => {
       fetchTracksIfNecessary(['subject-1']);
 
-      expect(getPendingTrackRequest('subject-1')).toBeInstanceOf(Promise);
-      expect(getPendingTrackRequest('subject-2')).toBeNull();
+      expect(isTrackRequestPending('subject-1')).toBe(true);
+      expect(isTrackRequestPending('subject-2')).toBe(false);
 
       await releaseAllRequests();
 
-      expect(getPendingTrackRequest('subject-1')).toBeNull();
+      expect(isTrackRequestPending('subject-1')).toBe(false);
+    });
+
+    test('notifies its subscribers when a track request starts and when it settles', async () => {
+      const listener = jest.fn();
+      const unsubscribe = subscribeToTrackRequests(listener);
+
+      fetchTracksIfNecessary(['subject-1']);
+
+      expect(listener).toHaveBeenCalledTimes(1);
+
+      await releaseAllRequests();
+
+      expect(listener).toHaveBeenCalledTimes(2);
+
+      unsubscribe();
     });
 
     test('bounds the request by the event filter end date while the time slider is active', async () => {

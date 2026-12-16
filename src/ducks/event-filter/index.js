@@ -50,15 +50,16 @@ export const updateEventFilter = update => (dispatch) => {
 
 // A restored custom range stays; only one still at the default moves with it.
 export const setDefaultDateRange = (lower, upper) => (dispatch, getState) => {
-  const dateRange = getState().data.eventFilter.filter.date_range;
-  const isAtDefaultDateRange = isEqual(dateRange, INITIAL_FILTER_STATE.filter.date_range);
+  const dateRange = { lower, upper };
+  // Decided before the defaults change, since the filter can hold that object.
+  const shouldMoveDateRange = isEqual(getState().data.eventFilter.filter.date_range, defaultDateRange)
+    && !isEqual(defaultDateRange, dateRange);
 
-  INITIAL_FILTER_STATE.filter.date_range.lower = lower;
-  INITIAL_FILTER_STATE.filter.date_range.upper = upper;
+  defaultDateRange.lower = lower;
+  defaultDateRange.upper = upper;
 
-  // Restating the range the filter already has would load the feed again.
-  if (isAtDefaultDateRange && !isEqual(dateRange, { lower, upper })) {
-    dispatch({ payload: { filter: { date_range: { lower, upper } } }, type: UPDATE_EVENT_FILTER });
+  if (shouldMoveDateRange) {
+    dispatch({ payload: { filter: { date_range: dateRange } }, type: UPDATE_EVENT_FILTER });
   }
 };
 

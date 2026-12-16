@@ -9,8 +9,6 @@
     justify-content: flex-end;
   }
 
-  // The divider styles each span in it as its label, and its line has no
-  // height, so this restores the bar and adds no height either.
   .dividerDate {
     background-color: var(--er-ui-divider-lines);
     display: inline-block;

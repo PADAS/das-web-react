@@ -1,5 +1,6 @@
 import { memo, useEffect, useId, useRef, useState } from 'react';
 import flatten from 'lodash/flatten';
+import { isCancel } from 'axios';
 import Modal from 'react-bootstrap/Modal';
 import startCase from 'lodash/startCase';
 import Pagination from 'react-bootstrap/Pagination';
@@ -9,11 +10,13 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 
 import { fetchObservationsForSubject } from '../ducks/observations';
+import { FOCUSABLE_SELECTOR } from '../constants';
 import { getDeviceStatusPropertiesForSubject } from '../utils/subjects';
 import { selectCoordinatesRepresentation } from '../selectors/location';
 import useStringifyCoordinates from '../hooks/useStringifyCoordinates';
 
 import DateTime from '../DateTime';
+import ErrorMessage from '../ErrorMessage';
 import IconTooltip from '../IconTooltip';
 import LoadingStatus from '../LoadingStatus';
 import ObservationRowsSkeleton from './ObservationRowsSkeleton';
@@ -121,7 +124,12 @@ const SubjectHistoricalDataModal = ({ subjectId, subjectIsStatic, title }) => {
 
   const subject = useSelector((state) => state.data?.subjectStore?.[subjectId]);
 
+  const isRetryingRef = useRef(false);
+  const retryButtonRef = useRef(null);
+  const tableRef = useRef(null);
+
   const [activePage, setActivePage] = useState(1);
+  const [hasLoadFailed, setHasLoadFailed] = useState(false);
   const [loading, setLoadState] = useState(true);
   // Unknown until the first page loads.
   const [observationsCount, setObservationsCount] = useState(null);
@@ -129,15 +137,25 @@ const SubjectHistoricalDataModal = ({ subjectId, subjectIsStatic, title }) => {
   const [observationProperties, setObservationProperties] = useState(
     () => getObservationUniqProperties(subject ? [buildObservationFromSubject(subject)] : [])
   );
+  const [retryCount, setRetryCount] = useState(0);
   const [subjectObservations, setSubjectObservations] = useState([]);
 
   const subjectLastPositionDate = subject?.last_position_date;
 
   const lastProcessedPositionDate = useRef(subjectLastPositionDate);
 
+  const onRetryButtonClick = () => {
+    isRetryingRef.current = true;
+    setRetryCount(retryCount + 1);
+  };
+
   useEffect(() => {
+    // A newer page's request replaces this one, even if this one answers last.
+    const abortController = new AbortController();
+
     // Updating state from this effect is intended.
     // eslint-disable-next-line react-hooks/set-state-in-effect
+    setHasLoadFailed(false);
     setLoadState(true);
 
     dispatch(fetchObservationsForSubject({
@@ -146,13 +164,35 @@ const SubjectHistoricalDataModal = ({ subjectId, subjectIsStatic, title }) => {
       page: activePage,
       page_size: ITEMS_PER_PAGE,
       sort_by: SORT_BY,
-    })).then((data) => {
-      setSubjectObservations(data.results);
-      setObservationsCount(data.count);
-      setLoadState(false);
-      setObservationProperties(getObservationUniqProperties(data.results));
-    });
-  }, [activePage, dispatch, subjectId]);
+    }, { signal: abortController.signal }))
+      .then((data) => {
+        setSubjectObservations(data.results);
+        setObservationsCount(data.count);
+        setLoadState(false);
+        setObservationProperties(getObservationUniqProperties(data.results));
+      })
+      .catch((error) => {
+        if (!isCancel(error)) {
+          console.warn('Failed to fetch the historical data of the subject', error);
+          setHasLoadFailed(true);
+          setLoadState(false);
+        }
+      });
+
+    return () => abortController.abort();
+  }, [activePage, dispatch, retryCount, subjectId]);
+
+  useEffect(() => {
+    // The retry button leaves while the page loads, so once it loads the focus
+    // moves to what replaced it, unless the user moved it meanwhile.
+    if (isRetryingRef.current && !loading) {
+      isRetryingRef.current = false;
+
+      if (!document.activeElement?.matches(FOCUSABLE_SELECTOR)) {
+        (retryButtonRef.current ?? tableRef.current)?.focus();
+      }
+    }
+  }, [loading]);
 
   useEffect(() => {
     if (lastProcessedPositionDate.current === subjectLastPositionDate) {
@@ -197,7 +237,13 @@ const SubjectHistoricalDataModal = ({ subjectId, subjectIsStatic, title }) => {
     <Modal.Body className={styles.modalBody}>
       {loading && <LoadingStatus label={t('loadingLabel')} />}
 
-      <Table bordered hover responsive size="sm">
+      {hasLoadFailed ? <div className={styles.loadError}>
+        <ErrorMessage message={t('loadErrorMessage')} />
+
+        <button className={styles.retryButton} onClick={onRetryButtonClick} ref={retryButtonRef} type="button">
+          {t('retryButtonLabel')}
+        </button>
+      </div> : <Table bordered hover ref={tableRef} responsive size="sm" tabIndex={-1}>
         <thead>
           <tr>
             <th>{t('tableDateHeader')}</th>
@@ -224,7 +270,7 @@ const SubjectHistoricalDataModal = ({ subjectId, subjectIsStatic, title }) => {
               subjectIsStatic={subjectIsStatic}
             />)}
           </tbody>}
-      </Table>
+      </Table>}
 
       {isFirstPageLoading && <Skeleton className={styles.paginationSkeleton} />}
 

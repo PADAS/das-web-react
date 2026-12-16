@@ -69,6 +69,18 @@ describe('useCountAnnouncement', () => {
     expect(announce).toHaveBeenCalledWith('Messages, 4 unread');
   });
 
+  test('replaces the message of a count that rises again before it is read', () => {
+    const cancelAnnouncement = jest.fn();
+    announce.mockReturnValue(cancelAnnouncement);
+    const { rerender } = renderUseCountAnnouncement({ count: 1, message: 'Messages, 1 unread' });
+    rerender({ count: 2, isActive: true, message: 'Messages, 2 unread' });
+
+    rerender({ count: 3, isActive: true, message: 'Messages, 3 unread' });
+
+    expect(cancelAnnouncement).toHaveBeenCalledTimes(1);
+    expect(announce).toHaveBeenLastCalledWith('Messages, 3 unread');
+  });
+
   test('forgets the count while inactive', () => {
     const { rerender } = renderUseCountAnnouncement({ count: 1, message: 'Events, 1 updated' });
     rerender({ count: 1, isActive: false, message: 'Events, 1 updated' });

@@ -1,4 +1,4 @@
-import { act } from 'react';
+import { act, createRef } from 'react';
 import { getGridApi, ModuleRegistry, ValidationModule } from 'ag-grid-community';
 import userEvent from '@testing-library/user-event';
 
@@ -185,6 +185,15 @@ describe('FeedTable', () => {
     await renderFeedTable();
 
     expect(await screen.findByRole('grid', { name: 'Test table' })).toBeInTheDocument();
+  });
+
+  test('moves the focus to the grid when asked to', async () => {
+    const tableRef = createRef();
+    await renderFeedTable(COLUMNS, undefined, ROWS, { ref: tableRef });
+
+    act(() => tableRef.current.focus());
+
+    expect(await screen.findByRole('grid', { name: 'Test table' })).toHaveFocus();
   });
 
   test('names each checkbox in the app language, a row\'s after its title', async () => {

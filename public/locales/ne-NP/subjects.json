@@ -3,12 +3,14 @@
         "historicalDataModalTitle": "ऐतिहासिक डाटा: {{subjectName}}"
     },
     "subjectHistoricalDataModal": {
+        "loadErrorMessage": "ऐतिहासिक डाटा लोड गर्न सकिएन।",
         "loadingLabel": "ऐतिहासिक डाटा लोड हुँदै",
         "observationRow": {
             "noDataLabel": "कुनै डाटा छैन",
             "observationOutsideBboxTooltipButtonLabel": "स्थान ढाँचाबारे थप जानकारी",
             "observationOutsideBboxTooltipTitle": "स्थान DEG ढाँचामा देखाइएको छ। EPSG:{{epsgCode}} {{crsName}} यो स्थानमा समर्थित छैन।"
         },
+        "retryButtonLabel": "फेरी प्रयास गर्नुहोस्",
         "tableDateHeader": "मिति",
         "tableLocationHeader": "स्थान"
     },
@@ -24,6 +26,7 @@
             "more": "बढी विवरण >"
         },
         "dateTimeSuffix": "अघि",
+        "detailsLoadingLabel": "विवरण लोड हुँदै",
         "micActivityHeader": "माइक गतिविधि",
         "noHistoricalDataSpan": "कुनै ऐतिहासिक डाटा छैन",
         "subjectIconAlt": "{{name}}का लागि विषयगत आइकन"

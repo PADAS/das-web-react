@@ -322,6 +322,25 @@ describe('useReportsFeed', () => {
     await waitFor(() => expect(result.current.loadingEventFeed).toBe(false));
   });
 
+  test('keeps loading while a request is pending after an earlier one failed', async () => {
+    store.data.feedEvents = { error: 'Internal server error (500).', results: [] };
+    server.use(http.get(EVENTS_API_URL, () => new Promise(() => {})));
+
+    const { result } = renderUseReportsFeed();
+    await act(async () => {});
+
+    expect(result.current.loadingEventFeed).toBe(true);
+  });
+
+  test('stops loading once the request fails', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    server.use(http.get(EVENTS_API_URL, () => HttpResponse.json({}, { status: 500 })));
+
+    const { result } = renderUseReportsFeed();
+
+    await waitFor(() => expect(result.current.loadingEventFeed).toBe(false));
+  });
+
   test('hands out each feed request with its params, silent refreshes too', async () => {
     const { result } = renderUseReportsFeed();
     await waitFor(() => expect(result.current.feedRequest.id).toBeGreaterThan(0));

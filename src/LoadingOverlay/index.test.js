@@ -64,6 +64,32 @@ describe('LoadingOverlay', () => {
     expect(screen.getByRole('region', { name: 'Alerts' })).not.toHaveAttribute('aria-busy');
   });
 
+  test('keeps a busy state that the element it covers already has once it is gone', () => {
+    const { rerender } = render(<section aria-busy="true" aria-label="Alerts"><LoadingOverlay /></section>);
+
+    rerender(<section aria-busy="true" aria-label="Alerts" />);
+
+    expect(screen.getByRole('region', { name: 'Alerts' })).toHaveAttribute('aria-busy', 'true');
+  });
+
+  test('leaves the announcement and the busy state to controls the message describes', () => {
+    renderLoadingOverlay({
+      children: ({ messageId }) => <button aria-describedby={messageId} type="button">Cancel</button>,
+      message: 'Getting your location',
+    });
+
+    expect(announce).not.toHaveBeenCalled();
+    expect(screen.getByRole('region', { name: 'Alerts' })).not.toHaveAttribute('aria-busy');
+  });
+
+  test('leaves the announcement and the busy state to the caller of a decorative overlay', () => {
+    renderLoadingOverlay({ isDecorative: true });
+
+    expect(announce).not.toHaveBeenCalled();
+    expect(screen.getByRole('region', { name: 'Alerts' })).not.toHaveAttribute('aria-busy');
+    expect(screen.queryByText('Loading', { ignore: '[aria-hidden] *' })).not.toBeInTheDocument();
+  });
+
   test('renders the children given by the caller', () => {
     renderLoadingOverlay({ children: <button type="button">Cancel</button>, message: 'Loading something' });
 

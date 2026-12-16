@@ -3,12 +3,14 @@
         "historicalDataModalTitle": "Histórico de dados: {{subjectName}}"
     },
     "subjectHistoricalDataModal": {
+        "loadErrorMessage": "Não foi possível carregar o histórico de dados.",
         "loadingLabel": "Carregando o histórico de dados",
         "observationRow": {
             "noDataLabel": "Sem dados",
             "observationOutsideBboxTooltipButtonLabel": "Mais informações sobre o formato da localização",
             "observationOutsideBboxTooltipTitle": "A localização é exibida no formato DEG. EPSG:{{epsgCode}} {{crsName}} não é compatível nesta localização."
         },
+        "retryButtonLabel": "Tentar novamente",
         "tableDateHeader": "Data",
         "tableLocationHeader": "Localização"
     },
@@ -24,6 +26,7 @@
             "more": "mais detalhes >"
         },
         "dateTimeSuffix": "atrás",
+        "detailsLoadingLabel": "Carregando os detalhes",
         "micActivityHeader": "Atividade do microfone",
         "noHistoricalDataSpan": "Sem dados históricos",
         "subjectIconAlt": "Ícone de indivíduo rastreado para {{name}}"

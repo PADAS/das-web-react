@@ -1,5 +1,6 @@
 import userEvent from '@testing-library/user-event';
 
+import { announce, LOADING_ANNOUNCEMENT_DELAY } from '../utils/announcer';
 import { render, screen } from '../test-utils';
 
 import AdditionalDeviceProperties from './';
@@ -141,10 +142,16 @@ describe('AdditionalDeviceProperties', () => {
   });
 
   describe('while loading', () => {
+    test('announces that the details are loading', () => {
+      renderProperties({ isLoading: true });
+
+      expect(screen.getByText('Loading the details')).toBeInTheDocument();
+      expect(announce).toHaveBeenCalledWith('Loading the details', { delay: LOADING_ANNOUNCEMENT_DELAY });
+    });
+
     test('shows a skeleton row for each property it expects', () => {
       renderProperties({ deviceStatusProperties: deviceStatusProperties.slice(0, 2), isLoading: true });
 
-      expect(screen.getByTestId('additionalDeviceProperties-skeleton')).toHaveAttribute('aria-hidden', 'true');
       expect(screen.getByTestId('additionalDeviceProperties-skeleton').querySelectorAll('li')).toHaveLength(2);
       expect(screen.queryByText('Battery')).not.toBeInTheDocument();
     });

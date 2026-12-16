@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useId, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { AgGridReact } from 'ag-grid-react';
 import {
   CellStyleModule,
@@ -267,6 +267,7 @@ const FeedTable = ({
   onLoadMore,
   onOpenRow,
   onSortChanged,
+  ref,
   renderBulkActions,
   rowData,
   statusMessage,
@@ -405,6 +406,18 @@ const FeedTable = ({
     setHiddenColumns(nextHiddenColumns);
     writeStored(storageKey('hiddenColumns', tableKey), nextHiddenColumns);
   };
+
+  // The grid never focuses its cells, so it takes the focus itself.
+  useImperativeHandle(ref, () => ({
+    focus: () => {
+      const grid = gridElement?.querySelector('[role="grid"]');
+
+      if (grid) {
+        grid.tabIndex = -1;
+        grid.focus();
+      }
+    },
+  }), [gridElement]);
 
   useEffect(() => {
     gridApi?.setGridAriaProperty('label', ariaLabel ?? null);

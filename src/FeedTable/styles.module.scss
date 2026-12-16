@@ -1,5 +1,6 @@
 @use '../common/styles/animations';
 @use '../common/styles/buttons';
+@use '../common/styles/focus';
 @use './shared';
 
 :export {
@@ -79,6 +80,17 @@
 .grid {
   flex: 1;
   min-height: 0;
+  position: relative;
+
+  &:has([role='grid']:focus-visible)::after {
+    @include focus.ring-inset;
+
+    content: '';
+    inset: 0;
+    pointer-events: none;
+    position: absolute;
+    z-index: 4;
+  }
 
   .headerCell {
     cursor: grab;

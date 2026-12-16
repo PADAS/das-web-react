@@ -34,6 +34,16 @@ describe('ErrorMessage', () => {
     expect(announce).toHaveBeenLastCalledWith('Could not load the patrols.', { isAssertive: true });
   });
 
+  test('withdraws its announcement once it is gone', () => {
+    const cancelAnnouncement = jest.fn();
+    announce.mockReturnValue(cancelAnnouncement);
+    const { unmount } = renderErrorMessage({ message: 'Could not load the events.' });
+
+    unmount();
+
+    expect(cancelAnnouncement).toHaveBeenCalledTimes(1);
+  });
+
   test('does not render its message as a heading', () => {
     renderErrorMessage({ message: 'Could not load the events.' });
 

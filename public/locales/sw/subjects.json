@@ -3,12 +3,14 @@
     "historicalDataModalTitle": "Data za Zamani: {{subjectName}}"
   },
   "subjectHistoricalDataModal": {
+    "loadErrorMessage": "Data za zamani hazikuweza kupakiwa.",
     "loadingLabel": "Inapakia data za zamani",
     "observationRow": {
       "noDataLabel": "Hakuna data",
       "observationOutsideBboxTooltipButtonLabel": "Maelezo zaidi kuhusu umbizo la eneo",
       "observationOutsideBboxTooltipTitle": "Eneo linaonyeshwa kwa umbizo la DEG. EPSG:{{epsgCode}} {{crsName}} haipatikani katika eneo hili."
     },
+    "retryButtonLabel": "Jaribu tena",
     "tableDateHeader": "Tarehe",
     "tableLocationHeader": "Mahali"
   },
@@ -24,6 +26,7 @@
       "more": "maelezo zaidi >"
     },
     "dateTimeSuffix": "iliyopita",
+    "detailsLoadingLabel": "Inapakia maelezo",
     "micActivityHeader": "Shughuli ya Mic",
     "noHistoricalDataSpan": "Hakuna data ya zamani",
     "subjectIconAlt": "Icon ya Mada kwa {{name}}"

@@ -1030,13 +1030,18 @@ describe('eventFeedReducer', () => {
     expect(nextState.results).toEqual(['event-1']);
   });
 
-  test('drops the error of the last request when a new one starts', () => {
+  test('keeps the error of the last request until a new one succeeds', () => {
     const state = { ...INITIAL_EVENT_FEED_STATE, error: 'Internal server error (500).', results: ['event-1'] };
 
-    const nextState = eventFeedReducer(state, { name: EVENT_FEED_NAME, type: FEED_FETCH_START });
+    const startedState = eventFeedReducer(state, { name: EVENT_FEED_NAME, type: FEED_FETCH_START });
+    const succeededState = eventFeedReducer(startedState, {
+      name: EVENT_FEED_NAME,
+      payload: { isExcludingContained: false, next: null, results: [{ id: 'event-2' }] },
+      type: FEED_FETCH_SUCCESS,
+    });
 
-    expect(nextState.error).toBeUndefined();
-    expect(nextState.results).toEqual(['event-1']);
+    expect(startedState.error).toBe('Internal server error (500).');
+    expect(succeededState.error).toBeUndefined();
   });
 
   test('adds an event to the feed once', () => {

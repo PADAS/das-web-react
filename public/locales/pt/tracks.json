@@ -68,6 +68,7 @@
   },
   "trackLength": {
     "length": "{{length}} quilometros",
-    "title": "Duração:"
+    "loadingLabel": "Carregando o comprimento da trajetória",
+    "title": "Comprimento da trajetória"
   }
 }

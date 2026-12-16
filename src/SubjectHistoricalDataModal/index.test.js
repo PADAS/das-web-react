@@ -1,3 +1,4 @@
+import { CanceledError } from 'axios';
 import { Provider } from 'react-redux';
 import { within } from '@testing-library/dom';
 import userEvent from '@testing-library/user-event';
@@ -80,7 +81,7 @@ describe('SubjectHistoricalDataModal', () => {
       page_size: ITEMS_PER_PAGE,
       subject_id: 'fake-id',
       sort_by: SORT_BY,
-    });
+    }, { signal: expect.any(AbortSignal) });
   });
 
   describe('loading', () => {
@@ -142,6 +143,79 @@ describe('SubjectHistoricalDataModal', () => {
       expect(screen.getAllByTestId('observationRowsSkeleton-row')).toHaveLength(16 - ITEMS_PER_PAGE);
       expect(screen.getByRole('columnheader', { name: 'Speed' })).toBeInTheDocument();
       expect(screen.getByRole('list')).toBeInTheDocument();
+    });
+  });
+
+  describe('failures', () => {
+    const buildPage = (value) => ({
+      count: ITEMS_PER_PAGE * 3,
+      results: [{
+        device_status_properties: [{ label: 'page', units: '', value }],
+        id: value,
+        location: null,
+        recorded_at: '2026-06-01T00:00:00.000Z',
+      }],
+    });
+
+    const renderSubjectHistoricalDataModal = () => render(<Provider store={mockStore(store)}>
+      <SubjectHistoricalDataModal subjectId="fake-id" subjectIsStatic title="Historical data" />
+    </Provider>);
+
+    beforeEach(() => {
+      jest.spyOn(console, 'warn').mockImplementation(() => {});
+    });
+
+    test('shows the page asked for last when an earlier page answers after it', async () => {
+      const resolvePageByNumber = {};
+      fetchObservationsForSubject.mockImplementation((params, { signal } = {}) => () => new Promise(
+        (resolve, reject) => {
+          resolvePageByNumber[params.page] = resolve;
+          signal?.addEventListener('abort', () => reject(new CanceledError()));
+        }
+      ));
+      renderSubjectHistoricalDataModal();
+      await act(async () => resolvePageByNumber[1](buildPage('one')));
+
+      await userEvent.click(screen.getByRole('button', { name: '2' }));
+      await userEvent.click(screen.getByRole('button', { name: '3' }));
+      await act(async () => resolvePageByNumber[3](buildPage('three')));
+      await act(async () => resolvePageByNumber[2](buildPage('two')));
+
+      expect(screen.getByRole('cell', { name: 'three' })).toBeInTheDocument();
+      expect(screen.queryByRole('cell', { name: 'two' })).not.toBeInTheDocument();
+    });
+
+    test('shows an error and a try again button when the page fails to load', async () => {
+      fetchObservationsForSubject.mockImplementation(() => () => Promise.reject(new Error('Network Error')));
+
+      renderSubjectHistoricalDataModal();
+
+      expect(await screen.findByText('The historical data couldn\'t be loaded.')).toBeVisible();
+      expect(screen.getByRole('button', { name: 'Try again' })).toBeVisible();
+      expect(screen.queryByRole('table')).not.toBeInTheDocument();
+      expect(screen.queryByText('Loading the historical data')).not.toBeInTheDocument();
+    });
+
+    test('loads the page again and moves the focus to its table when the user tries again', async () => {
+      fetchObservationsForSubject
+        .mockImplementationOnce(() => () => Promise.reject(new Error('Network Error')))
+        .mockImplementation(() => () => Promise.resolve(buildPage('one')));
+      renderSubjectHistoricalDataModal();
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+
+      await waitFor(() => expect(screen.getByRole('table')).toHaveFocus());
+      expect(screen.getByRole('cell', { name: 'one' })).toBeInTheDocument();
+    });
+
+    test('moves the focus to the try again button when the retry fails too', async () => {
+      fetchObservationsForSubject.mockImplementation(() => () => Promise.reject(new Error('Network Error')));
+      renderSubjectHistoricalDataModal();
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Try again' })).toHaveFocus());
+      expect(fetchObservationsForSubject).toHaveBeenCalledTimes(2);
     });
   });
 
@@ -230,7 +304,7 @@ describe('SubjectHistoricalDataModal', () => {
         page_size: ITEMS_PER_PAGE,
         subject_id: 'fake-id',
         sort_by: SORT_BY,
-      });
+      }, { signal: expect.any(AbortSignal) });
 
       await waitFor(() => {
         paginationListItems = screen.getAllByRole('listitem');
@@ -246,7 +320,7 @@ describe('SubjectHistoricalDataModal', () => {
         page_size: ITEMS_PER_PAGE,
         subject_id: 'fake-id',
         sort_by: SORT_BY,
-      });
+      }, { signal: expect.any(AbortSignal) });
     });
   });
 

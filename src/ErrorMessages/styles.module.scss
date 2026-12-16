@@ -10,12 +10,12 @@
   box-shadow: colors.with-opacity(var(--er-greyscale-0), 45%) 0 1.5rem 1.2rem -1.2rem;
   color: var(--er-ui-status-error-destructive);
   display: flex;
+  flex-shrink: 0;
   font-weight: 500;
   gap: 0.5rem;
   padding: 0.5rem 0.5rem 1rem;
-  position: absolute;
-  width: 100%;
-  z-index: 5;
+  position: relative;
+  z-index: 1;
 
   .content {
     flex-grow: 1;

@@ -68,6 +68,7 @@
   },
   "trackLength": {
     "length": "{{length}} kilomètres",
-    "title": "Durée:"
+    "loadingLabel": "Chargement de la longueur de la trajectoire",
+    "title": "Longueur de la trajectoire"
   }
 }

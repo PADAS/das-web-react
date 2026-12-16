@@ -68,6 +68,7 @@
   },
   "trackLength": {
     "length": "{{length}} kilómetros",
+    "loadingLabel": "Cargando la longitud de trayectoria",
     "title": "Longitud de trayectoria"
   }
 }

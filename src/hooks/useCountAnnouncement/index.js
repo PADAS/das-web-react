@@ -8,15 +8,16 @@ const useCountAnnouncement = (count, message, { isActive = true } = {}) => {
   const lastCountRef = useRef(isActive ? count : null);
 
   useEffect(() => {
-    if (isActive) {
-      if (lastCountRef.current !== null && count > lastCountRef.current) {
-        announce(message);
-      }
+    let cancelAnnouncement;
 
-      lastCountRef.current = count;
-    } else {
-      lastCountRef.current = null;
+    if (isActive && lastCountRef.current !== null && count > lastCountRef.current) {
+      cancelAnnouncement = announce(message);
     }
+
+    lastCountRef.current = isActive ? count : null;
+
+    // A count that changes again before it is read replaces its message.
+    return cancelAnnouncement;
   }, [count, isActive, message]);
 };
 

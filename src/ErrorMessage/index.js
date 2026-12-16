@@ -15,9 +15,7 @@ const ErrorMessage = ({ className = '', details = '', message = null, ...otherPr
   const displayedMessage = message || t('defaultMessage');
 
   // It replaces the content that failed without moving focus.
-  useEffect(() => {
-    announce(displayedMessage, { isAssertive: true });
-  }, [displayedMessage]);
+  useEffect(() => announce(displayedMessage, { isAssertive: true }), [displayedMessage]);
 
   return <div className={`${styles.errorMessage} ${className}`} {...otherProps}>
     <p className={styles.message}>

@@ -2,7 +2,7 @@ export const ANNOUNCEMENT_DELAY = 150;
 export const ANNOUNCEMENT_DURATION = 7000;
 export const LOADING_ANNOUNCEMENT_DELAY = 1000;
 
-const LIVE_REGION_TIMEOUTS = new Map();
+const ANNOUNCEMENT_CANCELLATIONS = new Set();
 
 let assertiveLiveRegion = null;
 let liveRegionsObserver = null;
@@ -46,49 +46,44 @@ export const registerLiveRegions = () => {
 };
 
 export const unregisterLiveRegions = () => {
+  ANNOUNCEMENT_CANCELLATIONS.forEach((cancelAnnouncement) => cancelAnnouncement());
+
   liveRegionsObserver?.disconnect();
   liveRegionsObserver = null;
 
-  [politeLiveRegion, assertiveLiveRegion].forEach((liveRegion) => {
-    clearTimeout(LIVE_REGION_TIMEOUTS.get(liveRegion));
-    liveRegion?.remove();
-  });
+  politeLiveRegion?.remove();
+  assertiveLiveRegion?.remove();
 };
 
 // Reads a translated status to screen readers without moving focus: a settled
-// outcome, such as a count once a search ends, never each keystroke, nor what
-// loads with the page. Calls a moment apart read only the last, a repeat reads
-// again, and assertive is only for an error that stops the user's task. A
-// loading message waits LOADING_ANNOUNCEMENT_DELAY and is cancelled once
-// loaded, so only a wait long enough to notice is read.
+// outcome, never each keystroke, nor what loads with the page. Assertive is
+// only for an error that stops the user's task. Each message is read on its
+// own, so a caller that announces again cancels its previous message, as an
+// effect's cleanup does; a loading message is cancelled once loaded.
 export const announce = (message, { delay = ANNOUNCEMENT_DELAY, isAssertive = false } = {}) => {
   let cancelAnnouncement = () => {};
 
   if (message) {
     registerLiveRegions();
-    placeLiveRegions();
 
-    const liveRegion = isAssertive ? assertiveLiveRegion : politeLiveRegion;
+    const messageElement = document.createElement('div');
+    messageElement.textContent = message;
 
-    // Emptied first, so a message equal to the last one is still a change.
-    clearTimeout(LIVE_REGION_TIMEOUTS.get(liveRegion));
-    liveRegion.textContent = '';
+    let timeout = setTimeout(() => {
+      placeLiveRegions();
+      // A node of its own is read even when the last message was the same.
+      (isAssertive ? assertiveLiveRegion : politeLiveRegion).append(messageElement);
 
-    const announcementTimeout = setTimeout(() => {
-      liveRegion.textContent = message;
-
-      // Emptied again once read, so it isn't found by browsing the page.
-      LIVE_REGION_TIMEOUTS.set(liveRegion, setTimeout(() => {
-        liveRegion.textContent = '';
-      }, ANNOUNCEMENT_DURATION));
+      // Removed once read, so it isn't found by browsing the page.
+      timeout = setTimeout(cancelAnnouncement, ANNOUNCEMENT_DURATION);
     }, delay);
-    LIVE_REGION_TIMEOUTS.set(liveRegion, announcementTimeout);
 
     cancelAnnouncement = () => {
-      if (LIVE_REGION_TIMEOUTS.get(liveRegion) === announcementTimeout) {
-        clearTimeout(announcementTimeout);
-      }
+      clearTimeout(timeout);
+      messageElement.remove();
+      ANNOUNCEMENT_CANCELLATIONS.delete(cancelAnnouncement);
     };
+    ANNOUNCEMENT_CANCELLATIONS.add(cancelAnnouncement);
   }
 
   return cancelAnnouncement;

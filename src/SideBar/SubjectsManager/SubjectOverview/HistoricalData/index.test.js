@@ -1,16 +1,18 @@
+import { act } from 'react';
 import { Provider } from 'react-redux';
 import userEvent from '@testing-library/user-event';
 
+import { announce } from '../../../../utils/announcer';
 import { epsg5367 } from '../../../../__test-helpers/fixtures/location';
 import { fetchSourceProviders, fetchSubjectObservationsPage } from '../../../../ducks/observations';
 import { fetchSubjectSources } from '../../../../ducks/subjects';
 import { generateWeeksAgoDate } from '../../../../utils/datetime';
 import { GPS_FORMATS } from '../../../../utils/location';
+import i18n from '../../../../i18nForTests';
 import { mockStore } from '../../../../__test-helpers/MockStore';
 import { render, screen, within } from '../../../../test-utils';
 import { SORT_DIRECTION } from '../../../../constants';
 import { TrackerContext } from '../../../../utils/analytics';
-import { announce } from '../../../../utils/announcer';
 
 import HistoricalData from './';
 
@@ -404,6 +406,17 @@ describe('SideBar - SubjectsManager - SubjectOverview - HistoricalData', () => {
 
     expect(await screen.findByText('This subject has no observations yet.')).toBeVisible();
     expect(screen.queryByRole('navigation', { name: 'Historical data pages' })).not.toBeInTheDocument();
+  });
+
+  test('does not load the observations or their sources again when the language changes', async () => {
+    renderHistoricalData();
+    await findTable();
+
+    await act(async () => { await i18n.changeLanguage('es'); });
+    await act(async () => { await i18n.changeLanguage('en-US'); });
+
+    expect(fetchSubjectObservationsPage).toHaveBeenCalledTimes(1);
+    expect(fetchSubjectSources).toHaveBeenCalledTimes(1);
   });
 
   test('lets the user try again when the observations could not be loaded', async () => {

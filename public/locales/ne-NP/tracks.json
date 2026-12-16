@@ -68,6 +68,7 @@
   },
   "trackLength": {
     "length": "{{length}} किलोमिटर",
+    "loadingLabel": "ट्रयाकको लम्बाइ लोड हुँदै",
     "title": "ट्रयाकको लम्बाइ"
   }
 }

@@ -1,5 +1,4 @@
 import axios, { CancelToken, isCancel } from 'axios';
-import omit from 'lodash/omit';
 import union from 'lodash/union';
 import without from 'lodash/without';
 import xor from 'lodash/xor';
@@ -828,11 +827,6 @@ const namedFeedReducer = (name, reducer = state => state) => globallyResettableR
   }
 
   if (name !== action.name) return state;
-
-  // The error belongs to the last request, so a retry shows the feed loading.
-  if (type === FEED_FETCH_START && state.error) {
-    return omit(state, 'error');
-  }
 
   if (type === FEED_FETCH_SUCCESS
 

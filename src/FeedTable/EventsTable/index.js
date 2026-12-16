@@ -128,7 +128,7 @@ const PriorityCell = ({ value, valueFormatted }) => <span className={styles.prio
   {valueFormatted}
 </span>;
 
-const EventsTable = ({ events, eventsFeed, toolbarContainer }) => {
+const EventsTable = ({ events, eventsFeed, ref, toolbarContainer }) => {
   const dispatch = useDispatch();
   const store = useStore();
   const { t } = useTranslation('components', { keyPrefix: 'feedTable.eventsTable' });
@@ -525,6 +525,7 @@ const EventsTable = ({ events, eventsFeed, toolbarContainer }) => {
       onLoadMore={clientSort ? undefined : onLoadMore}
       onOpenRow={onOpenRow}
       onSortChanged={onSortChanged}
+      ref={ref}
       renderBulkActions={renderBulkActions}
       rowData={fullLoad.rows}
       tableKey={TAB_KEYS.EVENTS}

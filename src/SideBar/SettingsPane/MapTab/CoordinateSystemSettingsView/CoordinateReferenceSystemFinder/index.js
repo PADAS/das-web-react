@@ -145,7 +145,7 @@ const CoordinateReferenceSystemFinder = () => {
       </thead>
 
       <tbody>
-        {/* An empty search lists the first systems, so a full page stands in. */}
+        {/* An empty search lists the first systems: a full page stands in. */}
         {supportedCRS === null && Array.from({ length: MAX_FILTERED_CRS_RESULTS }, (_, index) => <tr
           aria-hidden="true"
           className={styles.skeletonRow}

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import useLocalStorage from '../hooks/useLocalStorage';
 
+import LoadingStatus from '../LoadingStatus';
 import Skeleton from '../Skeleton';
 
 import * as styles from './styles.module.scss';
@@ -59,10 +60,10 @@ const AdditionalDeviceProperties = ({
   if (!hasAdditionalDeviceProps) return null;
 
   if (isLoading) {
-    return <div
-      aria-hidden="true"
+    return <LoadingStatus
       className={`${className} ${styles.skeleton}`}
       data-testid="additionalDeviceProperties-skeleton"
+      label={t('detailsLoadingLabel')}
     >
       {additionalPropsShouldBeToggleable && <Skeleton className={styles.toggleAdditionalPropsSkeleton} />}
 
@@ -79,7 +80,7 @@ const AdditionalDeviceProperties = ({
           />
         </li>)}
       </ul>}
-    </div>;
+    </LoadingStatus>;
   }
 
   return <div className={className}>

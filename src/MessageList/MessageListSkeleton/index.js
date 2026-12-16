@@ -16,6 +16,7 @@ const renderDivider = (isReverse) => <div
   className={`${messageListStyles.dividerTitle} ${isReverse ? messageListStyles.reverse : ''}`}
 >
   <span>
+    {/* The divider styles its span as a label on a line with no height. */}
     <Skeleton className={styles.dividerDate} />
   </span>
 </div>;
@@ -39,7 +40,12 @@ const renderSummaryMessage = (index) => <li className={messageListStyles.hasImag
 </li>;
 
 // Rebuilds the list's own markup and classes, so every spacing matches it.
-const MessageListSkeleton = ({ className = '', isReverse = false, type = MESSAGE_LIST_TYPES.GENERAL, ...otherProps }) => {
+const MessageListSkeleton = ({
+  className = '',
+  isReverse = false,
+  type = MESSAGE_LIST_TYPES.GENERAL,
+  ...otherProps
+}) => {
   const isSummary = type === MESSAGE_LIST_TYPES.SUMMARY;
 
   return <div
@@ -67,7 +73,10 @@ const MessageListSkeleton = ({ className = '', isReverse = false, type = MESSAGE
               <div className={messageListStyles.senderDetails}>
                 <Skeleton className={styles.threadIcon} />
 
-                <Skeleton className={styles.threadName} style={{ width: NAME_WIDTHS[groupIndex % NAME_WIDTHS.length] }} />
+                <Skeleton
+                  className={styles.threadName}
+                  style={{ width: NAME_WIDTHS[groupIndex % NAME_WIDTHS.length] }}
+                />
               </div>
 
               <ul>

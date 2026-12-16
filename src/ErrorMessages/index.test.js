@@ -43,6 +43,16 @@ describe('ErrorMessages', () => {
     expect(announce).toHaveBeenCalledTimes(2);
   });
 
+  test('withdraws the announcement of a failure a new one replaces', () => {
+    const cancelAnnouncement = jest.fn();
+    announce.mockReturnValue(cancelAnnouncement);
+    const { rerender } = renderErrorMessages();
+
+    rerender(<ErrorMessages errorData={[...errorData]} onClose={onClose} title="Error saving event." />);
+
+    expect(cancelAnnouncement).toHaveBeenCalledTimes(1);
+  });
+
   test('does not announce anything when the user toggles the details', async () => {
     renderErrorMessages();
 

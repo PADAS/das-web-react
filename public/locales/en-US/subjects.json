@@ -3,12 +3,14 @@
     "historicalDataModalTitle": "Historical Data: {{subjectName}}"
   },
   "subjectHistoricalDataModal": {
+    "loadErrorMessage": "The historical data couldn't be loaded.",
     "loadingLabel": "Loading the historical data",
     "observationRow": {
       "noDataLabel": "No data",
       "observationOutsideBboxTooltipButtonLabel": "More information about location format",
       "observationOutsideBboxTooltipTitle": "Location is displayed in DEG format. EPSG:{{epsgCode}} {{crsName}} is not supported at this location."
     },
+    "retryButtonLabel": "Try again",
     "tableDateHeader": "Date",
     "tableLocationHeader": "Location"
   },
@@ -24,6 +26,7 @@
       "more": "more details >"
     },
     "dateTimeSuffix": "ago",
+    "detailsLoadingLabel": "Loading the details",
     "micActivityHeader": "Mic activity",
     "noHistoricalDataSpan": "No historical data",
     "subjectIconAlt": "Subject icon for {{name}}"

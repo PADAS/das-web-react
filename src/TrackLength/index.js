@@ -1,27 +1,23 @@
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
 import { length } from '@turf/turf';
 import { useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 
-import { getPendingTrackRequest } from '../utils/tracks';
+import { isTrackRequestPending, subscribeToTrackRequests } from '../utils/tracks';
 import { selectSubjectTracksTrimmedToTrackTimeEnvelopeWithTimeOfDayPeriod } from '../selectors/tracks';
 
+import LoadingStatus from '../LoadingStatus';
 import Skeleton from '../Skeleton';
 
 import * as styles from './styles.module.scss';
 
 const TrackLength = ({ className = '', trackId }) => {
   const { t } = useTranslation('tracks', { keyPrefix: 'trackLength' });
+  const isTrackLoading = useSyncExternalStore(subscribeToTrackRequests, () => isTrackRequestPending(trackId));
 
   const tracks = useSelector(selectSubjectTracksTrimmedToTrackTimeEnvelopeWithTimeOfDayPeriod);
 
-  const [isTrackLoading, setIsTrackLoading] = useState(() => !!getPendingTrackRequest(trackId));
-
   const trackFeature = tracks.find(({ track }) => track?.features[0].properties.id === trackId)?.track.features[0];
-
-  useEffect(() => {
-    getPendingTrackRequest(trackId)?.finally(() => setIsTrackLoading(false));
-  }, [trackId]);
 
   // A track that loads with no positions in the track length has no row.
   if (!trackFeature && !isTrackLoading) {
@@ -34,11 +30,15 @@ const TrackLength = ({ className = '', trackId }) => {
     </span>
 
     <span>{t('length', { length: length(trackFeature).toFixed(2) })}</span>
-  </div> : <div aria-hidden="true" className={`${className} ${styles.skeleton}`} data-testid="trackLength-skeleton">
+  </div> : <LoadingStatus
+    className={`${className} ${styles.skeleton}`}
+    data-testid="trackLength-skeleton"
+    label={t('loadingLabel')}
+  >
     <Skeleton className={`${styles.text} ${styles.title}`} />
 
     <Skeleton className={`${styles.text} ${styles.length}`} />
-  </div>;
+  </LoadingStatus>;
 };
 
 export default TrackLength;

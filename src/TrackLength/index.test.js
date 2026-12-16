@@ -1,7 +1,8 @@
 import { Provider } from 'react-redux';
 
 import { act, render, screen } from '../test-utils';
-import { getPendingTrackRequest } from '../utils/tracks';
+import { announce, LOADING_ANNOUNCEMENT_DELAY } from '../utils/announcer';
+import { isTrackRequestPending, subscribeToTrackRequests } from '../utils/tracks';
 import { mockStore } from '../__test-helpers/MockStore';
 import { selectSubjectTracksTrimmedToTrackTimeEnvelopeWithTimeOfDayPeriod } from '../selectors/tracks';
 
@@ -13,7 +14,8 @@ jest.mock('../selectors/tracks', () => ({
 }));
 jest.mock('../utils/tracks', () => ({
   ...jest.requireActual('../utils/tracks'),
-  getPendingTrackRequest: jest.fn(),
+  isTrackRequestPending: jest.fn(),
+  subscribeToTrackRequests: jest.fn(),
 }));
 
 const TRACK = {
@@ -28,8 +30,16 @@ const TRACK = {
 };
 
 describe('TrackLength', () => {
+  let trackRequestListeners;
+
   beforeEach(() => {
-    getPendingTrackRequest.mockReturnValue(null);
+    trackRequestListeners = new Set();
+    isTrackRequestPending.mockReturnValue(false);
+    subscribeToTrackRequests.mockImplementation((listener) => {
+      trackRequestListeners.add(listener);
+
+      return () => trackRequestListeners.delete(listener);
+    });
     selectSubjectTracksTrimmedToTrackTimeEnvelopeWithTimeOfDayPeriod.mockReturnValue([TRACK]);
   });
 
@@ -61,38 +71,69 @@ describe('TrackLength', () => {
   });
 
   describe('while the track loads', () => {
-    let resolveTrackRequest;
+    const settleTrackRequest = () => {
+      isTrackRequestPending.mockReturnValue(false);
+      act(() => trackRequestListeners.forEach((listener) => listener()));
+    };
+
     beforeEach(() => {
-      getPendingTrackRequest.mockReturnValue(new Promise((resolve) => {
-        resolveTrackRequest = resolve;
-      }));
+      isTrackRequestPending.mockReturnValue(true);
       selectSubjectTracksTrimmedToTrackTimeEnvelopeWithTimeOfDayPeriod.mockReturnValue([]);
     });
 
     test('shows a skeleton of the row', () => {
       render(renderTrackLength());
 
-      expect(screen.getByTestId('trackLength-skeleton')).toHaveAttribute('aria-hidden', 'true');
+      expect(screen.getByTestId('trackLength-skeleton')).toBeInTheDocument();
     });
 
-    test('replaces the skeleton with the length once the track loads', async () => {
+    test('announces that the track length is loading', () => {
+      render(renderTrackLength());
+
+      expect(screen.getByText('Loading the track length')).toBeInTheDocument();
+      expect(announce).toHaveBeenCalledWith('Loading the track length', { delay: LOADING_ANNOUNCEMENT_DELAY });
+    });
+
+    test('replaces the skeleton with the length once the track loads', () => {
       const { rerender } = render(renderTrackLength());
 
       selectSubjectTracksTrimmedToTrackTimeEnvelopeWithTimeOfDayPeriod.mockReturnValue([TRACK]);
-      await act(async () => resolveTrackRequest());
+      settleTrackRequest();
       rerender(renderTrackLength());
 
       expect(screen.queryByTestId('trackLength-skeleton')).not.toBeInTheDocument();
       expect(screen.getByText('11.12 kilometers')).toBeVisible();
     });
 
-    test('removes the skeleton when the track loads with no positions to measure', async () => {
+    test('removes the skeleton when the track loads with no positions to measure', () => {
       render(renderTrackLength());
 
-      await act(async () => resolveTrackRequest());
+      settleTrackRequest();
 
       expect(screen.queryByTestId('trackLength-skeleton')).not.toBeInTheDocument();
       expect(screen.queryByText('Track length')).not.toBeInTheDocument();
+    });
+
+    test('removes the skeleton when the track request settles before it starts listening', () => {
+      subscribeToTrackRequests.mockImplementation(() => {
+        isTrackRequestPending.mockReturnValue(false);
+
+        return () => {};
+      });
+
+      render(renderTrackLength());
+
+      expect(screen.queryByTestId('trackLength-skeleton')).not.toBeInTheDocument();
+    });
+
+    test('shows a skeleton again when the track of the subject starts loading later', () => {
+      isTrackRequestPending.mockReturnValue(false);
+      render(renderTrackLength());
+
+      isTrackRequestPending.mockReturnValue(true);
+      act(() => trackRequestListeners.forEach((listener) => listener()));
+
+      expect(screen.getByTestId('trackLength-skeleton')).toBeInTheDocument();
     });
   });
 });

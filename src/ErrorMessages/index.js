@@ -16,9 +16,7 @@ const ErrorMessages = ({ errorData, onClose, title }) => {
 
   // Each failure brings new errorData. A live region here would read it all
   // again each time the details toggle changes.
-  useEffect(() => {
-    announce(title, { isAssertive: true });
-  }, [errorData, title]);
+  useEffect(() => announce(title, { isAssertive: true }), [errorData, title]);
 
   return <div className={styles.errorMessages}>
     <div className={styles.content}>
