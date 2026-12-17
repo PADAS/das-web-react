@@ -80,7 +80,7 @@ const Header = ({ onChangeTitle, patrol, setRedirectTo, printableContentRef }) =
 
   const onTitleBlur = useCallback((event) => {
     if (!event.target.textContent) {
-      titleInput.current.innerHTML = displayTitle;
+      titleInput.current.textContent = displayTitle;
     }
 
     patrolDetailViewTracker.track('Change title');
