@@ -297,9 +297,11 @@
         "scheduledIndicator": "Planifié",
         "startAndEndColumnHeader": "Début et fin",
         "teamAndTracking": {
-          "jumpToLocationButtonLabel": "Aller à l'emplacement de {{subject}}",
-          "listLabel": "Sujets suivis par l'étape {{number}}",
-          "teamLeadIndicator": "Chef d'équipe",
+          "subjectsPopover": {
+            "jumpToLocationButtonLabel": "Aller à l'emplacement de {{subject}}",
+            "popoverLabel": "Sujets suivis par l'étape {{number}}",
+            "teamLeadIndicator": "Chef d'équipe"
+          },
           "toggleButtonLabel": "{{subject}} +{{extraSubjects}}",
           "toggleButtonTitle": "Afficher les sujets suivis par l'étape {{number}}"
         },

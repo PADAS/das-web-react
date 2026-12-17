@@ -1,4 +1,5 @@
 @use 'colors';
+@use 'focus';
 @use 'layout';
 
 $square-button-dimension: 2.25rem;
@@ -24,7 +25,7 @@ $chip-height-small: 1.75rem;
   }
 
   &:focus-visible {
-    outline: var(--er-ui-cta-primary) auto 1px;
+    @include focus.ring;
   }
 }
 
@@ -183,8 +184,9 @@ $chip-height-small: 1.75rem;
   }
 
   &:focus-visible:not(:disabled) {
+    @include focus.ring;
+
     color: var(--er-ui-cta-primary);
-    outline: 2px solid var(--er-ui-cta-primary);
   }
 
   &:disabled {
@@ -213,8 +215,9 @@ $chip-height-small: 1.75rem;
   }
 
   &:focus-visible {
+    @include focus.ring;
+
     color: var(--er-ui-cta-primary);
-    outline: 2px solid var(--er-ui-cta-primary);
   }
 
   &:hover:not(:disabled) {
@@ -242,8 +245,7 @@ $chip-height-small: 1.75rem;
   }
 
   &:focus-visible {
-    border-color: var(--er-ui-cta-primary);
-    outline: 1px solid var(--er-ui-cta-primary);
+    @include focus.field;
   }
 
   &:disabled {
@@ -292,10 +294,10 @@ $chip-height-small: 1.75rem;
     }
 
     &:focus-visible {
+      @include focus.field;
+
       background-color: var(--er-ui-background-primary-background);
-      border-color: var(--er-ui-cta-primary);
       color: var(--er-ui-cta-primary);
-      outline: 1px solid var(--er-ui-cta-primary);
     }
 
     &:disabled {
@@ -394,9 +396,10 @@ $chip-height-small: 1.75rem;
   }
 
   &:focus-visible {
+    @include focus.ring;
+
     background-color: var(--er-ui-background-primary-background);
     color: var(--er-ui-cta-primary);
-    outline: 2px solid var(--er-ui-cta-primary);
   }
 
   &:disabled {
@@ -443,7 +446,7 @@ $chip-height-small: 1.75rem;
   }
 
   &:focus-visible {
-    outline: 2px solid $text-color;
+    @include focus.ring($text-color);
   }
 }
 

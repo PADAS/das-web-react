@@ -1,4 +1,5 @@
 import { useCallback, useContext, useEffect, useId, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { isCancel } from 'axios';
 import Overlay from 'react-bootstrap/Overlay';
 import uniq from 'lodash/uniq';
@@ -73,6 +74,8 @@ const HistoricalData = ({ subject }) => {
 
   const tracker = useContext(TrackerContext);
 
+  const nextPageButtonRef = useRef(null);
+  const previousPageButtonRef = useRef(null);
   const scrollContainerRef = useRef(null);
 
   const datesPopoverId = useId();
@@ -128,11 +131,17 @@ const HistoricalData = ({ subject }) => {
     setPage(1);
   };
 
-  // The page buttons stay focusable at either end and while a page loads, so
-  // their presses are ignored here: disabling the focused one would drop focus.
+  // Presses wait out a load, since disabling would drop focus; an end page
+  // disables the pressed button, so focus moves to the one leading back.
   const onChangePage = (newPage) => {
-    if (!isLoading && isPageAvailable(newPage)) {
-      setPage(newPage);
+    if (!isLoading) {
+      flushSync(() => setPage(newPage));
+
+      if (newPage === 1) {
+        nextPageButtonRef.current.focus();
+      } else if (newPage === pageCount) {
+        previousPageButtonRef.current.focus();
+      }
 
       tracker.track('Change the historical data page');
     }
@@ -259,11 +268,12 @@ const HistoricalData = ({ subject }) => {
     </span>;
   };
 
-  const renderPageButton = (targetPage, labelKey, Icon) => <button
-    aria-disabled={!isPageAvailable(targetPage)}
+  const renderPageButton = (targetPage, labelKey, Icon, ref) => <button
     aria-label={t(labelKey)}
     className={styles.pageButton}
+    disabled={!isPageAvailable(targetPage)}
     onClick={() => onChangePage(targetPage)}
+    ref={ref}
     title={t(labelKey)}
     type="button"
   >
@@ -318,6 +328,13 @@ const HistoricalData = ({ subject }) => {
 
         if (scrollContainerRef.current) {
           scrollContainerRef.current.scrollTop = 0;
+
+          // The page buttons sit below the table, so keyboard users keep the
+          // one they pressed in view.
+          if (scrollContainerRef.current.contains(document.activeElement)
+            && document.activeElement.matches(':focus-visible')) {
+            document.activeElement.scrollIntoView({ block: 'nearest' });
+          }
         }
       })
       .catch((error) => {
@@ -368,9 +385,9 @@ const HistoricalData = ({ subject }) => {
 
         {renderPageButton(1, 'firstPageButtonLabel', DoubleChevronLeftIcon)}
 
-        {renderPageButton(page - 1, 'previousPageButtonLabel', ChevronLeftIcon)}
+        {renderPageButton(page - 1, 'previousPageButtonLabel', ChevronLeftIcon, previousPageButtonRef)}
 
-        {renderPageButton(page + 1, 'nextPageButtonLabel', ChevronRightIcon)}
+        {renderPageButton(page + 1, 'nextPageButtonLabel', ChevronRightIcon, nextPageButtonRef)}
 
         {renderPageButton(pageCount, 'lastPageButtonLabel', DoubleChevronRightIcon)}
       </nav>}

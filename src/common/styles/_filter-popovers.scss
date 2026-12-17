@@ -9,6 +9,7 @@
   max-width: 29rem;
   width: 90vw;
 
+  // Only script focuses the popover, to move focus into it.
   &:focus {
     outline: none;
   }

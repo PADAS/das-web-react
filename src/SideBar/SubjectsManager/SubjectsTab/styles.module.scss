@@ -36,11 +36,6 @@
         border-bottom: 3px solid var(--er-ui-field-outline);
       }
 
-      &:focus-visible {
-        background-color: var(--er-ui-background-selected-background);
-        box-shadow: none;
-      }
-
       &[aria-selected="true"] {
         border-bottom: 3px solid var(--er-ui-cta-primary);
         color: var(--er-ui-text-primary-text);

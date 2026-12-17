@@ -109,4 +109,19 @@ describe('DateRangePopover', () => {
     expect(updatePatrolFilter).toHaveBeenCalledTimes(1);
     expect(updatePatrolFilter).toHaveBeenCalledWith({ filter: { patrols_overlap_daterange: true } });
   });
+
+  test('groups the date filter modes, so Tab stops once and the arrow keys move between them', async () => {
+    render(
+      <Provider store={mockStore(store)}>
+        <DateRangePopover />
+      </Provider>
+    );
+
+    await userEvent.click(screen.getByTestId('settings-gear-icon'));
+
+    const [startDateRadio, dateRangeOverlapRadio] = await screen.findAllByRole('radio');
+
+    expect(startDateRadio).toHaveAttribute('name');
+    expect(dateRangeOverlapRadio).toHaveAttribute('name', startDateRadio.getAttribute('name'));
+  });
 });

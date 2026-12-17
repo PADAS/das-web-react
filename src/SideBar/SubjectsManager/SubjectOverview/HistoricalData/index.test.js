@@ -34,6 +34,7 @@ const makeObservation = (id, recordedAt, deviceStatusProperties, location = { la
 describe('SideBar - SubjectsManager - SubjectOverview - HistoricalData', () => {
   let observationsCount;
   let observations;
+  let scrollIntoView;
   let store;
   let subject;
   let track;
@@ -44,6 +45,8 @@ describe('SideBar - SubjectsManager - SubjectOverview - HistoricalData', () => {
       makeObservation('earlier', '2026-11-02T20:00:00Z', [{ label: 'temperature', units: '', value: 24 }]),
     ];
     observationsCount = 2;
+    scrollIntoView = jest.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
     store = {
       data: { sourceProviders: [{ display_name: 'Savannah Tracking', provider_key: 'savannah-tracking' }] },
       view: {
@@ -63,6 +66,10 @@ describe('SideBar - SubjectsManager - SubjectOverview - HistoricalData', () => {
     fetchSubjectSources.mockImplementation(() => async () => [
       { id: 'collar-source', manufacturer_id: 'COLLAR-01', provider: 'savannah-tracking' },
     ]);
+  });
+
+  afterEach(() => {
+    delete Element.prototype.scrollIntoView;
   });
 
   const renderHistoricalData = () => render(
@@ -225,8 +232,8 @@ describe('SideBar - SubjectsManager - SubjectOverview - HistoricalData', () => {
     await findTable();
 
     expect(screen.getByText('Page 1 of 3')).toBeVisible();
-    expect(screen.getByRole('button', { name: 'First page' })).toHaveAttribute('aria-disabled', 'true');
-    expect(screen.getByRole('button', { name: 'Previous page' })).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByRole('button', { name: 'First page' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Previous page' })).toBeDisabled();
 
     await userEvent.click(screen.getByRole('button', { name: 'Next page' }));
 
@@ -237,11 +244,34 @@ describe('SideBar - SubjectsManager - SubjectOverview - HistoricalData', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Last page' }));
 
     expect(await screen.findByText('Page 3 of 3')).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Next page' })).toHaveAttribute('aria-disabled', 'true');
-    expect(screen.getByRole('button', { name: 'Last page' })).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByRole('button', { name: 'Next page' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Last page' })).toBeDisabled();
   });
 
-  test('keeps the page button the user pressed focusable once it leads nowhere', async () => {
+  test('keeps focus on the page button the user pressed while it leads somewhere', async () => {
+    observationsCount = 60;
+    renderHistoricalData();
+
+    await findTable();
+    await userEvent.click(screen.getByRole('button', { name: 'Next page' }));
+
+    expect(await screen.findByText('Page 2 of 3')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Next page' })).toHaveFocus();
+  });
+
+  test('keeps the page button the user pressed in view once the next page loads', async () => {
+    observationsCount = 60;
+    renderHistoricalData();
+
+    await findTable();
+    await userEvent.click(screen.getByRole('button', { name: 'Next page' }));
+    await screen.findByText('Page 2 of 3');
+
+    expect(scrollIntoView.mock.contexts).toEqual([screen.getByRole('button', { name: 'Next page' })]);
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
+  });
+
+  test('moves focus to the previous page button once the user reaches the last page', async () => {
     observationsCount = 60;
     renderHistoricalData();
 
@@ -249,19 +279,20 @@ describe('SideBar - SubjectsManager - SubjectOverview - HistoricalData', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Last page' }));
 
     expect(await screen.findByText('Page 3 of 3')).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Last page' })).toHaveFocus();
-    expect(screen.getByRole('button', { name: 'Last page' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Previous page' })).toHaveFocus();
   });
 
-  test('ignores a page button that leads nowhere', async () => {
+  test('moves focus to the next page button once the user reaches the first page', async () => {
     observationsCount = 60;
     renderHistoricalData();
 
     await findTable();
-    await userEvent.click(screen.getByRole('button', { name: 'Previous page' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Last page' }));
+    await screen.findByText('Page 3 of 3');
+    await userEvent.click(screen.getByRole('button', { name: 'First page' }));
 
-    expect(fetchSubjectObservationsPage).toHaveBeenCalledTimes(1);
-    expect(track).not.toHaveBeenCalledWith('Change the historical data page');
+    expect(await screen.findByText('Page 1 of 3')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Next page' })).toHaveFocus();
   });
 
   test('ignores the page buttons while a page loads', async () => {

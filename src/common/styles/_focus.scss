@@ -1,0 +1,44 @@
+// The app's one keyboard focus indicator. The ring mixins emit declarations
+// only, so each caller picks its selector, such as :focus-visible.
+
+$ring-width: 2px;
+
+// On a dark surface, pass a light $color such as currentcolor.
+@mixin ring($color: var(--er-ui-cta-primary), $offset: null) {
+  outline: $ring-width solid $color;
+  outline-offset: $offset;
+}
+
+// Native checkboxes, radios and ranges ignore a border radius, so only the
+// browser's own ring style follows their rounded shape.
+@mixin ring-native {
+  outline: $ring-width auto var(--er-ui-cta-primary);
+}
+
+// For rows, options and tabs, whose containers clip them or pack them edge to
+// edge, so a ring outside them would be cut off or covered.
+@mixin ring-inset($color: var(--er-ui-cta-primary)) {
+  @include ring($color, -$ring-width);
+}
+
+// On surfaces of any color, such as the map, a light halo beside the ring
+// keeps it visible over dark imagery too.
+@mixin ring-halo-inset {
+  @include ring-inset;
+
+  box-shadow: inset 0 0 0 ($ring-width * 2) var(--er-ui-background-primary-background);
+}
+
+// A boxed field's border and a hairline outline thicken into one ring.
+@mixin field($color: var(--er-ui-cta-primary)) {
+  border-color: $color;
+  outline: 1px solid $color;
+}
+
+// For a CSS module's focus that the pointer moves too, such as a select's
+// option, whose ring shows only while the keyboard is in use.
+@mixin while-keyboard {
+  :global(:root[data-input-modality="keyboard"]) & {
+    @content;
+  }
+}

@@ -1,5 +1,6 @@
 @use 'buttons';
 @use 'colors';
+@use 'focus';
 @use 'vars/fonts';
 
 // Bootstrap ships compiled with its own palette, so it takes the tokens through
@@ -129,10 +130,15 @@ a {
   --bs-btn-disabled-border-color: var(--bs-btn-border-color);
   --bs-btn-disabled-color: var(--bs-btn-color);
   --bs-btn-disabled-opacity: 0.5;
-  --bs-btn-focus-box-shadow: 0 0 0 0.25rem var(--bs-focus-ring-color);
+  --bs-btn-focus-box-shadow: none;
   --bs-btn-font-size: 0.875rem;
   --bs-btn-font-weight: 500;
   --bs-btn-padding-x: 0.5rem;
+
+  // Focus shows the hover fill, so the ring keeps a gap to stand apart from it.
+  &:focus-visible {
+    @include focus.ring($offset: 2px);
+  }
 }
 
 .btn-sm {
@@ -193,7 +199,11 @@ a {
 }
 
 .btn-close {
-  --bs-btn-close-focus-shadow: 0 0 0 0.25rem var(--bs-focus-ring-color);
+  --bs-btn-close-focus-shadow: none;
+
+  &:focus-visible {
+    @include focus.ring;
+  }
 }
 
 .dropdown-menu {
@@ -211,7 +221,9 @@ a {
 }
 
 .nav-link:focus-visible {
-  box-shadow: 0 0 0 0.25rem var(--bs-focus-ring-color);
+  @include focus.ring-inset;
+
+  box-shadow: none;
 }
 
 .nav-pills {
@@ -220,14 +232,22 @@ a {
 }
 
 .accordion {
-  --bs-accordion-btn-focus-box-shadow: 0 0 0 0.25rem var(--bs-focus-ring-color);
+  --bs-accordion-btn-focus-box-shadow: none;
+}
+
+.accordion-button:focus-visible {
+  @include focus.ring-inset;
 }
 
 .pagination {
   --bs-pagination-active-bg: var(--er-ui-cta-primary);
   --bs-pagination-active-border-color: var(--er-ui-cta-primary);
   --bs-pagination-active-color: var(--er-ui-text-primary-text-reversed);
-  --bs-pagination-focus-box-shadow: 0 0 0 0.25rem var(--bs-focus-ring-color);
+  --bs-pagination-focus-box-shadow: none;
+}
+
+.page-link:focus-visible {
+  @include focus.ring-inset;
 }
 
 .modal {
@@ -257,18 +277,23 @@ a {
 .form-control,
 .form-select {
   &:focus {
-    border-color: #{colors.tint(var(--er-ui-cta-primary), 50%)};
-    box-shadow: 0 0 0 0.25rem var(--bs-focus-ring-color);
+    @include focus.field;
+
+    box-shadow: none;
   }
 
   &.is-invalid:focus,
   .was-validated &:invalid:focus {
-    box-shadow: 0 0 0 0.25rem #{colors.with-opacity(var(--er-ui-status-error-destructive), 25%)};
+    @include focus.field(var(--er-ui-status-error-destructive));
+
+    box-shadow: none;
   }
 
   &.is-valid:focus,
   .was-validated &:valid:focus {
-    box-shadow: 0 0 0 0.25rem #{colors.with-opacity(var(--er-ui-status-success), 25%)};
+    @include focus.field(var(--er-ui-status-success));
+
+    box-shadow: none;
   }
 }
 
@@ -294,7 +319,7 @@ a {
   }
 
   &:focus-visible {
-    outline: var(--er-ui-cta-primary) auto 1px;
+    @include focus.ring-native;
   }
 }
 
@@ -316,10 +341,14 @@ a {
   }
 
   &:focus::-webkit-slider-thumb {
-    box-shadow: 0 0 0 1px var(--er-ui-background-primary-background), 0 0 0 0.25rem var(--bs-focus-ring-color);
+    box-shadow: none;
   }
 
   &:focus::-moz-range-thumb {
-    box-shadow: 0 0 0 1px var(--er-ui-background-primary-background), 0 0 0 0.25rem var(--bs-focus-ring-color);
+    box-shadow: none;
+  }
+
+  &:focus-visible {
+    @include focus.ring-native;
   }
 }

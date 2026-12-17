@@ -1,6 +1,7 @@
 @use 'common/styles/animations';
 @use 'common/styles/bootstrap-theme';
 @use 'common/styles/colors';
+@use 'common/styles/focus';
 @use 'common/styles/vars/fonts';
 @use 'common/styles/vendor-theme';
 
@@ -51,7 +52,11 @@ h6 {
 
 // Zero specificity, so a component's own focus style wins whatever the CSS order.
 :where(:focus-visible) {
-  outline: var(--er-ui-cta-primary) auto 1px;
+  @include focus.ring;
+}
+
+:where(input:is([type="checkbox"], [type="radio"], [type="range"]):focus-visible) {
+  @include focus.ring-native;
 }
 
 ::placeholder {

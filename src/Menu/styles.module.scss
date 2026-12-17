@@ -1,3 +1,4 @@
+@use '../common/styles/focus';
 @use '../common/styles/inputs';
 
 .menuPopover {
@@ -22,7 +23,10 @@
 
   .menu {
     margin: 0;
-    outline: none;
+
+    &:focus-visible {
+      @include focus.ring-inset;
+    }
 
     &:has([aria-current="true"], [role="menuitemcheckbox"], [role="menuitemradio"]) .item .itemBtn {
       padding-left: 1.75rem;
@@ -57,6 +61,10 @@
 
         &:hover:not(:disabled, [aria-disabled="true"]), &:focus-visible, &:has(:focus-visible) {
           background-color: var(--er-ui-background-hover-background);
+        }
+
+        &:focus-visible, &:has(:focus-visible) {
+          @include focus.ring-inset;
         }
 
         &:hover:not(:disabled, [aria-disabled="true"]) {

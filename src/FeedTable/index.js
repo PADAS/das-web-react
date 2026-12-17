@@ -250,7 +250,7 @@ export const LoadingOverlay = ({ api, isLoadingRows }) => {
 
       <span className="sr-only">{t('loadingLabel')}</span>
     </div>
-    : <MoonLoader size={EXPORT_LOADER_SIZE} />;
+    : <MoonLoader className={styles.exportLoader} size={EXPORT_LOADER_SIZE} />;
 };
 
 // `layoutScoped` columns, such as a type's fields, keep an order per scope.
